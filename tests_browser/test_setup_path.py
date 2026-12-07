@@ -59,7 +59,7 @@ class SetupPath(BrowserCase):
 
     def test_flat_rolls_line_once_with_its_tooltip(self):
         """SPEC30 package 10: the set-up demo is made with flat rolls; the table's notes carry
-        one line, its tooltip the sentence and the published crowns."""
+        one line, its tooltip a short explanation with the published crown range."""
         f = self.summary_of(self.ids['setup-check-demo'])['setup_view']['flat_rolls']
         for vp in VIEWPORTS:
             for scheme in (('light', 'dark') if vp == 'desktop' else ('light',)):
@@ -74,12 +74,11 @@ class SetupPath(BrowserCase):
                     chip = page.locator('#setup-table .flatchip')
                     chip.evaluate("e => e.scrollIntoView({block: 'center'})")
                     chip.focus()
-                    page.wait_for_selector('.tip.wide', state='visible')
-                    tip = page.inner_text('.tip.wide')
+                    page.wait_for_selector('.tip', state='visible')
+                    tip = page.inner_text('.tip')
                     self.assertEqual(tip, f['tip'])
-                    self.assertIn('Published work-roll crowns', tip)
-                    self.assertNotIn('[RG', tip)
-                    box = page.locator('.tip.wide').bounding_box()
+                    self.assertIn('Published crowns for foil work rolls: 40 to 90 µm', tip)
+                    box = page.locator('.tip').bounding_box()
                     width = page.viewport_size['width']
                     self.assertGreaterEqual(box['x'], 0)
                     self.assertLessEqual(box['x'] + box['width'], width)

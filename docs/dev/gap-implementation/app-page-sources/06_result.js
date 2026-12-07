@@ -163,8 +163,8 @@
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
       '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
-      // SPEC30 package 10: a cause whose mark rule names a roll shows the rolls in the mill today
-      (c.roll_lines && c.roll_lines.length ? '<h4>The rolls in the mill today</h4><ul class="small rolls">' + c.roll_lines.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      // SPEC30 package 10: a roll fact the mark rule's evidence line does not carry, one plain line
+      (c.roll_lines && c.roll_lines.length ? c.roll_lines.map(function (t) { return '<p class="small rollfact">' + esc(t) + '</p>'; }).join('') : '') +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }

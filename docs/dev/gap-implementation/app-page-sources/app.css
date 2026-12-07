@@ -156,8 +156,7 @@ svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
-/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip the sentence and the crowns) */
-.tip.wide{max-width:min(520px,calc(100vw - 16px));white-space:pre-line}
+/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip a short explanation) */
 .flatline{margin:.4rem 0}
 .flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
 .flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}

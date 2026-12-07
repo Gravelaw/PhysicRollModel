@@ -188,8 +188,7 @@ svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
-/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip the sentence and the crowns) */
-.tip.wide{max-width:min(520px,calc(100vw - 16px));white-space:pre-line}
+/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip a short explanation) */
 .flatline{margin:.4rem 0}
 .flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
 .flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}
@@ -2648,7 +2647,6 @@ APP_JS = r''''use strict';
     if (!t) { return; }
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
     tipEl.textContent = t;
-    tipEl.className = 'tip' + (target.hasAttribute('data-tip-wide') ? ' wide' : '');   // SPEC30 package 10
     var r = target.getBoundingClientRect();
     tipEl.style.display = 'block';
     var x = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2));
@@ -3245,8 +3243,8 @@ APP_JS = r''''use strict';
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
       '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
-      // SPEC30 package 10: a cause whose mark rule names a roll shows the rolls in the mill today
-      (c.roll_lines && c.roll_lines.length ? '<h4>The rolls in the mill today</h4><ul class="small rolls">' + c.roll_lines.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      // SPEC30 package 10: a roll fact the mark rule's evidence line does not carry, one plain line
+      (c.roll_lines && c.roll_lines.length ? c.roll_lines.map(function (t) { return '<p class="small rollfact">' + esc(t) + '</p>'; }).join('') : '') +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -3913,11 +3911,11 @@ APP_JS = r''''use strict';
     return '';
   }
 
-  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip the
-  // sentence and the published crowns (the set-up table's notes and the roll-model card)
+  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip a short
+  // explanation (the set-up table's notes and the roll-model card)
   function flatLine(f) {
     if (!f) { return ''; }
-    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip-wide="1" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
+    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
   }
 
   // ------------------------------------------------------------------ the one add-on card pattern

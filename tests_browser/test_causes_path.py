@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import unittest
 
+from physicroll import band_plain as bpl
 from tests_browser.base import OUT, BrowserCase, VIEWPORTS
 
 EXAMPLE = 'example_battery_foil'
@@ -177,7 +178,7 @@ class OtherBackupRoll(BrowserCase):
     backup roll of 0.75 m entered) is opened as a case file and the other backup roll entered
     under "Rolls and stand"; the gate engine answers with the R16 result made by the engine with
     that roll (tests/fixtures/roll_set); the mark rule of "Backup-roll marks" names the roll it
-    used, and the rolls in the mill today are said under it."""
+    used, once (no repeated roll facts under it)."""
     engine_demo = 'two-backup-rolls'
     group = 'details[data-more="mill:Rolls and stand"]'
 
@@ -247,8 +248,16 @@ class OtherBackupRoll(BrowserCase):
                     self.assertIn('(the bottom backup roll, 720 mm)', detail)
                     self.assertIn('Each backup roll was tested: the top backup roll, 750 mm, does '
                                   'not fit', detail)
-                    self.assertIn('The rolls in the mill today', detail)
-                    self.assertIn('Top and bottom backup rolls 750 and 720 mm', detail)
+                    # said once, in the evidence line (no repeated roll facts below it)
+                    self.assertNotIn('The rolls in the mill today', detail)
+                    rest = page.evaluate(
+                        "() => { const d = document.querySelector('#detail-backup_roll_borne_marks')"
+                        ".cloneNode(true); d.querySelectorAll('.evid').forEach(e => e.remove());"
+                        " return d.textContent; }")
+                    self.assertNotIn('720 mm', rest)
+                    self.assertIn('Within 3 % for one whole number of marks per turn from 1 to '
+                                  '8, the same number for every spacing', detail)
+                    self.assertNotIn('[]', detail)
                     self.assertNotRegex(detail, r'\bNone\b|:top\b|:bottom\b|D_b|\bD 0\.')
                     self.assertEqual(self.sideways_overflow(page), 0)
                     page.locator('#detail-backup_roll_borne_marks li.roll').first.evaluate(
@@ -263,7 +272,7 @@ class OtherBackupRoll(BrowserCase):
 
     def test_roll_model_card_made_with_flat_rolls(self):
         """The mill-data demo's roll model is made with flat rolls: its card says so in one
-        line, the tooltip the sentence and the published crowns."""
+        line, its tooltip a short explanation."""
         for vp in VIEWPORTS:
             with self.subTest(viewport=vp):
                 page = self.open_page(vp)
@@ -274,8 +283,8 @@ class OtherBackupRoll(BrowserCase):
                 chip = page.locator('#rollstack .flatchip')
                 chip.evaluate("e => e.scrollIntoView({block: 'center'})")
                 chip.focus()
-                page.wait_for_selector('.tip.wide', state='visible')
-                self.assertIn('Published work-roll crowns', page.inner_text('.tip.wide'))
+                page.wait_for_selector('.tip', state='visible')
+                self.assertEqual(page.inner_text('.tip'), bpl.FLAT_ROLLS_TIP)
                 self.assertEqual(self.sideways_overflow(page), 0)
                 self.screenshot(page, f's30p10-roll-model-card-{vp}', full_page=False)
 

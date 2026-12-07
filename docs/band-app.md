@@ -579,13 +579,23 @@ ask-first questions, the steps and the fourteen add-on groups are as before).
   result as a reference and never filled in.
 - **On the result.** The line of the mark rule names the roll it used ("mark spacing against the
   backup-roll circumference (the bottom backup roll, 720 mm)") and says how each roll fared; the
-  cause shows "The rolls in the mill today" (the two rolls, the mean the roll model takes, and
-  that they differ by more than the mark rule's 3 %). A result made with flat rolls (no ground
-  camber entered) says so once in the notes of the set-up table, "Made with flat rolls (no
-  ground camber entered)": its tooltip (hover, tap or Tab) carries the sentence and the published
-  crowns; the rows of the table that read the roll model say it in their tooltip. The roll-model
-  card of the cause-finding path shows the same line, with the sentence and the crowns at the top
-  of its details.
+  cause adds one plain line only for a fact that line does not carry (a work-roll pair from a
+  case file that is not matched). The roll-model card says in its details "Backup rolls 750 and
+  720 mm: the roll model takes their mean, 735 mm" (the equal-compliance diameter is in the
+  result and the report). The mark rule's expectation reads "within 3 % for one whole number of
+  marks per turn from 1 to 8, the same number for every spacing", with entered grinder mark
+  counts named. A result made with flat rolls (no ground camber entered) says so once in the
+  notes of the set-up table, "Made with flat rolls (no ground camber entered)"; its tooltip
+  (hover, tap or Tab) is short: "No ground camber is entered, so the rolls are taken as ground
+  flat. A camber changes the bending, the roll kiss and the flatness more than most inputs:
+  enter it from the grinding card. Published crowns for foil work rolls: 40 to 90 µm (diameter
+  or radius not stated). A reference, not your rolls." The rows of the table that read the roll
+  model say it in their tooltip; the roll-model card of the cause-finding path shows the same
+  line, its words first in its details. The published crowns with their sources: 40 to 90 µm by
+  pass and 80 to 90 µm on finishing passes (full text); 40 then 60 for a battery-foil route
+  (vendor page, unit printed as per mille); 90 and 120 µm on the diameter on a 1600 mm face
+  (vendor page); read on the diameter, 20 to 45 µm on the radius (the result file carries them
+  with their source ids, `width.roll_stack.cambers.ground_camber.published_crowns`).
 
 ## 3. Running
 

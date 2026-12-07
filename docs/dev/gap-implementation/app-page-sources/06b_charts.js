@@ -201,11 +201,11 @@
     return '';
   }
 
-  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip the
-  // sentence and the published crowns (the set-up table's notes and the roll-model card)
+  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip a short
+  // explanation (the set-up table's notes and the roll-model card)
   function flatLine(f) {
     if (!f) { return ''; }
-    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip-wide="1" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
+    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
   }
 
   // ------------------------------------------------------------------ the one add-on card pattern

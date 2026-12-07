@@ -117,8 +117,9 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 6 (SPEC30 package 10): ``roll_set_view`` (top level, the cause-finding path); on a
 # cause ``roll_lines``, on an evidence item ``roll_used``, ``roll_used_words``, ``per_roll`` and
 # ``per_roll_words`` (only where a mark rule names the roll it used); in the roll-stack view
-# ``flat_rolls`` and ``ground_camber`` (and ``flat_rolls`` on its card); in the set-up view
-# ``flat_rolls`` and ``camber_basis`` on a row that read a roll stack made with flat rolls.
+# ``flat_rolls`` (line, tip) and ``ground_camber`` (and ``flat_rolls`` on its card); in the
+# set-up view ``flat_rolls`` and ``camber_basis`` on a row that read a roll stack made with flat
+# rolls. ``roll_set_view`` carries ``cause_lines`` and ``card_lines``.
 SCHEMA_REVISION = 6
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
@@ -6479,6 +6480,20 @@ _ROLL_NAMED = re.compile(r'\s*\(the (top|bottom) (backup|work) roll, D ([0-9]+(?
                          r'(?:[eE][+-]?[0-9]+)?) m\)')
 _PAIR_ID = re.compile(r'\b(?:(backup_roll)_([12])x|bearing:([^:\s]+):([0-9]*x?)_?([a-z]+)|'
                       r'grinder_marks:([a-z_]+):(\d+)):(top|bottom)\b')
+# the mark rule's expectation ("within 3 % for one n in 1..8 or grinder marks [], the same n for
+# every pitch"): never the empty brackets; entered grinder mark counts named in words
+_MARK_COUNT_RULE = re.compile(r'within 3 % for one n in 1\.\.8 or grinder marks \[([^\]]*)\], '
+                              r'the same n for every pitch')
+
+
+def _mark_count_words(m):
+    counts = [x.strip() for x in m.group(1).split(',') if x.strip()]
+    entered = (f' or the grinder marks you entered ({_and_words(counts)} per turn)'
+               if counts else '')
+    return ('within 3 % for one whole number of marks per turn from 1 to 8' + entered
+            + ', the same number for every spacing')
+
+
 ROLL_VERDICT_WORDS = {'SUPPORTS': 'fits', 'CONTRADICTS': 'does not fit',
                       'NEUTRAL': 'neither for nor against', 'NOT_OBSERVED': 'not looked at'}
 
@@ -6545,6 +6560,7 @@ def words(text, question_ids=()):
         return local[t]
     t = _ROLL_NAMED.sub(lambda m: f' ({roll_words(m.group(1), m.group(2), float(m.group(3)))})',
                         t)
+    t = _MARK_COUNT_RULE.sub(_mark_count_words, t)     # SPEC30 package 10
     t = _source_ids(t)                  # SPEC30 package 10: the catalogue ids of a roll pair
     t = re.sub(r'bearing:([^:\s]+):([0-9]*x?)_?([a-z]+)',
                lambda m: (f'bearing {m.group(1)} {m.group(2)} '
@@ -8638,36 +8654,35 @@ def _flat_touch_words(lv, ok, bf):
 
 
 # SPEC30 package 10: results made with flat rolls say so once per table (a line in the table's
-# notes, its tooltip carrying the sentence and the published crowns), and on the roll-stack card
+# notes, its tooltip a short explanation), and on the roll-stack card. The full list of the
+# published crowns with their sources stays in the report and in docs/band-app.md.
 FLAT_ROLLS_LINE = 'Made with flat rolls (no ground camber entered)'
-_CROWN_SOURCE = re.compile(r'\s*\[RG\d+ (FT|VP|EX|AB)(?:, ([^\]]+))?\]')
+FLAT_ROLLS_TIP = ('No ground camber is entered, so the rolls are taken as ground flat. A camber '
+                  'changes the bending, the roll kiss and the flatness more than most inputs: '
+                  'enter it from the grinding card. Published crowns for foil work rolls: 40 to '
+                  '90 µm (diameter or radius not stated). A reference, not your rolls.')
 
 
 def flat_rolls_view(result):
-    """{'line', 'sentence', 'crowns', 'tip'} when the roll stack of ``result`` was solved with no
-    ground camber entered (``width.roll_stack.cambers.ground_camber``), else None."""
+    """{'line', 'tip'} when the roll stack of ``result`` was solved with no ground camber
+    entered (``width.roll_stack.cambers.ground_camber``), else None."""
     w = result.get('width') if isinstance(result.get('width'), dict) else {}
     gc = (((w.get('roll_stack') or {}) if isinstance(w.get('roll_stack'), dict) else {})
           .get('cambers') or {}).get('ground_camber')
     if not isinstance(gc, dict) or gc.get('entered') is not False or not gc.get('sentence'):
         return None
-    sentence = clean(gc['sentence'])
-    crowns = (gc.get('published_crowns') or {}).get('text') or ''
-    crowns = clean(_CROWN_SOURCE.sub(lambda m: f' ({READ_WORDS.get(m.group(1), "published")}'
-                                     + (f'; {m.group(2)}' if m.group(2) else '') + ')', crowns))
-    return {'line': FLAT_ROLLS_LINE, 'sentence': sentence, 'crowns': crowns,
-            'tip': f'{sentence}\n\n{crowns}'.strip()}
+    return {'line': FLAT_ROLLS_LINE, 'tip': FLAT_ROLLS_TIP}
 
 
 def roll_set_view(result):
     """The rolls in the mill today (``result.roll_set``, SPEC30 packages 9 and 10) in plain
-    words: the sentences of the record and its marks; {'available': False} without a roll
-    set."""
+    words, without repeating what the mark rule's evidence line says: ``cause_lines`` (only a
+    fact that line does not carry: a work-roll pair not matched), ``card_lines`` (the mean the
+    roll model takes, for the roll-model card), the marks in words; {'available': False}
+    without a roll set. The equal-compliance diameter stays in the result and the report."""
     rs = result.get('roll_set')
     if not isinstance(rs, dict):
         return {'available': False}
-    stmt = rs.get('statement') or ''
-    lines = [clean(words(t)) for t in rs.get('sentences') or [] if t and t != stmt]
     marks = []
     for m in rs.get('marks') or []:
         if m.get('mark') == bd.BACKUP_PAIR_MARK:
@@ -8679,11 +8694,14 @@ def roll_set_view(result):
             marks.append({'mark': m['mark'], 'words': (
                 f'The work rolls differ by {m["difference_m"] * 1e6:.3g} µm, more than the '
                 f'{m["limit_m"] * 1e6:g} µm of a matched pair: the roll gap takes their mean.')})
-    # the backup-roll mark adds the mark rule's tolerance to the sentences; the work-roll mark
-    # is said in its sentence already
-    shown = lines + [x['words'] for x in marks if x['mark'] == bd.BACKUP_PAIR_MARK]
-    return {'available': True, 'lines': shown, 'marks': marks, 'statement': clean(stmt),
-            'backup_roll_diameters_m': list(rs.get('backup_roll_diameters_m') or []),
+    b = list(rs.get('backup_roll_diameters_m') or [])
+    card = ([f'Backup rolls {b[0] * 1e3:.4g} and {b[1] * 1e3:.4g} mm: the roll model takes '
+             f'their mean, {(b[0] + b[1]) / 2 * 1e3:.4g} mm.'] if len(b) == 2 and b[0] != b[1]
+            else [])
+    return {'available': True,
+            'cause_lines': [x['words'] for x in marks if x['mark'] == bd.WORK_PAIR_MARK],
+            'card_lines': card, 'marks': marks, 'statement': clean(rs.get('statement') or ''),
+            'backup_roll_diameters_m': b,
             'work_roll_diameters_m': rs.get('work_roll_diameters_m')}
 
 
@@ -8929,14 +8947,14 @@ def _roll_stack_view(result):
         alt.append(f'{s_["name"][:1].upper() + s_["name"][1:]}: gauge from '
                    f'{_f4(min(s_["gauge_m"]) * 1e6)} to {_f4(max(s_["gauge_m"]) * 1e6)} µm across '
                    'the strip')
-    # SPEC30 package 10: flat rolls said on the card (a line with its tooltip, the sentence and
-    # the published crowns in the details); a roll set's sentences in the details
+    # SPEC30 package 10: flat rolls said on the card (a line with its tooltip, the same short
+    # words first in the details); a roll set's mean in the details
     flat = flat_rolls_view(result)
     gc = ((sec.get('cambers') or {}).get('ground_camber') or {})
     rsv = roll_set_view(result)
-    extra = ([flat['sentence'], flat['crowns']] if flat else
+    extra = ([flat['tip']] if flat else
              [clean(gc['sentence'])] if isinstance(gc, dict) and gc.get('sentence') else [])
-    details = extra + list(details) + (rsv['lines'] if rsv['available'] else [])
+    details = extra + list(details) + (rsv['card_lines'] if rsv['available'] else [])
     return {'available': True, 'text': text, 'details': details, 'series': series,
             'levels': ok, 'alt': alt, 'edge_text': edge, 'meaning': meaning,
             'caveat': STACK_CAVEAT, 'flat_rolls': flat,
@@ -14880,10 +14898,12 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     causes = [_cause(h, edge) for h in result['hypotheses']]
     rsv = roll_set_view(result)
     for c in causes if rsv['available'] else ():
-        # SPEC30 package 10: a cause whose mark rule names a roll shows the rolls in the mill
+        # SPEC30 package 10: a cause whose mark rule names a roll shows a roll fact its evidence
+        # line does not carry (a work-roll pair not matched), only when there is one
         if any(e.get('roll_used_words') for k in ('fits_because', 'speaks_against', 'neutral')
                for e in c[k]):
-            c['roll_lines'] = list(rsv['lines'])
+            if rsv['cause_lines']:
+                c['roll_lines'] = list(rsv['cause_lines'])
     names = {c['id']: c['name'] for c in causes}
     obs = result['inputs']['observation']
     fam = _observed_family(result)

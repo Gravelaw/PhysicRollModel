@@ -441,7 +441,6 @@
     if (!t) { return; }
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
     tipEl.textContent = t;
-    tipEl.className = 'tip' + (target.hasAttribute('data-tip-wide') ? ' wide' : '');   // SPEC30 package 10
     var r = target.getBoundingClientRect();
     tipEl.style.display = 'block';
     var x = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2));

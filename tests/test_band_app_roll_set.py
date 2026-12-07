@@ -22,7 +22,6 @@ import unittest
 from physicroll import band_app
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
-from physicroll import band_roll_stack as brs
 from physicroll import band_sheet as bs
 from tests.test_band_app_setup import (CAUSES_ASK_FIRST, CAUSES_COUNTS, CAUSES_GROUP_QUESTIONS,
                                        CAUSES_STEPS)
@@ -234,19 +233,30 @@ class WordsTest(unittest.TestCase):
                          '(mismatch 4.17 %); the bottom backup roll, 720 mm, fits (mismatch '
                          '0.00 %). The marks are judged on the bottom backup roll, 720 mm.')
         self.assertIn('pitch_observations', e['questions'])        # the criterion still mapped
-        self.assertEqual(c['roll_lines'], self.s['roll_set_view']['lines'])
-        plain_ok(self, [e['label'], e['per_roll_words'], e['roll_used_words']] + c['roll_lines'])
+        # the evidence line says it all: no repeated roll facts on the cause
+        self.assertNotIn('roll_lines', c)
+        self.assertEqual(e['expects_words'],
+                         'This cause expects: Within 3 % for one whole number of marks per turn '
+                         'from 1 to 8, the same number for every spacing.')
+        plain_ok(self, [e['label'], e['per_roll_words'], e['roll_used_words'],
+                        e['expects_words']])
+
+    def test_entered_grinder_marks_named(self):
+        t = ('within 3 % for one n in 1..8 or grinder marks [120, 151.3], the same n for every '
+             'pitch')
+        self.assertEqual(bpl.words(t), 'within 3 % for one whole number of marks per turn from '
+                                       '1 to 8 or the grinder marks you entered (120 and 151.3 '
+                                       'per turn), the same number for every spacing')
 
     def test_the_roll_set_view(self):
         v = self.s['roll_set_view']
         self.assertTrue(v['available'])
-        self.assertEqual(v['lines'][0],
-                         'Top and bottom backup rolls 750 and 720 mm: the mark rules test each '
-                         'roll. The symmetric stack takes their mean, 735 mm (the equal-'
-                         'compliance diameter differs by -0.104 %).')
+        self.assertEqual(v['cause_lines'], [])
+        self.assertEqual(v['card_lines'],
+                         ['Backup rolls 750 and 720 mm: the roll model takes their mean, 735 mm.'])
+        self.assertNotIn('compliance', json.dumps(v))
         self.assertEqual([m['mark'] for m in v['marks']], [bd.BACKUP_PAIR_MARK])
-        self.assertIn('more than the 3 % the mark rule allows', v['lines'][1])
-        plain_ok(self, v['lines'] + [v['statement']] + [m['words'] for m in v['marks']])
+        plain_ok(self, v['card_lines'] + [v['statement']] + [m['words'] for m in v['marks']])
         self.assertEqual(bpl.plain_summary(committed('realistic-header-demo'))['roll_set_view'],
                          {'available': False})
 
@@ -259,10 +269,14 @@ class WordsTest(unittest.TestCase):
         r['roll_set'] = rs
         v = bpl.roll_set_view(r)
         words = {m['mark']: m['words'] for m in v['marks']}
-        self.assertEqual(words[bd.WORK_PAIR_MARK], 'The work rolls differ by 60 µm, more than the '
-                                                   '50 µm of a matched pair: the roll gap takes '
-                                                   'their mean.')
+        want = ('The work rolls differ by 60 µm, more than the 50 µm of a matched pair: the roll '
+                'gap takes their mean.')
+        self.assertEqual(words[bd.WORK_PAIR_MARK], want)
+        self.assertEqual(v['cause_lines'], [want])
         plain_ok(self, list(words.values()))
+        # the one fact the evidence line does not carry, as one plain line on the cause
+        c = next(x for x in bpl.plain_summary(r)['causes'] if x['id'] == 'backup_roll_borne_marks')
+        self.assertEqual(c['roll_lines'], [want])
 
     def test_no_token_and_no_none_on_the_two_roll_result(self):
         """Every evidence sentence of the result: the roll named in words, no catalogue id of a
@@ -323,14 +337,16 @@ class FlatRollsTest(unittest.TestCase):
         r['path'] = 'setup'
         v = bpl.setup_summary(r)['setup_view']
         f = v['flat_rolls']
-        self.assertEqual(f['line'], 'Made with flat rolls (no ground camber entered)')
-        self.assertEqual(f['sentence'], brs.FLAT_ROLLS_SENTENCE)
-        self.assertEqual(f['tip'], brs.FLAT_ROLLS_SENTENCE + '\n\n' + f['crowns'])
-        self.assertIn('Published work-roll crowns', f['tip'])
-        self.assertIn('40 to 90 µm by pass', f['tip'])
-        self.assertIn('(from a vendor page; unit printed as per mille)', f['crowns'])
-        self.assertNotIn('[RG', f['tip'])
-        plain_ok(self, [f['line']])
+        self.assertEqual(f, {'line': 'Made with flat rolls (no ground camber entered)',
+                             'tip': bpl.FLAT_ROLLS_TIP})
+        self.assertEqual(f['tip'], 'No ground camber is entered, so the rolls are taken as '
+                                   'ground flat. A camber changes the bending, the roll kiss and '
+                                   'the flatness more than most inputs: enter it from the '
+                                   'grinding card. Published crowns for foil work rolls: 40 to 90 '
+                                   'µm (diameter or radius not stated). A reference, not your '
+                                   'rolls.')
+        self.assertLessEqual(len(f['tip'].split()), 55)              # short: a tooltip
+        plain_ok(self, [f['line'], f['tip']])
         rows = [x for p in v['passes'] for g in p['groups'] for x in g['rows']]
         flat = [x for x in rows if x.get('camber_basis')]
         self.assertTrue(flat)
@@ -356,9 +372,16 @@ class FlatRollsTest(unittest.TestCase):
         v = s['roll_stack_view']
         self.assertEqual(v['flat_rolls']['line'], bpl.FLAT_ROLLS_LINE)
         self.assertEqual(v['ground_camber'], {'entered': False, 'which': []})
-        self.assertEqual(v['details'][0], brs.FLAT_ROLLS_SENTENCE)
+        self.assertEqual(v['details'][0], bpl.FLAT_ROLLS_TIP)
         card = next(c for c in s['addon_cards'] if c['id'] == 'rollstack')
         self.assertEqual(card['flat_rolls'], v['flat_rolls'])
+        # with two backup rolls the card's details say the mean the roll model takes
+        r = committed('mill-data-demo')
+        r['roll_set'] = two_rolls()['roll_set']
+        v = bpl._roll_stack_view(r)
+        self.assertIn('Backup rolls 750 and 720 mm: the roll model takes their mean, 735 mm.',
+                      v['details'])
+        self.assertNotIn('compliance', ' '.join(v['details']))
 
     def test_the_page_draws_the_line_once(self):
         from physicroll import band_app_assets as assets
