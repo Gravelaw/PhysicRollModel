@@ -1779,3 +1779,10 @@ Done together with the end steps of SPEC29.
 - **E.7** (the consolidation pass with the owner's notes on controls to drop) is open.
 - **E.8.** The description of a pull request is drafted and kept outside the repository; no pull
   request is opened without the owner's word.
+
+### A12 — End step E.7 closed: no control dropped (2026-12-07)
+
+The owner's choice 5 of package 6 (controls that are noise): keep all. The 17 rows of
+`band_plain.RESULT_CONTROLS` stay as built (11 table controls; `readout`, `series_toggle`, `zoom`,
+`export_png`, `export_svg`, `export_csv` for charts). No code changes. Open point O23 is closed
+with its default. A control can still be dropped later by deleting its row and the code behind it.

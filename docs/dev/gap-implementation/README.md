@@ -50,8 +50,8 @@ The commit history of the branch is the record of which packages are done. Brief
 `SPEC17.md`, Phase 1 `SPEC18.md`, Phase 2 `SPEC19.md` (it still names Phase 1 packages by their numbers
 before the amendment; the mapping is in `SPEC18.md` section 5);
 Phase 3a `SPEC23.md` (Phase 3b is not planned); Phase 4a `SPEC24.md`; Phase 4b `SPEC25.md` (built after 4a); `SPEC26.md` (built after 4b); `SPEC27.md` (built after SPEC26); `SPEC28.md` (packages 1 to 10
-built; package 11 and later not built; its end step E.7, the consolidation pass with the owner's
-notes, is open); `SPEC29.md` (all nineteen packages built, after and beside SPEC28).
+built; package 11 and later not built; its end step E.7 is closed: the owner keeps every
+result control, amendment A12); `SPEC29.md` (all nineteen packages built, after and beside SPEC28).
 
 Decisions taken on the open decisions of `SPEC17.md` section 3: all as the planner chose. In
 addition, the flag `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` stays set in the battery-foil demo (the
