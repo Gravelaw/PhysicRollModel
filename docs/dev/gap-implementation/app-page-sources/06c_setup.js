@@ -136,6 +136,7 @@
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
       '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+      thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
   }
   // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
@@ -221,6 +222,7 @@
       var rr = limitsRows(v.route_rows);
       if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
+    body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return body;
@@ -424,6 +426,8 @@
       part('Set-up check', function () { h += setupTop(sum, run); });
       // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
       part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
+      // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
+      if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });
@@ -437,7 +441,7 @@
     }
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
-        notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        notesHtml(sum) + sprayBandsHtml(sum.spray_bands) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     });
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +

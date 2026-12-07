@@ -247,16 +247,25 @@ class AnswersTest(unittest.TestCase):
                                          chosen[other])
 
     def test_a_doubled_product_asks_for_the_route(self):
-        """A2: the doubled pass is not modelled; its gauge comes from the passes entered."""
+        """A2: the doubled pass is not modelled. SPEC29 package 18 (the engine's package 12,
+        O5): without a route the engine takes the gauge before doubling from the product gauge
+        per sheet at its 50 % rule, so the app asks for the product gauge or the route (it asked
+        for the route alone before, question 'route'), and accepts a product gauge without a
+        route."""
         p = preset('foil_mill')
         a = setup_answers(p, product='household_foil', recipe_mode='propose',
                           recipe_stock=260.0)
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers(a, p)
         err = bpl.plain_error(cm.exception, 'setup')
-        self.assertEqual(err['question'], 'route')
+        self.assertEqual(err['question'], 'recipe_product_gauge')
         self.assertIn('rolled doubled', err['text'])
+        self.assertIn('product gauge per sheet', err['text'])
         self.assertIn(bpl.RECIPE_ROUTE_WORDING, err['text'])
+        a = setup_answers(p, product='household_foil', recipe_mode='propose',
+                          recipe_stock=260.0, recipe_product_gauge=6.5)
+        rc = bpl.case_from_answers(a, p)['setup_check']['recipe']
+        self.assertAlmostEqual(rc['final_thickness_m'], 6.5e-6)
 
     def test_your_recipe_values(self):
         p = preset('example_setup_check')

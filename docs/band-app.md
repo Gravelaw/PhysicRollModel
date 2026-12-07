@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass))
 
 ## 1. Starting it
 
@@ -512,6 +512,32 @@ as yes, no, y, n, 1, 0; an id written twice needs a look (neither value is appli
 cell means not given and leaves the form's answer as it is. A
 cell with a formula is not read ("a formula: type the value instead"), and a number the
 spreadsheet turned into a date needs a look.
+
+### 2.5 Spray headers with blocks, typical headers, the coil stack law
+
+SPEC29 package 19 (register L-APP-30). No new question.
+
+- **A header whose nozzles are not all the same distance apart** is entered under "Rows of the
+  spray header per work roll" (in the add-on group of the sprays) as one row (its share 100 %)
+  with its blocks: **Nozzles in each block, from nozzle 1** (for example 18, 22), **Spacing in
+  each block** (mm, for example 26, 35), and, optional, **First nozzle from the barrel end** (mm;
+  blank: the nozzles centred on the barrel), **Pattern width in each block, if not all the same**
+  (mm; blank: the header's) and **Side of the roll** (entry, exit or not stated; recorded and
+  reported, not modelled). Blank block fields leave the row as before. The rows are shown as one
+  block per row on every screen width. The help of "Distance between nozzles" points there. The
+  drawing of the spray header draws the nozzles at their real positions and its label reads the
+  blocks ("spacing 18 at 26 mm, 22 at 35 mm"); marked nozzles are reset with a notice when the
+  count changes.
+- **Fill in a typical header for a foil mill / a four-high cold mill**: a link at the top of
+  "Spray header". It fills only the spray answers (distance between nozzles, distance from the
+  roll, fan angle, twist; for the four-high cold mill also its two rows on the entry side) from
+  the typical headers of the literature (`spray_rows.typical_header`), and marks each filled
+  field "typical (literature), not your mill's" with where the value comes from (published, or
+  assumed by the tool), until you change it. The spray cooling strength is never filled in.
+- **How stiff a stack of your foil is** offers **The published law for 13 µm foil (one
+  measurement)**: the one measured stack law for wound aluminium foil, 13 µm oily foil, on
+  loading, valid from 0.4 to 3.8 MPa of coil pressure (its tooltip says so); outside that range
+  or gauge the result says so.
 
 ## 3. Running
 
@@ -1544,10 +1570,14 @@ On the set-up path, "What are you rolling?" asks above the route **Where the pas
   band marking a pass without stopping it); none is a value of your mill.
 
 The route question then reads **Your passes (optional: the tool compares them with its
-proposal)**. A product whose last pass is rolled doubled (two sheets in one roll gap) needs your
-passes: the tool does not model the doubled pass, so it proposes the passes up to the gauge
-before doubling, takes the doubled pass from your route, and the product gauge is that pass's
-exit gauge; the page says so at the route question when the passes are missing.
+proposal)**. For a product whose last pass is rolled doubled (two sheets in one roll gap) the
+tool does not model the doubled pass, so it proposes the passes up to the gauge before doubling:
+with your passes it takes the doubled pass from your route, and the product gauge is that pass's
+exit gauge; without them the product gauge per sheet is enough, and the gauge before doubling is
+taken at the tool's rule of 50 % reduction for the doubled pass (a different reduction is entered
+in the case file, `setup_check.recipe.doubled_reduction`). With neither, the page asks for the
+product gauge per sheet or the route. Below 8 µm the product gauge follows the floors of section
+11.9.
 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
@@ -1599,3 +1629,69 @@ The worked example **proposing passes for battery foil, and comparing them with 
 (scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm and
 sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
 value is synthetic. A quick run took about 102 s through the app (development machine).
+
+### 11.9 Thin gauges and the doubled pass
+
+SPEC29 package 18 (register L-APP-29). Nothing new is asked: the kind of last pass is the
+question **Is the thinnest pass rolled doubled (two sheets in one roll gap)?** under "What are you
+rolling?" (More details, Material); its help says that a doubled pass is estimated as one strip of
+twice the gauge and that gauges are per sheet.
+
+**The product gauge of "Propose passes for me"** follows the tool's floors by kind of last pass
+(`thin_gauge.floor_level`): a single sheet from 8 µm and a doubled pass from 4.5 µm per sheet are
+inside what the tool is built to; 6 to below 8 µm single sheet and 4.0 to below 4.5 µm per sheet
+doubled are accepted with a mark under the field ("covered with a mark, not built to", with the
+floors' sentence; a 6 to 8 µm single sheet adds that the tool does not propose passes to it, since
+its roll gap reaches a strip of 8 µm today); below 6 µm single sheet or 4.0 µm doubled the value is
+refused with the floors' sentence ("No single-sheet aluminium foil below 6 µm is reported, as
+product or as trial; ... such gauges are rolled doubled"). Below 8 µm, when the kind of last pass
+is neither answered nor given by the catalogue, the field asks: "Answer whether the thinnest pass
+is rolled doubled first". The app refused every gauge of 8 µm and below before.
+
+**On the set-up result**, the row "Roll-gap model inside its range" of a pass carries, where it
+changes what a reader concludes (a strip below 12 µm, a gauge covered with a mark, a roll gap from
+the second foil model or no roll gap at all):
+
+- one short line: the gauge, its floor and where the roll gap comes from, and "its force is not
+  credible: shown, not used" where a fallback roll gap is not used (the rows of that pass that
+  need a roll gap then read "not assessable" with that reason, under "The tool cannot say more");
+- the line of the published force records of its gauge ("inside / above / below the printed
+  records for single-sheet passes with a strip exit of below 10 µm (2 records, none with a
+  printed width)", and, without an entered mill force limit, against what foil mills are built to
+  apply, about 3 to 6 kN/mm); this line is on every row where the engine put the records, the
+  demos' 18 µm passes included;
+- for a thin pass, the fold **At two friction values**: the pass at the two friction values
+  fitted to published thin passes (fits, not measured) and at its own friction, each row with
+  its force, model and mark (inside the reported range, or not credible: shown, not used), the
+  conclusion sentence of the engine, the not-used reason and Stone's minimum gauge as context
+  ("context, not a floor").
+
+The floor's full sentence, the roll-gap source and the records' span are in the row's details. A
+row folded into "The tool cannot say more" shows these lines on the pass instead. The thickness
+row of the last checked pass carries the gauge-noise line (a vendor's stated ±0.1 µm at two
+standard deviations unless you entered your gauge's, its share of the tolerance band; never
+added to the gauge budget).
+
+**A doubled last pass** gets its own card under the per-pass tables: **The doubled pass, estimated
+as one strip of twice the gauge**. Not the headline and not counted. Its gauges per sheet and as
+one strip, the estimated roll force and slip, its floor and force records, a table of the
+estimated force, torque and roll power against the limits you entered (every number named an
+estimate), and the fold of the rule rows of published doubled-pass practice (reduction, speed,
+finishing roll roughness, partner sheet, number of sheets, width, matt side), each with the
+engine's status words; a rule that needs an input says which one, and that it is entered in the
+case file (the app does not ask it). The per-sheet rows (wrinkle rule, the pinhole band) and what
+the estimate leaves out are folded. In "The proposed passes", the doubled pass follows the
+proposal as an estimate, with where the gauge before doubling comes from (your route, the tool's
+50 % rule or the reduction you entered); the fold **Pinholes at the product gauge** says where a
+standard sets no number ("by agreement between supplier and customer") and holds the particle
+context of the pinhole rule, marked **Context, not used by the rule**.
+
+**How far to trust this** gains, where the result has it, the fold **Your spray cooling strength
+against published values**: the basis of your coefficient first, then each published band on its
+own basis, "not compared" where the engine says so.
+
+**Inputs left to the case file** (no new question; the pinned counts of the cause path stay):
+the doubled pass's own inputs (`setup_check.doubled_inputs`: the other sheet's gauges, the
+finishing roll's roughness, the number of sheets), the reduction of the doubled pass
+(`setup_check.recipe.doubled_reduction`), the gauge's own noise
+(`measurement.thickness_gauge.noise_m`) and anneal steps (`hardening.anneals`).

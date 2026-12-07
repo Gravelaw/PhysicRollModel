@@ -76,6 +76,42 @@ class CausesPath(BrowserCase):
                 self.gate.release()
                 self.wait_idle_store()
 
+    def test_spray_header_blocks_entered(self):
+        """SPEC29 package 19: a header whose nozzles are not all the same distance apart is
+        entered as one row with its blocks (the owner's example: 18 at 26 mm, then 22 at
+        35 mm); the drawing's spacing label reads the blocks once the check has answered, and
+        the rows editor does not scroll sideways on a phone."""
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                # while the row is half typed (nozzles without spacings) the check refuses it
+                # and the page says why under the question: an expected answer
+                self.allow_refusal(400, r'^/api/case/check$')
+                page = self.open_page(vp)
+                self._example_at_first_step(page)
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+                page.wait_for_load_state('networkidle')
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="sprays"] > summary')
+                page.click('[data-list-add="spray_rows"]')
+                cell = '[data-list="spray_rows"][data-row="0"][data-field="{}"]'
+                page.wait_for_selector(cell.format('block_counts'))
+                # a zone-controlled row: the example's zone step test acts on such rows only
+                page.select_option(cell.format('role'), 'selective')
+                page.fill(cell.format('flow_share'), '100')
+                page.fill(cell.format('block_counts'), '18, 22')
+                page.fill(cell.format('block_spacings_m'), '26, 35')
+                page.select_option(cell.format('side'), 'entry')
+                page.wait_for_function(
+                    "() => { const t = document.querySelector('#strip-nozzles');"
+                    " return t && t.textContent.indexOf('spacing 18 at 26 mm, 22 at 35 mm') >= 0; }")
+                self.assertEqual(page.locator('#strip-nozzles .noz').count(), 40)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator('details[data-group="sprays"] [data-q="spray_rows"]').scroll_into_view_if_needed()
+                self.screenshot(page, f'p19-rows-editor-{vp}', full_page=False)
+
 
 if __name__ == '__main__':
     unittest.main()

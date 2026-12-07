@@ -178,9 +178,9 @@
     h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
     // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
     if (isSetup()) {
-      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + typicalHeaderLink() + renderQ(Q.nozzle_levels) + '</details>';
     } else {
-      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+      h += '<h3>Spray header</h3>' + typicalHeaderLink() + renderQ(Q.nozzle_levels);
     }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += moreGroups('mill', rest);          // package 4: each sub-group its own fold

@@ -295,8 +295,11 @@ class ViewModelFixesTest(unittest.TestCase):
         self.assertEqual(gauge[0]['key_notes'][0]['words'], 'Hatched pass: not credible, left out')
 
     def test_the_summary_is_revision_4(self):
+        # revision 4 since SPEC28 package 10; SPEC29 package 18 raised it to 5 (added keys only:
+        # the thin and doubled views, the spray bands), so a summary of this app is 4 or newer
         for s in self.summaries.values():
-            self.assertEqual(s['schema_revision'], 4)
+            self.assertGreaterEqual(s['schema_revision'], 4)
+            self.assertEqual(s['schema_revision'], bpl.SCHEMA_REVISION)
 
 
 if __name__ == '__main__':

@@ -168,7 +168,8 @@ OTHER_NAME_ID = 'd' * 32               # schema "physicroll.band_plain.v9"
 NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
 # SPEC28 package 8: explicit revisions; 2 is what the app writes since package 8
 REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3', 4: 'a' * 31 + '4',
-                5: 'a' * 31 + '5'}                  # SPEC28 package 10: revision 4
+                5: 'a' * 31 + '5',                  # SPEC28 package 10: revision 4
+                6: 'a' * 31 + '6'}                  # SPEC29 package 18: revision 5
 REFUSAL_TITLE = 'This result cannot be shown on this page'
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
@@ -221,15 +222,17 @@ class StoredContract(BrowserCase):
 
     def test_c3_revisions_1_to_4_open_and_5_does_not(self):
         """SPEC28 package 8: the page reads revision 2 (and still 1); package 9: revision 3;
-        package 10: revision 4; a revision 5 shows the plain message."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 4)
+        package 10: revision 4; SPEC29 package 18: revision 5, so revisions 1 to 5 open (a
+        stored run of an older revision still opens) and a revision 6 shows the plain message
+        (the test keeps its name; it checked 1 to 4 against 5 before revision 5)."""
+        self.assertEqual(bpl.SCHEMA_REVISION, 5)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:
                 with self.subTest(revision=rev, viewport=vp):
                     page = self.open_page(vp)
                     self.open_run(page, run_id)
-                    if rev <= 4:
+                    if rev <= bpl.SCHEMA_REVISION:
                         page.wait_for_selector('.result')
                         self.assertIn(CAUSE_CARDS[0], self.headings(page))
                         self.assertNotIn(REFUSAL, _words(page.inner_text('#app')))

@@ -462,7 +462,7 @@
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
+        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) + sprayBandsHtml(sum.spray_bands) +
         '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
         '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     });

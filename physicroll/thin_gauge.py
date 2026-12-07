@@ -1161,12 +1161,12 @@ def doubled_rule_rows(src, temper, inputs=None):
     cls = temper_class(temper)
     if cls == 'hard':
         st = RULE_INSIDE if red <= HARD_PACK_REDUCTION_MAX + 1e-12 else RULE_OUTSIDE
-        s = (f'Reduction of the doubled pass {red:.0%} against at most 50 % for a hard pack '
-             f'(temper {temper}) [LG-CN45B EX]: {RULE_STATUS_WORDS[st]}.')
+        s = (f'Reduction of the doubled pass {red * 100:.0f} % against at most 50 % for a hard '
+             f'pack (temper {temper}) [LG-CN45B EX]: {RULE_STATUS_WORDS[st]}.')
     else:
         st = RULE_NOT_APPLICABLE
-        s = (f'Reduction of the doubled pass {red:.0%}: the rule "at most 50 %" is published '
-             f'for a hard pack (H18, H19) [LG-CN45B EX]; the temper entered is '
+        s = (f'Reduction of the doubled pass {red * 100:.0f} %: the rule "at most 50 %" is '
+             f'published for a hard pack (H18, H19) [LG-CN45B EX]; the temper entered is '
              f'{temper or "not given"}.')
     rows.append(_rule('reduction_hard_pack', 'reduction, hard pack', st, s, value=red,
                       unit='fraction', published={'high': HARD_PACK_REDUCTION_MAX},
@@ -1174,8 +1174,8 @@ def doubled_rule_rows(src, temper, inputs=None):
     lo, hi = PUBLISHED_DOUBLED_REDUCTION
     st = _window(red, lo, hi)
     rows.append(_rule('reduction_published', 'reduction, published records', st,
-                      f'Reduction of the doubled pass {red:.0%} against the 50 to 62 % of the '
-                      f'published doubled passes: {RULE_STATUS_WORDS[st]} [TF Part 3.1].',
+                      f'Reduction of the doubled pass {red * 100:.0f} % against the 50 to 62 % '
+                      f'of the published doubled passes: {RULE_STATUS_WORDS[st]} [TF Part 3.1].',
                       value=red, unit='fraction', published={'low': lo, 'high': hi},
                       source=RECORDS_TF31))
     # speed
@@ -1244,8 +1244,8 @@ def doubled_rule_rows(src, temper, inputs=None):
         rows.append(_rule('entry_gauge_mismatch', 'mismatch of the two entry gauges',
                           RULE_NO_LIMIT,
                           f'The two sheets enter at {_um(h0)} and {_um(pe)}, a mismatch of '
-                          f'{mm:.0%} of the thinner; a mismatch of gauge or flatness between the '
-                          'two sheets can make them slip on each other or buckle, more so the '
+                          f'{mm * 100:.0f} % of the thinner; a mismatch of gauge or flatness '
+                          'between the two sheets can make them slip on each other or buckle, more so the '
                           'thinner the sheets; no published limit [TF-EP136 EX].', value=mm,
                           unit='fraction', source=src_mm,
                           inp='setup_check.doubled_inputs.partner_sheet_entry_thickness_m'))

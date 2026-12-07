@@ -13673,7 +13673,7 @@
       "Rule checks only: no softening, recovery or pinhole model; nothing here changes a pass, an evidence item or a hypothesis score.",
       "Softening: onset temperatures and the battery-foil 90 C statement only, with no kinetics; the onsets come from heating tests, not from a coil cooling down (a rough guide, not a limit); a temperature below an onset is not shown to be safe.",
       "Pinholes: the acceptance limit the product must meet at the final gauge, by standard and grade; the tool does not predict pinholes, and no stock, alloy cleanliness or oil filtration enters (none is published).",
-      "The GB/T 3198-2020 pinhole table is a third-party transcription [PK-S14 V]; the GB/T 33143-2022 table is a draft English translation read as excerpts [BF-S2 EX]."
+      "The GB/T 3198-2020 pinhole table up to 20 \u00b5m is Table 8 of the standard's own text, read as an extract [PK-S14 EX] (4.0 to below 6.0 \u00b5m by agreement, no number); its 20-40 \u00b5m band is a third-party transcription [V], not seen in the extract; the GB/T 33143-2022 table is a draft English translation read as excerpts [BF-S2 EX]."
     ],
     "missing": [
       "Missing in every source: a time-temperature limit per alloy for a coil. Only the battery-foil 90 \u00b0C statement has a time scale, and its figures were not seen. The check compares temperatures only; it has no softening or recovery kinetics.",

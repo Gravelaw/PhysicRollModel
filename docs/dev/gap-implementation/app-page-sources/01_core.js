@@ -122,7 +122,7 @@
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 4};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -497,6 +497,7 @@
     S.touched[id] = true;
     if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
+    if (S.typicalFill && !opts.typical) { delete S.typicalFill[id]; }   // SPEC29 package 19: typed, the person's own
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
     if (id === 'flow_stress' && !opts.fromEstimate) {

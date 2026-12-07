@@ -1681,3 +1681,53 @@ and no existing value changed. Every test module (204) passed on Python 3.12 and
 - **Integration.** The five commits sit on the head that holds the finished charts package
   (SPEC28 package 10); the browser suite and the app, set-up, recipe and thin-gauge unit modules
   were run again on that combination before the push.
+
+**A4 (packages 18 and 19 as built; the brief is complete), 2026-12-07.** The app now shows what
+the engine packages compute. The pinned counts of the cause-finding path (31 / 44 / 223, 29, 14,
+139) and the two cards of the front page are unchanged; no question was added.
+
+- **Package 18.** The recipe's "Product gauge" follows the gauge floors by kind of last pass
+  (refused below 6 µm single sheet and below 4.0 µm doubled; the bands above them accepted with
+  their mark under the field; below 8 µm with the kind unknown the field asks for it first). On
+  the set-up result a thin pass carries one short line on the model row, the force against the
+  printed records, and a fold "At two friction values" with the conclusion sentence, the reasons
+  where a roll gap is not used, and Stone's minimum gauge as context. A doubled product gets the
+  card "The doubled pass, estimated as one strip of twice the gauge": every number is called an
+  estimate, and the rule rows of published practice are a fold. The thickness row carries the
+  gauge-noise line. The recipe card shows the doubled estimate after the proposal and the
+  pinhole lines ("by agreement" and the context block). "How far to trust this" gains the spray
+  reference bands, each on its own basis.
+- **A doubled product without a route is now accepted** when a product gauge per sheet is given
+  (the engine's 50 % rule, O5); before, the app always asked for the route.
+- **"Shown, not used" is said only where the engine leaves a value out** (a not-credible fallback
+  roll gap). A default-model value marked not credible that is still compared with a limit reads
+  "marked not credible", with the reason, and its status says so (the open point L-LIM-06, issue
+  #62, is unchanged).
+- **Flags.** Twelve flags got plain words and moved from `BLOCK_FLAG_REGISTER` to
+  `FLAG_REGISTER`; the block register is now empty. Two sentences that understated what is
+  published were corrected (the rate-factor flag and the stack-law flag), with the help texts
+  that said the same.
+- **Inputs left to the case file and the data sheet** (no existing question could hold them
+  without a new question): `setup_check.doubled_inputs.*`, `setup_check.recipe.doubled_reduction`,
+  `measurement.thickness_gauge.noise_m`, `hardening.anneals`. The rule rows that need one say so.
+- **Package 19.** The rows question of the spray header gains five optional fields (nozzles and
+  spacing per block, first nozzle from the barrel end, pattern width per block, side of the
+  roll); blank fields give the same case as before, byte for byte. The header drawing names the
+  blocks. A link fills a typical header for a foil mill or a four-high cold mill, spray answers
+  only, each marked "typical (literature), not your mill's"; the spray cooling strength is never
+  filled. The stack-law question offers the published law with its range. The data sheet carries
+  the new fields.
+- **A defect found on the way:** entering spray rows on a starting point with marked nozzles
+  failed in the engine because the app counted header nozzles only; the nozzle layout now uses
+  the engine's count whenever the case has spray rows.
+- **Schema:** summary revision 5 (`spray_bands`; `thin`, `noise`, `doubled_part` in the set-up
+  view; `doubled_row`, `pinholes` in the recipe view), meta revision 5 (`typical_headers`), check
+  reply revision 3. Older stored runs open.
+- **The third recorded exception to "additive only" (decided by the reviewer):** the stale
+  sentence in `recipe_rules.LIMITATIONS` about the source of the pinhole table was corrected. It
+  changes exactly `recipe_checks.limitations[3]` in five stored results and one line in each of
+  their reports, checked path by path.
+- **Fixtures.** No worked example has a thin or a doubled pass; two stored engine results
+  (`tests/fixtures/thin/`) are made from the engine tests' own fixtures by a script kept beside
+  them.
+- **Register:** L-APP-29, L-APP-30.

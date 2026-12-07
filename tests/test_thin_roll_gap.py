@@ -174,7 +174,10 @@ class FrictionPair(unittest.TestCase):
 
     def test_flags_are_registered_inside_blocks(self):
         for f in tg.THIN_PASS_FLAGS:
-            self.assertEqual(lim.BLOCK_FLAG_REGISTER[f], ('L-THIN-03',))
+            # SPEC29 package 18: translated by the app now, so in FLAG_REGISTER (moved from
+            # BLOCK_FLAG_REGISTER with the same row)
+            self.assertEqual(lim.FLAG_REGISTER[f], ('L-THIN-03',))
+            self.assertNotIn(f, lim.BLOCK_FLAG_REGISTER)
         doc = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         self.assertIn('| L-THIN-03 |', doc)
         self.assertIn('| L-THIN-04 |', doc)

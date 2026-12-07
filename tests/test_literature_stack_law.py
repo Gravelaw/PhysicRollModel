@@ -158,7 +158,10 @@ class EngineSection(unittest.TestCase):
     def test_flags_stay_inside_the_section_and_are_registered(self):
         for f in wr.STACK_LAW_FLAGS:
             self.assertNotIn(f, bw.CW_TOP_FLAGS)
-            self.assertEqual(lim.BLOCK_FLAG_REGISTER[f], ('L-COIL-09',))
+            # SPEC29 package 19: translated by the app now, so registered in FLAG_REGISTER
+            # (moved from BLOCK_FLAG_REGISTER with the same row)
+            self.assertEqual(lim.FLAG_REGISTER[f], ('L-COIL-09',))
+            self.assertNotIn(f, lim.BLOCK_FLAG_REGISTER)
         doc = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         index = lim.block_text(doc, 'flag-index')
         for f in wr.STACK_LAW_FLAGS:

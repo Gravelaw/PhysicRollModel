@@ -1066,6 +1066,9 @@ def _page_meta(store):
                                 for c in bpl.RESULT_CONTROLS],
             # SPEC28 package 10: the chart families a chart control may name
             'result_charts': [{'id': t[0], 'title': t[1]} for t in bpl.RESULT_CHARTS],
+            # SPEC29 package 19 (O16): the typical spray headers of the fill-in link in "Spray
+            # header" (not questions; only spray answers, each marked typical)
+            'typical_headers': bpl.typical_headers(),
             # SPEC28 4.5: the page holds the set-up check while the product is empty and shows
             # this (the words the check would answer with)
             'setup_words': dict(bpl.SETUP_WORDS, product_required=bpl.PRODUCT_REQUIRED_TEXT),

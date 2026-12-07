@@ -90,7 +90,10 @@ class OneStrip(unittest.TestCase):
             tg.one_strip(_eff(), _src(9e-6, 4.5e-6, 0.02), 'single_sheet')
 
     def test_flag_registered_inside_blocks(self):
-        self.assertEqual(lim.BLOCK_FLAG_REGISTER[tg.ESTIMATE_FLAG], ('L-THIN-05',))
+        # SPEC29 package 18: translated by the app now (band_plain.FLAGS), so the flag moved
+        # from BLOCK_FLAG_REGISTER into FLAG_REGISTER with the same row
+        self.assertEqual(lim.FLAG_REGISTER[tg.ESTIMATE_FLAG], ('L-THIN-05',))
+        self.assertNotIn(tg.ESTIMATE_FLAG, lim.BLOCK_FLAG_REGISTER)
         doc = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         self.assertIn('| L-THIN-05 |', doc)
         self.assertIn(f'| `{tg.ESTIMATE_FLAG}` |', lim.block_text(doc, 'flag-index'))

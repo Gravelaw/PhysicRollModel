@@ -3,6 +3,7 @@
 import unittest
 
 from tests_browser.base import BrowserCase, VIEWPORTS
+from tests_browser import fixtures
 
 EXAMPLE = 'example_setup_check'
 
@@ -55,6 +56,67 @@ class SetupPath(BrowserCase):
                 self.assertEqual(self._selected(page), {'pass': tabs[-1], 'focused': True})
                 self.assertEqual(self.sideways_overflow(page), 0)
                 self.screenshot(page, f'b3-result-{vp}', full_page=False)
+
+
+class ThinAndDoubledResult(BrowserCase):
+    """SPEC29 package 18: a thin set-up result (the fold "At two friction values" on the model
+    row) and a doubled one (the part "The doubled pass, estimated as one strip of twice the
+    gauge" with its rule rows), from the two engine-made results of tests/fixtures/thin, added
+    to this class's runs folder only."""
+    engine_demo = 'setup-check-demo'
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        ids.update(fixtures.add_thin_runs(root))
+
+    def test_doubled_part_with_its_rule_rows(self):
+        rid = self.ids['doubled-setup']
+        d = self.summary_of(rid)['setup_view']['doubled_part']
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, rid)
+                page.wait_for_selector('#setup-doubled h2')
+                self.assertEqual(page.inner_text('#setup-doubled h2'), d['title'])
+                rows = page.locator('#setup-doubled .actab tbody tr')
+                self.assertEqual(rows.count(), len(d['table']['rows']))
+                for i, r in enumerate(d['table']['rows']):
+                    self.assertTrue(rows.nth(i).locator('td').nth(1).inner_text()
+                                    .startswith('estimate'), r)
+                fold = page.locator('#setup-doubled details.drules')
+                if not fold.evaluate('d => d.open'):
+                    fold.locator('summary').click()
+                page.wait_for_selector('#setup-doubled .drl li', state='visible')
+                self.assertEqual(page.locator('#setup-doubled .drl li').count(), len(d['rules']))
+                needs = [r for r in d['rules'] if r['needs']]
+                self.assertEqual(page.locator('#setup-doubled .drl .needin').count(), len(needs))
+                self.assertIn(needs[0]['needs'], page.inner_text('#setup-doubled .drl'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f'p18-doubled-part-{vp}', full_page=False)
+
+    def test_thin_pass_friction_fold(self):
+        rid = self.ids['thin-setup']
+        sv = self.summary_of(rid)['setup_view']
+        p = next(x for x in sv['passes'] if x['pass_id'] == 'T2')
+        pair = next(r for g in p['groups'] for r in g['rows']
+                    if r['class_id'] == 'model_domain')['thin']['pair']
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, rid)
+                page.wait_for_selector('.result .ptab, .result #vtab-pass')
+                if page.locator('.result #vtab-pass').count():
+                    page.click('.result #vtab-pass')
+                page.wait_for_selector('.result .thin .tpair summary')
+                page.click('.result .thin .tpair summary')
+                page.wait_for_selector('.result .thin .tpair[open] .tpairtab tbody tr',
+                                       state='visible')
+                self.assertEqual(page.locator('.result .tpair[open] .tpairtab tbody tr').count(),
+                                 len(pair['rows']))
+                body = page.inner_text('.result .tpair[open]')
+                self.assertIn(pair['conclusion'], body)
+                self.assertIn('context, not a floor', body)
+                self.assertEqual(self.sideways_overflow(page), 0)
 
 
 if __name__ == '__main__':

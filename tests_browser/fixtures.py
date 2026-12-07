@@ -13,6 +13,7 @@ app marks interrupted when it starts).
 test releases it, then answers with a committed result, so the waiting view can be seen and no
 physics is computed in the browser job.
 """
+import gzip
 import json
 from pathlib import Path
 import shutil
@@ -40,6 +41,14 @@ DEMOS = {
     'setup-check-forces-demo': ('example_setup_forces', 'setup'),
     'recipe-demo': ('example_recipe', 'setup'),
 }
+# SPEC29 package 18: no committed demo has a single-sheet pass below 12 µm or a doubled last
+# pass, so two results made by the engine from its own test fixtures are committed under
+# tests/fixtures/thin (tests/fixtures/thin/make_fixtures.py): a thin set-up run and a doubled
+# set-up run with a proposal; each is a fixture run like the demos (the set-up worked example's
+# starting point, the set-up way in)
+THIN = ROOT / 'tests' / 'fixtures' / 'thin'
+THIN_DEMOS = {'thin-setup': ('example_setup_check', 'setup'),
+              'doubled-setup': ('example_setup_check', 'setup')}
 FAILED_NAME = 'failed fixture run'
 INTERRUPTED_NAME = 'interrupted fixture run'
 FAILED_TEXT = 'fixture: the engine refused this case'
@@ -52,6 +61,11 @@ def worked_examples():
 
 def committed(name):
     """The committed result of demo ``name`` as the engine of its way in returns it."""
+    if name in THIN_DEMOS:
+        with gzip.open(THIN / f'{name}.result.json.gz', 'rt', encoding='utf-8') as f:
+            r = json.load(f)
+        r['path'] = 'setup'
+        return r
     r = json.loads((ARTIFACTS / f'{name}.result.json').read_text(encoding='utf-8'))
     if DEMOS[name][1] == 'setup':
         r['path'] = 'setup'            # the set-up path's engine run marks its result so
@@ -128,6 +142,31 @@ def build_runs(root):
                 started='2026-01-01T00:00:01Z')
     (folder / 'meta.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
     ids['interrupted'] = run_id
+    return ids
+
+
+def add_thin_runs(root):
+    """SPEC29 package 18: add the two thin-gauge runs (``THIN_DEMOS``) to the runs folder
+    ``root`` through the app's own run store, as ``build_runs`` adds the demos; called from a
+    test class's ``prepare_runs`` (the shared fixture folder, and the counts other tests pin on
+    it, stay as they are). Returns {name: run id}."""
+    root = Path(root)
+    engine = _CommittedEngine()
+    store = band_app.RunStore(root, worked_examples(), engine=engine, quiet=True)
+    ids = {}
+    try:
+        for name, (pid, way) in THIN_DEMOS.items():
+            result = committed(name)
+            case = result['inputs']
+            engine.by_name[case['name']] = name
+            answers = bpl.answers_from_case(case)
+            answers['way_in'] = way
+            run_id = store.submit(case, answers, store.presets[pid], 'detailed')
+            if _wait_done(store, run_id) != 'done':
+                raise RuntimeError(f'fixture run of {name} did not finish')
+            ids[name] = run_id
+    finally:
+        store.stop()
     return ids
 
 

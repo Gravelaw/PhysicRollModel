@@ -87,6 +87,8 @@ from . import recipe_search as rsearch
 from . import reject_register as rreg
 from . import roll_thermal as rt
 from . import band_report as breport
+from . import thin_gauge as tg
+from . import wound_roll as wr
 from . import setup_check as scheck
 from . import setup_sensitivity as ssens
 from . import setup_targets as stg
@@ -108,7 +110,11 @@ SCHEMA = 'physicroll.band_plain.v1'
 # (``chart_ids`` by friction end and ``x`` per row: the point of the tail chart each row is), so
 # a row and its chart point mark each other; in the chart descriptions, zoom_hint, the crown
 # chart's zoom_presets, a phase's tip, toggle_with and key_notes.
-SCHEMA_REVISION = 4
+# Revision 5 (SPEC29 packages 18 and 19): ``spray_bands`` (top level, both ways in); in the
+# set-up view ``thin`` and ``noise`` on each row, ``thin_apart`` and ``noise_apart`` on each pass,
+# ``doubled_part``; in the recipe view ``doubled_row`` and ``pinholes``. A stored summary of an
+# older revision lacks them and opens as before.
+SCHEMA_REVISION = 5
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -616,7 +622,8 @@ PASS_QUESTIONS = (
        unit='um', group='Material'),
     _p('doubled', 'material.final_pass_doubled', 'yesno',
        'Is the thinnest pass rolled doubled (two sheets in one roll gap)?',
-       'Only read for foil below 100 µm. The tool models one sheet in the gap.',
+       'The tool estimates a doubled pass as one strip of twice the gauge (an estimate, '
+       'marked). Gauges are per sheet.',
        group='Material'),
     _p('route', 'schedule', 'list', 'The other passes of the route',
        'Add the other passes of the route. The tool uses them for the "thinner or thicker" '
@@ -814,7 +821,9 @@ MILL_QUESTIONS = (
        'Length of the roll face.', unit='mm', ask_first=True, group='Spray header',
        also_keys=('coolant.barrel_length_m',)),
     _m('nozzle_pitch', 'width_model.spray_header.nozzle_pitch_m', 'number',
-       'Distance between nozzles', 'Nozzle pitch along the header.', unit='mm', ask_first=True,
+       'Distance between nozzles', 'Nozzle pitch along the header. Not all the same? Enter the '
+       'blocks under \'Rows of the spray header\' (for example 18 at 26 mm, then 22 at 35 mm).',
+       unit='mm', ask_first=True,
        group='Spray header', also_keys=('coolant.nozzle_pitch_m',)),
     _m('nozzle_standoff', 'width_model.spray_header.standoff_m', 'number',
        'Nozzle distance from the roll', 'Stand-off of the nozzle tips.', unit='mm',
@@ -1208,8 +1217,10 @@ PHASE1_QUESTIONS = (
                   Field('exit_speed_m_s', 'Strip speed', unit='m_min', optional=True))),
     _meas('rate_sensitivity', 'hardening.rate_temperature.rate_sensitivity', 'number',
           'How much the metal\'s strength rises with rolling speed (rate exponent)',
-          'One laboratory measurement on 16 µm foil gives 0.027, at speeds far below rolling; '
-          'rolling is about five decades faster, so the effect is an extrapolation.' + RATE_HELP,
+          'One laboratory measurement on 16 µm foil gives 0.027, at speeds about five decades '
+          'below rolling; two other published sources disagree with it by a factor of three to '
+          'seven, and none was measured on hard foil alloys at rolling rates, so the effect is '
+          'an extrapolation.' + RATE_HELP,
           unit='ratio'),
     _meas('rate_reference', 'hardening.rate_temperature.reference_strain_rate_per_s', 'number',
           'Strain rate of the tests that exponent comes from',
@@ -1277,10 +1288,16 @@ VALVE_LEVELS = {'on_off': [0.0, 1.0], 'three': [0.0, 0.5, 1.0],
                 'five_percent': [round(i * 0.05, 2) for i in range(21)]}
 STACK_LAW_WORDS = {'constant': 'One stiffness at every pressure (from a press test)',
                    'ratio_of_hoop_modulus': 'A fraction of the foil\'s own stiffness',
-                   'pfeiffer': 'Stiffening with pressure (two numbers from a press test)'}
-STACK_HELP = (' No measured value for oily aluminium foil was found: use your own press test '
-              'of a stack of your foil. Without it the coil is not computed lane by lane; the '
-              'tool never fills in a number.')
+                   'pfeiffer': 'Stiffening with pressure (two numbers from a press test)',
+                   # SPEC29 package 19: the one published law (wound_roll.PUBLISHED_STACK_LAWS)
+                   'published_law': 'The published law for 13 µm foil (one measurement)'}
+STACK_PUBLISHED_HELP = (' Or choose "The published law for 13 µm foil": the one measured stack '
+                        'law for wound aluminium foil (13 µm oily foil, on loading), valid from '
+                        '0.4 to 3.8 MPa of coil pressure, one measurement at one gauge; outside '
+                        'that range or gauge the result says so.')
+STACK_HELP = (' One measured law for oily aluminium foil is published (13 µm foil, 0.4 to 3.8 '
+              'MPa, one measurement); for other foil use your own press test of a stack of your '
+              'foil. The tool never fills in a number of a press test.')
 FC_NEEDS = ' Needs a flatness roll (the loop reads its zones).'
 PHASE2_QUESTIONS = (
     # the flatness control on the sprays, and a zone step test (both read the shapemeter)
@@ -1349,8 +1366,10 @@ PHASE2_QUESTIONS = (
     _meas('stack_law_kind', 'width_model.coil_winding.radial_law.kind', 'choice',
           'How stiff a stack of your foil is (from a press test)',
           'Press a stack of your foil, as it comes off the mill, and record how much it '
-          'compresses.' + STACK_HELP,
-          choices=_choices(('constant', 'ratio_of_hoop_modulus', 'pfeiffer'), STACK_LAW_WORDS)),
+          'compresses.' + STACK_PUBLISHED_HELP + ' The tool never fills in a number of a press '
+          'test.',
+          choices=_choices(('constant', 'ratio_of_hoop_modulus', 'pfeiffer', 'published_law'),
+                           STACK_LAW_WORDS)),
     _meas('stack_modulus', 'width_model.coil_winding.radial_law.radial_modulus_pa', 'number',
           'Stiffness of the stack', 'From your press test.' + STACK_HELP, unit='mpa',
           show_if=('stack_law_kind', ('constant',))),
@@ -1471,6 +1490,7 @@ ROW_ROLE_WORDS = {'basic': 'Basic row (stays on, follows the strip width)',
                   'selective': 'Selective row (switched by the flatness zones)',
                   'edge': 'Edge row (narrow nozzles at the strip edges)',
                   'hot_edge': 'Hot-edge row (outside the strip edge)'}
+ROW_SIDE_WORDS = {'not_stated': 'Not stated', 'entry': 'Entry side', 'exit': 'Exit side'}
 ROW_STAYS_ON = (('by_role', 'As its kind of row'), ('yes', 'Yes, stays on'),
                 ('no', 'No, closes with its zone'))
 HELD_WORDS = {'screw_load': 'The load (the screws hold the force)',
@@ -1645,14 +1665,38 @@ PHASE3A_QUESTIONS = (
           'From the spray bar drawing: one entry per row of nozzles, with its kind, its share of '
           'the header\'s flow (the shares add up to 100 %), whether it stays on when a flatness '
           'zone closes, and its own coolant temperature if it differs. The rows use the nozzle '
-          'spacing of the header above.',
+          'spacing of the header above. A header whose nozzles are not all the same distance '
+          'apart is entered as one row (its share 100 %) with its blocks: the nozzles of each '
+          'block from nozzle 1, and the spacing of each block (for example 18 and 22 nozzles at '
+          '26 and 35 mm). Blank block fields: the equal spacing of the header.',
           fields=(Field('role', 'Kind of row', kind='choice',
                         choices=tuple(ROW_ROLE_WORDS.items())),
                   Field('flow_share', 'Share of the flow', unit='percent'),
                   Field('stays_on_when_zone_closes', 'Stays on when its zone closes',
                         kind='choice', choices=ROW_STAYS_ON),
                   Field('coolant_temperature_k', 'Coolant temperature', unit='degc',
-                        optional=True))),
+                        optional=True),
+                  # SPEC29 package 19: blocks of spacing (blank: the header's equal spacing)
+                  Field('block_counts', 'Nozzles in each block, from nozzle 1', kind='numbers',
+                        unit='count', optional=True,
+                        hint='The number of nozzles of each block in turn, from nozzle 1, for '
+                             'example 18, 22. Blank: all nozzles at the header\'s spacing.'),
+                  Field('block_spacings_m', 'Spacing in each block', kind='numbers', unit='mm',
+                        optional=True,
+                        hint='The distance between nozzles in each block, in the same order, for '
+                             'example 26, 35. Two blocks meet at the mean of their spacings.'),
+                  Field('first_nozzle_position_m', 'First nozzle from the barrel end',
+                        unit='mm', optional=True,
+                        hint='From the spray bar drawing. Blank: the nozzles centred on the '
+                             'barrel.'),
+                  Field('block_widths_m', 'Pattern width in each block, if not all the same',
+                        kind='numbers', unit='mm', optional=True,
+                        hint='The spray pattern width on the roll of each block\'s nozzle type. '
+                             'Blank: the header\'s.'),
+                  Field('side', 'Side of the roll', kind='choice', optional=True,
+                        choices=tuple(ROW_SIDE_WORDS.items()),
+                        hint='Recorded and reported; the model does not read it. "Not stated": '
+                             'the default.'))),
     _meas('bending_in_loop', 'width_model.flatness_control.bending_from_roll_stack', 'yesno',
           'Does the flatness control also move the bender?',
           'Yes lets the simulated loop use the work-roll bending as well as the sprays. It needs '
@@ -2154,10 +2198,12 @@ RECIPE_INPUT_QUESTIONS = (
         show_if=_PROPOSE),
     _rq('recipe_product_gauge', 'rolling', RECIPE_CHOICE_GROUP,
         'setup_check.recipe.final_thickness_m', 'number', 'Product gauge',
-        'The gauge the last pass makes. Filled in from the product you chose (its typical '
-        'final gauge in the catalogue); change it to your order\'s gauge. When the last pass is '
-        'rolled doubled, the tool proposes the passes up to the gauge before doubling and takes '
-        'the doubled pass from your passes.', unit='um', lo_si=8e-6, hi_si=0.01,
+        'The gauge the last pass makes, per sheet. Filled in from the product you chose (its '
+        'typical final gauge in the catalogue); change it to your order\'s gauge. When the last '
+        'pass is rolled doubled, the tool proposes the passes up to the gauge before doubling '
+        'and shows the doubled pass after them as an estimate. Below 8 µm the lowest gauge '
+        'depends on whether the last pass is rolled doubled: single sheet from 6 µm, doubled '
+        'from 4 µm per sheet.', unit='um', lo_si=1e-9, hi_si=0.01,
         show_if=_PROPOSE),
     _rq('recipe_transfer', 'rolling', RECIPE_CHOICE_GROUP,
         'setup_check.recipe.transfer_thickness_m', 'numbers',
@@ -2571,6 +2617,11 @@ def nozzle_layout(case):
     w = case.get('width_model')
     if w is None:
         return []
+    if isinstance(w.get('spray_rows'), dict):
+        # SPEC29 package 19: with rows (each with its own spacing or blocks) the nozzles are the
+        # engine's flat list over the rows, as the drawing and the nozzle marks read them; a
+        # header without rows is counted as before
+        return list(bw.spray_layout(case)['nozzle_positions_m'])
     h = w['spray_header']
     header = rt.SprayHeader(nozzle_pitch_m=h['nozzle_pitch_m'], standoff_m=h['standoff_m'],
                             spray_angle_rad=h['spray_angle_rad'],
@@ -2653,6 +2704,8 @@ def _num_display(value, unit, origin):
 
 def _field_si(q, f, value, origin):
     label = f'{q.wording}: {f.label}'
+    if value is None and f.optional:        # SPEC29 package 19: an optional field of any kind
+        return None
     if f.kind == 'number':
         if value is None and f.optional:
             return None
@@ -2773,9 +2826,14 @@ def answer_from_si(q, value, origin_m=0.0):
         return [{name: _field_display(fields[name], value[arr][i], origin_m)
                  for name, arr in arrays.items()} for i in range(n)]
     if q.kind == 'list' and q.key == 'width_model.spray_rows.rows':
-        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields},
+        # SPEC29 package 19: the block fields only where the row has them (a row without
+        # blocks reads as before)
+        return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields
+                      if f.name not in ROW_LAYOUT_ANSWER_FIELDS
+                      or item.get(f.name) is not None},
                      stays_on_when_zone_closes=ROW_STAYS_ON_FROM_CASE[
-                         item.get('stays_on_when_zone_closes')]) for item in value]
+                         item.get('stays_on_when_zone_closes')], **_row_layout_answers(item))
+                for item in value]
     if q.kind == 'list' and q.key == 'schedule':
         # the logged force only where a row has one (a route without forces reads as before)
         return [dict({f.name: _field_display(f, item.get(f.name), origin_m) for f in q.fields
@@ -2811,9 +2869,68 @@ def _route_row_extras(q, rec, item):
 ROW_STAYS_ON_FROM_CASE = {None: 'by_role', True: 'yes', False: 'no'}
 
 
+ROW_LAYOUT_FIELDS = ('block_counts', 'block_spacings_m', 'block_widths_m')
+ROW_LAYOUT_ANSWER_FIELDS = ROW_LAYOUT_FIELDS + ('first_nozzle_position_m', 'side')
+
+
+def _row_layout(rec):
+    """SPEC29 package 19: the block fields of a spray row (page) -> the engine's ``blocks``,
+    ``first_nozzle_position_m`` and ``side`` (``spray_rows.validate_layout``), in place; blank
+    fields leave the row as before (no key)."""
+    counts, spacings, widths = (rec.pop(k, None) or [] for k in ROW_LAYOUT_FIELDS)
+    qid = 'spray_rows'
+    if counts or spacings:
+        if len(counts) != len(spacings):
+            raise AnswerError(f'Rows of the spray header: give one spacing for each block '
+                              f'({len(counts)} blocks of nozzles, {len(spacings)} spacings).', qid)
+        if widths and len(widths) != len(counts):
+            raise AnswerError(f'Rows of the spray header: give one pattern width for each block '
+                              f'({len(counts)} blocks), or leave it blank.', qid)
+        blocks = []
+        for i, (c, sp) in enumerate(zip(counts, spacings)):
+            if not (isinstance(c, (int, float)) and float(c).is_integer() and c >= 1):
+                raise AnswerError('Rows of the spray header: the nozzles of a block are a whole '
+                                  f'number of 1 or more (block {i + 1}).', qid)
+            if not sp > 0:
+                raise AnswerError('Rows of the spray header: the spacing of a block must be above '
+                                  f'0 (block {i + 1}).', qid)
+            b = {'count': int(c), 'spacing_m': sp}
+            if widths:
+                if not widths[i] > 0:
+                    raise AnswerError('Rows of the spray header: a pattern width must be above 0 '
+                                      f'(block {i + 1}).', qid)
+                b['footprint_width_m'] = widths[i]
+            blocks.append(b)
+        rec['blocks'] = blocks
+    elif widths:
+        raise AnswerError('Rows of the spray header: a pattern width per block needs the blocks '
+                          '(their nozzles and spacings).', qid)
+    if rec.get('first_nozzle_position_m') is None:
+        rec.pop('first_nozzle_position_m', None)
+    side = rec.pop('side', None)
+    if side in bsr.SIDES:
+        rec['side'] = side
+
+
+def _row_layout_answers(item):
+    """The block fields of a spray row of the case (answers_from_case); blank without blocks."""
+    bl = item.get('blocks') or []
+    out = {}
+    if bl:
+        out['block_counts'] = [b['count'] for b in bl]
+        out['block_spacings_m'] = [from_si(b['spacing_m'], 'mm') for b in bl]
+        if all(b.get('footprint_width_m') is not None for b in bl):
+            out['block_widths_m'] = [from_si(b['footprint_width_m'], 'mm') for b in bl]
+    if item.get('side') in bsr.SIDES:
+        out['side'] = item['side']
+    return out
+
+
 def _row_to_case(rec):
     """A spray row of the page -> the engine's row keys: "stays on" yes / no / as its kind; a
-    row said to stay on is not switched by the zone valves (the engine refuses both)."""
+    row said to stay on is not switched by the zone valves (the engine refuses both). SPEC29
+    package 19: its blocks of spacing, first nozzle and side (``_row_layout``)."""
+    _row_layout(rec)
     so = {'by_role': None, 'yes': True, 'no': False}[rec['stays_on_when_zone_closes']]
     out = {'stays_on_when_zone_closes': so}
     if so:
@@ -3523,9 +3640,10 @@ def _recipe_tidy(case, base, values, origins):
     if stock is None and not has_route:
         raise AnswerError('"Propose passes for me" needs the stock gauge, or your passes (the '
                           'tool then starts from the entry gauge of the first).', 'recipe_stock')
-    if final is not None and not final > 8e-6:
-        raise AnswerError('The product gauge must be above 8 µm: the roll-gap models of the '
-                          'tool stop there.', 'recipe_product_gauge')
+    if final is not None:
+        fl = recipe_floor(case, final)
+        if fl['refused']:
+            raise AnswerError(fl['words'], 'recipe_product_gauge')
     if stock is not None and final is not None and not final < stock:
         raise AnswerError(f'The product gauge ({_um_words(final * 1e6)} µm) must be below the '
                           f'stock gauge ({_um_words(stock * 1e6)} µm).', 'recipe_product_gauge')
@@ -3558,8 +3676,11 @@ def _recipe_tidy(case, base, values, origins):
 
 def _recipe_doubled_check(case):
     """SPEC27 A2 on the app's path: a product whose last pass is rolled doubled is proposed up
-    to the gauge before doubling, which only the passes you enter give (the tool does not model
-    the doubled pass); its product gauge is the exit gauge of that doubled pass."""
+    to the gauge before doubling (the tool does not model the doubled pass); with a route its
+    product gauge is the exit gauge of that doubled pass. SPEC29 package 18: without a route
+    the engine takes the gauge before doubling from the product gauge per sheet and the
+    doubled pass's reduction (its 50 % rule, or the value of the case file), so a product gauge
+    per sheet is enough; with neither, the product gauge is asked for."""
     rc = (case.get('setup_check') or {}).get('recipe')
     if not isinstance(rc, dict) or rc.get('mode') != 'propose':
         return
@@ -3570,7 +3691,9 @@ def _recipe_doubled_check(case):
     if case.get('schedule'):
         passes, _, _ = scheck.route(case, case['setup_check'])
     if not passes:
-        raise AnswerError(DOUBLED_ROUTE_TEXT, 'route')
+        if rc.get('final_thickness_m') is None:
+            raise AnswerError(DOUBLED_ROUTE_TEXT, 'recipe_product_gauge')
+        return
     h1 = passes[-1]['src']['exit_thickness_m']
     fin = rc.get('final_thickness_m')
     if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
@@ -3582,8 +3705,57 @@ def _recipe_doubled_check(case):
 
 DOUBLED_ROUTE_TEXT = ('The last pass of this product is rolled doubled (two sheets in one roll '
                       'gap). The tool does not model that pass, so it proposes the passes up to '
-                      'the gauge before doubling, which it takes from your passes: enter them '
-                      'under "' + RECIPE_ROUTE_WORDING + '", ending with the doubled pass.')
+                      'the gauge before doubling: enter the product gauge per sheet (the gauge '
+                      'before doubling is then taken at the tool\'s rule of 50 % reduction for '
+                      'the doubled pass), or your passes under "' + RECIPE_ROUTE_WORDING + '", '
+                      'ending with the doubled pass.')
+RECIPE_FLOOR_KIND_FIRST = ('Answer whether the thinnest pass is rolled doubled first (What are you '
+                           'rolling?, More details, Material): below 8 µm the lowest gauge the '
+                           'tool accepts depends on it (single sheet from 6 µm, doubled from 4 µm '
+                           'per sheet).')
+RECIPE_FLOOR_KIND_WORDS = {'single_sheet': 'single sheet', 'doubled': 'per sheet, rolled doubled'}
+
+
+def recipe_floor(case, gauge_m):
+    """SPEC29 package 18: the product gauge of "Propose passes for me" against the floors of
+    its kind of last pass (``thin_gauge.floor_level``; the kind from the case's answer, else the
+    catalogue, ``reject_register.last_pass_doubled``). Returns {'level', 'kind', 'refused',
+    'words', 'mark'}: refused below the floor of its kind (or, below 8 µm, while the kind is
+    not known), the floors' sentence in plain words; covered with a mark: accepted, the mark
+    shown under the field."""
+    pid = (case.get('material') or {}).get('product')
+    entered = (case.get('material') or {}).get('final_pass_doubled')
+    if entered is not None:
+        word = 'yes' if entered else 'no'
+    elif pid:
+        try:
+            word = rreg.last_pass_doubled(pid, case)[0]
+        except (KeyError, ValueError):
+            word = 'not_known'
+    else:
+        word = 'not_known'
+    kind = tg.kind_from_word(word)
+    level, sentence, _ = tg.floor_level(gauge_m, kind)
+    g = f'{_um_words(gauge_m * 1e6)} µm'
+    out = {'level': level, 'kind': kind, 'refused': False, 'mark': '', 'words': ''}
+    if level == tg.NEEDS_KIND:
+        out.update(refused=True, words=RECIPE_FLOOR_KIND_FIRST)
+    elif level == 'refuse':
+        lowest = tg.floor_m(kind if kind in tg.KINDS else 'doubled', 'cover_marked')
+        kw = RECIPE_FLOOR_KIND_WORDS.get(kind, 'for any kind of last pass')
+        out.update(refused=True, words=(f'The product gauge of {g} is below the lowest gauge the '
+                                        f'tool accepts ({_um_words(lowest * 1e6)} µm {kw}). '
+                                        + clean(sentence)))
+    elif level == 'cover_marked':
+        reach = (' The tool does not propose passes to it: its roll gap reaches a strip of 8 µm '
+                 'today.' if kind == 'single_sheet' else '')
+        out['mark'] = (f'{g} {RECIPE_FLOOR_KIND_WORDS[kind]}: covered with a mark, not built to. '
+                       + clean(sentence) + reach)
+    elif level == 'build' and kind == 'doubled':
+        out['note'] = (f'{g} per sheet, rolled doubled: inside the floors the tool is built to. '
+                       'The tool proposes the passes to the gauge before doubling and shows the '
+                       'doubled pass after them as an estimate.')
+    return out
 
 
 def recipe_product_gauge(case):
@@ -3726,7 +3898,10 @@ def _section_questions(path):
 
 
 STACK_LAW_KEYS = {'constant': ('radial_modulus_pa',), 'ratio_of_hoop_modulus': ('ratio',),
-                  'pfeiffer': ('k1_pa', 'k2')}
+                  'pfeiffer': ('k1_pa', 'k2'), 'published_law': ()}
+# the app's choice 'published_law' is the engine's kind 'published' (a bare "published" is a
+# word of the page's own texts, so the choice keeps a value of its own)
+STACK_LAW_APP_KIND = {'published_law': 'published'}
 
 
 def _nozzle_count(case):
@@ -3735,6 +3910,56 @@ def _nozzle_count(case):
         return len(bw._header(w).nozzle_positions(w['roll']['barrel_length_m']))
     except (TypeError, KeyError, ValueError):
         return None
+
+
+# SPEC29 package 19 (O16): typical spray headers as a fill-in link in "Spray header"; not a
+# question and outside the counts. The answers it fills come from ``spray_rows.typical_header``
+# (only spray answers), each marked "typical (literature), not your mill's".
+TYPICAL_HEADER_CLASSES = (('foil_mill', 'a foil mill'), ('four_high_cold', 'a four-high cold mill'))
+TYPICAL_HEADER_ORIGIN = 'typical (literature), not your mill\'s'
+TYPICAL_HEADER_LEAD = 'Fill in a typical header for'
+TYPICAL_TAG_WORDS = {'published': 'a published value', 'assumed': 'assumed by the tool',
+                     'derived': 'worked out from the published values', 'entered': 'entered'}
+_TYPICAL_KEYS = (('nozzle_pitch', 'nozzle_pitch_m'), ('nozzle_standoff', 'standoff_m'),
+                 ('spray_angle', 'spray_angle_rad'), ('offset_angle', 'offset_angle_rad'))
+_TYPICAL_BARREL_M = 10.0          # the two classes offered have one spacing: any barrel will do
+
+
+def _cap1(t):
+    return t[:1].upper() + t[1:] if t else t
+
+
+def typical_headers():
+    """The fill-in link's headers: per class its words, the answers it fills (display units;
+    spray questions only) and where each value comes from in plain words. Nothing is computed
+    from a case."""
+    out = []
+    for cid, words_ in TYPICAL_HEADER_CLASSES:
+        t = bsr.typical_header(cid, _TYPICAL_BARREL_M)
+        h = t['width_model']['spray_header']
+        values, where = {}, {}
+        for qid, key in _TYPICAL_KEYS:
+            values[qid] = answer_from_si(QUESTION_BY_ID[qid], h[key])
+            tv = t['values'].get(key) or {}
+            where[qid] = TYPICAL_TAG_WORDS.get(tv.get('tag'), 'typical') + (
+                f' ({_read_words(tv.get("read_level") or "")})' if tv.get('read_level') else '')
+        sr = t['width_model']['spray_rows']
+        side = h.get('side') if h.get('side') in bsr.SIDES else 'not_stated'
+        values['spray_rows'] = None           # the class's header without rows of its own
+        if sr:
+            values['spray_rows'] = [
+                {'role': r['role'], 'flow_share': from_si(r['flow_share'], 'percent'),
+                 'stays_on_when_zone_closes': 'by_role', 'coolant_temperature_k': None,
+                 'block_counts': None, 'block_spacings_m': None, 'first_nozzle_position_m': None,
+                 'block_widths_m': None, 'side': side} for r in sr['rows']]
+            tv = t['values'].get('rows') or {}
+            where['spray_rows'] = TYPICAL_TAG_WORDS.get(tv.get('tag'), 'typical')
+        out.append({'id': cid, 'words': words_, 'label': clean(t['label']),
+                    'values': values, 'where': where, 'origin_words': TYPICAL_HEADER_ORIGIN,
+                    'note': _cap1(re.sub(r'\s*\(SH §[^)]*\)', '', clean(t['note'])))
+                    + '. The spray cooling strength is not part of a '
+                            'typical header: enter yours.'})
+    return out
 
 
 def _phase2_to_case(case):
@@ -3763,6 +3988,9 @@ def _phase2_tidy(case):
         for k in list(law):
             if k != 'kind' and k not in need:
                 del law[k]
+        if law.get('kind') in STACK_LAW_APP_KIND:   # SPEC29 package 19: the one published law
+            law['kind'] = STACK_LAW_APP_KIND[law['kind']]
+            law['name'] = wr.OND20_LAW
     sa = (case.get('width_model') or {}).get('span_alignment')
     for side in ('entry_span', 'exit_span'):
         sp = sa.get(side) if isinstance(sa, dict) else None
@@ -3914,6 +4142,9 @@ def answers_from_case(case):
         if q.origin_tracked and v is not None:
             origins[q.id] = noted.get(q.key, 'preset')
     _fold_nozzle_answers(case, values, origin)
+    for app_kind, kind in STACK_LAW_APP_KIND.items():      # SPEC29 package 19
+        if values.get('stack_law_kind') == kind:
+            values['stack_law_kind'] = app_kind
     values['control_zone_size'] = _control_zone_size(case)
     rv, ro = _recipe_answers(case)              # SPEC27 package 7: set-up path only
     values.update(rv)
@@ -4478,7 +4709,10 @@ def drawing_model(case, starting_point=None):
                          'state': _nozzle_state(lv), 'valve_events': by.get(i, [])}
                         for i, (x, lv) in enumerate(zip(lay['nozzle_positions_m'], levels))],
             'weak': sum(1 for lv in levels if 0 < lv < 1),
-            'blocked': sum(1 for lv in levels if lv <= 0)}
+            'blocked': sum(1 for lv in levels if lv <= 0),
+            # SPEC29 package 19: the spacing as the engine lays it out ("18 at 26 mm, 22 at
+            # 35 mm" for blocks; one spacing for an equal header)
+            'spacing_words': _spacing_words(wn, lay)}
         out['valve_events'] = [{'start_s': e['start_s'], 'duration_s': e['duration_s'],
                                 'level': e['level'], 'label': e.get('label'),
                                 'numbers': [j + 1 for j in e['nozzle_indices']]}
@@ -4511,6 +4745,18 @@ def drawing_model(case, starting_point=None):
     return out
 
 
+def _spacing_words(wn, lay):
+    """The drawing's spacing label: the blocks of the header or of its first row with a
+    layout (``spray_rows.layout_words``), else the one spacing."""
+    rows = ((wn.get('spray_rows') or {}).get('rows') or []) if isinstance(wn, dict) else []
+    for src in [wn.get('spray_header') or {}] + list(rows):
+        lw = (src.get('layout') or {}).get('words') if isinstance(src, dict) else None
+        if lw:
+            return f'spacing {lw}'
+    p = lay.get('nozzle_pitch_m')
+    return f'spacing {js_sig(p * 1e3, 4)} mm' if _isnum(p) else ''
+
+
 ROW_SHORT_WORDS = {'basic': 'basic', 'selective': 'selective', 'edge': 'edge',
                    'hot_edge': 'hot edge'}
 
@@ -4533,7 +4779,10 @@ def _spray_rows_layout(case):
                      'flow_share': r['flow_share'], 'zone_controlled': r['zone_controlled'],
                      'stays_on': r['stays_on_when_zone_closes'],
                      'coolant_temperature_k': r['coolant_temperature_k'],
-                     'positions_m': list(pos)})
+                     'positions_m': list(pos),
+                     # SPEC29 package 19: the row's blocks in words, its side
+                     'layout_words': (r.get('layout') or {}).get('words') or '',
+                     'side': r.get('side')})
     return {'rows': rows}
 
 
@@ -4991,7 +5240,9 @@ FLAGS = {
         'roll; the forward slip is less exact than usual.', 'Read forward slip as rough.'),
     'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
         'The flow stress of every pass was multiplied by your strain-rate and temperature '
-        'factor; the measured rate sensitivity stops five decades below rolling rates.',
+        'factor. The rate sensitivity it cites was measured about five decades below rolling '
+        'rates; two other published sources disagree with it by a factor of three to seven, and '
+        'none was measured on hard foil alloys at rolling rates.',
         'Enter both the rate and the temperature terms, or neither.'),
     'STRAIN_RATE_FROM_UNDEFORMED_ARC': (
         'The strain rate of each pass uses the contact length of the undeformed roll.',
@@ -5129,8 +5380,9 @@ FLAGS = {
         'In the lane-by-lane winding the inner laps end in compression along their length.',
         'No action; it is common in soft stacks.'),
     'RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND': (
-        'How the coil stack compresses was entered; no measured value for oily aluminium foil '
-        'is published, and the winding result depends on it.',
+        'How the coil stack compresses was entered as your own law. One measured law for oily '
+        'aluminium foil is published (13 µm foil, 0.4 to 3.8 MPa, one measurement) and the tool '
+        'offers it; the winding result depends on which law is used.',
         'A press test on a stack of the foil gives the value.'),
     'WIDTH_COUPLING_KERNEL_REPORTED': (
         'Beside the standard flatness levels, the page shows a second estimate of how much the '
@@ -5760,10 +6012,74 @@ FLAGS = {
         'The second friction assumption of the sensitivity run could not be formed for this '
         'pass; speed, oil temperature and roughness are shown at the case\'s own friction only.',
         'Read those settings at the one end shown; the other end is missing, not zero.'),
+    # SPEC29 packages 18 and 19: the flags the engine writes inside a result block (the floor
+    # record, the friction pair, the doubled-pass estimate and its rules, the spray layout, the
+    # published stack law, an entered anneal), moved from limitations.BLOCK_FLAG_REGISTER into
+    # the app's table; the app shows each beside the block that carries it
+    'GAUGE_FLOOR_COVERED_WITH_MARK': (
+        'The last-pass gauge is in the band the tool covers with a mark: rolled by few producers '
+        'or only at the limit, and no published check exists there.',
+        'Read every number of that pass as an estimate outside what the tool was built for.'),
+    'GAUGE_BELOW_FLOOR_REFUSED': (
+        'The last-pass gauge is below the lowest gauge reported for its kind of last pass, so '
+        'the tool computes nothing for it.',
+        'Check the gauge per sheet and whether the last pass is rolled doubled.'),
+    'LAST_PASS_KIND_NEEDED_BELOW_8_UM': (
+        'Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled '
+        'single or doubled, and that is not known.',
+        'Answer "Is the thinnest pass rolled doubled?" under What are you rolling.'),
+    'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': (
+        'Below a 12 µm strip the roll gap of this pass comes from the second foil model (not '
+        'checked against a mill), because the default foil model gave no result.',
+        'Read its roll force as rough; where it is marked not credible it is shown and not '
+        'used. Check the friction first.'),
+    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': (
+        'The doubled pass is estimated as one strip of twice the gauge: an estimate shown beside '
+        'the statement that the tool does not model two sheets in one roll gap.',
+        'Use its numbers as rough guides only; nothing else in the result reads them.'),
+    'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': (
+        'A value of the doubled pass lies outside what published doubled passes use (reduction, '
+        'speed, roll roughness, partner sheet or width): a mark, not a block.',
+        'Look at the rule rows of the doubled pass and the value each one names.'),
+    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': (
+        'A partial anneal you entered lowers the flow stress to or below the hardening law\'s '
+        'starting value, so the strain starts again from zero after it.',
+        'Check the fraction the anneal lowers the flow stress by.'),
+    'SPRAY_LAYOUT_ENTERED': (
+        'The spray nozzles were entered by their positions or by blocks of spacing: the cooling '
+        'follows the real nozzle positions.', 'No action.'),
+    'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': (
+        'The nozzles are not all the same distance apart: a band gap is compared with the '
+        'distance between the real nozzles nearest its two ends, not with one spacing.',
+        'No action; it explains how the band gaps were compared.'),
+    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': (
+        'The coil stack follows the one published stack law for wound aluminium foil (13 µm '
+        'oily foil, measured from 0.4 to 3.8 MPa): one measurement, one gauge.',
+        'A press test on a stack of your own foil replaces it.'),
+    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': (
+        'The coil reaches pressures outside the 0.4 to 3.8 MPa at which the published stack '
+        'law was measured.', 'Read the winding result as an extrapolation at those laps.'),
+    'RADIAL_STACK_LAW_OTHER_GAUGE': (
+        'The strip gauge is outside 9 to 20 µm; the published stack law was measured on 13 µm '
+        'foil only.', 'Read the winding result as an extrapolation to this gauge.'),
 }
 FLAG_FALLBACK = 'no plain description yet'
 
 GLOSSARY = {
+    # SPEC29 package 18: thin gauges and the doubled pass
+    'single sheet': 'One sheet of foil in the roll gap: both sides touch a work roll and come '
+                    'out bright.',
+    # SPEC29 package 18: the entry of SPEC24 ("the tool models one sheet and does not check it")
+    # said what the tool does today: not checked, estimated as one strip of twice the gauge
+    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the sides that touch '
+                    'each other come out matt. Gauges are given per sheet. The tool does not '
+                    'check it: it shows it as an estimate, one strip of twice the gauge.',
+    'one strip of twice the gauge': 'How the tool estimates a doubled pass: the two sheets as one '
+                                    'strip of twice the gauge. An estimate; the tool does not '
+                                    'model two sheets in one roll gap.',
+    'printed records': 'Roll forces printed in patents, theses and papers for passes of a given '
+                       'gauge, kept as a reference beside the tool\'s own numbers; no record '
+                       'changes a number or a mark.',
     # SPEC27 package 7: the recipe
     'proposed pass': 'A pass the tool proposes from the stock gauge to the product gauge, within '
                      'the limits it knows of; checked like a pass you enter, not a set-up for a '
@@ -5869,8 +6185,6 @@ GLOSSARY = {
                        'gauges or widths (for example "ultra-high precision").',
     'judged by weight': 'A thickness tolerance checked by weighing a piece of known size, so '
                         'it applies to the mean gauge over the piece, not to every spot.',
-    'doubled pass': 'A last pass rolled with two sheets in one roll gap; the tool models one '
-                    'sheet and does not check it.',
     'screening model': 'A simplified model that ranks and compares quickly; its numbers are '
                        'not plant measurements and are not a verdict.',
 }
@@ -6439,9 +6753,37 @@ def _trust(result, causes, origins, own_mill, asked, answered):
             'status_words': 'Screening result, not compared with plant data.'}
 
 
+# SPEC29 package 19: block flags no card of the app shows beside its block (the spray layout,
+# the published stack law, an entered anneal); found anywhere in the result, they join the notes
+# (the thin-gauge and doubled-pass flags are shown beside their blocks on the set-up result)
+NOTE_BLOCK_FLAGS = ('SPRAY_LAYOUT_ENTERED', 'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS',
+                    'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE',
+                    'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES', 'RADIAL_STACK_LAW_OTHER_GAUGE',
+                    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS')
+
+
+def _block_flags(result):
+    found = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                if isinstance(v, str):
+                    if v in NOTE_BLOCK_FLAGS and v not in found:
+                        found.append(v)
+                else:
+                    walk(v)
+    walk({k: v for k, v in result.items() if k not in ('inputs', 'flags')})
+    return [f for f in NOTE_BLOCK_FLAGS if f in found]
+
+
 def _flags_plain(result):
     out = []
-    for f in result.get('flags') or []:
+    top = list(result.get('flags') or [])
+    for f in top + [x for x in _block_flags(result) if x not in top]:
         if f in FLAGS:
             out.append({'flag': f, 'text': FLAGS[f][0], 'what_to_do': FLAGS[f][1],
                         'described': True})
@@ -7177,8 +7519,9 @@ def _flow_stress_view(result):
                      f'{_f3(lo)} to {_f3(hi)} times the entered value over the passes'
                      + ('; the roll forces use it.' if used else '; shown only, the roll forces '
                                                                  'do not use it.')),
-            'caveat': ('The speed part is an extrapolation: the measured speeds end about five '
-                       'decades below rolling.')}
+            'caveat': ('The speed part is an extrapolation: the measured speeds of the cited '
+                       'value end about five decades below rolling, and the published sources '
+                       'disagree by a factor of three to seven.')}
 
 
 # ============================================================================= Phase 2 views
@@ -8399,6 +8742,9 @@ def _recipe_view(result):
             elif r.get('status') == 'GRADE_NOT_CAPTURED_IN_SOURCE':
                 lines.append(f'{r["standard"]}, {g}: the source does not give this grade at this '
                              'gauge.')
+            elif r.get('status') == rrules.BY_AGREEMENT:      # SPEC29 package 18
+                lines.append(f'{r["standard"]}, {g}: no number at {_um(gauge)}; the pinhole '
+                             'count is by agreement between supplier and customer.')
         if st.get('gauge_status') not in (None, 'IN_BAND'):
             lines.append(f'{st["standard"]}: the gauge of {_um(gauge)} is not covered by the '
                          'table (it is never extended).')
@@ -8434,6 +8780,13 @@ def _recipe_view(result):
     else:
         pin_text = ('Pinholes: no published limit at the final gauge of '
                     f'{_um(gauge) if gauge else "the route"}.')
+    # SPEC29 package 18: the particle context the rule does not use, marked as such
+    ctx = ph.get('context') if isinstance(ph.get('context'), dict) else None
+    for x in (ctx or {}).get('items') or []:
+        if isinstance(x, dict) and x.get('text'):
+            t = re.sub(r'\s*Context only, not used by the rule\.\s*$', '',
+                       thin_plain(x['text']))
+            lines.append(f'{PINHOLE_CONTEXT_TITLE}: {t}')
     if tk is None and not rows:
         return {'available': False}
     return {'available': True, 'coil_temperature_k': tk, 'refs': refs, 'rows': rows,
@@ -9075,8 +9428,8 @@ def _phase2_cards(views):
             [x for x in (v['verdicts_text'], v['hardest_text'], v['agree_text'],
                          v['nip_text'], v['stack_text']) if x],
             [f'{x["label"]}: {_f3(x["value"])}, {x["verdict"]}' for x in v['lanes']],
-            caveat='The answer turns on the stack stiffness you entered; no measured value for '
-                   'oily aluminium foil was found.'))
+            caveat='The answer turns on the stack stiffness used; one measured law for oily '
+                   'aluminium foil is published (13 µm, 0.4 to 3.8 MPa, one measurement).'))
     t = (views['coil_view'] or {}).get('temperature') or {}
     if t.get('available') and t['times'] and t.get('regime') in ('warming', 'at_ambient'):
         warm = t['regime'] == 'warming'
@@ -9483,8 +9836,17 @@ def recipe_input_model(case):
                         if n or other else 'not filled in: nothing is set beside the tool\'s '
                                             'values')}
     gauge = None
+    floor = None
     if propose or values.get('recipe_mode') == 'propose':
         gauge = recipe_product_gauge(case)
+        # SPEC29 package 18: the mark of a product gauge covered with a mark, under the field
+        fin = (rc or {}).get('final_thickness_m')
+        if _isnum(fin) and fin > 0:
+            f = recipe_floor(case, fin)
+            floor = {'level': f['level'], 'mark': f['mark'], 'note': f.get('note', ''),
+                     # the answer it was made for: the page shows the mark only beside it
+                     'answer': answer_from_si(RECIPE_QUESTION_BY_ID['recipe_product_gauge'],
+                                              fin)}
     ready, short = '', {}
     if propose:
         ready = ('It proposes the passes first, then checks them: on the worked example that '
@@ -9493,7 +9855,8 @@ def recipe_input_model(case):
                  'development machine; an estimate, not a promise).')
         short = {k: f'Proposes the passes (about {v} s more).' for k, v in RECIPE_ADDED_S.items()}
     return {'recipe_choose': choose, 'recipe_values': vals, 'recipe_propose': propose,
-            'recipe_gauge': gauge, 'recipe_ready': ready, 'recipe_ready_short': short}
+            'recipe_gauge': gauge, 'recipe_floor': floor, 'recipe_ready': ready,
+            'recipe_ready_short': short}
 
 
 # SPEC25 package 9: what "Along the coil" adds to the table run, measured through the engine's
@@ -11105,6 +11468,418 @@ def route_matrix(passes, pass_rows):
     return {'rows': rows_out, 'columns': cols, 'cells': cells}
 
 
+# ------------------------------------------------------------------ SPEC29 package 18
+# Thin gauges and the doubled pass on the set-up result. Every number is made here (R4); the
+# page draws the words. A pass at or above 12 µm whose floor is "built to" and whose roll gap
+# comes from the usual model shows nothing new on its row beyond the force records the engine
+# already attached (R6: shown where it changes what a reader concludes); the floor sentence
+# and the roll-gap source stay in the row's details.
+THIN_SOURCE_WORDS = {tg.DEFAULT_FOIL_MODEL: 'the default foil model (not checked against a mill)',
+                     tg.SECOND_FOIL_MODEL: 'the second foil model only (not checked against a '
+                                           'mill)',
+                     tg.NO_ROLL_GAP: 'no roll-gap model gave a result for this pass',
+                     tg.SHEET_MODEL: 'the sheet model',
+                     tg.SUPPLIED: 'values you supplied'}
+FLOOR_LEVEL_SHORT = {'build': 'inside the floors the tool is built to',
+                     'cover_marked': 'covered with a mark (rolled by few, no published check)',
+                     'refuse': 'below the lowest gauge reported for its kind: nothing computed',
+                     tg.NEEDS_KIND: 'the lowest gauge depends on whether the last pass is '
+                                    'rolled doubled, which is not known'}
+FLOOR_KIND_SHORT = {'single_sheet': 'single sheet', 'doubled': 'per sheet, rolled doubled',
+                    tg.NOT_KNOWN: 'kind of last pass not known'}
+# the friction pair (rows shown beside the case and used for nothing, as the engine's pair
+# says): a not-credible row reads "shown, not used"
+CREDIBILITY_SHORT = {bd.CREDIBILITY_INSIDE: 'inside the 0.9 to 2.3 kN/mm reported for foil',
+                     bd.CREDIBILITY_OUTSIDE: 'not credible: shown, not used'}
+
+
+def credibility_words(cred, force_per_width, not_used):
+    """An estimate's credibility mark in words (review of packages 18 and 19): "shown, not
+    used" only where the engine leaves the roll gap unused (``not_used``, a not-credible
+    fallback); a not-credible value the engine still compares is "marked not credible" with
+    why, from the reported range (``band_diagnosis.FOIL_LOAD_RANGE_N_M``)."""
+    if cred == bd.CREDIBILITY_INSIDE:
+        return CREDIBILITY_SHORT[cred]
+    if cred != bd.CREDIBILITY_OUTSIDE:
+        return ''
+    lo, hi = bd.FOIL_LOAD_RANGE_N_M
+    side = ('above' if _isnum(force_per_width) and force_per_width > hi else
+            'below' if _isnum(force_per_width) and force_per_width < lo else 'outside')
+    why = (f'{side} the {js_sig(lo / 1e6, 3)} to {js_sig(hi / 1e6, 3)} kN/mm reported for '
+           'battery-foil passes')
+    return (f'not credible ({why}): shown, not used' if not_used
+            else f'marked not credible: {why}')
+NOISE_ORIGIN_WORDS = {'vendor_reference': 'a vendor\'s stated figure, not your gauge\'s',
+                      'entered': 'your gauge, as entered'}
+THIN_PAIR_TITLE = 'At two friction values'
+DOUBLED_PART_TITLE = 'The doubled pass, estimated as one strip of twice the gauge'
+DOUBLED_ESTIMATE_TIP = ('The two sheets are treated as one strip of twice the gauge: an '
+                        'estimate. The tool does not model two sheets in one roll gap (their '
+                        'oil film, their friction on each other, the matt sides).')
+DOUBLED_INPUT_WORDS = {
+    'setup_check.doubled_inputs.finishing_roll_ra_m': 'the roughness Ra of the finishing work '
+                                                       'roll',
+    'setup_check.doubled_inputs.partner_sheet_entry_thickness_m': 'the entry gauge of the other '
+                                                                   'sheet',
+    'setup_check.doubled_inputs.partner_sheet_exit_thickness_m': 'the exit gauge of the other '
+                                                                  'sheet',
+    'setup_check.doubled_inputs.sheets': 'the number of sheets in the roll gap',
+    'width_m of the doubled pass': 'the strip width of the doubled pass on its route row'}
+DOUBLED_INPUT_WHERE = ('Inputs marked "needs this input" are entered in the case file ("Download '
+                       'the case file" gives the file to edit); the app does not ask them.')
+RULE_KIND = {tg.RULE_INSIDE: 'within', tg.RULE_OUTSIDE: 'outside', tg.RULE_NEEDS_INPUT:
+             'not_assessed', tg.RULE_NOT_APPLICABLE: 'no_comparison', tg.RULE_NO_LIMIT:
+             'no_comparison', tg.RULE_REFUSED: 'outside', tg.RULE_REFERENCE: 'no_comparison'}
+DOUBLED_LIMIT_KIND = {'ESTIMATE_WITHIN_ENTERED_LIMIT': 'within',
+                      'ESTIMATE_ABOVE_ENTERED_LIMIT': 'outside',
+                      'ESTIMATE_LIMIT_NOT_ENTERED': 'not_assessed',
+                      'ESTIMATE_NOT_AVAILABLE': 'not_assessed',
+                      'ESTIMATE_NOT_CREDIBLE_NOT_USED': 'not_assessed'}
+_PLAIN_REF = re.compile(r'\s*\((?:SPEC\d+[^()]*|[A-Z]{2,3} Part [\d.]+[^()]*|O\d+|H\d+|L-[A-Z]+(?:-[A-Z]+)?-\d+)\)'
+                        r'|\s*\[[^\[\]]*\]')
+_MODULE_REF = re.compile(r'\s*\((?:[a-z_]+\.)+[a-z_]+\)')
+
+
+def thin_plain(text):
+    """Engine text of the thin-gauge blocks for the page: source keys as read words
+    (``clean``), case keys as the question that asks them (``ac_plain``), then left-over
+    bracketed references (a research note's part, a brief's package, a module's function)
+    dropped."""
+    if not isinstance(text, str) or not text:
+        return text or ''
+    t = ac_plain(text)[0]
+    t = _MODULE_REF.sub('', t)
+    t = _PLAIN_REF.sub('', t)
+    t = re.sub(r'\s+([.;,)])', r'\1', re.sub(r' {2,}', ' ', t)).strip()
+    return _NOT_VALIDATED.sub('not checked', t)
+
+
+def _mu(x):
+    return js_sig(x, 3) if _isnum(x) else 'not known'
+
+
+def _numd(**kw):
+    """A typed number set (R4): the keys with a value only, each to 6 significant digits."""
+    return r6({k: v for k, v in kw.items() if v is not None and v != []})
+
+
+def _first_lower(t):
+    return t[:1].lower() + t[1:] if t and not t[:2].isupper() else t
+
+
+def _um_q(x):
+    return scheck.q(x, 'm') if _isnum(x) else 'no value'
+
+
+def _kn_mm(x):
+    return f'{js_sig(x / 1e6, 3)} kN/mm'
+
+
+def _bite_source_of(result, label, is_case_pass):
+    """The roll-gap source of a checked pass (``thin_gauge.bite_source``) as the engine wrote
+    it: the route pass by its label, the pass under study from the gauge floor of the result."""
+    fr = result.get('foil_regime') if isinstance(result.get('foil_regime'), dict) else {}
+    for x in (fr.get('schedule_bites') or []) + list(
+            (fr.get('extended_bite_domain') or {}).get('passes') or []):
+        if isinstance(x, dict) and x.get('label') == label and isinstance(
+                x.get('bite_source'), dict):
+            return x['bite_source']
+    if is_case_pass:
+        bs = (fr.get('gauge_floor') or {}).get('bite_source')
+        if isinstance(bs, dict):
+            return bs
+    return None
+
+
+def records_line(fr):
+    """One short line of a pass's force against the printed records of its gauge
+    (``thin_gauge.force_records_view``); the span and the load-cell note go to the details."""
+    if not isinstance(fr, dict) or not _isnum(fr.get('force_per_width_n_m')):
+        return None
+    pos = fr.get('position')
+    kind = tg.RECORD_KIND_WORDS.get(fr.get('kind'), 'passes')
+    cls = fr.get('gauge_class_words') or 'this gauge'
+    n, printed = fr.get('count') or 0, fr.get('with_printed_width') or 0
+    if pos == tg.NO_RECORD:
+        text = f'no printed record for {kind} with a strip exit of {cls}'
+    else:
+        text = (f'{tg.POSITION_WORDS.get(pos, "against the printed records")} for {kind} with a '
+                f'strip exit of {cls} ({n} record{"" if n == 1 else "s"}, '
+                f'{printed if printed else "none"} with a printed width)')
+    cap = fr.get('mill_capacity') if isinstance(fr.get('mill_capacity'), dict) else None
+    if cap and cap.get('position') in tg.CAPACITY_WORDS:
+        lo, hi = cap.get('range_n_m') or tg.MILL_CAPACITY_N_M
+        text += (f'; {tg.CAPACITY_WORDS[cap["position"]]}, about {js_sig(lo / 1e6, 3)} to '
+                 f'{js_sig(hi / 1e6, 3)} kN/mm (from builders\' pages)')
+    span = fr.get('span_n_m')
+    det = [thin_plain(fr.get('sentence') or '')]
+    if fr.get('load_cell_note'):
+        det.append('The printed forces are load-cell totals: ' + thin_plain(
+            fr['load_cell_note'].replace('printed forces are load-cell totals; ', '')) + '.')
+    det.append('A reference only: the records change no number, mark or status.')
+    return {'text': f'Roll force {_kn_mm(fr["force_per_width_n_m"])} against the printed '
+                    f'records: {text}.',
+            'position': pos, 'details': [d for d in det if d],
+            'num': _numd(value=fr['force_per_width_n_m'], unit='N/m',
+                       span=span if isinstance(span, list) else None)}
+
+
+def stone_line(st):
+    """Stone's minimum gauge as context (``thin_gauge.stone_context``), never a floor."""
+    if not isinstance(st, dict) or not _isnum(st.get('printed_minimum_m')):
+        return None
+    less = st.get('printed_minimum_less_mean_tension_m')
+    return {'text': (f'Stone\'s minimum gauge (context, not a floor): {_um_q(st["printed_minimum_m"])} '
+                     f'at friction {_mu(st.get("friction_coefficient"))}'
+                     + (f' ({_um_q(less)} less the mean tension)' if _isnum(less) else '')
+                     + f'; the pass exits at {_um_q(st.get("exit_thickness_m"))}. The formula is '
+                     'known to give more than foil mills roll; it moves no floor and no number.'),
+            'num': _numd(value=st['printed_minimum_m'], unit='m',
+                       friction=st.get('friction_coefficient'))}
+
+
+def friction_pair_view(tp, not_used=None):
+    """The fold "At two friction values" of a thin pass (``foil_regime.thin_pass_friction_pair``
+    of the engine, SPEC29 package 11): each row with its friction, force, model and credibility
+    mark, the case's own friction, the conclusion sentence and the not-used reason."""
+    if not isinstance(tp, dict) or not tp.get('rows'):
+        return None
+    rows = []
+    for r in tp['rows']:
+        mu = r.get('friction_coefficient')
+        f = r.get('force_per_width_n_m')
+        cred = r.get('bite_credibility')
+        if r.get('refused') or not _isnum(f):
+            force, mark, kind = 'no result', 'no roll gap at this friction', 'not_assessed'
+            why = thin_plain(r.get('refused') or tg.NO_RESULT_AT_FRICTION)
+        else:
+            force = _kn_mm(f)
+            mark = CREDIBILITY_SHORT.get(cred, 'no credibility mark')
+            kind = 'outside' if cred == bd.CREDIBILITY_OUTSIDE else 'within'
+            why = ''
+        slip = r.get('forward_slip_fraction')
+        rows.append({'role': r.get('role'), 'role_words': thin_plain(r.get('role_words') or ''),
+                     'friction': _mu(mu), 'force': force,
+                     'model': thin_plain(r.get('model_words') or '') if _isnum(f) else '',
+                     'mark': mark, 'kind': kind, 'reason': why,
+                     'is_case': r.get('role') == 'case',
+                     'tip': thin_plain(r.get('sentence') or ''),
+                     'num': _numd(friction=mu, value=f if _isnum(f) else None,
+                                unit='N/m' if _isnum(f) else None,
+                                forward_slip=slip if _isnum(slip) else None)})
+    pair = tp.get('pair') or []
+    st = stone_line((tp.get('gauge_floor') or {}).get('stone_minimum_context'))
+    return {'title': THIN_PAIR_TITLE,
+            'lead': (f'The pass at the friction values fitted to published thin passes '
+                     f'({" and ".join(_mu(x) for x in pair)}: fits, not measured, not your '
+                     f'mill\'s friction) and at its own friction '
+                     f'{_mu(tp.get("case_friction_coefficient"))}. Shown beside it, used for no '
+                     'row, mark or status.'),
+            'rows': rows, 'conclusion': thin_plain(tp.get('conclusion') or ''),
+            'not_used': thin_plain(not_used) if not_used else '',
+            'flags': [FLAGS[x][0] for x in tp.get('flags') or [] if x in FLAGS],
+            'stone': st,
+            'num': _numd(pair=list(pair), case_friction=tp.get('case_friction_coefficient'))}
+
+
+def thin_model_view(row, result, p):
+    """What the model row of a checked pass carries for thin gauges (SPEC29 packages 2, 3, 11,
+    13): the floor and roll-gap source as one short line where they matter, the force records
+    line, the fold "At two friction values" of a thin pass, and the details (the floor sentence,
+    the roll-gap source, Stone's context). None where none of it applies."""
+    if not isinstance(row, dict):
+        return None
+    fl = row.get('gauge_floor') if isinstance(row.get('gauge_floor'), dict) else None
+    tp = row.get('thin_pass_friction_pair')
+    bs = _bite_source_of(result, p.get('label'), bool(p.get('is_case_pass')))
+    if bs is None and isinstance(tp, dict):
+        bs = (tp.get('gauge_floor') or {}).get('bite_source')
+    nu = None
+    fr_ = result.get('foil_regime') if isinstance(result.get('foil_regime'), dict) else {}
+    labels = {p.get('label')} | ({'case pass'} if p.get('is_case_pass') else set())
+    for x in fr_.get('thin_fallback_not_used') or []:
+        if isinstance(x, dict) and x.get('label') in labels:
+            nu = x.get('reason')
+    strip = (fl or {}).get('strip_gauge_m')
+    thin = _isnum(strip) and strip < tg.THIN_FALLBACK_BELOW_M
+    level = (fl or {}).get('level')
+    src = (bs or {}).get('source')
+    matters = bool(fl) and (level != 'build' or thin or src in (tg.SECOND_FOIL_MODEL,
+                                                                 tg.NO_ROLL_GAP))
+    line = ''
+    if matters:
+        g = fl.get('gauge_per_sheet_m')
+        line = (f'{_um_q(g)} {FLOOR_KIND_SHORT.get(fl.get("kind"), "")}: '
+                f'{FLOOR_LEVEL_SHORT.get(level, level)}.'
+                + (f' Roll gap from {THIN_SOURCE_WORDS[src]}' if src in THIN_SOURCE_WORDS else '')
+                + ('; its force is not credible: shown, not used.' if nu and src in
+                   THIN_SOURCE_WORDS else ' Its force is not credible: shown, not used.' if nu
+                   else '.' if src in THIN_SOURCE_WORDS else ''))
+    rec = records_line(row.get('force_records'))
+    pair = friction_pair_view(tp, nu)
+    details = []
+    if fl:
+        details.append('Gauge floor: ' + _first_lower(thin_plain(fl.get('sentence') or '')))
+        flag = fl.get('flag')
+        if flag in FLAGS:
+            details.append(FLAGS[flag][0])
+    if bs:
+        details.append(thin_plain(bs.get('text') or ''))
+    st = stone_line((fl or {}).get('stone_minimum_context')
+                    or ((fr_.get('gauge_floor') or {}).get('stone_minimum_context')
+                        if p.get('is_case_pass') else None))
+    if st and not pair:
+        details.append(st['text'])
+    if rec:
+        details += rec['details']
+    if not (line or rec or pair):
+        return {'line': '', 'records': None, 'pair': None, 'details': [d for d in details if d],
+                'level': level, 'source_code': src} if details else None
+    return {'line': line, 'records': rec, 'pair': pair, 'details': [d for d in details if d],
+            'level': level, 'source_code': src,
+            'num': _numd(gauge_per_sheet=(fl or {}).get('gauge_per_sheet_m'),
+                         strip_gauge=strip, unit='m')}
+
+
+def noise_line(mn):
+    """The gauge-noise line of the thickness row of the last checked pass (SPEC29 package 15):
+    the noise at two standard deviations, where it comes from, its share of the tolerance band;
+    never added to the budget."""
+    if not isinstance(mn, dict) or not _isnum(mn.get('noise_m')):
+        return None
+    share = mn.get('share_of_band')
+    band = mn.get('band_m')
+    text = (f'Gauge noise: ±{_um_q(mn["noise_m"])} at two standard deviations '
+            f'({NOISE_ORIGIN_WORDS.get(mn.get("origin"), "as stated")})'
+            + (f', {_pct(share)} % of the tolerance band of ±{_um_q(band)}' if _isnum(share)
+               and _isnum(band) else ', no tolerance band compared on this pass')
+            + '. The reading\'s noise, not the strip\'s variation: not added to the gauge budget.')
+    return {'text': text, 'details': [thin_plain(mn.get('sentence') or '')],
+            'num': _numd(value=mn['noise_m'], unit='m',
+                       share_of_band=share if _isnum(share) else None,
+                       band=band if _isnum(band) else None)}
+
+
+def _doubled_value_words(v, unit):
+    if not _isnum(v):
+        return 'no estimate'
+    return 'estimate ' + scheck.q(v, unit)
+
+
+def doubled_part(sc_):
+    """The card part "The doubled pass, estimated as one strip of twice the gauge" of a set-up
+    result whose last pass is doubled (``setup_check.doubled_pass``, SPEC29 packages 12 and 14):
+    every number named an estimate; the rule rows as a list with the engine's status words; a
+    rule that needs an input says which; not the headline and not counted. None without it."""
+    d = sc_.get('doubled_pass') if isinstance(sc_, dict) else None
+    if not isinstance(d, dict):
+        return None
+    if d.get('status') == 'FAILED':
+        return {'title': DOUBLED_PART_TITLE, 'failed': True,
+                'lead': 'The estimate could not be made: ' + thin_plain(words(
+                    str(d.get('error') or '').split(': ', 1)[-1])) + '.',
+                'tip': DOUBLED_ESTIMATE_TIP, 'table': None, 'rules': [], 'sheet': [],
+                'not_built': [], 'gauges': '', 'line': '', 'rules_line': '', 'flags': []}
+    e = d.get('estimate') or {}
+    h0, h1 = e.get('gauge_per_sheet_entry_m'), e.get('gauge_per_sheet_exit_m')
+    s0, s1 = e.get('strip_entry_thickness_m'), e.get('strip_exit_thickness_m')
+    gauges = ''
+    if _isnum(h0) and _isnum(h1):
+        gauges = (f'2 × {_um_words(h0 * 1e6)} → 2 × {_um_words(h1 * 1e6)} µm per sheet'
+                  + (f', as one strip of {_um_words(s0 * 1e6)} → {_um_words(s1 * 1e6)} µm'
+                     if _isnum(s0) and _isnum(s1) else ''))
+    rows, items = [], []
+    for x in d.get('limit_rows') or []:
+        v, lim, unit = x.get('value'), x.get('limit'), x.get('unit') or ''
+        kind = DOUBLED_LIMIT_KIND.get(x.get('status'), 'not_assessed')
+        flagged = (e.get('bite_credibility') == bd.CREDIBILITY_OUTSIDE and not e.get('not_used')
+                   and x.get('status') in ('ESTIMATE_WITHIN_ENTERED_LIMIT',
+                                           'ESTIMATE_ABOVE_ENTERED_LIMIT'))
+        rows.append([clean(x.get('name') or '').capitalize(), _doubled_value_words(v, unit),
+                     scheck.q(lim, unit) if _isnum(lim) else 'none entered',
+                     thin_plain(x.get('status_words') or '')
+                     + (', on a force marked not credible' if flagged else '')
+                     + (f': {thin_plain(x["reason"])}' if x.get('reason') else '')])
+        items.append({'id': x.get('quantity'), 'kind': kind,
+                      'num': _numd(value=v if _isnum(v) else None, unit=unit or None,
+                                 limit=lim if _isnum(lim) else None,
+                                 margin=x.get('margin') if _isnum(x.get('margin')) else None,
+                                 share=x.get('margin_fraction')
+                                 if _isnum(x.get('margin_fraction')) else None)})
+    table = {'head': ['Quantity', 'Estimate', 'Entered limit', 'Status'], 'rows': rows,
+             'items': items, 'id': 'doubled_estimate'} if rows else None
+    fpw = e.get('force_per_width_n_m')
+    slip = e.get('forward_slip_fraction')
+    est_line = ''
+    if _isnum(fpw):
+        est_line = (f'Estimate: {_kn_mm(fpw)} roll force per width'
+                    + (f', forward slip {js_sig(slip, 2)} (estimate)' if _isnum(slip) else '')
+                    + (f', from {THIN_SOURCE_WORDS[(e.get("bite_source") or {}).get("source")]}'
+                       if (e.get('bite_source') or {}).get('source') in THIN_SOURCE_WORDS else '')
+                    + (f'; {cw}' if (cw := credibility_words(e.get('bite_credibility'), fpw,
+                                                             e.get('not_used'))) else '')
+                    + '.')
+    elif e.get('status') and e.get('status') != tg.ESTIMATE:
+        est_line = 'No estimate: ' + thin_plain(e.get('sentence') or '')
+    rec = records_line(e.get('force_records'))
+    rules_in = (d.get('rules') or {}).get('rows') or []
+    rules, counts = [], {}
+    for r in rules_in:
+        st = r.get('status')
+        kind = RULE_KIND.get(st, 'no_comparison')
+        need = ''
+        if st == tg.RULE_NEEDS_INPUT:
+            need = ('Needs ' + DOUBLED_INPUT_WORDS.get(r.get('input'), 'a value of the case file')
+                    + ' (case file only).')
+        counts[st] = counts.get(st, 0) + 1
+        rules.append({'id': r.get('rule'), 'name': thin_plain(r.get('name') or '').capitalize(),
+                      'status': st, 'kind': kind,
+                      'status_words': thin_plain(r.get('status_words') or ''),
+                      'text': thin_plain(r.get('sentence') or ''), 'needs': need,
+                      'num': _numd(value=r.get('value') if _isnum(r.get('value')) else None,
+                                 unit=r.get('unit'))})
+    parts = []
+    for st, w in ((tg.RULE_OUTSIDE, 'outside published practice (a mark, not a block)'),
+                  (tg.RULE_NEEDS_INPUT, 'need an input'),
+                  (tg.RULE_INSIDE, 'inside published practice')):
+        if counts.get(st):
+            n = counts[st]
+            parts.append(f'{n} {w.replace("need ", "needs ") if n == 1 else w}')
+    sheet = []
+    for x in d.get('per_sheet_rows') or []:
+        if x.get('item') == 'pinholes':
+            for stn in x.get('standards') or []:
+                for pr in stn.get('rows') or []:
+                    if pr.get('sentence'):
+                        sheet.append(thin_plain(pr['sentence']))
+        elif x.get('sentence') and x.get('item') != 'floor':
+            sheet.append(thin_plain(x['sentence']))
+    fl = e.get('floor') or {}
+    floor_line = ''
+    if fl:
+        floor_line = (f'Gauge floor: {_um_q(fl.get("gauge_per_sheet_m"))} '
+                      f'{FLOOR_KIND_SHORT.get(fl.get("kind"), "")}, '
+                      f'{FLOOR_LEVEL_SHORT.get(fl.get("level"), "")}.')
+    det = [thin_plain(e.get('sentence') or '')] + ([thin_plain(fl['sentence'])]
+                                                    if fl.get('sentence') else [])
+    return {'title': DOUBLED_PART_TITLE, 'failed': False, 'pass_id': pass_id(d.get('label')),
+            'short': _short(d.get('label')), 'gauges': gauges,
+            'lead': ('Not the headline and not counted: the route is checked up to the pass '
+                     'before the doubled pass. Every number here is an estimate.'),
+            'tip': DOUBLED_ESTIMATE_TIP, 'line': est_line, 'floor': floor_line,
+            'records': rec, 'table': table,
+            'rules': rules, 'rules_where': DOUBLED_INPUT_WHERE if counts.get(
+                tg.RULE_NEEDS_INPUT) else '', 'rules_line': ('Published practice of the doubled pass: '
+                                           + ', '.join(parts) + '.') if parts else '',
+            'sheet': sheet,
+            'not_built': [thin_plain(t) for t in d.get('not_built') or []],
+            'flags': [FLAGS[f][0] for f in d.get('flags') or [] if f in FLAGS],
+            'details': [t for t in det if t],
+            'num': _numd(gauge_per_sheet_entry=h0, gauge_per_sheet_exit=h1,
+                       strip_entry=s0, strip_exit=s1, unit='m',
+                       force_per_width=fpw if _isnum(fpw) else None)}
+
+
 def setup_view(result):
     """The set-up check for the page (``setup_check`` of a result): product, scope, route, per
     checked pass the closest margin and the rows (margin rows with their bar; the others as one
@@ -11146,8 +11921,25 @@ def setup_view(result):
                 and origins.get('pass.friction_coefficient') == 'preset')
             fric['details'] = [clean(breport.sc_plain(d, names)) for d in fric['details']]
         rests = set((fs or {}).get('rests_on_flow_stress') or ())
+        thin_apart = noise_apart = None
         for rv, r in zip(rows, p.get('rows') or []):
             rv['rests'] = r.get('class_id') in rests
+            # SPEC29 package 18: the thin-gauge lines of the model row, the noise line of the
+            # thickness row (added keys; None where the row carries none)
+            rv['thin'] = (thin_model_view(r, result, p) if r.get('class_id') == 'model_domain'
+                          else None)
+            rv['noise'] = noise_line(r.get('measurement_noise'))
+            if rv['thin'] and rv['thin'].get('details'):
+                rv['details'] = rv['details'] + [clean(d) for d in rv['thin']['details']]
+            if rv['noise']:
+                rv['details'] = rv['details'] + rv['noise']['details']
+            if r.get('status') not in breport.SC_MARGIN_STATUSES:
+                # a row the table folds into "cannot say": its lines shown on the pass instead
+                if rv['thin'] and (rv['thin'].get('line') or rv['thin'].get('records')
+                                   or rv['thin'].get('pair')):
+                    thin_apart = rv['thin']
+                if rv['noise']:
+                    noise_apart = rv['noise']
             rv['ends'] = _ends_lines(r)
             if rv['ends']:
                 rv.update(bar=None, margin='', value='')
@@ -11190,7 +11982,10 @@ def setup_view(result):
                        'closest': closest, 'groups': groups,
                        'cannot_say': _cannot_say([r for r in rows if r not in shown]),
                        'estimate_names': names, 'friction': fric,
-                       'rests_tag': RESTS_TAG if rests else ''})
+                       'rests_tag': RESTS_TAG if rests else '',
+                       # SPEC29 package 18: the model row's thin-gauge lines and the noise line
+                       # where their row is folded into "cannot say"
+                       'thin_apart': thin_apart, 'noise_apart': noise_apart})
     rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
     route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
     near = []
@@ -11274,6 +12069,8 @@ def setup_view(result):
         # same rows as the pass-by-pass tables (in every set-up summary, whatever the view chosen)
         'route_matrix': route_matrix(passes, pass_rows),
         'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
+        # SPEC29 package 18: the doubled last pass as an estimate (None without one)
+        'doubled_part': doubled_part(sc_),
     })
 
 
@@ -12795,6 +13592,110 @@ def recipe_chart_description(c):
         text_alternative=text_alt('The gauge after each pass:'))
 
 
+# SPEC29 package 18: the doubled pass after the proposal, and the pinhole lines of the recipe
+RECIPE_DOUBLED_TITLE = 'After the proposal: the doubled pass, an estimate'
+REDUCTION_RULE_WORDS = ('the tool\'s rule of 50 % reduction for the doubled pass (at most 50 % for '
+                        'a hard doubled pass, from a patent excerpt)')
+PINHOLE_CONTEXT_TITLE = 'Context, not used by the rule'
+
+
+def recipe_doubled_row(rc):
+    """The row of the doubled pass after the proposal (``record.doubled_pass_row`` and the
+    block's ``doubled_pass``, SPEC29 package 12): its gauges per sheet and as one strip, the
+    estimated force and slip, each named an estimate, and where the gauge before doubling comes
+    from, naming the reduction used (the tool's 50 % rule or the value entered). None
+    without a doubled pass."""
+    if not isinstance(rc, dict):
+        return None
+    dp = rc.get('doubled_pass') or (rc.get('search') or {}).get('doubled_pass')
+    if not isinstance(dp, dict):
+        return None
+    rec = rc.get('record') if isinstance(rc.get('record'), dict) else {}
+    row = rec.get('doubled_pass_row') if isinstance(rec.get('doubled_pass_row'), dict) else None
+    e = dp.get('estimate') if isinstance(dp.get('estimate'), dict) else {}
+    src = row or e
+    h0 = src.get('gauge_per_sheet_entry_m') or dp.get('entry_thickness_m')
+    h1 = src.get('gauge_per_sheet_exit_m') or dp.get('exit_thickness_m')
+    s0, s1 = src.get('strip_entry_thickness_m'), src.get('strip_exit_thickness_m')
+    fpw = src.get('force_per_width_n_m')
+    slip = src.get('forward_slip_fraction')
+    red, red_from = dp.get('doubled_reduction'), dp.get('doubled_reduction_from') or ''
+    if _isnum(red):
+        how = (f'the value you entered, {_pct(red)} %' if red_from.startswith('entered')
+               else REDUCTION_RULE_WORDS)
+        before = (f'The gauge before doubling, {_um_q(h0)}, is the product gauge {_um_q(h1)} per '
+                  f'sheet at a reduction of {_pct(red)} % of the doubled pass: {how}.')
+        used = 'entered' if red_from.startswith('entered') else 'rule'
+    elif _isnum(h0):
+        before = (f'The gauge before doubling, {_um_q(h0)}, is the entry gauge of the doubled '
+                  'pass of your route.')
+        used = 'route'
+    else:
+        before = thin_plain(dp.get('sentence') or '')
+        used = None
+    gauges = ''
+    if _isnum(h0) and _isnum(h1):
+        gauges = (f'2 × {_um_words(h0 * 1e6)} → 2 × {_um_words(h1 * 1e6)} µm per sheet'
+                  + (f' (one strip of {_um_words(s0 * 1e6)} → {_um_words(s1 * 1e6)} µm)'
+                     if _isnum(s0) and _isnum(s1) else ''))
+    if _isnum(fpw):
+        est = (f'estimate {_kn_mm(fpw)} roll force per width'
+               + (f', forward slip {js_sig(slip, 2)} (estimate)' if _isnum(slip) else '')
+               + (f', {cw}' if (cw := credibility_words(e.get('bite_credibility'), fpw,
+                                                        e.get('not_used'))) else ''))
+    elif e.get('status') == 'FAILED':
+        est = 'no estimate: ' + thin_plain(str(e.get('error') or '').split(': ', 1)[-1])
+    elif e.get('sentence'):
+        est = 'no estimate: ' + thin_plain(e['sentence'])
+    else:
+        est = 'no estimate: the gauge before doubling is not known'
+    return {'title': RECIPE_DOUBLED_TITLE, 'pass_id': pass_id(src.get('label')),
+            'gauges': gauges, 'line': (gauges + ': ' if gauges else '') + est + '.',
+            'before': before, 'reduction_from': used, 'tip': DOUBLED_ESTIMATE_TIP,
+            'num': _numd(gauge_per_sheet_entry=h0 if _isnum(h0) else None,
+                         gauge_per_sheet_exit=h1 if _isnum(h1) else None,
+                         strip_entry=s0 if _isnum(s0) else None,
+                         strip_exit=s1 if _isnum(s1) else None, unit='m',
+                         force_per_width=fpw if _isnum(fpw) else None,
+                         forward_slip=slip if _isnum(slip) else None,
+                         doubled_reduction=red if _isnum(red) else None)}
+
+
+def pinhole_lines(result):
+    """The pinhole rule of a result (``recipe_checks.pinholes``) in the lines the recipe shows
+    beside a proposal: each standard and grade without a number ("by agreement", SPEC29
+    package 2) said as such, and the context block marked "Context, not used by the rule"
+    (SPEC29 package 14). None where there is nothing of either."""
+    rc = result.get('recipe_checks') if isinstance(result, dict) else None
+    ph = (rc or {}).get('pinholes') if isinstance(rc, dict) else None
+    if not isinstance(ph, dict):
+        return None
+    lines = []
+    gauge = ph.get('final_gauge_m')
+    for st in ph.get('standards') or []:
+        rows = st.get('rows') or []
+        agreed = [r for r in rows if r.get('status') == rrules.BY_AGREEMENT]
+        # one line per standard when every grade of it is by agreement (the owner's rule: one
+        # short line where several marks say the same)
+        groups = [agreed] if agreed and len(agreed) == len(rows) else [[r] for r in agreed]
+        for grp in groups:
+            r = grp[0]
+            g = ('every grade' if len(grp) > 1 or len(rows) == 1 and len(grp) == 1 and
+                 r.get('grade') is None else GRADE_WORDS.get(r.get('grade'), 'every grade'))
+            lines.append(f'{r.get("standard") or st.get("standard")}, {g}: no number at '
+                         f'{_um_q(gauge)} (band {(r.get("band") or {}).get("label", "")}); '
+                         'the pinhole count is by agreement between supplier and customer. '
+                         'No limit is assumed.')
+    ctx = ph.get('context') if isinstance(ph.get('context'), dict) else None
+    items = [thin_plain(x.get('text') or '') for x in (ctx or {}).get('items') or []
+             if isinstance(x, dict) and x.get('text')]
+    items = [re.sub(r'\s*Context only, not used by the rule\.\s*$', '', t) for t in items]
+    if not lines and not items:
+        return None
+    return {'lines': lines,
+            'context': {'title': PINHOLE_CONTEXT_TITLE, 'items': items} if items else None}
+
+
 def recipe_view(result):
     """The card "The proposed passes" of a set-up result with "Propose passes for me": one
     sentence (the count and what bound it), the chart (from ``recipe_chart``), how to read it,
@@ -12825,7 +13726,10 @@ def recipe_view(result):
                details={'tiers': _rc_tiers_rows(search),
                         'binds': _rc_binds_rows(search, _proposed_ids(rc)),
                         'windows': _rc_windows(search), 'friction': _rc_friction(search)},
-               check=[rc_plain(t) for t in rc.get('sentences') or [] if t])
+               check=[rc_plain(t) for t in rc.get('sentences') or [] if t],
+               # SPEC29 package 18 (added keys): the doubled pass after the proposal, the
+               # pinhole lines (by agreement; the context the rule does not use)
+               doubled_row=recipe_doubled_row(rc), pinholes=pinhole_lines(result))
     json.dumps(out, allow_nan=False)
     return out
 
@@ -13625,6 +14529,61 @@ SETUP_STANDING = (
 )
 
 
+# SPEC29 package 18 (package 17 of the engine): the reference bands of the entered spray
+# coefficient, each on its own basis, the basis of the entered value first
+SPRAY_BANDS_TITLE = 'Your spray cooling strength against published values'
+SPRAY_BAND_KIND = {bthermal.SPRAY_BAND_INSIDE: 'within', bthermal.SPRAY_BAND_BELOW: 'outside',
+                   bthermal.SPRAY_BAND_ABOVE: 'outside',
+                   bthermal.SPRAY_BAND_OTHER_LENGTH: 'no_comparison',
+                   bthermal.SPRAY_BAND_NEEDS_ARC: 'no_comparison'}
+
+
+def _kw_m2k(x):
+    return f'{js_sig(x / 1e3, 3)} kW/m²K'
+
+
+def spray_bands_view(result):
+    """``thermal_check.inputs[spray].plausibility_band`` for the page: the basis of the entered
+    coefficient first, then each band with its basis, its range and its position in the
+    engine's words ("not compared: ..." where it says so), and the line that it is a reference,
+    not a check of the mill. None without it."""
+    tc = result.get('thermal_check') if isinstance(result, dict) else None
+    sp = next((f for f in (tc or {}).get('inputs') or [] if isinstance(f, dict)
+               and f.get('item') == 'spray_heat_transfer_coefficient'), None) \
+        if isinstance(tc, dict) else None
+    pb = (sp or {}).get('plausibility_band')
+    if not isinstance(pb, dict) or not pb.get('bands'):
+        return None
+    bands = []
+    for b in pb['bands']:
+        lo, hi = (b.get('range_w_m2k') or [None, None])[:2]
+        pos = b.get('position')
+        bands.append({'id': b.get('id'), 'basis': thin_plain(b.get('basis') or ''),
+                      'range': (f'{js_sig(lo / 1e3, 3)} to {_kw_m2k(hi)}'
+                                if _isnum(lo) and _isnum(hi) else ''),
+                      'position': bthermal.SPRAY_BAND_WORDS.get(pos, 'not compared'),
+                      'kind': SPRAY_BAND_KIND.get(pos, 'no_comparison'),
+                      'text': thin_plain(b.get('sentence') or ''),
+                      'num': _numd(low=lo, high=hi, unit='W/(m2 K)',
+                                   value=b.get('value_w_m2k'))})
+    value = sp.get('value')
+    first = bands[0] if bands else None
+    def part(b):
+        basis = ('as ' if b['basis'].startswith('a ') else '') + b['basis']
+        if b['position'].startswith('not compared: '):
+            return f'not compared {basis} ({b["position"][len("not compared: "):]})'
+        return f'{b["position"]} {basis}'
+    line = ((f'Your {_kw_m2k(value)}: ' if _isnum(value) else '')
+            + '; '.join(part(b) for b in bands) + '.')
+    return {'title': SPRAY_BANDS_TITLE,
+            'basis': thin_plain(pb.get('entered_basis_sentence') or ''),
+            'line': line[:1].upper() + line[1:] if not _isnum(value) else line,
+            'bands': bands, 'note': thin_plain(pb.get('not_a_calibration') or ''),
+            'kind': ('outside' if any(b['kind'] == 'outside' for b in bands) else
+                     first['kind'] if first else 'no_comparison'),
+            'num': _numd(value=value if _isnum(value) else None, unit='W/(m2 K)')}
+
+
 def setup_summary(result, case=None):
     """The plain summary of a set-up run (the set-up path, ``result['path'] == 'setup'``): the
     set-up views, the flags in plain words and the standing statements; no shortlist (the
@@ -13645,6 +14604,8 @@ def setup_summary(result, case=None):
                                                 result),
            'flags_plain': _flags_plain(result),
            'notes_screen': trust_notes(_flags_plain(result)),
+           # SPEC29 package 18: the spray coefficient's reference bands (None without them)
+           'spray_bands': spray_bands_view(result),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
                                                              'exit_thickness_m', 'width_m',
@@ -13744,6 +14705,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'mill_limits_view': _mill_limits_view(result),
         'roll_stack_view': _roll_stack_view(result),
         'recipe_view': _recipe_view(result),
+        # SPEC29 package 18: the spray coefficient's reference bands (None without them)
+        'spray_bands': spray_bands_view(result),
         'not_assessable': _not_assessable(result, causes),
         'roll_gap_failed': bool(result.get('bite_error')),
         'limitations': list(STANDING_LIMITATIONS),

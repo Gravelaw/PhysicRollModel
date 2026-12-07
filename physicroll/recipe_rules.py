@@ -134,8 +134,12 @@ LIMITATIONS = (
     'Pinholes: the acceptance limit the product must meet at the final gauge, by standard and '
     'grade; the tool does not predict pinholes, and no stock, alloy cleanliness or oil '
     'filtration enters (none is published).',
-    'The GB/T 3198-2020 pinhole table is a third-party transcription [PK-S14 V]; the GB/T '
-    '33143-2022 table is a draft English translation read as excerpts [BF-S2 EX].',
+    # SPEC29 (the recorded wording exception after packages 18 and 19): since package 2 the
+    # bands to 20 µm come from the standard's own text; only the 20-40 µm band is a transcription
+    'The GB/T 3198-2020 pinhole table up to 20 µm is Table 8 of the standard\'s own text, read '
+    'as an extract [PK-S14 EX] (4.0 to below 6.0 µm by agreement, no number); its 20-40 µm band '
+    'is a third-party transcription [V], not seen in the extract; the GB/T 33143-2022 table is '
+    'a draft English translation read as excerpts [BF-S2 EX].',
 )
 
 

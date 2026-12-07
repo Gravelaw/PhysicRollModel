@@ -31,10 +31,15 @@
   // the product gauge: "from the product" while the value is the one filled in from the catalogue
   VIEWS.recipegauge = function () {
     var g = (model().setup || {}).recipe_gauge;
+    var fl = (model().setup || {}).recipe_floor;    // SPEC29 package 18: a gauge covered with a mark
+    // shown only beside the gauge it was made for, and not while the field shows a refusal
+    var here = fl && fl.answer === val('recipe_product_gauge') && !shownErr('recipe_product_gauge');
+    var mark = here && fl.mark ? '<p class="small floormark"><span class="badge est">covered with a mark</span> ' + esc(fl.mark) + '</p>' :
+      here && fl.note ? '<p class="small soft floormark">' + esc(fl.note) + '</p>' : '';
     if (S.answers.origins.recipe_product_gauge === 'product' && isNum(val('recipe_product_gauge'))) {
-      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>';
+      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>' + mark;
     }
-    return g && g.gauge_m === null && g.words ? '<p class="small soft">' + esc(g.words) + '</p>' : '';
+    return mark + (g && g.gauge_m === null && g.words && !isNum(val('recipe_product_gauge')) ? '<p class="small soft">' + esc(g.words) + '</p>' : '');
   };
   // the choice above the route: "Use my passes" is today's way (a "Don't know" there is it too)
   function recipeChoiceHtml() {
@@ -84,6 +89,7 @@
     var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
+    h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
     h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
@@ -91,6 +97,7 @@
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
     h += rcFold('How the proposal was checked', rcList(v.check), 'rc_check');
+    h += rcFold('Pinholes at the product gauge', pinholesHtml(v.pinholes), 'rc_pinholes');
     return h + '</section>';
   }
 

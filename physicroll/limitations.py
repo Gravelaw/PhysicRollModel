@@ -282,37 +282,28 @@ FLAG_REGISTER = {
     'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': ('L-SHAPE-27',),
     'SPRAY_ROWS_MODELLED': INFORMATIONAL,
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': ('L-FRIC-10', 'L-HEAT-16'),
-}
-
-# SPEC29 package 2: flags the engine writes inside a result block (the floor record of
-# ``thin_gauge``: ``foil_regime.gauge_floor`` and the set-up check's model-domain row) and the
-# guided app does not translate yet (``band_plain.FLAGS`` is the app's table). The flag index
-# lists them with the engine's own sentence (``thin_gauge.FLAGS``); SPEC29 package 18 adds them to
-# ``band_plain.FLAGS`` and moves them into ``FLAG_REGISTER``.
-BLOCK_FLAG_REGISTER = {
+    # SPEC29 packages 18 and 19: block flags (written inside a result block, never into the
+    # top-level flag list) the app now translates; moved here from BLOCK_FLAG_REGISTER
     'GAUGE_FLOOR_COVERED_WITH_MARK': ('L-THIN-01',),
     'GAUGE_BELOW_FLOOR_REFUSED': ('L-THIN-01',),
     'LAST_PASS_KIND_NEEDED_BELOW_8_UM': ('L-THIN-01',),
-    # SPEC29 package 9: inside width.thermal_steady.spray_layout and width.positions (only with
-    # an entered layout); SPEC29 package 19 moves them into the app's table
+    'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': ('L-THIN-03',),
+    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': ('L-THIN-05',),
+    'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': ('L-THIN-07',),
+    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': ('L-MAT-04',),
     'SPRAY_LAYOUT_ENTERED': INFORMATIONAL,
     'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': ('L-HEAT-19',),
-    # SPEC29 package 5: inside width.coil_winding (the published stack law); SPEC29 package 19
-    # moves them into the app's table
     'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': ('L-COIL-09',),
     'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': ('L-COIL-09',),
     'RADIAL_STACK_LAW_OTHER_GAUGE': ('L-COIL-09',),
-    # SPEC29 package 11: inside foil_regime.thin_pass_friction_pair and the set-up check's
-    # model-domain row (a pass with a strip exit below 12 µm only); SPEC29 package 18 moves it
-    'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': ('L-THIN-03',),
-    # SPEC29 package 12: inside the doubled-pass estimates (foil_regime.doubled_pass_estimate,
-    # setup_check.doubled_pass, the recipe's doubled_pass, the survey's one_strip_estimate)
-    'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': ('L-THIN-05',),
-    # SPEC29 package 14: inside setup_check.doubled_pass (its rules and flags), a mark only
-    'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': ('L-THIN-07',),
-    # SPEC29 package 16: inside process.flow_stress (an entered partial anneal only)
-    'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': ('L-MAT-04',),
 }
+
+# SPEC29 package 2 kept here the flags the engine writes inside a result block (the floor record
+# of ``thin_gauge``, the friction pair, the doubled-pass estimate and its rules, the spray
+# layout, the published stack law, an entered anneal) while the guided app did not translate
+# them. SPEC29 packages 18 and 19 gave each its words in ``band_plain.FLAGS`` and moved it into
+# ``FLAG_REGISTER`` above; a block flag the app does not translate yet goes here again.
+BLOCK_FLAG_REGISTER = {}
 
 # SPEC25 package 2: the ids of this phase have two words (L-COIL-RUN-01, SPEC25 R7)
 REGISTER_ID = re.compile(r'^\| (L-[A-Z]+(?:-[A-Z]+)?-\d{2}) \|', re.MULTILINE)

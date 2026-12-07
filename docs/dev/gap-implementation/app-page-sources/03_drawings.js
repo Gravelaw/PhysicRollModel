@@ -34,7 +34,9 @@
     function X(m) { return ML + m * sx; }
     var res = o.result, hasTh = res && res.thermal_profile;
     // the caption under the top label says what the view is (wrapped to the drawing width)
-    var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
+    // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
+    // 35 mm"), first in the caption, wrapped with it to the drawing width
+    var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
     var off = 15 * cap.length, narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
@@ -299,7 +301,7 @@
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -370,22 +372,32 @@
     if (!sr || !sr.rows.length) { return ''; }
     var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
-    var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
-    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
-    sr.rows.forEach(function (r, k) {
-      var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
+    // review of SPEC29 packages 18 and 19: each row's words wrap to the drawing width (the
+    // phone cut them), and the drawing is tall enough for the label of the strip
+    var maxc = Math.max(30, Math.floor((w - ML - MR) / 6.6)), LINE = 14;
+    var rows = sr.rows.map(function (r) {
+      var words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
         (r.stays_on ? 'stays on when its zone closes' : r.zone_controlled ? 'switched by the flatness zones' : 'not switched by the zones') +
         (isNum(r.coolant_temperature_k) ? ', coolant ' + sig(r.coolant_temperature_k - 273.15, 3) + ' °C' : '') + '; ' + r.positions_m.length + ' nozzles';
+      return {r: r, lines: wrapWords(words, maxc)};
+    });
+    var ys = [], yy = 22;
+    rows.forEach(function (x) { ys.push(yy); yy += 20 + LINE * x.lines.length; });
+    var yb = yy - 2, H = yb + 34;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (yb - 10) + '"/>';
+    rows.forEach(function (x, k) {
+      var r = x.r, y = ys[k];
       r.positions_m.forEach(function (z, i) {
         var t = 'Row ' + r.number + ', nozzle ' + (i + 1) + ': ' + mmInt(z - a.edge) + ' from the strip edge';
         s += '<circle class="rownoz' + (r.stays_on ? ' on' : '') + '" cx="' + X(z).toFixed(1) + '" cy="' + y + '" r="3.5" tabindex="0" data-tip="' + esc(t) + '" aria-label="' + esc(t) + '"/>';
       });
-      s += '<text x="' + X(0) + '" y="' + (y + 18) + '" font-size="12" class="dlab">' + esc(words) + '</text>';
+      x.lines.forEach(function (ln, n) {
+        s += '<text x="' + X(0) + '" y="' + (y + 18 + LINE * n) + '" font-size="12" class="dlab">' + esc(ln) + '</text>';
+      });
     });
-    var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 24) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 

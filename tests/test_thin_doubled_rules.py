@@ -129,7 +129,10 @@ class Rules(unittest.TestCase):
     def test_flag_only_when_outside(self):
         self.assertEqual(tg.doubled_rules(src(), 'H18')['flags'], [])
         self.assertEqual(tg.doubled_rules(src(speed_m_s=20.0), 'H18')['flags'], [tg.RULE_FLAG])
-        self.assertEqual(lim.BLOCK_FLAG_REGISTER[tg.RULE_FLAG], ('L-THIN-07',))
+        # SPEC29 package 18: translated by the app now, so in FLAG_REGISTER (moved from
+        # BLOCK_FLAG_REGISTER with the same row)
+        self.assertEqual(lim.FLAG_REGISTER[tg.RULE_FLAG], ('L-THIN-07',))
+        self.assertNotIn(tg.RULE_FLAG, lim.BLOCK_FLAG_REGISTER)
         doc = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         self.assertIn('| L-THIN-07 |', doc)
         self.assertIn(f'| `{tg.RULE_FLAG}` |', lim.block_text(doc, 'flag-index'))

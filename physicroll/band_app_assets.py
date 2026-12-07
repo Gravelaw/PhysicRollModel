@@ -1076,6 +1076,37 @@ tr.pinned td{background:var(--panel)}tr.pinned td:first-child{box-shadow:inset 3
 .ecfig.ecw{max-width:none}
 svg line.ecwline{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
 @media print{.smprint .ecchart,.lpprint .ecchart{height:auto!important}.smprint .eckey svg,.lpprint .eckey svg,.p3print .eckey svg{width:26px!important;height:10px!important;max-width:none!important}}
+/* SPEC29 package 18: thin gauges and the doubled pass (06h_thin.js) */
+.thin{border-left:4px solid var(--amber);padding:.15rem .7rem;margin:.35rem 0 .2rem}
+.thin .tl1{font-weight:600;margin:.15rem 0}.thin .tl2{font-size:.88rem;margin:.15rem 0}
+.thin details.tpair>summary,.drules>summary,.sbands>summary{color:var(--blue-text);font-weight:600;font-size:.9rem}
+.tpair{margin:.3rem 0}.tpair .tconc{font-weight:600;margin:.35rem 0}
+.tpairtab tr.tcase td{font-weight:600}
+.noise{border-left:4px solid var(--line);padding:.1rem .7rem;margin:.3rem 0;color:var(--soft)}
+.doubled .dgauges{margin:.2rem 0 .4rem}.doubled .tl1{font-weight:600}
+.drl,.sbl{list-style:none;padding:0;margin:.3rem 0}.drl li,.sbl li{margin:.35rem 0}
+.drl .cond,.sbl .cond{display:block;font-size:.86rem;color:var(--soft);margin-left:1.2rem}
+.drl .cond.needin{color:var(--ink)}
+.rcdoubled{border-left:4px solid var(--amber);padding:.2rem .7rem;margin:.6rem 0}
+.rcdoubled p{margin:.2rem 0}.ctxblk{border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.2rem}
+.floormark{margin:.3rem 0}
+/* SPEC29 package 19: the rows of the spray header, one block per row on every width */
+.scrollbox:has(.rowsedit){overflow-x:visible}
+.rowsedit thead{display:none}
+.rowsedit,.rowsedit tbody{display:block;width:100%}
+.rowsedit tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem .7rem;
+border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 0;background:var(--card)}
+.rowsedit td{display:block;padding:0;min-width:0}
+.rowsedit td[data-label]::before{content:attr(data-label);display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flab{display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flabt{border-bottom:0}
+.rowsedit td.ldel{grid-column:-2/-1;justify-self:end;align-self:end}
+.rowsedit .rmw{display:inline}
+.rowsedit input,.rowsedit select{min-width:0}
+.typlink{margin:.3rem 0 .6rem}
+@media (max-width:600px){.rowsedit tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.srow .thin,.srow .noise{grid-column:1/-1}
+.thin .tl1{font-weight:600}
 '''
 
 APP_JS = r''''use strict';
@@ -1202,7 +1233,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 4};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -1577,6 +1608,7 @@ APP_JS = r''''use strict';
     S.touched[id] = true;
     if (S.dependent) { delete S.dependent[id]; }        // answered by the person now
     delete S.suggested[id];
+    if (S.typicalFill && !opts.typical) { delete S.typicalFill[id]; }   // SPEC29 package 19: typed, the person's own
     // SPEC26 review: a flow stress typed on the pass question is the person's own (the
     // estimate's mark taken from a route row goes)
     if (id === 'flow_stress' && !opts.fromEstimate) {
@@ -1983,7 +2015,8 @@ APP_JS = r''''use strict';
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
   function typicalLine(q, ctx) {
-    if (!q.origin_tracked || !ctx.origin) { return ''; }
+    var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
+    if (!q.origin_tracked || !ctx.origin) { return tf; }
     // the friction of the pass: a view of the drawing model, redrawn with every check
     var pf = q.id === 'friction' && ctx.prefix === 'f' ? '<div data-view="passfric">' + passFricHtml() + '</div>' : '';
     if (pf && (model().route || {}).pass_friction_from_row) { return pf; }
@@ -1991,13 +2024,16 @@ APP_JS = r''''use strict';
     var pe = q.id === 'flow_stress' && ctx.prefix === 'f' ? '<div data-view="passest">' + passEstHtml() + '</div>' : '';
     if (pe && passEstHtml()) { return pe; }
     if (p !== null && !same(p, ctx.get(q.id))) {
-      out = 'Typical value: ' + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">Use the typical value</button> ' : '');
+      // review of SPEC29 package 19: beside a value from a typical header the starting point's
+      // value is named so that the two cannot be mistaken for one another
+      var th = !!tf;
+      out = (th ? 'The app\'s own default: ' : 'Typical value: ') + esc(fmtVal(q, p)) + '. ' + (ctx.prefix === 'f' ? '<button type="button" class="btn link provreset" data-prov-reset="' + q.id + '">' + (th ? 'Use it instead' : 'Use the typical value') + '</button> ' : '');
     }
     if (S.suggested[q.id] || ((q.id === 'alloy' || q.id === 'temper') && S.answers.values.alloy_stated === false)) {
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe;
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row
@@ -2082,7 +2118,9 @@ APP_JS = r''''use strict';
     var add = '<button type="button" class="btn" data-list-add="' + q.id + '">Add ' + (q.id === 'route' ? 'a pass' : q.id === 'pitch_observations' ? 'a measurement' : 'an entry') + '</button>';
     if (!rows.length) { return add + ' <span class="small soft">Nothing entered: counts as "Don\'t know".</span>'; }
     // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
+    // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
+    // per row on every width, so no column hides at the side
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -2198,7 +2236,9 @@ APP_JS = r''''use strict';
     function X(m) { return ML + m * sx; }
     var res = o.result, hasTh = res && res.thermal_profile;
     // the caption under the top label says what the view is (wrapped to the drawing width)
-    var cap = wrapWords(captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
+    // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
+    // 35 mm"), first in the caption, wrapped with it to the drawing width
+    var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
     var off = 15 * cap.length, narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
@@ -2463,7 +2503,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m)});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -2534,22 +2574,32 @@ APP_JS = r''''use strict';
     if (!sr || !sr.rows.length) { return ''; }
     var a = stripArgs(m), w = drawW('rows'), barrel = a.barrel || 1.5, sx = (w - ML - MR) / barrel;
     function X(z) { return ML + z * sx; }
-    var rowH = 34, H = 22 + rowH * sr.rows.length + 22;
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
-    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (rowH * sr.rows.length + 8) + '"/>';
-    sr.rows.forEach(function (r, k) {
-      var y = 22 + k * rowH, words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
+    // review of SPEC29 packages 18 and 19: each row's words wrap to the drawing width (the
+    // phone cut them), and the drawing is tall enough for the label of the strip
+    var maxc = Math.max(30, Math.floor((w - ML - MR) / 6.6)), LINE = 14;
+    var rows = sr.rows.map(function (r) {
+      var words = 'Row ' + r.number + ': ' + r.role_words + ', ' + sig(r.flow_share * 100, 3) + ' % of the flow, ' +
         (r.stays_on ? 'stays on when its zone closes' : r.zone_controlled ? 'switched by the flatness zones' : 'not switched by the zones') +
         (isNum(r.coolant_temperature_k) ? ', coolant ' + sig(r.coolant_temperature_k - 273.15, 3) + ' °C' : '') + '; ' + r.positions_m.length + ' nozzles';
+      return {r: r, lines: wrapWords(words, maxc)};
+    });
+    var ys = [], yy = 22;
+    rows.forEach(function (x) { ys.push(yy); yy += 20 + LINE * x.lines.length; });
+    var yb = yy - 2, H = yb + 34;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '"' + dwAttr('rows', w) + ' role="group" aria-label="The rows of the spray bar, one line of nozzles per row">';
+    s += '<rect class="roll" x="' + X(0) + '" y="6" width="' + (barrel * sx) + '" height="' + (yb - 10) + '"/>';
+    rows.forEach(function (x, k) {
+      var r = x.r, y = ys[k];
       r.positions_m.forEach(function (z, i) {
         var t = 'Row ' + r.number + ', nozzle ' + (i + 1) + ': ' + mmInt(z - a.edge) + ' from the strip edge';
         s += '<circle class="rownoz' + (r.stays_on ? ' on' : '') + '" cx="' + X(z).toFixed(1) + '" cy="' + y + '" r="3.5" tabindex="0" data-tip="' + esc(t) + '" aria-label="' + esc(t) + '"/>';
       });
-      s += '<text x="' + X(0) + '" y="' + (y + 18) + '" font-size="12" class="dlab">' + esc(words) + '</text>';
+      x.lines.forEach(function (ln, n) {
+        s += '<text x="' + X(0) + '" y="' + (y + 18 + LINE * n) + '" font-size="12" class="dlab">' + esc(ln) + '</text>';
+      });
     });
-    var yb = 22 + rowH * sr.rows.length + 4;
     s += '<rect x="' + X(a.edge) + '" y="' + yb + '" width="' + (a.width * sx) + '" height="8" fill="var(--strip)"/>';
-    s += '<text x="' + X(a.edge) + '" y="' + (yb + 20) + '" font-size="12" class="softtext">the strip</text></svg>';
+    s += '<text x="' + X(a.edge) + '" y="' + (yb + 24) + '" font-size="12" class="softtext">the strip</text></svg>';
     return '<div class="fig">' + s + '</div><p class="small soft">Drawn from the rows as the run will lay them out (filled: a row that stays on when its zone closes).</p>';
   }
 
@@ -2895,9 +2945,9 @@ APP_JS = r''''use strict';
     h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
     // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
     if (isSetup()) {
-      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + renderQ(Q.nozzle_levels) + '</details>';
+      h += '<details class="more" data-more="spray"' + (S.openMore && S.openMore.spray ? ' open' : '') + '><summary>Spray header</summary>' + typicalHeaderLink() + renderQ(Q.nozzle_levels) + '</details>';
     } else {
-      h += '<h3>Spray header</h3>' + renderQ(Q.nozzle_levels);
+      h += '<h3>Spray header</h3>' + typicalHeaderLink() + renderQ(Q.nozzle_levels);
     }
     var rest = M.questions.filter(function (q) { return q.step === 'mill' && !q.ask_first && !q.addon_group && visible(q); });
     h += moreGroups('mill', rest);          // package 4: each sub-group its own fold
@@ -3488,7 +3538,7 @@ APP_JS = r''''use strict';
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) +
+        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) + sprayBandsHtml(sum.spray_bands) +
         '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
         '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     });
@@ -4114,6 +4164,7 @@ APP_JS = r''''use strict';
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
       '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+      thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
   }
   // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
@@ -4199,6 +4250,7 @@ APP_JS = r''''use strict';
       var rr = limitsRows(v.route_rows);
       if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
+    body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     return body;
@@ -4402,6 +4454,8 @@ APP_JS = r''''use strict';
       part('Set-up check', function () { h += setupTop(sum, run); });
       // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
       part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
+      // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
+      if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });
@@ -4415,7 +4469,7 @@ APP_JS = r''''use strict';
     }
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, and what it never does.</p>' +
-        notesHtml(sum) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        notesHtml(sum) + sprayBandsHtml(sum.spray_bands) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     });
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
@@ -4583,10 +4637,15 @@ APP_JS = r''''use strict';
   // the product gauge: "from the product" while the value is the one filled in from the catalogue
   VIEWS.recipegauge = function () {
     var g = (model().setup || {}).recipe_gauge;
+    var fl = (model().setup || {}).recipe_floor;    // SPEC29 package 18: a gauge covered with a mark
+    // shown only beside the gauge it was made for, and not while the field shows a refusal
+    var here = fl && fl.answer === val('recipe_product_gauge') && !shownErr('recipe_product_gauge');
+    var mark = here && fl.mark ? '<p class="small floormark"><span class="badge est">covered with a mark</span> ' + esc(fl.mark) + '</p>' :
+      here && fl.note ? '<p class="small soft floormark">' + esc(fl.note) + '</p>' : '';
     if (S.answers.origins.recipe_product_gauge === 'product' && isNum(val('recipe_product_gauge'))) {
-      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>';
+      return '<p class="small"><span class="badge fromprod">from the product</span> Type your order\'s gauge to replace it.</p>' + mark;
     }
-    return g && g.gauge_m === null && g.words ? '<p class="small soft">' + esc(g.words) + '</p>' : '';
+    return mark + (g && g.gauge_m === null && g.words && !isNum(val('recipe_product_gauge')) ? '<p class="small soft">' + esc(g.words) + '</p>' : '');
   };
   // the choice above the route: "Use my passes" is today's way (a "Don't know" there is it too)
   function recipeChoiceHtml() {
@@ -4636,6 +4695,7 @@ APP_JS = r''''use strict';
     var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
+    h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
     var d = v.details || {};
     h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
     h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
@@ -4643,6 +4703,7 @@ APP_JS = r''''use strict';
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
     h += rcFold('How the proposal was checked', rcList(v.check), 'rc_check');
+    h += rcFold('Pinholes at the product gauge', pinholesHtml(v.pinholes), 'rc_pinholes');
     return h + '</section>';
   }
 
@@ -7157,6 +7218,130 @@ APP_JS = r''''use strict';
     var items = ecKeyItems(box), key = items.length > 1 ? '<ul class="eckey">' + items.map(function (k) { return '<li>' + ecKeyGlyph(k.mark) + esc(k.label) + '</li>'; }).join('') + '</ul>' : '';
     return key + '<div class="ecchart" data-chart-id="' + esc(id) + '" role="img" aria-label="' + esc(d.description || '') + '" style="height:' + ecHeight(box, ecW0()) + 'px"></div>';
   }
+  // ------------------------------------------------------------------ thin gauges (SPEC29 package 18)
+  // The set-up result's thin-gauge lines (the model row: the floor and roll-gap line, the force
+  // records, the fold "At two friction values"), the gauge-noise line of the thickness row, the
+  // part "The doubled pass, estimated as one strip of twice the gauge", the recipe's doubled
+  // row and pinhole lines, and the spray coefficient's reference bands. Every word and number
+  // comes from band_plain (R4): nothing is scaled, rounded or compared here.
+  function thinPairHtml(pr, key) {
+    if (!pr) { return ''; }
+    var open = S.openMore && S.openMore[key];
+    var head = ['Friction', 'Roll force', 'Model', 'Mark'];
+    var rows = pr.rows.map(function (r) {
+      return '<tr class="' + (r.is_case ? 'tcase' : '') + '"><td data-label="' + esc(head[0]) + '"><span class="mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + esc(r.friction) + '</span> <span class="small soft">' + esc(r.role_words) + '</span></td>' +
+        '<td data-label="' + esc(head[1]) + '">' + esc(r.force) + '</td><td data-label="' + esc(head[2]) + '">' + esc(r.model || r.reason) + '</td>' +
+        '<td data-label="' + esc(head[3]) + '">' + chip(r.kind, r.mark) + '</td></tr>';
+    }).join('');
+    return '<details class="tpair" data-more="' + esc(key) + '"' + (open ? ' open' : '') + '><summary>' + esc(pr.title) + '</summary>' +
+      '<p class="small">' + esc(pr.lead) + '</p>' +
+      '<div class="actabw"><table class="actab tpairtab"><thead><tr>' + head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (pr.conclusion ? '<p class="tconc">' + esc(pr.conclusion) + '</p>' : '') +
+      (pr.not_used ? '<p class="small">' + chip('not_assessed', 'not used') + ' ' + esc(pr.not_used.charAt(0).toUpperCase() + pr.not_used.slice(1)) + '.</p>' : '') +
+      (pr.stone ? '<p class="small soft">' + esc(pr.stone.text) + '</p>' : '') + '</details>';
+  }
+  // the lines of the model row: one short line (floor, roll-gap source, not used), the force
+  // records line, and the friction fold of a thin pass
+  function thinRowHtml(t, pid) {
+    if (!t || !(t.line || t.records || t.pair)) { return ''; }
+    return '<div class="thin">' + (t.line ? '<p class="tl1">' + esc(t.line) + '</p>' : '') +
+      (t.records ? '<p class="tl2">' + esc(t.records.text) + '</p>' : '') + thinPairHtml(t.pair, 'tpair:' + (pid || '')) + '</div>';
+  }
+  function noiseHtml(n) { return n ? '<p class="noise small">' + esc(n.text) + '</p>' : ''; }
+  // a pass whose model row or thickness row is folded into "cannot say": its lines on the pass
+  function thinApartHtml(p) {
+    var h = '';
+    if (p.thin_apart) { h += '<h4 class="grp">Roll-gap model and gauge floor</h4>' + thinRowHtml(p.thin_apart, p.pass_id); }
+    if (p.noise_apart) { h += '<h4 class="grp">The gauge</h4>' + noiseHtml(p.noise_apart); }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ the doubled pass, an estimate
+  function doubledCard(v) {
+    var d = v.doubled_part;
+    if (!d) { return ''; }
+    var h = '<section class="card setup-card doubled" id="setup-doubled"><h2>' + esc(d.title) + '</h2>';
+    if (d.failed) { return h + '<p>' + esc(d.lead) + '</p></section>'; }
+    h += '<p class="dgauges"><b>' + esc(d.short) + '</b> ' + esc(d.gauges) + '</p>';
+    h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
+    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    if (d.floor) { h += '<p class="small">' + esc(d.floor) + '</p>'; }
+    if (d.records) { h += '<p class="small">' + esc(d.records.text) + '</p>'; }
+    if (d.table) { h += acTable(d.table); }
+    if (d.rules.length) {
+      var out = d.rules.some(function (r) { return r.kind === 'outside'; });
+      var open = (S.openMore && S.openMore.drules) || (out && !(S.openMore && S.openMore.drules === false));
+      h += '<details class="more drules" data-more="drules"' + (open ? ' open' : '') + '><summary>' + esc(d.rules_line || 'Published practice of the doubled pass') + '</summary>' +
+        '<p class="small soft">Rules that mark and never block; not counted.</p><ul class="drl">' + d.rules.map(function (r) {
+          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b><span class="cond">' + esc(r.text) + '</span>' + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
+        }).join('') + '</ul>' + (d.rules_where ? '<p class="small soft">' + esc(d.rules_where) + '</p>' : '') + '</details>';
+    }
+    if (d.sheet.length) { h += '<details class="more"><summary>Per sheet, without a roll gap (' + d.sheet.length + ')</summary><ul class="small">' + d.sheet.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
+    var more = d.not_built.map(function (t) { return 'Not built here: ' + t + '.'; }).concat(d.flags, d.details);
+    if (more.length) { h += '<details class="more"><summary>What the estimate leaves out, in full</summary><ul class="small">' + more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
+    return h + '</section>';
+  }
+
+  // ------------------------------------------------------------------ the recipe: doubled row, pinholes
+  function recipeDoubledHtml(r) {
+    if (!r) { return ''; }
+    return '<div class="rcdoubled"><p class="acbt">' + esc(r.title) + '</p><p><span class="mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + esc(r.line) + '</span></p>' +
+      (r.before ? '<p class="small">' + esc(r.before) + '</p>' : '') + '</div>';
+  }
+  function pinholesHtml(ph) {
+    if (!ph) { return ''; }
+    var h = ph.lines.length ? '<ul class="small">' + ph.lines.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '';
+    if (ph.context) {
+      h += '<div class="ctxblk"><p class="small"><b>' + esc(ph.context.title) + '</b></p><ul class="small soft">' + ph.context.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ the spray coefficient's reference bands
+  function sprayBandsHtml(sb) {
+    if (!sb) { return ''; }
+    var open = S.openMore && S.openMore.sbands;
+    return '<details class="more sbands" data-more="sbands"' + (open ? ' open' : '') + '><summary>' + esc(sb.title) + '</summary>' +
+      '<p class="small">' + esc(sb.basis) + '</p><ul class="sbl">' + sb.bands.map(function (b) {
+        return '<li>' + chip(b.kind, b.position) + ' <b>' + esc(b.range) + '</b> <span class="soft">' + esc(b.basis) + '</span><span class="cond">' + esc(b.text) + '</span></li>';
+      }).join('') + '</ul>' + (sb.note ? '<p class="small soft">' + esc(sb.note) + '</p>' : '') + '</details>';
+  }
+  // ------------------------------------------------------------------ typical spray headers (SPEC29 package 19)
+  // One link in "Spray header": "Fill in a typical header for a foil mill / a four-high cold
+  // mill". It fills only the spray answers band_plain gives for that class (meta.typical_headers,
+  // from spray_rows.typical_header) and marks each filled field "typical (literature), not your
+  // mill's" until the person changes it. Not a question; outside the counts.
+  S.typicalFill = {};
+  function typicalHeaderLink() {
+    var th = M.typical_headers || [];
+    if (!th.length) { return ''; }
+    return '<div id="typical-header"><p class="small typlink">Fill in a typical header for ' + th.map(function (t, i) {
+      return (i ? ' / ' : '') + '<button type="button" class="btn link" data-typical-header="' + esc(t.id) + '" title="' + esc(t.label + '. ' + t.note) + '">' + esc(t.words) + '</button>';
+    }).join('') + ' <span class="soft">(typical values from the literature, not your mill\'s; only the spray answers)</span></p>' +
+      (S.typicalInfo ? '<p class="small typinfo" role="status">' + esc(S.typicalInfo) + '</p>' : '') + '</div>';
+  }
+  function typicalFillLine(q, ctx) {
+    var f = ctx && ctx.prefix === 'f' && S.typicalFill ? S.typicalFill[q.id] : null;
+    if (!f) { return ''; }
+    return '<div class="typical"><span class="badge suggest">' + esc(f.origin) + '</span> ' + esc(f.where ? 'Value ' + f.where + ', from a typical header for ' + f.words + '.' : 'From a typical header for ' + f.words + '.') + '</div>';
+  }
+  function fillTypicalHeader(id) {
+    var t = (M.typical_headers || []).filter(function (x) { return x.id === id; })[0];
+    if (!t) { return; }
+    var n = 0;
+    Object.keys(t.values).forEach(function (k) {
+      if (!Q[k]) { return; }
+      setVal(k, clone(t.values[k]), Q[k].origin_tracked ? {origin: 'estimated', typical: true} : {typical: true});
+      S.typicalFill[k] = {origin: t.origin_words, words: t.words, where: (t.where || {})[k] || ''};
+      n += 1;
+    });
+    S.typicalInfo = 'Filled in ' + n + ' spray answers from a typical header for ' + t.words + ' (' + t.label + '). ' + t.note;
+    touch(); scheduleCheck(); render();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-typical-header]');
+    if (b) { e.preventDefault(); fillTypicalHeader(b.dataset.typicalHeader); }
+  });
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;

@@ -350,10 +350,13 @@ class CommittedHeadersThroughTheLayoutPath(unittest.TestCase):
 
 class Register(unittest.TestCase):
     def test_flags_registered(self):
+        # SPEC29 package 19: the app translates both flags now (band_plain.FLAGS), so they
+        # moved from limitations.BLOCK_FLAG_REGISTER into FLAG_REGISTER with the same rows
         for flag in (srw.LAYOUT_FLAG, srw.LAYOUT_SPACING_FLAG):
-            self.assertIn(flag, lim.BLOCK_FLAG_REGISTER)
-        self.assertEqual(lim.BLOCK_FLAG_REGISTER[srw.LAYOUT_FLAG], lim.INFORMATIONAL)
-        self.assertEqual(lim.BLOCK_FLAG_REGISTER[srw.LAYOUT_SPACING_FLAG], ('L-HEAT-19',))
+            self.assertIn(flag, lim.FLAG_REGISTER)
+            self.assertNotIn(flag, lim.BLOCK_FLAG_REGISTER)
+        self.assertEqual(lim.FLAG_REGISTER[srw.LAYOUT_FLAG], lim.INFORMATIONAL)
+        self.assertEqual(lim.FLAG_REGISTER[srw.LAYOUT_SPACING_FLAG], ('L-HEAT-19',))
         text = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         self.assertIn('| L-HEAT-19 |', text)
         self.assertIn(f'| `{srw.LAYOUT_SPACING_FLAG}` |', lim.block_text(text, 'flag-index'))

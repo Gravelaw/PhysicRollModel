@@ -1044,3 +1044,34 @@ tr.pinned td{background:var(--panel)}tr.pinned td:first-child{box-shadow:inset 3
 .ecfig.ecw{max-width:none}
 svg line.ecwline{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
 @media print{.smprint .ecchart,.lpprint .ecchart{height:auto!important}.smprint .eckey svg,.lpprint .eckey svg,.p3print .eckey svg{width:26px!important;height:10px!important;max-width:none!important}}
+/* SPEC29 package 18: thin gauges and the doubled pass (06h_thin.js) */
+.thin{border-left:4px solid var(--amber);padding:.15rem .7rem;margin:.35rem 0 .2rem}
+.thin .tl1{font-weight:600;margin:.15rem 0}.thin .tl2{font-size:.88rem;margin:.15rem 0}
+.thin details.tpair>summary,.drules>summary,.sbands>summary{color:var(--blue-text);font-weight:600;font-size:.9rem}
+.tpair{margin:.3rem 0}.tpair .tconc{font-weight:600;margin:.35rem 0}
+.tpairtab tr.tcase td{font-weight:600}
+.noise{border-left:4px solid var(--line);padding:.1rem .7rem;margin:.3rem 0;color:var(--soft)}
+.doubled .dgauges{margin:.2rem 0 .4rem}.doubled .tl1{font-weight:600}
+.drl,.sbl{list-style:none;padding:0;margin:.3rem 0}.drl li,.sbl li{margin:.35rem 0}
+.drl .cond,.sbl .cond{display:block;font-size:.86rem;color:var(--soft);margin-left:1.2rem}
+.drl .cond.needin{color:var(--ink)}
+.rcdoubled{border-left:4px solid var(--amber);padding:.2rem .7rem;margin:.6rem 0}
+.rcdoubled p{margin:.2rem 0}.ctxblk{border-top:1px dashed var(--line);margin-top:.4rem;padding-top:.2rem}
+.floormark{margin:.3rem 0}
+/* SPEC29 package 19: the rows of the spray header, one block per row on every width */
+.scrollbox:has(.rowsedit){overflow-x:visible}
+.rowsedit thead{display:none}
+.rowsedit,.rowsedit tbody{display:block;width:100%}
+.rowsedit tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem .7rem;
+border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 0;background:var(--card)}
+.rowsedit td{display:block;padding:0;min-width:0}
+.rowsedit td[data-label]::before{content:attr(data-label);display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flab{display:block;font-size:.76rem;color:var(--soft);line-height:1.2;margin-bottom:.1rem}
+.rowsedit .flabt{border-bottom:0}
+.rowsedit td.ldel{grid-column:-2/-1;justify-self:end;align-self:end}
+.rowsedit .rmw{display:inline}
+.rowsedit input,.rowsedit select{min-width:0}
+.typlink{margin:.3rem 0 .6rem}
+@media (max-width:600px){.rowsedit tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.srow .thin,.srow .noise{grid-column:1/-1}
+.thin .tl1{font-weight:600}

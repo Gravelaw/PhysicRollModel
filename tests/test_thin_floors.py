@@ -103,15 +103,17 @@ class FloorTableTest(unittest.TestCase):
         doc = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
         ids = set(lim.register_ids(doc))
         index = lim.block_text(doc, 'flag-index')
-        # every floor flag is in the block register (which also holds the block flags of
-        # other modules: the spray layout's, SPEC29 package 9, checked in test_spray_layout)
-        self.assertLessEqual(set(tg.FLAGS), set(lim.BLOCK_FLAG_REGISTER))
+        # SPEC29 package 18 gave the floor flags their words in the app's table
+        # (band_plain.FLAGS) and moved them from BLOCK_FLAG_REGISTER into FLAG_REGISTER with the
+        # same row; the floor records still carry them inside the blocks, never top level
+        self.assertLessEqual(set(tg.FLAGS), set(lim.FLAG_REGISTER))
+        self.assertLessEqual(set(tg.FLAGS), set(APP_FLAGS))
         for flag in tg.FLAGS:
-            self.assertEqual(lim.BLOCK_FLAG_REGISTER[flag], ('L-THIN-01',))
-        # not yet in the app's table: when SPEC29 package 18 adds them there, it moves them
-        # into FLAG_REGISTER
+            self.assertEqual(lim.FLAG_REGISTER[flag], ('L-THIN-01',))
+        # a block flag stays in BLOCK_FLAG_REGISTER only while the app does not translate it
         self.assertEqual(set(lim.BLOCK_FLAG_REGISTER) & set(APP_FLAGS), set())
-        for flag, rows in lim.BLOCK_FLAG_REGISTER.items():
+        for flag, rows in [(f, lim.FLAG_REGISTER[f]) for f in tg.FLAGS] + list(
+                lim.BLOCK_FLAG_REGISTER.items()):
             self.assertIn(f'| `{flag}` |', index)
             if rows == lim.INFORMATIONAL:        # a flag that only informs has no register row
                 continue
