@@ -239,7 +239,7 @@ class QuestionTest(unittest.TestCase):
     def test_worked_example_and_preset_round_trip(self):
         p = preset('example_setup_check')
         self.assertEqual((p['kind'], p['way_in']), ('example', 'setup'))
-        setup_ids = {e[0] for e in bpl.SETUP_EXAMPLES}     # SPEC25 package 9: two now
+        setup_ids = {e[0] for e in bpl.SETUP_EXAMPLES}     # SPEC30 package 13: five now
         self.assertTrue(all(x.get('way_in') == 'causes' for x in bpl.presets(EXAMPLES)
                             if x['kind'] == 'example' and x['id'] not in setup_ids))
         a = bpl.answers_from_case(p['case'])

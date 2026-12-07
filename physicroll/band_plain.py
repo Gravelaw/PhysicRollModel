@@ -11977,6 +11977,12 @@ SETUP_EXAMPLES = (
      'the plant\'s five passes and eight of its recipe values. Every mill, coil and recipe value '
      'is synthetic, not taken from a mill. A quick run took about two minutes on the '
      'development machine.'),
+    # SPEC30 package 13: the machine as it is (waits, roll set, ground crown, stop, weighed coil,
+    # a deflector roll, a header fed from one end), all synthetic
+    ('example_machine_today', 'band_diagnosis_machine_today.json',
+     'Worked example: the battery-foil mill as it is',
+     'The battery-foil route with 10 h waits between passes, today\'s rolls, a stop and a '
+     'one-sided spray header. The values are synthetic, not a mill\'s.'),
 )
 # Interface review package 3 (finding 5): the line under the two cards of the front screen; each
 # link opens its worked example on its own way in (shown only when the example is available)

@@ -2657,6 +2657,31 @@ the comparison (section 12; SPEC27 package 6). The demo `scenarios/band_diagnosi
 the 18 µm product on the along-coil demo's mill and sets eight synthetic plant values beside the
 tool's; every value in it is synthetic.
 
+### 3.14.5 The machine as it is: a worked example
+
+The demo `scenarios/band_diagnosis_machine_today.json` (SPEC30 package 13;
+`artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`) is the along-coil
+demo (section 3.14.1) with every SPEC30 input entered, each invented and marked "synthetic
+demonstration, not a mill" in its provenance: `setup_check.between_passes` (10 h before S2, S3,
+F1 and F2; the coil cooling reads the demo's `width_model.coil` and `coil_thermal`), `roll_set`
+(work rolls 270.00 and 270.04 mm, so `pass.work_roll_radius_m` is 135.01 mm; backup rolls 750
+and 720 mm, so `kinematics.backup_roll_diameter_m` is their mean, 735 mm; `ground_on`
+2026-11-30), `width_model.roll_stack.work_roll_ground_camber` (parabolic, 20 µm on the radius),
+`setup_check.along_coil` (`roll_start` `after_standstill`, `standstill_s` 3600 with
+`coolant_during_standstill` `off`; `packing.weighed_coil` 2270 kg on the 1000 mm coil and 300 mm
+core, a packing factor of 0.980; `idle_rolls`: one exit deflector roll, a steel tube of 250 mm,
+wall 10 mm, 88.8 kg, drag torque 1.0 N·m) and `width_model.spray_header.feed` (fed at the near
+end, `pressure_fall_fraction` 0.068, no nozzle flow factors entered). In the result
+`setup_check.between_passes` is computed and exact (every published battery-foil limit within:
+F2 enters at 43.0 °C and leaves at 69.0 °C), `setup_check.full_length` holds the one-sided facts
+of all five passes (the rolls touch outside the strip on F2 only), `roll_set.marks` has the backup
+pair 4.2 % apart (`BACKUP_ROLLS_DIFFER_MORE_THAN_MARK_TOLERANCE`) and no work-pair mark (40 µm, a
+matched pair), and the along-coil block of F2 starts after the stop and counts the deflector
+roll. The demo's observations are those of the along-coil demo and its 20 scores and standings
+are the same as there. The committed file is made on Python 3.12. Python 3.10 reads the same
+inputs and gives the same statuses, verdicts and words, but its stored numbers differ in their
+last digits (as for the along-coil demo; SPEC30 amendment A4).
+
 ## 4. How to run
 
 ```
@@ -2670,6 +2695,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_setup_check.json --out ar
 python -m physicroll.band_cli scenarios/band_diagnosis_along_coil.json --out artifacts/band_diagnosis   # section 3.14.1
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check_forces.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli scenarios/band_diagnosis_recipe.json --out artifacts/band_diagnosis   # section 3.14.2
+python -m physicroll.band_cli scenarios/band_diagnosis_machine_today.json --out artifacts/band_diagnosis   # section 3.14.5
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1

@@ -26,7 +26,7 @@ INFO = json.loads(BUILD_INFO.read_text(encoding='utf-8'))
 
 datas = [(str(ROOT / 'physicroll' / '_resources'), 'physicroll/_resources'),
          (str(BUILD_INFO), '.')]
-datas += [(str(p), 'scenarios') for p in bundled_examples(ROOT)]   # the ten worked examples
+datas += [(str(p), 'scenarios') for p in bundled_examples(ROOT)]   # the eleven worked examples (SPEC30 package 13)
 datas += copy_metadata('physicroll')
 
 

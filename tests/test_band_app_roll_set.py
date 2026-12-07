@@ -119,6 +119,11 @@ class CaseTest(unittest.TestCase):
                     a['values']['product'] = 'battery_collector_foil'
                     a['origins']['product'] = 'estimated'
                 with self.subTest(preset=pid, way=way):
+                    if pid == 'example_machine_today':
+                        # SPEC30 package 13: the one starting point with a roll set (its round
+                        # trip is tests/test_band_app_machine_today.py)
+                        self.assertEqual(a['values']['bur_diameter_other'], 720.0)
+                        continue
                     self.assertIsNone(a['values']['bur_diameter_other'])
                     c = bpl.case_from_answers(copy.deepcopy(a), p)
                     b = copy.deepcopy(a)

@@ -144,6 +144,11 @@ class AnswersAndCase(unittest.TestCase):
             for way in ('causes', 'setup'):
                 a = bpl.answers_from_case(p['case'])
                 a['way_in'] = way
+                if pid == 'example_machine_today':
+                    # SPEC30 package 13: the one starting point fed from one end (its round
+                    # trip is tests/test_band_app_machine_today.py)
+                    self.assertEqual([a['values'][q] for q in NEW_IDS], ['near', 6.8])
+                    continue
                 for q in NEW_IDS:
                     self.assertIsNone(a['values'][q], (pid, q))
                 b = copy.deepcopy(a)

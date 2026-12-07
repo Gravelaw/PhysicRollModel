@@ -1,6 +1,6 @@
 """B4, B6, B8 and B9: the stored runs (SPEC28 package 2); C1 and C2: the contract (package 3).
 
-B4: every stored result (the ten committed demos) opens at both sizes: its headline, every card
+B4: every stored result (the eleven committed demos) opens at both sizes: its headline, every card
 heading of its kind, no sideways scrolling (folds closed and every fold open), the first chart
 mark shows its tip on focus, no "could not be drawn" part. B6: the failed and the interrupted
 run. B8: print emulation. B9: the dark scheme (screenshots only). C1: a run stored before the
@@ -36,6 +36,10 @@ MORE_CARDS = {
     'along-coil-demo': ('What moves it, and how far each setting can go', 'Along the coil'),
     'setup-check-forces-demo': ('What moves it, and how far each setting can go',),
     'recipe-demo': ('The proposed passes', 'Along the coil'),
+    # SPEC30 package 13: the machine as it is (the along-coil example with waits and a header
+    # fed from one end)
+    'machine-today-demo': ('What moves it, and how far each setting can go', 'Along the coil',
+                           'Between the passes'),
 }
 # no chart of these two results carries a read-out point today (their charts are pictures)
 NO_CHART_MARKS = {'bearing-order-demo', 'thin-gauge-chatter-demo'}

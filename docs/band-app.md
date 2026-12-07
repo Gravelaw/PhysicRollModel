@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass); 11.10: [Between the passes, a stop, the coil weight and the rolls the strip turns](#1110-between-the-passes-a-stop-the-coil-weight-and-the-rolls-the-strip-turns))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass); 11.10: [Between the passes, a stop, the coil weight and the rolls the strip turns](#1110-between-the-passes-a-stop-the-coil-weight-and-the-rolls-the-strip-turns); 11.11: [The worked example of the machine as it is](#1111-the-worked-example-of-the-machine-as-it-is))
 
 ## 1. Starting it
 
@@ -1392,7 +1392,8 @@ pass name on top with its "Study this pass" (or "Use as the pass") control and "
 numbers as labelled fields in two columns.
 
 The starting points on this path are the two typical mills, a case file and the worked examples
-**following the battery-foil pass along its coil** (section 11.6) and
+**following the battery-foil pass along its coil** (section 11.6), **the battery-foil mill as it
+is** (section 11.11) and
 **checking the battery-foil route** (the mill-data example's route S1 to F2, scenario
 `band_diagnosis_setup_check.json`). The example opens by running: the table takes about 18 s
 quick on the development machine (measured through the app; about 37 s in detail, measured on
@@ -1903,3 +1904,46 @@ its pass written in.
   entry temperature you entered while its pass enters after a wait, or that a proposal is not
   chained.
 
+
+### 11.11 The worked example of the machine as it is
+
+Register L-DATA-01 (SPEC30 package 13). The worked example **the battery-foil mill as it is**
+(set-up path; scenario `band_diagnosis_machine_today.json`, result
+`artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`) is the along-coil
+example (section 11.6: the route S1 to F2 of battery collector foil, F2 followed along its coil)
+with every input of sections 2.6, 2.7 and 11.10 filled in. Each added value is invented for the
+example, not a mill's:
+
+- **Between the passes:** a wait of 10 h before S2, S3, F1 and F2.
+- **The rolls:** work rolls 270.00 and 270.04 mm (the work-roll diameter reads their mean,
+  270.02 mm), backup rolls 750 and 720 mm (the backup-roll diameter 750 mm, the other backup
+  roll 720 mm; the tool takes their mean, 735 mm), ground on 2026-11-30. The two work rolls and
+  the date are in the case file only: the app does not ask for them, and they stay as they are
+  while the backup-roll answers stay.
+- **The grinding:** the work rolls ground with a parabolic crown of 20 µm on the radius.
+- **The coil run of F2:** a start after a stop of 60 min with the sprays off; a full entry coil
+  of 2270 kg (98 % of a solid coil); one deflector roll on the exit side, a steel tube of
+  250 mm, wall 10 mm, 88.8 kg, drag torque 1.0 N·m.
+- **The spray header:** fed at the nozzle 1 end, the pressure 6.8 % lower at the far end.
+
+It is listed under "Worked examples" in **Start from** on the set-up path; it has no link on the
+front screen. Its line in the list: "The battery-foil route with 10 h waits between passes,
+today's rolls, a stop and a one-sided spray header. The values are synthetic, not a mill's."
+
+**What its result shows.** Every coil waits 10 h, so each pass enters at about 38 to 43 °C (the
+first at the 40 °C entered); F2 enters at 43 °C and leaves at 69 °C, within the published 75 °C
+going in and 80 °C coming out ("Between the passes"). The closest limit is the one of the
+along-coil example: on F2 the thickness against the tolerance, 4.53 to 6.55 % against at most
+3 %, outside (3.76 to 6.64 % there). Each pass has its
+one-sided line, because the header cools one side more: on S1 to F1 a tilt of a few thousandths
+of a micrometre and the rolls clear of each other, on F2 a tilt of 0.93 µm and the rolls touching
+outside the strip with 194 kN near and 193 kN far. "Along the coil" starts after the stop
+("After a stop of 60 min with the sprays off"), gives the coil packed at 98 % of solid and the
+line of the rolls the strip turns. The two backup rolls differ by 4.2 %, more than the 3 % the
+mark rule allows around one diameter, so the mark rules test each roll; the work rolls differ by
+40 µm, a matched pair. These roll facts are in the result file (`roll_set`) and on the cause path;
+the set-up result does not repeat them.
+
+A quick run took about 26 s and a detailed one about 77 s on the development machine (measured
+on the engine as the app runs it, Python 3.12; the along-coil example 21 s and 52 s, the recipe
+example, the slowest, 69 s and 136 s).

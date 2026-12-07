@@ -661,7 +661,9 @@ class TextTests(unittest.TestCase):
 class WithoutTheBlockTests(unittest.TestCase):
     def test_results_without_the_block_have_no_part_or_style(self):
         for f in sorted(ART.glob('*.result.json')):
-            if f.name.startswith(('along-coil', 'recipe-demo', 'product-survey')):
+            # SPEC30 package 13: the machine-today example carries the block too
+            if f.name.startswith(('along-coil', 'recipe-demo', 'product-survey',
+                                  'machine-today')):
                 continue
             r = json.loads(f.read_text(encoding='utf-8'))
             html = brep.render_band_report(r)

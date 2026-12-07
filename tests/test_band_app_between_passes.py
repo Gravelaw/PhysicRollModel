@@ -121,6 +121,13 @@ class AnswersAndCase(unittest.TestCase):
             for way in ('causes', 'setup'):
                 a = bpl.answers_from_case(p['case'])
                 a['way_in'] = way
+                if pid == 'example_machine_today':
+                    # SPEC30 package 13: the one starting point that enters them (its round
+                    # trip is tests/test_band_app_machine_today.py)
+                    self.assertTrue(all(a['values'][q] is not None for q in
+                                        ('bp_waits', 'ac_standstill', 'ac_standstill_coolant',
+                                         'ac_coil_mass', 'idle_rolls')), (pid, way))
+                    continue
                 for q in NEW_IDS:
                     self.assertIsNone(a['values'][q], (pid, q))
                 b = copy.deepcopy(a)

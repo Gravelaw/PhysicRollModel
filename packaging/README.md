@@ -36,7 +36,7 @@ and the folder listing as `frozen-app-diagnostics`. Sizes and times are in the j
 
 What the smoke test asserts (each a numbered line in the log, `PASS`, `FAIL` or `INFO`; the last
 line is `RESULT: all asserted checks passed` or `RESULT: FAILED <checks>`): I1 the silent
-per-user install; S1 the start; S2 the version and the ten worked examples; S3 one worked example
+per-user install; S1 the start; S2 the version and the eleven worked examples; S3 one worked example
 with its process pool; S4 no console window; S5 the quit; S6 the log; S1b the default runs
 folder; S9 a quit during a run (exit within 5 s, no process left, the run interrupted at the
 next start); S9b the program killed during a run (no process left: the job object); S10 a second

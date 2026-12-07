@@ -157,7 +157,9 @@ def validate_feed(where, v):
 def feed_flow_factors(positions_m, feed):
     """Per nozzle the flow factor of a header fed at ``feed['end']`` with the entered pressure
     fall (``FEED_PRESSURE_SHAPE``), normalised to a mean of 1. The cube is formed by
-    multiplication (no ``**``), so the factors are the same on every machine."""
+    multiplication (no ``**``) and the mean is an exactly rounded sum (``math.fsum``: the built-in
+    ``sum`` rounds differently from Python 3.12 on), so the factors are the same on every
+    machine."""
     xs = list(positions_m)
     if len(xs) < 2:
         raise ValueError('a header fed from one end needs at least two nozzles')
@@ -176,7 +178,7 @@ def feed_flow_factors(positions_m, feed):
             xi = min(x - a, b - x) / half
         u = 1.0 - xi
         q.append(math.sqrt(1.0 - dp * (1.0 - u * u * u)))
-    m = sum(q) / len(q)
+    m = math.fsum(q) / len(q)
     return [v / m for v in q]
 
 

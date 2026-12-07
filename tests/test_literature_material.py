@@ -100,7 +100,7 @@ class StorageSofteningTest(unittest.TestCase):
                 encoding='utf-8')
             self.assertIn('loses 3 to 5 % of its proof stress', html, p.name)
             self.assertIn(rr.STORAGE_SOFTENING['sentence'], rr.all_sentences(rc))
-        self.assertEqual(n, 5)
+        self.assertEqual(n, 6)          # SPEC30 package 13: the machine-today example is the sixth
 
 
 class RateBoundsTest(unittest.TestCase):

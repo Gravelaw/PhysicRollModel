@@ -11,7 +11,7 @@ the asserted checks (S1 to S7, S9 to S11, plus the installer's own steps) fail t
 Edge trial (S8) and the last port (S10b) are recorded only and never do.
 
   S1  starts with --window none --port <free> --runs-dir <temp>; GET / within 15 s; start time
-  S2  /api/meta: engine.package is the stamped version; the ten worked examples are offered;
+  S2  /api/meta: engine.package is the stamped version; the eleven worked examples are offered;
       meta.desktop is present
   S3  one worked example (example_setup_check, quick) through the app's HTTP interface: done
       within 10 minutes; summary.json written; report.html served; the engine's process pool
@@ -70,7 +70,8 @@ APP_ID = '{2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA}'   # band-app.iss AppId (tested
 WORKED_EXAMPLES = ('example_battery_foil', 'example_lengthwise_bands',
                    'example_thin_gauge_chatter', 'example_bearing_order',
                    'example_realistic_header', 'example_mill_data', 'example_setup_check',
-                   'example_along_coil', 'example_setup_forces', 'example_recipe')
+                   'example_along_coil', 'example_setup_forces', 'example_recipe',
+                   'example_machine_today')     # SPEC30 package 13: eleven
 RUN_EXAMPLE = 'example_setup_check'
 TOKEN_RE = re.compile(r'name="band-app-token" content="([^"]+)"')
 START_LIMIT_S = 15

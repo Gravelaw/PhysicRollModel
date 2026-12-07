@@ -1562,3 +1562,48 @@ not checked.
 *For package 13.* An example fed at the near end with 6.8 % shows the one-sided line on every
 checked pass. The three engine-made fixtures in `tests/fixtures/header_feed` must be remade
 (`make_fixtures.py`) when the engine's result changes.
+
+**A4 (package 13 as built), 2026-12-07.**
+
+The example is `scenarios/band_diagnosis_machine_today.json` (case `machine_today_demo`), its
+result `artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`, made on
+Python 3.12 by `python -m physicroll.band_cli scenarios/band_diagnosis_machine_today.json --out
+artifacts/band_diagnosis`. The app lists it last under the worked examples of the set-up path
+(`band_plain.SETUP_EXAMPLES`): eleven worked examples, no new way in, no front-page link, the
+cause path's counts and the three revisions unchanged. The browser job has 89 tests.
+
+*Differences from the package text.*
+
+- The example is built on the along-coil example, not the set-up example: that one carries the
+  along-coil block and the reel drives. Its `setup_check.sensitivity` is null, as there.
+- The roll set makes `pass.work_roll_radius_m` 135.01 mm and `kinematics.backup_roll_diameter_m`
+  735 mm (amendment A1, one source for each diameter).
+- The two work-roll diameters and the date ground are in the case file only; the app does not ask
+  for them and keeps them while the backup-roll answers stay.
+- Added beyond the text: `tests/test_band_app_machine_today.py` (9 tests, in group h of
+  `verify_tests.sh`) and `tests_browser/test_machine_today.py` (2 tests).
+- Run time on the development machine, Python 3.12, as the app runs it: quick 26 s, detailed
+  77 s (the recipe example, the slowest, 69 s and 136 s).
+
+*Changed outside the package text.*
+
+- `spray_rows.feed_flow_factors` forms its mean with `math.fsum`. The built-in `sum` rounds
+  differently from Python 3.12 on, so the derived flow factors differed in their last digit
+  between 3.10 and 3.12, against the function's own words. No committed result changes (the
+  example and the three fixtures of `tests/fixtures/header_feed` hold the same values).
+- `tests/test_band_app_typed.py`, two checks corrected on the owner's word (2026-12-07). One
+  share written for a range is checked at each end against the number shown (the example is the
+  first whose two shares differ below the digits shown: 0.908181 and 0.908198, "90.8 % of the
+  limit"). `renderings` allows for the 6-digit rounding of a typed number as `shown` already
+  did (a roll force of 3494995.2 N, typed 3495000, written "3.49 MN").
+
+*Not done.*
+
+- Python 3.10 does not remake the result byte for byte: about 11,000 stored numbers differ in
+  their last digits (at most about 1e-6 relative; one count, `roll_gap_solves`, 92 against 93 and
+  90). No status, verdict, word or hypothesis differs. The committed along-coil result behaves
+  the same way (issue #67). Regenerate both on Python 3.12.
+- The set-up result and the HTML report do not show `result.roll_set` (the backup rolls 4.2 %
+  apart). It is in the result file and on the cause path.
+- A range whose two ends round alike is written with both ("-23 to -23 kN per chock"): the
+  engine's wording, left as it is (issue #88 holds the shorter explanations).

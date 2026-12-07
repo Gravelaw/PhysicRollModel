@@ -1,6 +1,6 @@
 """Fixture runs folder for the browser tests (SPEC28 package 2).
 
-Built at test time from the ten committed demo results, through the app's own run store, so
+Built at test time from the eleven committed demo results, through the app's own run store, so
 every file is the one the app writes (nothing typed here): per demo a finished run with
 ``meta.json``, ``answers.json`` (``band_plain.answers_from_case`` of the result's inputs, on the
 worked example's starting point), ``case.json`` (the result's inputs) and ``summary.json``
@@ -40,6 +40,7 @@ DEMOS = {
     'along-coil-demo': ('example_along_coil', 'setup'),
     'setup-check-forces-demo': ('example_setup_forces', 'setup'),
     'recipe-demo': ('example_recipe', 'setup'),
+    'machine-today-demo': ('example_machine_today', 'setup'),     # SPEC30 package 13
 }
 # SPEC29 package 18: no committed demo has a single-sheet pass below 12 µm or a doubled last
 # pass, so two results made by the engine from its own test fixtures are committed under
