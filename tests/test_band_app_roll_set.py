@@ -63,20 +63,22 @@ def plain_ok(test, texts):
 
 class CountsTest(unittest.TestCase):
     def test_counts_move_by_the_one_question(self):
-        """31 / 44 / 225, 29 ask-first, 14 groups, 140 group questions; two front-page cards;
-        the three steps of the cause-finding path."""
+        """31 / 44 / 225, 29 ask-first, 14 groups, 140 group questions after this package (SPEC30
+        package 12 then added the header's feed: 31 / 44 / 227 and 142 group questions); two
+        front-page cards; the three steps of the cause-finding path."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 225})
+        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 227})   # SPEC30 package 12
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(len(bs.group_choices('causes')), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 140)
-        self.assertEqual(CAUSES_GROUP_QUESTIONS, 140)
+        # SPEC30 package 12: the header's feed in "The spray nozzles" (140 -> 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(CAUSES_GROUP_QUESTIONS, 142)
         self.assertEqual(len(bpl.WAYS_IN), 2)
 
     def test_the_question(self):

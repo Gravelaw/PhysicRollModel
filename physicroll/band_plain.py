@@ -125,7 +125,10 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 7 (SPEC30 package 11): ``between_passes_view`` (top level, the set-up path); in the
 # set-up view ``with_waits`` on a row read after the waits entered; in the along-coil view the
 # line ``idle_rolls`` and ``recipe_states.waits_line``.
-SCHEMA_REVISION = 7
+# Revision 8 (SPEC30 package 12): in the set-up view ``one_sided`` (the one-sided part under the
+# table: per pass a line and its tooltip, or one line for a symmetric entered header; null
+# otherwise) and ``off_centre`` on a thickness row of a strip off the barrel centre.
+SCHEMA_REVISION = 8
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -355,6 +358,11 @@ BUCKLING_MODEL_WORDS = {'sine_mode': 'Standard',
                         'sine_mode_and_fe': 'Standard plus wavelength search'}
 FAN_PATTERN_WORDS = {'tophat': 'Even across the fan',
                      'parabolic': 'Stronger in the middle of the fan'}
+# SPEC30 package 12: where the spray header is fed (``spray_rows.FEED_ENDS``; short enough for a
+# select at 390 px) and where its pressure is lowest, for the drawing's label
+FEED_END_CHOICE_WORDS = {'near': 'At the end of nozzle 1', 'far': 'At the other end',
+                         'centre': 'In the middle', 'both': 'At both ends'}
+FEED_LOW_SHORT = {'near': 'far end', 'far': 'nozzle 1 end', 'centre': 'ends', 'both': 'middle'}
 THERMAL_SENS_WORDS = {'off': 'Off', 'partition': 'Heat share only (default)',
                       'full': 'Heat share and spray coefficient (slow)'}
 CONSTRAINT_WORDS = {'axially_free': 'Free to expand along the barrel',
@@ -1225,6 +1233,18 @@ MEASUREMENT_QUESTIONS = (
           'Leave it empty ("in proportion", power 1) unless you know. Published values are a '
           'power of 0.5 to 1.0 of the flow, for water sprays and one oil simulation.',
           unit='ratio', lo_si=0.5, hi_si=1.0),
+    # SPEC30 package 12: a header fed from one end (the engine's package 7), kept only when
+    # answered; the far end's pressure turns into the flow of each nozzle
+    _meas('spray_feed_end', 'width_model.spray_header.feed.end', 'choice',
+          'Where is the spray header fed?',
+          'From the header drawing: where the coolant pipe joins the header. Nozzle 1 is at the '
+          'barrel end the drawing counts from.',
+          choices=_choices(bsr.FEED_ENDS, FEED_END_CHOICE_WORDS)),
+    _meas('spray_feed_fall', 'width_model.spray_header.feed.pressure_fall_fraction', 'number',
+          'How much lower is the pressure at the far end?',
+          'From two pressure gauges or the header maker: the drop from the fed point to the '
+          'farthest nozzle, in % of the fed pressure.',
+          unit='percent', show_if=('spray_feed_end', bsr.FEED_ENDS)),
 )
 RATE_HELP = (' From tensile tests at two or more speeds or temperatures of your alloy. Enter it '
              'with the temperature softening below, or not at all: one without the other biases '
@@ -1912,10 +1932,11 @@ ADDON_GROUPS = (
       'oil_flow_per_nozzle', 'event_oil_supply', 'friction_stripes', 'lateral_flow_beta')),
     ('sprays', 'The spray nozzles: data sheet and where they hit the roll',
      'The nozzle maker\'s data (fan pattern, pattern width, how cooling follows flow), where '
-     'around the roll the sprays hit, and the rows of the spray bar: the header drawing, the '
-     'roll surface within one turn and the cooling of each row use them.',
-     ('nozzle_fan_pattern', 'nozzle_pattern_width', 'nozzle_flow_exponent', 'spray_wetted_arc',
-      'spray_arcs', 'spray_rows')),
+     'the header is fed, where around the roll the sprays hit, and the rows of the spray bar: '
+     'the header drawing, the roll surface within one turn and the cooling of each row use '
+     'them.',
+     ('nozzle_fan_pattern', 'nozzle_pattern_width', 'nozzle_flow_exponent', 'spray_feed_end',
+      'spray_feed_fall', 'spray_wetted_arc', 'spray_arcs', 'spray_rows')),
     ('flatness_control', 'A flatness control on the sprays, or a zone step test',
      'How the flatness control switches the spray valves, or a test with one zone closed: the '
      'result shows what such a loop would do and the response time a test would give.',
@@ -2639,6 +2660,9 @@ SECTIONS = {
     'width_model.roll_stack.entry_profile': ('the profile of the incoming strip', ('form',), {}),
     'width_model.roll_ends': ('the roll ends', (), dict(APP_PROV, heaters=[])),
     'width_model.spray_rows': ('the rows of the spray bar', ('rows',), APP_PROV),
+    # SPEC30 package 12: the header's feed (written only when answered; ``_feed_tidy``)
+    'width_model.spray_header.feed': ('the header feed', ('end', 'pressure_fall_fraction'),
+                                      APP_PROV),
     'width_model.lateral_flow': ('the sideways metal flow', ('beta',), APP_PROV),
     'recipe_checks': ('the product rules', (), APP_PROV),
     # SPEC24 package 10: the set-up check and what the product must meet
@@ -3358,6 +3382,7 @@ def case_from_answers(answers, preset):
     'measured' | 'estimated' | 'preset'}, 'own_mill': bool ("these are my mill's real
     values"), 'name': text}. Raises ``ValueError`` naming the question in plain words."""
     values, origins, own, name = _norm_answers(answers)
+    values = _feed_hidden(values)                 # SPEC30 package 12
     pre = _preset_of(preset)
     base = pre['case']
     case = copy.deepcopy(base)
@@ -3415,6 +3440,7 @@ def case_from_answers(answers, preset):
         _coil_run_tidy(case)
         _recipe_tidy(case, base, values, origins)       # SPEC27 package 7
     _spec30_tidy(case, base, values)              # SPEC30 package 11 (both ways in)
+    _feed_tidy(case, base)                        # SPEC30 package 12 (both ways in)
     if (answers or {}).get('way_in') != 'setup' and sensitivity_asked(case):
         # SPEC24 package 10 review: a starting point (an opened case file, the set-up example)
         # that asks for the sensitivity run never runs it unannounced on the causes path either;
@@ -4431,6 +4457,53 @@ def _packing_tidy(case, ac, bac, mass, values):
     ac['packing'] = {'weighed_coil': wc, 'provenance': APP_PROV['provenance']}
 
 
+FEED_IDS = ('spray_feed_end', 'spray_feed_fall')
+FEED_FLOWS_GIVEN = ('Your case file already gives the flow of each nozzle, and the tool takes '
+                    'the flow from one place only: leave the feed at "Don\'t know".')
+
+
+def _feed_hidden(values):
+    """SPEC30 package 12: the pressure drop is shown only with a feed end chosen; a drop left
+    from before is not used (the page sends hidden answers too)."""
+    if _empty(values.get('spray_feed_end')) and not _empty(values.get('spray_feed_fall')):
+        values = dict(values, spray_feed_fall=None)
+    return values
+
+
+def _feed_tidy(case, base):
+    """SPEC30 package 12 (both ways in): the header's feed, ``{end, pressure_fall_fraction,
+    provenance}`` as ``spray_rows.validate_feed`` reads it. Blank: nothing is written (a feed of
+    the starting point is dropped with its answers). An answer equal to the starting point's
+    keeps its record (its provenance). A feed with entered nozzle flows is refused in plain
+    words before the engine refuses it."""
+    sh = (case.get('width_model') or {}).get('spray_header') if isinstance(
+        case.get('width_model'), dict) else None
+    if not isinstance(sh, dict) or 'feed' not in sh:
+        return
+    feed = sh['feed']
+    if not isinstance(feed, dict) or (feed.get('end') is None
+                                      and feed.get('pressure_fall_fraction') is None):
+        del sh['feed']
+        return
+    dp = feed.get('pressure_fall_fraction')
+    if _isnum(dp) and not 0 < dp <= bsr.FEED_FALL_MAX:
+        raise AnswerError(f'The pressure drop must be more than 0 % and at most '
+                          f'{bsr.FEED_FALL_MAX * 100:.0f} %.', 'spray_feed_fall')
+    if sh.get('flow_factors') is not None or any(
+            isinstance(b, dict) and b.get('flow_factor') is not None
+            for b in (sh.get('blocks') or [])):
+        raise AnswerError(FEED_FLOWS_GIVEN, 'spray_feed_end')
+    bsh = ((base.get('width_model') or {}).get('spray_header') or {}) if isinstance(
+        base.get('width_model'), dict) else {}
+    old = bsh.get('feed') if isinstance(bsh, dict) else None
+    if isinstance(old, dict) and old.get('end') == feed.get('end') and \
+            old.get('pressure_fall_fraction') == dp:
+        sh['feed'] = copy.deepcopy(old)
+    else:
+        sh['feed'] = {'end': feed.get('end'), 'pressure_fall_fraction': dp,
+                      'provenance': APP_PROV['provenance']}
+
+
 def _route_first(case):
     sc_ = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
     try:
@@ -5158,7 +5231,9 @@ def drawing_model(case, starting_point=None):
             'blocked': sum(1 for lv in levels if lv <= 0),
             # SPEC29 package 19: the spacing as the engine lays it out ("18 at 26 mm, 22 at
             # 35 mm" for blocks; one spacing for an equal header)
-            'spacing_words': _spacing_words(wn, lay)}
+            'spacing_words': _spacing_words(wn, lay),
+            # SPEC30 package 12: where the header is fed (None without a feed)
+            'feed': header_feed_label(wn, lay)}
         out['valve_events'] = [{'start_s': e['start_s'], 'duration_s': e['duration_s'],
                                 'level': e['level'], 'label': e.get('label'),
                                 'numbers': [j + 1 for j in e['nozzle_indices']]}
@@ -5193,14 +5268,42 @@ def drawing_model(case, starting_point=None):
 
 def _spacing_words(wn, lay):
     """The drawing's spacing label: the blocks of the header or of its first row with a
-    layout (``spray_rows.layout_words``), else the one spacing."""
+    layout (``spray_rows.layout_words``), else the one spacing. SPEC30 package 12: the feed's
+    words are not part of it (the drawing labels the feed itself), and a layout the feed alone
+    made (no positions or blocks entered) is the one spacing as before."""
     rows = ((wn.get('spray_rows') or {}).get('rows') or []) if isinstance(wn, dict) else []
     for src in [wn.get('spray_header') or {}] + list(rows):
-        lw = (src.get('layout') or {}).get('words') if isinstance(src, dict) else None
+        if not isinstance(src, dict):
+            continue
+        lw = (src.get('layout') or {}).get('words')
+        fd = (src.get('layout') or {}).get('feed')
+        if lw and isinstance(fd, dict):
+            if not any(src.get(k) is not None for k in bsr.LAYOUT_FORMS):
+                continue
+            lw = lw[:-len(f'; {fd["words"]}')] if lw.endswith(f'; {fd["words"]}') else lw
         if lw:
             return f'spacing {lw}'
     p = lay.get('nozzle_pitch_m')
     return f'spacing {js_sig(p * 1e3, 4)} mm' if _isnum(p) else ''
+
+
+def header_feed_label(wn, lay):
+    """SPEC30 package 12: the header drawing's label of a feed: where the arrows go (the fed
+    nozzles, barrel positions), the short words ("fed here; far end −6.8 %") and the engine's
+    sentence as a tooltip; None without a feed on the header."""
+    sh = wn.get('spray_header') if isinstance(wn, dict) else None
+    fd = sh.get('feed') if isinstance(sh, dict) else None
+    xs = list(lay.get('nozzle_positions_m') or [])
+    if not isinstance(fd, dict) or fd.get('end') not in bsr.FEED_ENDS or len(xs) < 2:
+        return None
+    end, dp = fd['end'], fd['pressure_fall_fraction']
+    fall = f'{dp * 100:.3g} %'
+    at = {'near': [xs[0]], 'far': [xs[-1]], 'centre': [(xs[0] + xs[-1]) / 2],
+          'both': [xs[0], xs[-1]]}[end]
+    tip = bsr.feed_words(fd)
+    return {'end': end, 'at_m': r6(at), 'pressure_fall_fraction': dp,
+            'words': f'fed here; {FEED_LOW_SHORT[end]} \u2212{fall}',
+            'tip': tip[:1].upper() + tip[1:] + '.'}
 
 
 ROW_SHORT_WORDS = {'basic': 'basic', 'selective': 'selective', 'edge': 'edge',
@@ -9025,6 +9128,68 @@ def flat_rolls_view(result):
     return {'line': FLAT_ROLLS_LINE, 'tip': FLAT_ROLLS_TIP}
 
 
+# SPEC30 package 12: the one-sided part of a pass (the full-length roll model's own facts,
+# ``setup_check.full_length``) in one line under the set-up table, its tooltip the full sentence;
+# for a symmetric entered header, that there is no one-sided part (no place named)
+ONE_SIDED_LEAD = 'One-sided part, not in these rows'
+ONE_SIDED_STANDING = 'A screening estimate, not compared with a mill.'
+NO_ONE_SIDED_LINE = 'No one-sided part: the header cools both sides alike'
+NO_ONE_SIDED_TIP = ('The header you entered is symmetric about the strip centre (its roll growth '
+                    'matches its mirror within 0.01 µm), so the rows hold the whole roll model.')
+OFF_CENTRE_TAG = 'strip off centre'
+
+
+def _one_sided_pass(p):
+    """{'line', 'tip'} of one pass of ``setup_check.full_length``, from its pointwise level
+    (else the kernel one), as the engine's sentence reads it."""
+    k = 'pointwise' if 'pointwise' in (p.get('levels') or {}) else 'kernel'
+    f = (p.get('levels') or {}).get(k) or {}
+    t, kn, kf = (f.get('tilt_for_level_strip_m'), f.get('kiss_force_near_side_n'),
+                 f.get('kiss_force_far_side_n'))
+    found = _isnum(t) and f.get('tilt_for_level_strip_status') == 'FOUND'
+    bits = [f'tilt for a level strip {js_sig(abs(t) * 1e6, 2)} µm' if found
+            else 'no tilt found for a level strip']
+    tip = 'The full-length roll model ' + (f'needs {scheck.q(abs(t), "m")} tilt for a level '
+                                           'strip' if found else
+                                           'finds no tilt for a level strip')
+    if _isnum(kn) and _isnum(kf):
+        if kn <= 0 and kf <= 0:
+            bits.append('the rolls do not touch outside the strip')
+            tip += ', and the rolls do not touch outside the strip'
+        else:
+            bits.append(f'the rolls touch with {js_sig(kn / 1e3, 3)} kN near, '
+                        f'{js_sig(kf / 1e3, 3)} kN far')
+            tip += (f', and the rolls touch outside it with {scheck.q(kn, "N")} near '
+                    f'(nozzle 1 end) and {scheck.q(kf, "N")} far')
+    why = [w for w in p.get('reason_words') or [] if isinstance(w, str) and w]
+    tip += '.' + (f' Reason: {_and_words(why)}.' if why else '') + ' ' + ONE_SIDED_STANDING
+    return {'pass_id': pass_id(p['label']), 'short': _short(p['label']),
+            'line': f'{ONE_SIDED_LEAD}: ' + '; '.join(bits), 'tip': clean(tip)}
+
+
+def one_sided_view(result):
+    """SPEC30 package 12: the one-sided facts of a set-up result in plain words, or None.
+    With ``setup_check.full_length`` (the full-length roll model applies on a checked pass):
+    ``kind`` 'one_sided' and per pass a line and its tooltip. Without it, for an entered header
+    whose ``width.thermal_steady.one_sided`` stores no difference (0.0 and no place): ``kind``
+    'symmetric', one line that there is no one-sided part. Otherwise None (nothing shown)."""
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict):
+        return None
+    fl = sc_.get('full_length')
+    if isinstance(fl, dict) and fl.get('passes'):
+        return {'kind': 'one_sided',
+                'passes': [_one_sided_pass(p) for p in fl['passes']
+                           if isinstance(p, dict) and p.get('label')]}
+    w = result.get('width') if isinstance(result.get('width'), dict) else {}
+    th = w.get('thermal_steady') if isinstance(w.get('thermal_steady'), dict) else {}
+    os_ = th.get('one_sided')
+    if isinstance(os_, dict) and os_.get('largest_mirror_difference_m') == 0.0 and \
+            os_.get('at_m') is None:
+        return {'kind': 'symmetric', 'line': NO_ONE_SIDED_LINE, 'tip': NO_ONE_SIDED_TIP}
+    return None
+
+
 def roll_set_view(result):
     """The rolls in the mill today (``result.roll_set``, SPEC30 packages 9 and 10) in plain
     words, without repeating what the mark rule's evidence line says: ``cause_lines`` (only a
@@ -10441,6 +10606,8 @@ def _group_line(gid, vals, origins=None):
         if has('nozzle_fan_pattern') or has('nozzle_pattern_width') or \
                 has('nozzle_flow_exponent'):
             bits.append('nozzle data sheet')
+        if has('spray_feed_end') and vals['spray_feed_end'] in bsr.FEED_END_WORDS:
+            bits.append('header ' + bsr.FEED_END_WORDS[vals['spray_feed_end']])  # SPEC30 p. 12
         if has('spray_wetted_arc'):
             bits.append(f'sprays wet {_f3(vals["spray_wetted_arc"])}°')
         if has('spray_arcs'):
@@ -12058,6 +12225,11 @@ def _row_view(row, sc_, label, names, weakest=None):
             # SPEC30 package 10: a row that read a roll stack made with flat rolls (only then)
             **({'camber_basis': {'entered': False, 'words': FLAT_ROLLS_LINE}}
                if isinstance(row.get('camber_basis'), dict) else {}),
+            # SPEC30 package 12: the thickness row of a strip off the barrel centre says why
+            # its estimate with the rolls touching is missing (only on such a row)
+            **({'off_centre': {'words': OFF_CENTRE_TAG,
+                               'tip': clean(_cap1(row['rolls_touching_reason'])) + '.'}}
+               if isinstance(row.get('rolls_touching_reason'), str) else {}),
             # SPEC30 package 11: the value read after the waits entered (only on such a row)
             **({'with_waits': {'words': WITH_WAITS_WORDS,
                                'tip': (f'After the waits you entered; '
@@ -12919,6 +13091,8 @@ def setup_view(result):
         'flat_rolls': (flat_rolls_view(result) if any(
             isinstance(r.get('camber_basis'), dict) for p in sc_.get('passes') or []
             for r in (p.get('rows') or []) + (sc_.get('route_rows') or [])) else None),
+        # SPEC30 package 12: the one-sided part under the table (None: nothing shown)
+        'one_sided': one_sided_view(result),
     })
 
 

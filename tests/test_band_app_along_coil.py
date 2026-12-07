@@ -225,9 +225,10 @@ class QuestionTableTest(unittest.TestCase):
 
 class CausesPathTest(unittest.TestCase):
     def test_steps_and_counts_unchanged(self):
-        """A12 (b): the causes path keeps its steps and question counts (31 / 44 / 225; 223
+        """A12 (b): the causes path keeps its steps and question counts (31 / 44 / 227; 223
         before issue 65, 224 before SPEC30 package 10, which added the other backup roll's
-        diameter), 29 ask-first questions, 14 groups and 140 group questions."""
+        diameter, 225 before SPEC30 package 12, which added the header's feed), 29 ask-first
+        questions, 14 groups and 142 group questions (140 before SPEC30 package 12)."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)

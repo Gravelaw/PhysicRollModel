@@ -289,5 +289,81 @@ class OtherBackupRoll(BrowserCase):
                 self.screenshot(page, f's30p10-roll-model-card-{vp}', full_page=False)
 
 
+class HeaderFeed(BrowserCase):
+    """SPEC30 package 12: on the realistic-header worked example (chosen as the starting point in
+    "Your mill"), the two questions of "The spray nozzles": where the spray header is fed (the
+    pressure drop is asked only once an end is chosen) and the drop; the header drawing then
+    marks the fed nozzle with an arrow and short words, its tooltip the feed in a sentence; the
+    case carries the feed as the engine reads it."""
+    engine_demo = 'realistic-header-demo'
+    LABEL = 'fed here; far end \u22126.8 %'
+
+    def _mill_step(self, page):
+        self.goto(page)
+        page.click(f'[data-example="{EXAMPLE}"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+        page.select_option('#f-preset', 'example_realistic_header')
+        self.expect_js(page, "() => { const s = document.querySelector('#f-preset');"
+                       " return !!s && s.value === 'example_realistic_header'; }", 20_000,
+                       'the realistic-header example is the starting point')
+        page.wait_for_load_state('networkidle')
+
+    def test_feed_questions_and_the_drawing_label(self):
+        end, fall = '#f-q-spray_feed_end', '#f-q-spray_feed_fall'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self._mill_step(page)
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="sprays"] > summary')
+                page.wait_for_selector(end)
+                self.assertIn('Where is the spray header fed?', page.inner_text(end))
+                self.assertEqual(page.locator(fall).count(), 0)       # asked after an end only
+                page.locator(f'{end} label.chip', has_text='At the end of nozzle 1').click()
+                page.wait_for_selector(fall)
+                self.assertIn('How much lower is the pressure at the far end?',
+                              page.inner_text(fall))
+                self.assertEqual(page.inner_text(f'{fall} .unit'), '%')
+                self.assertEqual(page.input_value('#f-in-spray_feed_fall'), '')   # no default
+                page.fill('#f-in-spray_feed_fall', '6.8')
+                page.locator('#f-in-spray_feed_fall').blur()
+                self.expect_js(page, "() => { const t = document.querySelector('#strip-nozzles');"
+                               " return !!t && t.textContent.indexOf('" + self.LABEL + "') >= 0; }",
+                               20_000, 'the drawing labels the feed')
+                page.wait_for_load_state('networkidle')
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                # (a) the group with the two questions answered
+                page.locator(end).evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p12-a-feed-questions-{vp}', full_page=False)
+                # (b) the header drawing: an arrow at nozzle 1 and the short words, the feed in
+                # a sentence as its tooltip
+                self.assertEqual(page.locator('#strip-nozzles .feedarrow').count(), 1)
+                self.assertEqual(page.text_content('#strip-nozzles .feedmark'), self.LABEL)
+                page.locator('#strip-nozzles').evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -90); }")
+                page.locator('#strip-nozzles .feedmark').focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertEqual(page.inner_text('.tip'),
+                                 'Fed at the end of nozzle 1, 6.8 % lower pressure at the far end.')
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p12-b-drawing-label-{vp}', full_page=False)
+                # the run's case carries the feed as the engine reads it
+                page.click('#runbtn')
+                page.wait_for_selector('.result')
+                page.wait_for_load_state('networkidle')
+                run_id = page.url.split('run=')[1].split('&')[0]
+                case = json.loads((self.root / run_id / 'case.json').read_text(encoding='utf-8'))
+                self.assertEqual(case['width_model']['spray_header']['feed'],
+                                 {'end': 'near', 'pressure_fall_fraction': 0.068,
+                                  'provenance': 'entered in the band app'})
+
+
 if __name__ == '__main__':
     unittest.main()

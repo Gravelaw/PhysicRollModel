@@ -48,8 +48,9 @@ class CountsTest(unittest.TestCase):
     def test_no_new_question(self):
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s
                          and q.id not in set(bpl.SETUP_ONLY_IDS)) for s, _ in bpl.STEPS}
-        # 31 / 44 / 225: SPEC30 package 10 moved the mill count 224 -> 225 (the other
-        # backup roll's diameter; CAUSES_COUNTS of tests/test_band_app_setup.py)
+        # 31 / 44 / 227: SPEC30 package 10 moved the mill count 224 -> 225 (the other
+        # backup roll's diameter), SPEC30 package 12 225 -> 227 and the group questions
+        # 140 -> 142 (the header's feed; CAUSES_COUNTS of tests/test_band_app_setup.py)
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), CAUSES_ASK_FIRST)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), CAUSES_GROUP_QUESTIONS)

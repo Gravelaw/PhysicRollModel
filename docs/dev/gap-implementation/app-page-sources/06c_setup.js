@@ -133,12 +133,33 @@
   function waitsTag(r) {
     return r.with_waits ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.with_waits.tip) + '">after your waits</span>' : '';
   }
+  // SPEC30 package 12: the thickness row of a strip off the barrel centre says why its estimate
+  // with the rolls touching is missing (a short tag, the reason as its tooltip)
+  function offCentreTag(r) {
+    return r.off_centre ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.off_centre.tip) + '">' + esc(r.off_centre.words) + '</span>' : '';
+  }
+  // SPEC30 package 12: one line under the table, the one-sided part the rows do not hold (the
+  // full-length roll model's facts of the pass; its tooltip the full sentence); in the whole-route
+  // view the last checked pass's, named. For a symmetric entered header, one line that there is
+  // none (no place named).
+  function oneSidedHtml(v, p) {
+    var o = v.one_sided;
+    if (!o) { return ''; }
+    var x = o, name = '';
+    if (o.kind !== 'symmetric') {
+      var id = p ? p.pass_id : (v.passes.filter(function (q) { return q.label === v.default_pass; })[0] || {}).pass_id;
+      x = (o.passes || []).filter(function (q) { return q.pass_id === id; })[0];
+      if (!x) { return ''; }
+      name = p ? '' : x.short + ': ';
+    }
+    return '<p class="onesided small"><span class="mark oschip" tabindex="0" data-tip="' + esc(x.tip) + '" aria-label="' + esc(name + x.line + '. ' + x.tip) + '">' + esc(name + x.line) + '</span></p>';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
     return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
       (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
@@ -177,9 +198,9 @@
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
       viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
-    else if (view === 'route') { h += routePart(v, true); }
+    else if (view === 'route') { h += routePart(v, true) + oneSidedHtml(v, null); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
-    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false) + oneSidedHtml(v, null)) + '</div>'; }
     return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -226,6 +247,7 @@
       var rr = limitsRows(v.route_rows);
       if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
+    body += oneSidedHtml(v, p);              // SPEC30 package 12: the one-sided part of this pass
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }

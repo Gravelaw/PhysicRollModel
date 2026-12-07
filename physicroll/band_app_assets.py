@@ -192,6 +192,10 @@ padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
 .flatline{margin:.4rem 0}
 .flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
 .flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}
+/* SPEC30 package 12: the one-sided part under the set-up table (a long line wraps) */
+.onesided{margin:.5rem 0}
+.oschip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:12px;color:var(--soft)}
+.oschip:focus{outline:2px solid var(--ink);outline-offset:2px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
 .poslist li{display:flex;align-items:center;gap:.4rem;margin:.25rem 0}
 .poslist input{width:6.5rem;padding:.3rem;border:1px solid var(--line);border-radius:4px;background:var(--card)}
@@ -406,6 +410,10 @@ svg .axis-title{fill:var(--ink)}
 .addon-section>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .addon-section>.card.addon{box-shadow:none;margin:.8rem 0 0}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
+/* SPEC30 package 12: where the spray header is fed (an arrow and short words) */
+.feedarrow{fill:none;stroke:var(--ink);stroke-width:1.5}
+.feedmark text{fill:var(--ink)}
+.feedbox{fill:transparent;stroke:none}
 .headline .addon-index{margin:.6rem 0 0}
 .addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
@@ -1254,7 +1262,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 7};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 8};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -2266,7 +2274,10 @@ APP_JS = r''''use strict';
     // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
     // 35 mm"), first in the caption, wrapped with it to the drawing width
     var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
-    var off = 15 * cap.length, narrow = W < 600;
+    // SPEC30 package 12: a header fed from one end gets an arrow at the fed nozzle(s) and short
+    // words ("fed here; far end −6.8 %") in a line of its own above the nozzles
+    var fd = o.feed || null;
+    var off = 15 * cap.length + (fd ? 18 : 0), narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
@@ -2313,6 +2324,7 @@ APP_JS = r''''use strict';
     if (inter) {
       noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
       (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      if (fd) { rvItems.push({k: 'f', x: fd.at_m[0]}); }
       rvItems.sort(function (a, b) { return a.x - b.x; });
     }
     var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
@@ -2346,6 +2358,18 @@ APP_JS = r''''use strict';
         s += '<text x="' + X(n.pos) + '" y="' + (yN + r + 15) + '" font-size="13" font-weight="600" text-anchor="middle">' + n.number + '</text>';
       }
     });
+    if (fd) {
+      var ya = yN - r - 3, xf = X(fd.at_m[0]), tw = fd.words.length * 6.6, right = xf + 8 + tw <= W - 4;
+      fd.at_m.forEach(function (x) {
+        var xa = X(x);
+        s += '<path class="feedarrow" aria-hidden="true" d="M' + xa + ' ' + (ya - 15) + 'V' + ya + 'M' + (xa - 4) + ' ' + (ya - 5) + 'L' + xa + ' ' + ya + 'L' + (xa + 4) + ' ' + (ya - 5) + '"/>';
+      });
+      // the box first: a focused mark rings its first child (app.css), so the words stay plain
+      var bx = right ? xf + 4 : xf - 12 - tw;
+      s += '<g class="feedmark mark' + (inter ? ' rv' : '') + '"' + (inter ? rvAttr('f', xf) : ' tabindex="0"') + ' aria-label="' + esc(fd.tip) + '" data-tip="' + esc(fd.tip) + '">' +
+        '<rect class="feedbox" x="' + bx.toFixed(1) + '" y="' + (ya - 21) + '" width="' + (tw + 8).toFixed(1) + '" height="17" rx="3"/>' +
+        '<text x="' + (right ? xf + 8 : xf - 8) + '" y="' + (ya - 8) + '" font-size="12"' + (right ? '' : ' text-anchor="end"') + '>' + esc(fd.words) + '</text></g>';
+    }
     // shapemeter zones (from the server's model): dashed boundaries just above the strip
     if (o.zones && o.zones.length) {
       var yZ = yTop - 7;
@@ -2530,7 +2554,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || '', feed: h.feed || null});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -4198,12 +4222,33 @@ APP_JS = r''''use strict';
   function waitsTag(r) {
     return r.with_waits ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.with_waits.tip) + '">after your waits</span>' : '';
   }
+  // SPEC30 package 12: the thickness row of a strip off the barrel centre says why its estimate
+  // with the rolls touching is missing (a short tag, the reason as its tooltip)
+  function offCentreTag(r) {
+    return r.off_centre ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.off_centre.tip) + '">' + esc(r.off_centre.words) + '</span>' : '';
+  }
+  // SPEC30 package 12: one line under the table, the one-sided part the rows do not hold (the
+  // full-length roll model's facts of the pass; its tooltip the full sentence); in the whole-route
+  // view the last checked pass's, named. For a symmetric entered header, one line that there is
+  // none (no place named).
+  function oneSidedHtml(v, p) {
+    var o = v.one_sided;
+    if (!o) { return ''; }
+    var x = o, name = '';
+    if (o.kind !== 'symmetric') {
+      var id = p ? p.pass_id : (v.passes.filter(function (q) { return q.label === v.default_pass; })[0] || {}).pass_id;
+      x = (o.passes || []).filter(function (q) { return q.pass_id === id; })[0];
+      if (!x) { return ''; }
+      name = p ? '' : x.short + ': ';
+    }
+    return '<p class="onesided small"><span class="mark oschip" tabindex="0" data-tip="' + esc(x.tip) + '" aria-label="' + esc(name + x.line + '. ' + x.tip) + '">' + esc(name + x.line) + '</span></p>';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
     return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
       (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
@@ -4242,9 +4287,9 @@ APP_JS = r''''use strict';
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
       viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
-    else if (view === 'route') { h += routePart(v, true); }
+    else if (view === 'route') { h += routePart(v, true) + oneSidedHtml(v, null); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
-    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false) + oneSidedHtml(v, null)) + '</div>'; }
     return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -4291,6 +4336,7 @@ APP_JS = r''''use strict';
       var rr = limitsRows(v.route_rows);
       if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
+    body += oneSidedHtml(v, p);              // SPEC30 package 12: the one-sided part of this pass
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }

@@ -294,5 +294,89 @@ class BetweenThePasses(BrowserCase):
                 self.screenshot(page, f's30p11-f-along-lines-{vp}', full_page=False)
 
 
+class OneSidedPart(BrowserCase):
+    """SPEC30 package 12: the set-up result of the set-up worked example with the header fed at
+    the end of nozzle 1 (6.8 %), fed in the middle, and with the strip 10 mm off the barrel
+    centre (the engine-made results of tests/fixtures/header_feed): one line under the table
+    with the one-sided part of the pass, its tooltip the full sentence; for the header fed in
+    the middle one line that there is none; for the strip off centre a tag on the thickness row
+    with why its estimate with the rolls touching is missing."""
+    F2 = 'F2 0.030->0.018 mm (plant pass 2, final)'
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        ids.update(fixtures.add_header_feed_runs(root))
+
+    def _pass_view(self, page):
+        """The pass-by-pass part with F2 open (on a phone its tab)."""
+        page.wait_for_selector('.result .ptab, .result #vtab-pass')
+        if page.locator('.result #vtab-pass').count():
+            page.click('.result #vtab-pass')
+        page.click(f'.result .ptab[data-pass="{self.F2}"]')
+        page.wait_for_load_state('networkidle')
+
+    def test_one_sided_line_and_its_tooltip(self):
+        rid = self.ids['one-sided-header']
+        o = self.summary_of(rid)['setup_view']['one_sided']
+        f2 = next(x for x in o['passes'] if x['pass_id'] == 'F2')
+        for vp in VIEWPORTS:
+            for scheme in (('light', 'dark') if vp == 'desktop' else ('light',)):
+                with self.subTest(viewport=vp, scheme=scheme):
+                    page = self.open_page(vp, color_scheme=scheme)
+                    self.open_run(page, rid)
+                    self._pass_view(page)
+                    chip = page.locator('.result .passbody .oschip')
+                    chip.wait_for()
+                    self.assertEqual(chip.count(), 1)
+                    self.assertEqual(chip.inner_text(), f2['line'])
+                    self.assertEqual(f2['line'], 'One-sided part, not in these rows: tilt for a '
+                                     'level strip 0.93 µm; the rolls touch with 270 kN near, '
+                                     '269 kN far')
+                    chip.evaluate("e => e.scrollIntoView({block: 'center'})")
+                    chip.focus()
+                    page.wait_for_selector('.tip', state='visible')
+                    self.assertEqual(page.inner_text('.tip'), f2['tip'])
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    tag = '' if scheme == 'light' else '-dark'
+                    self.screenshot(page, f's30p12-c-one-sided-line{tag}-{vp}', full_page=False)
+
+    def test_symmetric_header_has_no_one_sided_part(self):
+        rid = self.ids['centre-fed-header']
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, rid)
+                self._pass_view(page)
+                chip = page.locator('.result .passbody .oschip')
+                chip.wait_for()
+                self.assertEqual(chip.inner_text(),
+                                 'No one-sided part: the header cools both sides alike')
+                self.assertNotRegex(chip.inner_text(), r'\bmm\b')
+                chip.evaluate("e => e.scrollIntoView({block: 'center'})")
+                chip.focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertNotRegex(page.inner_text('.tip'), r'\d+ ?mm\b')
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p12-d-symmetric-line-{vp}', full_page=False)
+
+    def test_off_centre_thickness_row(self):
+        rid = self.ids['off-centre']
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, rid)
+                self._pass_view(page)
+                tag = page.locator('.result .srow .wwait', has_text='strip off centre')
+                tag.wait_for()
+                tag.evaluate("e => e.scrollIntoView({block: 'center'})")
+                tag.focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertIn('the strip does not run on the barrel centre', page.inner_text('.tip'))
+                self.assertIn('Reason: the strip runs off the barrel centre.',
+                              page.locator('.result .passbody .oschip').get_attribute('data-tip'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p12-e-off-centre-row-{vp}', full_page=False)
+
+
 if __name__ == '__main__':
     unittest.main()

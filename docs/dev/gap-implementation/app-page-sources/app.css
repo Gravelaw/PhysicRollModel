@@ -160,6 +160,10 @@ padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
 .flatline{margin:.4rem 0}
 .flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
 .flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}
+/* SPEC30 package 12: the one-sided part under the set-up table (a long line wraps) */
+.onesided{margin:.5rem 0}
+.oschip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:12px;color:var(--soft)}
+.oschip:focus{outline:2px solid var(--ink);outline-offset:2px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
 .poslist li{display:flex;align-items:center;gap:.4rem;margin:.25rem 0}
 .poslist input{width:6.5rem;padding:.3rem;border:1px solid var(--line);border-radius:4px;background:var(--card)}
@@ -374,6 +378,10 @@ svg .axis-title{fill:var(--ink)}
 .addon-section>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .addon-section>.card.addon{box-shadow:none;margin:.8rem 0 0}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
+/* SPEC30 package 12: where the spray header is fed (an arrow and short words) */
+.feedarrow{fill:none;stroke:var(--ink);stroke-width:1.5}
+.feedmark text{fill:var(--ink)}
+.feedbox{fill:transparent;stroke:none}
 .headline .addon-index{margin:.6rem 0 0}
 .addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}

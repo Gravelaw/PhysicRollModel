@@ -13,7 +13,7 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls))
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls); 2.7: [Where the spray header is fed, and the one-sided part](#27-where-the-spray-header-is-fed-and-the-one-sided-part))
 3. [Running](#3-running)
 4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
@@ -288,7 +288,7 @@ and a backup-roll change did; and whether the marks are on one face or both.
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (140 questions):
+  The fourteen groups (142 questions; 140 before SPEC30 package 12 added the header's feed):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -343,9 +343,10 @@ and a backup-roll change did; and whether the marks are on one face or both.
     half-peak width and how much higher or lower the friction is there); and the sideways metal
     flow in the roll gap (the one published value is 0.05, for steel; leave it empty unless you
     want to compare);
-  - **The spray nozzles: data sheet and where they hit the roll** (6): the fan pattern, the
+  - **The spray nozzles: data sheet and where they hit the roll** (8): the fan pattern, the
     pattern width along the roll and how cooling follows flow, from the nozzle maker's data sheet;
-    how much of the circumference the sprays wet and where each spray band starts and how long it
+    where the header is fed and how much lower the pressure is at the far end (section 2.7); how
+    much of the circumference the sprays wet and where each spray band starts and how long it
     is; and the rows of the spray bar (from its drawing: the kind of each row, its share of the
     flow, whether it stays on when a flatness zone closes, its own coolant temperature), drawn
     under the list as the run lays them out. With more than one row, nozzle marks, valve events,
@@ -557,8 +558,9 @@ These are fields and links on questions that were already there; no question was
 
 ### 2.6 Two backup rolls, the grinding card and flat rolls
 
-Register L-APP-31. One question was added (the mill count of the cause-finding path is 225; the
-ask-first questions, the steps and the fourteen add-on groups are as before).
+Register L-APP-31. One question was added (the mill count of the cause-finding path is 225, 227
+since SPEC30 package 12; the ask-first questions, the steps and the fourteen add-on groups are as
+before).
 
 - **The other backup roll's diameter, if the two differ** (mm, under "Rolls and stand" right
   after "Backup-roll diameter", not ask-first, "Don't know" by default): from the roll shop
@@ -596,6 +598,58 @@ ask-first questions, the steps and the fourteen add-on groups are as before).
   (vendor page, unit printed as per mille); 90 and 120 µm on the diameter on a 1600 mm face
   (vendor page); read on the diameter, 20 to 45 µm on the radius (the result file carries them
   with their source ids, `width.roll_stack.cambers.ground_camber.published_crowns`).
+
+### 2.7 Where the spray header is fed, and the one-sided part
+
+Register L-APP-33 (SPEC30 package 12). Two questions were added to the add-on group "The spray
+nozzles", on both ways in: the mill count of the cause-finding path is 227 (225 before) and the
+fourteen groups hold 142 questions (140 before); the ask-first questions and the steps are as
+before. The feed is part of the header drawing this group already asks for, and the roll
+temperature model reads it on both paths.
+
+- **Where is the spray header fed?** At the end of nozzle 1, at the other end, in the middle, or
+  at both ends; "Don't know" by default. Help: "From the header drawing: where the coolant pipe
+  joins the header. Nozzle 1 is at the barrel end the drawing counts from."
+- **How much lower is the pressure at the far end?** (%; shown only once a feed is chosen, no
+  default; more than 0 and at most 60 %). Help: "From two pressure gauges or the header maker:
+  the drop from the fed point to the farthest nozzle, in % of the fed pressure." For a feed in
+  the middle the farthest nozzles are the two ends; for both ends, the middle.
+
+The app writes the feed of the case (`width_model.spray_header.feed`, "entered in the band app")
+only when both are answered; a feed chosen without the drop is refused with "To use the header
+feed, also answer: How much lower is the pressure at the far end." Left at "Don't know", the case
+is exactly the one the app made before (checked byte for byte for every starting point and both
+ways in). A case file's feed reads back into the two answers and keeps its own record while they
+stay. The tool turns the pressure into the flow of each nozzle (the flow follows the square root
+of the pressure; the shape of the pressure between the ends is the tool's choice) and, when the
+header cools one side more, solves the roll model over the whole barrel, about 2 s more per pass.
+A case file whose header already gives the flow of each nozzle cannot take a feed too; the
+question says "Your case file already gives the flow of each nozzle, and the tool takes the flow
+from one place only: leave the feed at "Don't know"." The data sheet lists both questions like any
+other.
+
+A reference, not your header: one spray-bar guide's worked example of a bar fed from one end loses
+6.8 % of the pressure at the far nozzle (a vendor page). Measure your own.
+
+**The header drawing.** With a feed, a small arrow points at the fed nozzle (both end nozzles for a
+header fed at both ends, the middle for a feed in the middle) with the words "fed here; far end
+−6.8 %" ("nozzle 1 end", "ends" or "middle" for the other feeds); its tooltip says the feed in a
+sentence ("Fed at the end of nozzle 1, 6.8 % lower pressure at the far end."). The spacing label
+is unchanged.
+
+**On the set-up result.** Where the full-length roll model applies to a checked pass (a header
+that cools one side more, or a strip off the barrel centre), the pass's table ends with one line,
+"One-sided part, not in these rows: tilt for a level strip 0.93 µm; the rolls touch with 270 kN
+near, 269 kN far" (the numbers of the set-up example fed at the end of nozzle 1 with 6.8 %, pass
+F2). Its tooltip (hover, tap or Tab) is the full sentence, why the full-length model is used, and
+"A screening estimate, not compared with a mill." With "The whole route" alone the line of the
+last checked pass shows under the table, named ("F2: One-sided part, ..."). The rows themselves
+are the half model's, as before: their values, statuses and margins do not change. For a header
+you entered that is symmetric (fed in the middle or at both ends), the line reads "No one-sided
+part: the header cools both sides alike", no place named. For a strip off the barrel centre, the
+thickness row shows a tag "strip off centre" whose tooltip says why its estimate with the work
+rolls touching and the roll model's edge drop are not computed. Presentation only: every number
+is the result's own. The roll-model card of the cause-finding path keeps its chart.
 
 ## 3. Running
 
@@ -1473,8 +1527,9 @@ no one-page print layout of its own.
 **The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
 with one line saying whether it is filled in. They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
-and 225 questions, one more since issue 65 and one more since SPEC30 package 10, the other
-backup roll; 29 asked first; 14 groups with 140 questions).
+and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
+roll, and two more since SPEC30 package 12, the header's feed; 29 asked first; 14 groups with 142
+questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while
@@ -1774,7 +1829,8 @@ finishing roll's roughness, the number of sheets), the reduction of the doubled 
 
 Register L-APP-32 (SPEC30 package 11). Set-up path only: every new question is in a fold of
 "Your mill" that the cause-finding path never shows, so its counts stay 31, 44 and 225, 29 asked
-first, 14 groups with 140 questions. Every answer is optional; left at "Don't know" the case is
+first, 14 groups with 140 questions (SPEC30 package 12 then added two questions to both ways in:
+227 and 142, section 2.7). Every answer is optional; left at "Don't know" the case is
 exactly the one the app made before (checked byte for byte for every starting point and both
 ways in).
 

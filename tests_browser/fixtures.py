@@ -61,6 +61,13 @@ ROLL_SET_DEMOS = ('two-backup-rolls',)
 # entered in the app) is what the gate engine answers with in the browser checks of the package
 BETWEEN = ROOT / 'tests' / 'fixtures' / 'between_passes'
 BETWEEN_DEMOS = ('waits-and-stop',)
+# SPEC30 package 12: no committed demo enters a feed of the spray header or a strip off the
+# barrel centre; the engine-made results of tests/fixtures/header_feed
+# (tests/fixtures/header_feed/make_fixtures.py: the set-up worked example with the header fed at
+# one end, fed in the middle, or the strip 10 mm off centre, entered in the app) are fixture runs
+# of the browser checks of the one-sided part
+HEADER_FEED = ROOT / 'tests' / 'fixtures' / 'header_feed'
+HEADER_FEED_DEMOS = ('one-sided-header', 'centre-fed-header', 'off-centre')
 FAILED_NAME = 'failed fixture run'
 INTERRUPTED_NAME = 'interrupted fixture run'
 FAILED_TEXT = 'fixture: the engine refused this case'
@@ -80,6 +87,9 @@ def committed(name):
         return r
     if name in BETWEEN_DEMOS:                     # SPEC30 package 11 (a set-up result)
         with gzip.open(BETWEEN / f'{name}.result.json.gz', 'rt', encoding='utf-8') as f:
+            return json.load(f)
+    if name in HEADER_FEED_DEMOS:                 # SPEC30 package 12 (set-up results)
+        with gzip.open(HEADER_FEED / f'{name}.result.json.gz', 'rt', encoding='utf-8') as f:
             return json.load(f)
     r = json.loads((ARTIFACTS / f'{name}.result.json').read_text(encoding='utf-8'))
     if DEMOS[name][1] == 'setup':
@@ -201,6 +211,31 @@ def add_between_runs(root):
             answers = bpl.answers_from_case(case)
             answers['way_in'] = 'setup'
             run_id = store.submit(case, answers, store.presets['example_along_coil'], 'quick')
+            if _wait_done(store, run_id) != 'done':
+                raise RuntimeError(f'fixture run of {name} did not finish')
+            ids[name] = run_id
+    finally:
+        store.stop()
+    return ids
+
+
+def add_header_feed_runs(root):
+    """SPEC30 package 12: add the runs of ``HEADER_FEED_DEMOS`` (the set-up worked example with
+    the header fed at one end, fed in the middle, or the strip off centre) to the runs folder
+    ``root`` through the app's own run store, as ``add_between_runs`` does. Returns
+    {name: run id}."""
+    root = Path(root)
+    engine = _CommittedEngine()
+    store = band_app.RunStore(root, worked_examples(), engine=engine, quiet=True)
+    ids = {}
+    try:
+        for name in HEADER_FEED_DEMOS:
+            result = committed(name)
+            case = result['inputs']
+            engine.by_name[case['name']] = name
+            answers = bpl.answers_from_case(case)
+            answers['way_in'] = 'setup'
+            run_id = store.submit(case, answers, store.presets['example_setup_check'], 'quick')
             if _wait_done(store, run_id) != 'done':
                 raise RuntimeError(f'fixture run of {name} did not finish')
             ids[name] = run_id

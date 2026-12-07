@@ -33,12 +33,14 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # enter" (shown only with that choice), to "Your mill" and the group "Gauge control and coil
 # run-out": 223 -> 224 mill questions and 139 -> 140 group questions; SPEC30 package 10 added
 # the other backup roll's diameter to "Rolls and stand" (not ask-first, no add-on group):
-# 224 -> 225 mill questions, the group questions unchanged
+# 224 -> 225 mill questions, the group questions unchanged; SPEC30 package 12 added where the
+# spray header is fed and its pressure drop to the add-on group "The spray nozzles": 225 -> 227
+# mill questions and 140 -> 142 group questions
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 225}
+CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 227}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 140
+CAUSES_GROUP_QUESTIONS = 142
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',

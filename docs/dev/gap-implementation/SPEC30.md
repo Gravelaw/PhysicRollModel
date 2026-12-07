@@ -1532,3 +1532,33 @@ record is engine work outside this brief.
 *For package 12.* A new chart kind must appear in the demos `tests/test_band_app_typed.py`
 reads. A new top-level helper in `band_plain` must not reuse a name: a later definition wins
 without an error (package 11 hit this with `_c`).
+
+**A3 (package 12 as built), 2026-12-07.**
+
+The cause path now asks 31 / 44 / 227 questions (29 ask-first, 14 groups, 142 group questions),
+as open point O10's default says. Summary `schema_revision` 8, check reply 5 (the header drawing's
+`feed` key), meta 5.
+
+*Differences from the package text.*
+
+- The helps of the two questions are short. The published 6.8 % example is in `docs/band-app.md`
+  only, marked as a reference.
+- The pressure drop's range (above 0, at most 60 %) is checked by the app with its own message.
+- The one-sided line sits under each pass's table (the facts differ per pass); the whole-route
+  view shows the last checked pass's line, named.
+- The line and its tooltip show the first of the roll model's two estimates; the register row
+  `L-APP-33` says so. The tooltip says which side "near" is (the nozzle 1 end).
+- Added beyond the text: one line for a symmetric entered header ("No one-sided part"), and a tag
+  "strip off centre" on a thickness row with the engine's reason as its tooltip.
+- A feed is asked for the header only; a feed on a row of the spray bar stays case-file only.
+- A feed with nozzle flows already in the case file is refused on the question before the engine
+  refuses it.
+
+*Not done.* The line shows the tilt without its sign, as the engine's sentence does. Reopening a
+case the app built carries the engine's derived `layout` key on the header; the feed itself reads
+back correctly. Whether a header feed reaches rows of the spray bar that have their own blocks was
+not checked.
+
+*For package 13.* An example fed at the near end with 6.8 % shows the one-sided line on every
+checked pass. The three engine-made fixtures in `tests/fixtures/header_feed` must be remade
+(`make_fixtures.py`) when the engine's result changes.
