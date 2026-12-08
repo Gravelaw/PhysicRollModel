@@ -130,7 +130,7 @@ def build_info():
 
 
 def bundled_examples(root):
-    """The ten worked-example files the frozen build carries into ``scenarios/`` (so that
+    """The eleven worked-example files the frozen build carries into ``scenarios/`` (so that
     ``band_app.SCENARIOS_DIR`` finds them beside the package): read by the PyInstaller spec."""
     from . import band_plain as bpl
     return [Path(root) / 'scenarios' / f for _, f, _, _ in

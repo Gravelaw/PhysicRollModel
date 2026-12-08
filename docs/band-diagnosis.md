@@ -1988,6 +1988,41 @@ the result outside the set-up check are at 0.0334 only. The headline of the rout
 tension on S1) is unchanged; F2's own closest row is the thickness, outside the limit for both
 estimates at both ends. Register L-FORCE-04; `tests/test_setup_check_forces.py`.
 
+**The full-length roll model beside the rows** (SPEC30 package 8; register L-MACH-10). The rows of the table read the symmetric half roll model. Where the full-length model applies
+(a tilt, an entry wedge, a strip off centre or a one-sided header), the profile, bending
+range, roll kiss, edge tension, flatness and thickness rows carry `one_sided`: per level the
+tilt for a level strip, the kiss force near and far side, the edge I-units near and far, the
+exit wedge and why the model applies, with one sentence ("The one-sided part is not in this
+row: the full-length roll model needs 0.927 µm of tilt for a level strip (pointwise level),
+and the rolls touch with 270 kN on the near side and 269 kN on the far side."). The row's
+value, status and margin are unchanged. `setup_check.full_length` lists the same facts per
+pass for one short table. With a strip off centre the thickness row says why it lost the
+estimate with the rolls touching and the roll model's edge drop (`rolls_touching_reason`).
+No bending or kiss search is made on the full-length model.
+
+**Between the passes** (SPEC30 package 6; register L-SET-13). A coil waits between two passes
+and cools, but the table takes every pass at the strip entry temperature you entered. Enter the
+waits of the production log as `setup_check.between_passes`: `wait_before_s`, seconds per route
+pass after the first (0 to 1e7; 0 is straight on), and `provenance`. The pass after a wait
+enters at the coil temperature the coil section's own cooling gives: the coil wound at the exit
+of the pass before, at its exit gauge, on the coil sizes of the case (`width_model.coil`), with
+the coil cooling inputs (`width_model.coil_thermal`, including the gap between the laps). The
+coil mean is used; the hottest point and the outer surface are shown beside. Every strip
+temperature of that pass moves by the difference (exact with the heat share entered; with the
+computed heat share or the rate-temperature flow stress `exactness` reads
+`ENTRY_TEMPERATURE_CHAIN_APPROXIMATE`). The block `setup_check.between_passes` lists per pass the
+wait, the entry (mean, hottest point, outer surface), the exit, the shift and where the entry
+comes from; the fire row, the softening row and the speed states read the shifted value (added
+keys `entry_temperature_offset_k`, `value_at_entered_entry_k`,
+`strip_exit_temperature_with_waits_k`). For a battery collector product the final checked pass is
+compared with the published 75 °C entering and 80 °C leaving it and the 90 °C elongation
+statement [PT-T1, PT-T2 EX], with "at least 10 h of natural cooling before the final pass" [PT-T1
+EX] beside. On the along-coil worked example, 4 h before every pass after S1 gives F2 in at
+65.1 °C (hottest point 68.6 °C) and out at 91.2 °C; 10 h gives 43.0 °C and 69.0 °C. The main
+result, the recipe's proposal (its record says so) and the search for sources of marks keep the entered
+value. Without the coil inputs the block reads not computed and nothing moves. A screening
+estimate, not compared with a mill.
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -2018,6 +2053,45 @@ of the pass before, wound on the entered entry core (trimming ignored).
 **The slow-down trigger.** The slow-down must start when the entry strip left on the spool is
 the strip of the slow-down and the tail (at the entry gauge) plus the heel; the block gives the
 entry coil radius at that moment, its height above the core and the number of wraps.
+
+**A coil that is not solid (SPEC30 package 3).** Without `setup_check.along_coil.packing` the coil
+is solid metal, as before. With it, one of three forms: `packing_factor` (metal volume over coil
+volume, above 0.5 and at most 1, the same for every coil), `lap_gap_m` (the gap between the laps,
+above 0 and at most 10 µm; the factor is h / (h + g) at the gauge each coil is wound at, so a
+thinner coil packs less) or `weighed_coil` (`mass_kg`, `outer_diameter_m`, `inner_diameter_m` of
+the first pass's entry coil from the scale; the factor is m / (rho pi (R^2 - r^2) b) with the
+tool's 2700 kg/m³ from memory and the case width; above 1 is refused, "the coil weighs more than
+a solid coil of these sizes", and 0.5 or below as not credible), each with `provenance`. The
+timeline then holds phi pi (R^2 - r^2) / H of entry strip, the coil radii and the slow-down
+trigger take the factor of their coil, the heel's radius grows by H / phi a wrap (the tool's
+choice), the next pass's entry coil follows by mass, the reel inertia takes the factor on its
+coil term and the mill limits' exit coil mass takes it at the case pass's exit gauge. The
+timeline's coil record carries `packing` and `solid_exit_length_m`. On the along-coil example's
+F2 a gap of 0.5 µm gives 39 055 m of exit strip instead of 39 706 m (−1.64 %) and a coil of
+4029 s instead of 4095 s. The coil cooling keeps its own gap
+(`width_model.coil_thermal.interlayer_gap_m`); the two must not differ when both are entered, and
+the cooling gap alone does not change the timeline (register L-COIL-RUN-08).
+
+**The rolls the strip turns (SPEC30 package 4).** Without `setup_check.along_coil.idle_rolls` the
+tension at the roll gap is the tension the reel makes, as before. With it (`{"rolls": [...],
+"provenance": ...}`), each roll the strip wraps between a reel and the roll gap is entered with
+`name`, `side` (`entry`: between the unwind and the roll gap; `exit`: between the roll gap and the
+rewind), `diameter_m` and either `inertia_kg_m2` or `mass_kg` with `form` (`thin_shell` m R²,
+`solid` m R² / 2, `tube` m (R² + (R − t)²) / 2 with `wall_m`), and an optional `drag_torque_n_m`
+(from a spin-down test, J times the deceleration, or the bearing maker). List every roll between
+the place where the tension is made or measured and the roll gap: with the tension made by the
+reel's torque, every roll between the reel and the roll gap; with a tension-measuring roll, only
+the rolls after it. The deflector diameters of the mark rules are not read here. Across each roll
+the tension changes by (J / R²) a + M_drag / R [ID-SHE07 EX; ID-LYN17 EX; ID-DOB97 AB]: the exit
+strip at the roll gap carries less than the rewind makes while speeding up, the entry strip more
+than the unwind makes; the drag always lowers the exit and raises the entry tension at the roll
+gap. The reels carry `idle_rolls` per point and per pass (`ramps`, `steady`), with the gauge
+error dh/h = e_s dF / F per gauge response beside the coil's own inertia error (both, and the sum
+of magnitudes), never added to the thickness budget; the quick stop of the recipe record carries
+the terms at its stop rate. For a steel shell of 250 mm (J/R² 82.0 kg) on the exit side of the
+along-coil example's F2 in a 0.5 m/s² ramp: 41.0 N, 4.52 % of the 907.2 N set tension, 0.653 % of
+the gauge with the gap open. A screening estimate from the roll data you entered, not compared
+with a mill (register L-MACH-12, L-COIL-RUN-05).
 
 **No default for a mill value.** A value you have not entered is not filled in: the pass reads
 "The coil timeline of ... is not computed: it needs ..." with the plain name and key of each
@@ -2163,8 +2237,21 @@ simulation; the roll gap at each speed is solved as if steady" (once per pass).
 - **Transient.** `roll_thermal.simulate` on the width section's grid, time step and barrel ends,
   the healthy header (every nozzle at 1) at the case's strip position and coolant, from a cold
   roll (`along_coil.roll_start: "cold"`, the default) or from the steady state at run heat
-  (`"steady"`); records every 5 s in threading, ramps and tail, every 30 s in the run and at every
-  phase boundary.
+  (`"steady"`), or after a standstill (`"after_standstill"`, SPEC30 package 5: with
+  `standstill_s`, 60 s to 604800 s, and `coolant_during_standstill`, `"on"` or `"off"`, both
+  required and read only with it): from the steady state at run heat the roll stands for the
+  time entered with no bite heat, the healthy header at its levels (coolant on) or only its
+  background coefficient (coolant off), toward the coolant temperature (the roll model has no
+  separate air temperature; the tool's choice), then the coil runs from that state. The crown
+  block carries `standstill` (`duration_s`, `coolant`, `crown_at_end_of_standstill_m` per
+  friction end, `basis`) and each end `crown_at_end_of_standstill_m`; the words read "From rolls
+  that stood 15 min with the coolant off after running warm". Published: rolls need 5 to 10 coils
+  to settle after a roll change or a long stop [P4-US121 EX], a reference. On the quick profile
+  (F2, friction held, pointwise, head of the coil) 15 min off gives 4.263 µm and 315.4 kN per
+  chock, 15 min on 0.351 µm and 351.5 kN, between the cold start (0 µm, 354.7 kN) and the warm
+  one (5.304 µm, 303.2 kN). With `recipe.roll_starts: "both"` the record reruns the cold start
+  as the other end. Records every 5 s in threading, ramps and tail, every 30 s in the run and at
+  every phase boundary.
 - **Stack times.** Every phase boundary and the first record at which the crown has moved by a
   further eighth of its range over the coil since the last stack time.
 - **Roll stack.** At each stack time and at both levels of the roll model, the stack of the width
@@ -2570,6 +2657,31 @@ the comparison (section 12; SPEC27 package 6). The demo `scenarios/band_diagnosi
 the 18 µm product on the along-coil demo's mill and sets eight synthetic plant values beside the
 tool's; every value in it is synthetic.
 
+### 3.14.5 The machine as it is: a worked example
+
+The demo `scenarios/band_diagnosis_machine_today.json` (SPEC30 package 13;
+`artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`) is the along-coil
+demo (section 3.14.1) with every SPEC30 input entered, each invented and marked "synthetic
+demonstration, not a mill" in its provenance: `setup_check.between_passes` (10 h before S2, S3,
+F1 and F2; the coil cooling reads the demo's `width_model.coil` and `coil_thermal`), `roll_set`
+(work rolls 270.00 and 270.04 mm, so `pass.work_roll_radius_m` is 135.01 mm; backup rolls 750
+and 720 mm, so `kinematics.backup_roll_diameter_m` is their mean, 735 mm; `ground_on`
+2026-11-30), `width_model.roll_stack.work_roll_ground_camber` (parabolic, 20 µm on the radius),
+`setup_check.along_coil` (`roll_start` `after_standstill`, `standstill_s` 3600 with
+`coolant_during_standstill` `off`; `packing.weighed_coil` 2270 kg on the 1000 mm coil and 300 mm
+core, a packing factor of 0.980; `idle_rolls`: one exit deflector roll, a steel tube of 250 mm,
+wall 10 mm, 88.8 kg, drag torque 1.0 N·m) and `width_model.spray_header.feed` (fed at the near
+end, `pressure_fall_fraction` 0.068, no nozzle flow factors entered). In the result
+`setup_check.between_passes` is computed and exact (every published battery-foil limit within:
+F2 enters at 43.0 °C and leaves at 69.0 °C), `setup_check.full_length` holds the one-sided facts
+of all five passes (the rolls touch outside the strip on F2 only), `roll_set.marks` has the backup
+pair 4.2 % apart (`BACKUP_ROLLS_DIFFER_MORE_THAN_MARK_TOLERANCE`) and no work-pair mark (40 µm, a
+matched pair), and the along-coil block of F2 starts after the stop and counts the deflector
+roll. The demo's observations are those of the along-coil demo and its 20 scores and standings
+are the same as there. The committed file is made on Python 3.12. Python 3.10 reads the same
+inputs and gives the same statuses, verdicts and words, but its stored numbers differ in their
+last digits (as for the along-coil demo; SPEC30 amendment A4).
+
 ## 4. How to run
 
 ```
@@ -2583,6 +2695,7 @@ python -m physicroll.band_cli scenarios/band_diagnosis_setup_check.json --out ar
 python -m physicroll.band_cli scenarios/band_diagnosis_along_coil.json --out artifacts/band_diagnosis   # section 3.14.1
 python -m physicroll.band_cli scenarios/band_diagnosis_setup_check_forces.json --out artifacts/band_diagnosis   # section 3.14
 python -m physicroll.band_cli scenarios/band_diagnosis_recipe.json --out artifacts/band_diagnosis   # section 3.14.2
+python -m physicroll.band_cli scenarios/band_diagnosis_machine_today.json --out artifacts/band_diagnosis   # section 3.14.5
 python -m physicroll.band_cli my_case.json --out my_output_dir
 python -m physicroll.band_cli --product-survey --out artifacts/band_diagnosis   # section 3.10
 python -m physicroll.band_cli my_case.json --calibrate-spray my_scan.json        # section 7.1
@@ -2594,11 +2707,12 @@ case, and `diagnose` never runs them.
 
 Each run validates the case, writes `<case-name-slug>.result.json` (deterministic: sorted
 keys, no timestamps) and `<case-name-slug>.report.html` atomically, and prints the ranked
-standings. The committed result and report files are the output of these four commands
-(regenerated with the stage-B tension-line rules of section 6.2; for the three sheet demos
-that changed only the `foil_tension_lines` texts and, in the lengthwise demo, its score). On
-this container (Python 3.13) they took about 23 s (battery foil), 52 s (lengthwise), 18 s
-(thin-gauge chatter) and 7 s (bearing order); expect different times on other machines. From Python:
+standings. The committed result and report files are the output of the twelve commands above
+that write into `artifacts/band_diagnosis` (the eleven demos and the product survey), made on
+Python 3.12, where they come out byte for byte the same again (SPEC30 amendment A5). On the
+development machine, three running at once, they took from 8 s (bearing order) and 14 s
+(thin-gauge chatter) to 249 s (recipe) and 356 s (set-up check); expect different times on
+other machines. From Python:
 `from physicroll.band_diagnosis import load_case, diagnose`.
 
 **The set-up path.** `diagnose(case, path='setup')` (Phase 4a) computes what a set-up check
@@ -2635,6 +2749,7 @@ Which demo to look at:
 | `scenarios/band_diagnosis_along_coil.json` | v2 | the set-up check demo with the coil timeline (section 3.14.1): F2 followed through threading, tension coming on, the ramps, the run, the slow-down, the tail and the heel, with the slow-down trigger radius; thread, ramp, tail, heel and coil values assumed; the sensitivity run switched off; with the speed states, reels and the roll crown and bending along the coil (SPEC25 packages 3 to 6); about 85 s |
 | `scenarios/band_diagnosis_setup_check_forces.json` | v2 | the set-up check with logged roll forces in place of friction (section 3.14): the set-up demo with every route friction left empty and the screw loads the tool computes for it at friction 0.03 logged instead; per pass the friction backed out and where it came from, and on F1 and F2, where the work rolls touch outside the strip, the interval the force allows; the sensitivity run switched off; about 47 s |
 | `scenarios/band_diagnosis_recipe.json` | v2 | a proposed recipe (section 3.14.2, the part "Recipe" of section 12): the along-coil demo with `setup_check.recipe` in propose mode from a 260 um stock to the 18 um product, so the set-up check checks the proposed passes; the state table of the last pass; and eight synthetic plant values beside the tool's (the entered route S1 to F2 as the plant's passes); every value synthetic, not a recipe sheet of any mill; the pass under study is the last proposed pass (35.1 -> 18 um), whose forward slip (0.43) lies outside the range the friction-against-speed curve is formed for, so that curve reads not assessable with the slip named (section 8.1); about 3 to 4 minutes on four cores |
+| `scenarios/band_diagnosis_machine_today.json` | v2 | the machine as it is (section 3.14.5, SPEC30 package 13): the along-coil demo with waits of 10 h between the passes, a roll set (two backup rolls 4.2 % apart), a ground work-roll camber of 20 µm on the radius, a stop of 60 min with the sprays off before the coil, a weighed coil, one exit deflector roll and a spray header fed from one end; every added value synthetic, not a mill; made on Python 3.12 |
 
 All of them are `synthetic: true` and their observations were generated from the model
 itself, so they test the screening logic, not the physics.
@@ -2894,9 +3009,11 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `targets` | null (the catalogue's limits of the product) or an object (SPEC24 package 6, section 3.14 "Product targets"): `thickness_tolerance` (null or `{kind: "relative" or "absolute", plus_minus > 0 (a share up to 0.5, or metres up to 1 mm), judged_by: "local", "absolute_local", "by_weight", "average", "absolute_average" or "not_stated", piece_area_m2: null or (0, 1], provenance}`: replaces the catalogue's classes), `thickness_class` (null or words of one of the product's tolerance classes, e.g. `"ordinary"`, `"local"`, `"T/ZZB 1203"`; null: every class that applies; not with `thickness_tolerance`), `flatness_limit` (null or `{value_i_units > 0, measured_as: "in_mill", "on_line_under_tension", "off_line_unlevelled" or "off_line_levelled", provenance}`), `pinhole_standard`, `pinhole_grade` (as `recipe_checks`), `weighed_piece_length_m` (null or > 0: the length along the strip of the piece the standard weighs), `confirmed` (false by default: true says the catalogue targets are yours), `provenance` (optional) | the order, the customer's specification, the standard the product is sold to |
 | `disturbances` | null or an object of shares, each null or in (0, 0.5] (0.02 is 2 %; a zero is refused): `flow_stress_fraction` (null: 2 %, a typical hardness variation from the literature), `stock_thickness_fraction` (null: 5 % for a foil product, from one foil producer's stock; none for strip), `friction_fraction`, `entry_tension_fraction`, `exit_tension_fraction`, `exit_speed_fraction` (null: not assessed, "needs your value"), `entry_thickness_fraction` (null: as the passes before leave it; entered: the measured entry-gauge variation of the pass under study, used there instead), `provenance` (optional) | coil records of hardness and stock gauge; tension and speed logs; the speed ramp at the head and tail |
 | `sensitivity` | null (Part B not run) or an object (SPEC24 package 7, section 3.14 "What moves it"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels), `settings` (null: all twelve; or a list of `exit_speed`, `entry_tension`, `exit_tension`, `reduction`, `oil_inlet_temperature`, `bending`, `work_roll_camber`, `spray_level`, `coolant_temperature`, `work_roll_radius`, `roll_roughness`, `coil_start_temperature`), `workers` (null: `min(4, cores)`, or 1 to 8; never changes a number); the steps are fixed | - |
-| `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default or `"steady"`) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
+| `along_coil` | null (the block is not supplied) or an object (SPEC25 package 2, section 3.14.1 "Along the coil"): `passes` (`"last_checked"`, the default; `"all"`; or a list of route labels in rolling order), `thread_speed_m_s` (0, 5], `thread_length_m` (0, 1000] (strip run at thread speed before tension comes on: the gap to the reel plus the wraps), `tension_on_time_s` [0, 600], the ramps as a rate `ramp_up_m_s2`, `ramp_down_m_s2` (0, 10] or a time `ramp_up_time_s`, `ramp_down_time_s` (0, 1000] (one of the two per ramp), `tail_speed_m_s` (0, 5], `tail_length_m` [0, 5000], `heel_wraps` [0, 1000], `entry_coil_radius_m` (above the entry core; the entry coil of the first pass of `passes`; null: half of `kinematics.entry_coil_diameter_m` when that pass is the pass under study), `entry_core_radius_m`, `exit_core_radius_m` (above 0; null: `foil_gauge_control.reels.<side>.core_radius_m` when entered), `roll_start` (`"cold"` default, `"steady"`, or `"after_standstill"` with `standstill_s` [60, 604800] and `coolant_during_standstill` `"on"`/`"off"`, SPEC30 package 5) and `inertia_compensation_error_fraction` [0, 1] (the share of the inertia force a reel's compensation leaves, read by the reels, SPEC25 package 5; null: the reels show one listing's stated band beside the uncompensated error), `bearing_oil_film` (null: off; or an object, SPEC25 package 4: `form` `"saturating"` with `a_m` (0, 1e-3] and `b_m_s_per_n` above 0, or `"speed_curve_times_force_modifier"` with `speed_curve` 2 to 20 points `{roll_surface_speed_m_s, film_m}` with the speeds increasing, `force_modifier` 2 to 20 points `{force_n, factor}` with the forces increasing and the factor 1 at `zeroing_force_n` (above 0); every point above zero; the keys of the other form null; `provenance` required), `packing` (SPEC30 package 3: one of `packing_factor` (0.5, 1], `lap_gap_m` (0, 1e-5] or `weighed_coil` `{mass_kg, outer_diameter_m, inner_diameter_m}`, with `provenance`), `idle_rolls` (SPEC30 package 4: `{rolls, provenance}`, each roll `name`, `side`, `diameter_m` (0, 2], `inertia_kg_m2` or `mass_kg` with `form` and for a tube `wall_m`, optional `drag_torque_n_m`), `provenance` (required). Every value is null unless entered: none has a default that stands for your mill | m/s, m, s, m/s2, wraps | the mill's thread and ramp settings (level-2 or drive set-points), the tail and heel practice, the spool cores and the coil sizes |
 | `recipe` | null (the block reads `not_supplied`) or an object (SPEC27 package 2, section 3.14.2 "A recipe: proposed and checked"): `mode` (`"check_entered"`, the default: no search; `"propose"`), `stock_thickness_m` (0, 10 mm], `final_thickness_m` (from 4.0 µm per sheet to below 10 mm, below the stock, and checked against the gauge floors of the product's kind of last pass, section 10.1 and SPEC29 package 2; null: the route's first entry and last exit gauge), `transfer_thickness_m` (a list of gauges strictly between them, each a pass's exit), `max_reduction` [0.05, 0.65] (null: 0.60), `min_reduction` [0.02, 1) below the maximum (null: 0.02), `max_passes` (null: 10; a whole number from 1 to 12), `flow_stress` (null or `"route"`: the route's passes by gauge; `"hardening"`: the entered work-hardening law; or 2 to 12 points `{exit_thickness_m, mean_flow_stress_pa}`), `speed_by_gauge` (null: the route by gauge; or 1 to 12 points `{exit_thickness_m, exit_speed_m_s}`), `tension_share` (null: the route row with the nearest exit gauge; or `{entry, exit}` shares of the flow stress in (0, 0.9)), `reel_range` (`"move_tension"`, the default, or `"report_minimum"`), `blocking` (a list from `model_range`, `herringbone_band`, added to the entered mill limits and the published product limit), `split` (`"equal_reductions_else_margin"`, the default, or `"largest_smallest_margin"`: the grid route always), `grid_steps` (null: 36; 18 to 72), `friction_levels` (null or 1 to 4 factors in [0.5, 2] on the case friction), `states_for` (`"last"`, the default, or `"all"`; read by the check of the proposal, SPEC27 package 3), `plant` (null, the default; or an object `{route, cells, provenance}` with strict keys: the plant's own recipe values to set beside the tool's, SPEC27 package 5, section 3.14.4; `route` null or `"entered"`, `cells` 0 to 200 objects `{pass, state, quantity_id, value, unit, provenance}` with `pass` a schedule label or `"last"`, `state` one of the record's states, `quantity_id` a cell of that state (a part named for a cell of several parts, e.g. `exit_tension.reel_force_n`), `value` a finite number in the cell's SI unit (a text only for a cell with no unit), `unit` that SI unit exactly; a value in another unit is refused naming both units; messages read `setup_check.recipe.plant.<key> must be ...`), `roll_starts` (`"as_entered"`, the default: the crown part runs the along-coil block's roll start only; `"both"`: also the other start, for the warm-roll bending cells of the record, SPEC27 package 4, section 3.14.3), `stop_time_s` (null, the default: the quick-stop cell of the record needs it; or seconds from the run speed to standstill, more than 0 and up to 120), `provenance` (required). Messages name the key (`setup_check.recipe.<key> must be ...`) | - | the stock and product gauges of the order; the mill's own rules where you have them |
 | `doubled_inputs` | null (absent from the validated case) or an object (SPEC29 package 14, "Rule rows of the doubled pass"): `provenance` (required), `partner_sheet_entry_thickness_m`, `partner_sheet_exit_thickness_m` (the other sheet of the doubled pass; the route's gauges are the first sheet's; above 0 and below 1 mm, the exit below the entry), `sheets` (a whole number from 2 to 6; more than two is refused as not modelled), `finishing_roll_ra_m` (the finishing work roll's roughness Ra, above 0 and below 5 µm). Each null unless entered; none has a default. Read only by the rule rows of `setup_check.doubled_pass` (and `sheets` by its estimate) | m, sheets | the plant's doubled-pass practice: the two sheets' gauges, the pack, the finishing roll's grinding |
+| `roll_set` (top level, SPEC30 package 9) | null (absent from the validated case) or `{work_roll_diameters_m: [top, bottom] or null, backup_roll_diameters_m: [top, bottom], ground_on: ISO date (optional), provenance}`: the rolls in the mill today. One source: `pass.work_roll_radius_m` must be half the mean of the work pair, `kinematics.backup_roll_diameter_m` the mean of the backup pair and `width_model.roll_stack.backup_roll_diameter_m` null or that mean (refused otherwise, naming the key and the value). With two rolls that differ the mark rules test each roll and keep the better one; the catalogue lists each backup roll; a work pair more than 50 µm apart is marked; the roll gap and the stack take the means | m | the grinding card |
+| `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -2997,6 +3114,7 @@ beside its other keys, never both:
 | `nozzle_positions_m` | the position of every nozzle from the barrel end of nozzle 1, strictly increasing, on the barrel (at least 2); with it, optional parallel lists `footprint_widths_m` (null entries: the header's width) and `flow_factors` (the nozzle's flow against the reference nozzle, 0.01 to 100) | a header measured on the mill or its drawing: positions, not a spacing |
 | `blocks` | a list of `{count, spacing_m}` from the barrel end of nozzle 1, in any order (fine at both edges, at one edge, in the middle); each block may carry `footprint_width_m` or `spray_angle_rad` (its nozzle type) and `flow_factor`; `first_nozzle_position_m` places nozzle 1, else the nozzles are centred on the barrel as an equal header (first and last nozzle equally far from the ends) | the header drawing: how many nozzles at which spacing, in order |
 | `side` | `entry`, `exit` or null: the side of the roll the header or row sprays from; recorded and reported, not modelled | the mill layout |
+| `feed` | SPEC30 package 7 (L-HEAT-19, L-MACH-08): `{end, pressure_fall_fraction, provenance}`, where the header (or row) is fed (`near`: the barrel end of nozzle 1, `far`, `centre`, `both`) and how much lower the pressure is at the low point (above 0, at most 0.6). Each nozzle's flow factor is then sqrt(1 - dp (1 - (1 - xi)^3)), xi from the fed nozzle to the farthest one, normalised to a mean of 1; a header without positions or blocks gets one block of its own equal nozzles. Not with entered flow factors. One spray-bar guide's example loses 6.8 % at the far nozzle [ID-BJ VP] (a reference, not your header): flow factors 1.0262 at nozzle 1 and 0.9907 at nozzle 28 | two pressure gauges on the header, or the header maker |
 
 With a layout `nozzle_pitch_m` may be left out: the validated header carries the mean spacing
 (covered length over the nozzle count) for display only, and `layout` (positions, widths, flow
@@ -5595,6 +5713,20 @@ entered ground camber plus, with `include_thermal_camber` (default), the symmetr
 strip centre of the healthy-header steady radius growth of `width.thermal_steady`, never the
 striped one: the stripes stay with the shape chain.
 
+*Flat rolls, said (SPEC30 package 2).* With no ground camber entered the rolls are taken as ground
+flat, and the result says so: `cambers.ground_camber` (`entered` false, the sentence "Made with
+flat rolls: ...", and the published work-roll crowns as a reference: 40 to 90 µm by pass, basis
+not stated [RG1 FT]; 40 then 60 for a battery-foil route [RG2 VP, unit printed as per mille]; 90
+and 120 µm on the diameter on a 1600 mm face [RG3 VP]; read on the diameter 20 to 45 µm on the
+radius). The set-up rows whose value came from the roll stack (thickness with the rolls touching,
+flatness, bending range, roll kiss, edge tension, profile) carry `camber_basis`, the crown block
+along the coil carries `ground_camber`, and the report says it once after the roll-stack heading
+and once in the notes of the set-up table. With one camber entered the record names it and says
+the other rolls are taken as flat. The mark is information: it changes no number, status, margin
+or score, and the published crowns are never filled in (their basis, diameter or radius, is not
+stated: a factor of two; 20 µm on the radius moves the bending for a flat strip by −37 % in one
+worked example).
+
 *Two feedback levels, always both.* `pointwise`: `K = N_x'*E_strip*xi/h`, the shape chain's
 feedback [form: P3-IHI09 FT eq. 17; P3-OGA91 FT eq. 19; P3-MAS83 FT flow chart]; `kernel`: the
 `no_lateral_velocity` closure of `width.shape.width_coupling` [D, re-derived in SPEC19]. A level
@@ -5732,6 +5864,22 @@ solves on the demo; 111 with the entry profile and the entry-tension level of pa
 7.6 s), under 1 s with the quick layout (0.04 / 0.02 / 0.02 m); a `diagnose` without the input
 does no work. The mill-data demo ran 32.9 s before and 37.7 s after this
 package on this container.
+
+*Two backup rolls* (SPEC30 package 9, register L-MACH-01). The stack is symmetric top to
+bottom: with a roll set of two backup rolls that differ it takes their mean, and its basis says
+so with the diameter of equal bending compliance beside (-0.104 % at 750 / 720 mm). The mark
+rules (section 7 of the transverse marks) test each roll: `model_prediction.per_roll` lists
+both, `roll_used` and the criterion name the one kept.
+
+*A one-sided header* (SPEC30 package 7, register L-SHAPE-26). When the healthy roll growth
+differs from its mirror about the strip centre by more than 0.01 µm on the strip
+(`ONE_SIDED_GROWTH_M`, a header fed from one end, entered flow factors or a layout fine at one
+edge) and the stack includes the thermal camber, the full-length model is switched on as for a
+tilt: `full_length_inputs.reason_full_length` reads `one_sided_header` and
+`one_sided_header` gives the largest difference; `width.thermal_steady.one_sided` says the same
+for any header with a layout or a feed. On the along-coil example (F1 and F2, quick profile) a
+near-end feed with 6.8 % gives growth 7.793 / 7.978 µm 30 mm inside the near and far edge and a
+tilt of 0.93 µm for a level strip. It costs about 2.2 s per pass on the quick profile.
 
 *The full-length model: tilt, entry wedge, off-centre strip* (SPEC23 package 7;
 `roll_stack.solve_full_stack`, `band_roll_stack.full_length_level`). The half model is used

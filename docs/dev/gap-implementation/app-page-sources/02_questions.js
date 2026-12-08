@@ -202,6 +202,7 @@
         (q.unknown === 'preset' ? 'none' : "Don't know") + '" aria-describedby="' + ctx.prefix + '-h-' + q.id +
         '">' + unitText(q) + '<span class="small soft">separate with commas</span></div>';
     }
+    if (q.id === 'bp_waits' && ctx.prefix === 'f') { return '<div data-view="bpwaits">' + VIEWS.bpwaits() + '</div>'; }   // SPEC30 package 11
     if (q.kind === 'list') { return listEditor(q, ctx) + (q.id === 'spray_rows' && ctx.prefix === 'f' ? '<div data-view="rows">' + VIEWS.rows() + '</div>' : ''); }
     if (q.kind === 'positions') { return bandsInput(q, ctx); }
     if (q.kind === 'nozzles') { return nozzleInput(q, ctx); }
@@ -224,7 +225,7 @@
     // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -236,8 +237,12 @@
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
           '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
         var lab = ' aria-label="' + esc(f.label + ', entry ' + (i + 1)) + '"';
-        if (f.kind === 'choice') {
-          h += tdo + '<select' + a + lab + '>' + f.choices.map(function (c) {
+        if (q.id === 'idle_rolls' && f.name === 'wall_m' && row.form !== 'tube') {
+          // SPEC30 package 11: the wall is asked for a tube only
+          h += tdo + '<span class="soft nowall">tube only</span></td>';
+        } else if (f.kind === 'choice') {
+          // an optional choice starts at "Don't know" (SPEC30 package 11: the construction)
+          h += tdo + '<select' + a + lab + '>' + (f.optional ? '<option value=""' + (v === null || v === undefined ? ' selected' : '') + '>Don\'t know</option>' : '') + f.choices.map(function (c) {
             return '<option value="' + esc(c.value) + '"' + (c.value === v ? ' selected' : '') + '>' + esc(c.label) + '</option>';
           }).join('') + '</select></td>';
         } else if (f.kind === 'numbers') {
@@ -295,6 +300,7 @@
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
       widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
+      (q.id === 'ac_coil_mass' && ctx.prefix === 'f' ? '<div data-view="packshare">' + VIEWS.packshare() + '</div>' : '') +   // SPEC30 package 11
       '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 

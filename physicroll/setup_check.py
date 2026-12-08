@@ -58,9 +58,11 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 
 from . import band_process as bproc
+from . import band_roll_stack as brs
 from . import band_products as bpr
 from . import band_signatures as bsig
 from . import band_width as bw
+from . import between_passes
 from . import recipe_rules
 from . import reject_register as rr
 from . import setup_targets as stg
@@ -70,7 +72,8 @@ from . import thin_gauge
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
-        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs')
+        'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
+        'between_passes')       # SPEC30 package 6 (kept only when entered, R3)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -227,6 +230,11 @@ def validate(section, case):
     # SPEC29 package 14: the inputs of the doubled-pass rules, kept only when entered (R3)
     if section.get('doubled_inputs') is not None:
         out['doubled_inputs'] = thin_gauge.validate_doubled_inputs(section['doubled_inputs'])
+    # SPEC30 package 6: the waits between the passes, kept only when entered (R3)
+    if section.get('between_passes') is not None:
+        out['between_passes'] = between_passes.validate(
+            section['between_passes'], _route_label_list(out['route_labels'],
+                                                         case.get('schedule') or []))
     return out
 
 
@@ -525,6 +533,9 @@ class _Ctx:
         self.not_carried = {}
         self.per_pass = 'all'
         self.case_scope = 'case_pass_only'
+        # SPEC30 package 6: {label: K} added to every strip temperature of a pass that enters
+        # after a wait (setup_check.between_passes); empty without waits
+        self.temperature_offset_k = {}
 
 
 # ---- mill limits
@@ -757,7 +768,7 @@ def _fill_softening(ctx, row, p):
     if t is None or t.get('value') is None:
         return _not_assessable(row, 'no strip exit temperature was computed for this pass',
                                (t or {}).get('note') or '')
-    v = t['value'] + 273.15
+    v = _with_waits(ctx, row, p, t['value'] + 273.15)
     if tc.get('product_id') not in (None, ctx.product_id) and t.get('published_high') is not None:
         row.update(value=v, value_unit='K')
         return _not_assessable(row, _OTHER_PRODUCT)
@@ -794,6 +805,19 @@ def _fill_softening(ctx, row, p):
     return row
 
 
+def _with_waits(ctx, row, p, v):
+    """SPEC30 package 6: a strip temperature of pass ``p`` with the waits entered: the value
+    at the entered entry temperature plus the pass's offset (``between_passes``; the rise of a
+    pass does not read its entry temperature). The row keeps the value without the waits
+    (added keys, only for a pass that enters after a wait)."""
+    off = ctx.temperature_offset_k.get(p['label'])
+    if off is None:
+        return v
+    row['value_at_entered_entry_k'] = v
+    row['entry_temperature_offset_k'] = off
+    return v + off
+
+
 def _fill_fire(ctx, row, p):
     why = thin_not_used(ctx, p)
     if why:          # SPEC29 package 11 (ruling B): shown, not used
@@ -805,7 +829,7 @@ def _fill_fire(ctx, row, p):
         t = _by_label((tc or {}).get('strip_exit_temperatures') if isinstance(tc, dict)
                       else None, p)
         if t is not None and t.get('value') is not None:
-            row.update(value=t['value'] + 273.15, value_unit='K')
+            row.update(value=_with_waits(ctx, row, p, t['value'] + 273.15), value_unit='K')
         row.update(status='LIMIT_NOT_ENTERED', _why='no oil flash point entered')
         row['limit_source'] = _source('the oil flash point entered', (), 'entered', '')
         return row
@@ -813,10 +837,15 @@ def _fill_fire(ctx, row, p):
                and _by_label([x], p) is not None), None)
     if fr is None:
         return _not_assessable(row, 'no strip exit temperature was compared for this pass')
-    m, f, fs, _ = margin_of(fr['value_k'], fr['limit_k'], 'maximum')
-    row.update(value=fr['value_k'], value_unit='K', limit=fr['limit_k'], limit_kind='maximum',
+    v = _with_waits(ctx, row, p, fr['value_k'])
+    m, f, fs, _ = margin_of(v, fr['limit_k'], 'maximum')
+    # the verdict of thermal_check.fire_limits (a value at the flash point counts as reached),
+    # recomputed only for a pass that enters after a wait
+    below = (fr['verdict'] == 'BELOW_LIMIT' if p['label'] not in ctx.temperature_offset_k
+             else v < fr['limit_k'])
+    row.update(value=v, value_unit='K', limit=fr['limit_k'], limit_kind='maximum',
                limit_unit='K', margin=m, margin_fraction=f, margin_fraction_status=fs,
-               status='WITHIN_LIMIT' if fr['verdict'] == 'BELOW_LIMIT' else 'OUTSIDE_LIMIT',
+               status='WITHIN_LIMIT' if below else 'OUTSIDE_LIMIT',
                limit_source=_source('the oil flash point entered', (), 'entered',
                                     'a value at the flash point counts as reached'))
     return row
@@ -957,6 +986,118 @@ def _off_centre(lv):
     return bool(lv) and all(isinstance(v, dict) and v.get('status') == OFF_CENTRE_LEVEL
                             for v in lv.values())
 _LEVELS_OF = 'the two tension-feedback levels of the roll model (pointwise and kernel)'
+# SPEC30 package 8: the thickness row of an off-centre strip says why it lost the estimate with
+# the rolls touching and the roll model's edge drop (the sixth row class of issue 65)
+OFF_CENTRE_THICKNESS_REASON = (
+    'the gauge response with the work rolls touching and the roll model\'s edge drop are not '
+    'computed: the strip does not run on the barrel centre, so the symmetric roll model is not '
+    'solved')
+# SPEC30 package 8: the rows that read the half roll model carry the one-sided facts of the
+# full-length model beside them (added key ``one_sided``, only where that model applies)
+ONE_SIDED_IDS = ('bending_range', 'roll_kiss', 'flatness', 'edge_tension', 'profile')
+FULL_LENGTH_REASON_WORDS = {
+    'tilt': 'a tilt is entered', 'wedge': 'an entry wedge is entered',
+    'off_centre': 'the strip runs off the barrel centre',
+    'one_sided_header': 'the spray header cools one side more'}
+FULL_LENGTH_STATEMENT = ('A screening estimate of the roll model, not compared with a mill; no '
+                         'bending or kiss search is made on the full-length model.')
+
+
+def _full_length_facts(lv):
+    """Per level of a roll-stack section (``levels``) where the full-length model applies: the
+    tilt for a level strip (m, status), the kiss force near and far side, the edge I-units near
+    and far, the exit wedge, and why the model applies. Values are read from
+    ``levels.<level>.full_length`` (no new solve). {} where the half model applies."""
+    out = {}
+    for k in ('pointwise', 'kernel'):
+        v = (lv or {}).get(k)
+        if not isinstance(v, dict) or not brs.full_length_applies(v):
+            continue
+        fl = v['full_length']
+        st = fl.get('state') if isinstance(fl.get('state'), dict) else {}
+        tl = fl.get('tilt_for_level_strip') if isinstance(fl.get('tilt_for_level_strip'),
+                                                          dict) else {}
+        out[k] = {'status': fl.get('status'),
+                  'tilt_for_level_strip_m': tl.get('screw_position_difference_m'),
+                  'tilt_for_level_strip_status': tl.get('status'),
+                  'kiss_force_near_side_n': st.get('kiss_force_near_side_n'),
+                  'kiss_force_far_side_n': st.get('kiss_force_far_side_n'),
+                  'edge_i_units_near': st.get('edge_slice_i_units_near'),
+                  'edge_i_units_far': st.get('edge_slice_i_units_far'),
+                  'exit_wedge_m': st.get('exit_wedge_m'),
+                  'reasons': list((fl.get('inputs') or {}).get('reason_full_length') or [])}
+    return out
+
+
+def _full_length_sentence(facts):
+    """One sentence of the one-sided facts, from the pointwise level (else the kernel one)."""
+    k = 'pointwise' if 'pointwise' in facts else 'kernel'
+    f = facts[k]
+    t, kn, kf = (f['tilt_for_level_strip_m'], f['kiss_force_near_side_n'],
+                 f['kiss_force_far_side_n'])
+    s = 'The one-sided part is not in this row: the full-length roll model '
+    if t is not None and f['tilt_for_level_strip_status'] == 'FOUND':
+        s += f'needs {q(abs(t), "m")} of tilt for a level strip ({k} level)'
+    else:
+        s += f'finds no tilt for a level strip ({k} level)'
+    if kn is None or kf is None:
+        return s + '.'
+    if kn <= 0 and kf <= 0:
+        return s + ', and the rolls do not touch outside the strip.'
+    return (s + f', and the rolls touch with {q(kn, "N")} on the near side and {q(kf, "N")} on '
+            'the far side.')
+
+
+def _one_sided(ctx, row, p):
+    """SPEC30 package 8 (added key ``one_sided``, only where the full-length model applies):
+    the facts and one sentence beside a row that reads the half roll model; the row's value,
+    status and margin are not touched."""
+    state, _ = _state_of(ctx, p)
+    rs = _get(state, 'width', 'roll_stack') if state is not None else None
+    if not _usable(rs) or not isinstance(rs.get('levels'), dict):
+        return row
+    facts = _full_length_facts(rs['levels'])
+    if facts:
+        row['one_sided'] = {'levels': facts, 'sentence': _full_length_sentence(facts),
+                            'statement': FULL_LENGTH_STATEMENT}
+    return row
+
+
+def full_length_block(ctx, out_passes):
+    """``setup_check.full_length`` (SPEC30 package 8, only when the full-length model applies
+    on a checked pass): per pass the facts, why the model applies and one sentence, for one
+    short table."""
+    rows = []
+    for p in ctx.checked:
+        state, _ = _state_of(ctx, p)
+        rs = _get(state, 'width', 'roll_stack') if state is not None else None
+        if not _usable(rs) or not isinstance(rs.get('levels'), dict):
+            continue
+        facts = _full_length_facts(rs['levels'])
+        if not facts:
+            continue
+        reasons = next(iter(facts.values()))['reasons']
+        rows.append({'label': p['label'], 'pass_name': route_pass_name(p),
+                     'reasons': reasons,
+                     'reason_words': [FULL_LENGTH_REASON_WORDS.get(r, r) for r in reasons],
+                     'levels': facts, 'sentence': _full_length_sentence(facts)})
+    if not rows:
+        return None
+    return {'status': 'COMPUTED', 'passes': rows, 'statement': FULL_LENGTH_STATEMENT,
+            'basis': ('The full-length roll model\'s own state (levels.<level>.full_length of '
+                      'each pass\'s roll stack): the tilt for a level strip, the kiss force on '
+                      'each side, the edge I-units on each side and the exit wedge. The rows of '
+                      'the table read the half model; these facts stand beside them.')}
+
+
+def _flat_rolls(ctx, row):
+    """SPEC30 package 2: ``camber_basis`` on a row whose value came from the roll stack, only
+    when no ground camber is entered (information: no number, status or margin reads it)."""
+    rsi = (ctx.case.get('width_model') or {}).get('roll_stack')
+    cb = brs.camber_basis(rsi) if isinstance(rsi, dict) else None
+    if cb is not None:
+        row['camber_basis'] = cb
+    return row
 
 
 def _case_only_reason(ctx, key, missing, enter):
@@ -995,7 +1136,7 @@ def _fill_profile(ctx, row, p):
                estimates=est if len(est) > 1 else None, estimates_of=_LEVELS_OF,
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                edge_drop_m={k: _get(v, 'base', 'edge_drop_m') for k, v in lv.items()})
-    return row
+    return _flat_rolls(ctx, row)
 
 
 def _bending_range(ctx):
@@ -1047,6 +1188,7 @@ def _fill_bending(ctx, row, p):
                                or 'the bending that gives a flat strip was not found')
     if missing and len(est) + len(beyond) == 1:
         row['single_estimate'] = (est or beyond)[0]['name']
+    _flat_rolls(ctx, row)
     vals = [e['value'] for e in est]
     row.update(value=min(vals) if vals else None, value_unit='N per chock',
                value_range=[min(vals), max(vals)] if vals else None,
@@ -1113,6 +1255,7 @@ def _fill_kiss(ctx, row, p):
     if not est:
         return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
                                'the roll stack gave no roll-contact state for this pass')
+    _flat_rolls(ctx, row)
     row.update(judge(est, 'minimum'))
     lims = [e['limit'] for e in est if e.get('limit') is not None]
     row.update(value=used, value_unit='N per chock', limit_kind='minimum',
@@ -1156,6 +1299,7 @@ def _fill_edge(ctx, row, p):
     if not est:
         return _not_assessable(row, OFF_CENTRE_ROW_REASON if _off_centre(lv) else
                                'no edge tension was computed')
+    _flat_rolls(ctx, row)
     row.update(value=max(e['value'] for e in est), value_unit='Pa',
                value_range=[min(e['value'] for e in est), max(e['value'] for e in est)],
                estimates_of=_LEVELS_OF, quantity='tension at the strip edge above the body')
@@ -1603,6 +1747,10 @@ def gauge_block(ctx, sc, stock=None, carry0=None):
                     kiss[est] = _kiss_of(lv[level])
             ent['edge_drop_m'] = {k: _get(v, 'base', 'edge_drop_m')
                                   for k, v in (lv or {}).items()}
+            if _off_centre(lv):           # SPEC30 package 8 (added key, off centre only)
+                ent['off_centre'] = True
+                for est in ('rolls_touch', 'rolls_touch_other'):
+                    kiss[est] = (None, OFF_CENTRE_THICKNESS_REASON)
         override = (stg.stock_carry(entry_override) if p['is_case_pass'] and entry_override
                     else None)
         for est in GAUGE_ESTIMATES:
@@ -1758,7 +1906,8 @@ def _class_values(ctx, c, ent, budgets):
             added = max(eds) / h
             how['edge_drop_fraction'] = added
         else:
-            how['edge_note'] = 'no edge drop of the roll model for this pass, so none is added'
+            how['edge_note'] = (OFF_CENTRE_THICKNESS_REASON if ent.get('off_centre') else
+                                'no edge drop of the roll model for this pass, so none is added')
     vals = {}
     for est, b in budgets.items():
         if b is not None:
@@ -1921,7 +2070,12 @@ def _fill_thickness(ctx, row, p):
                             'touching outside the strip',
                quantity='gauge variation as a share of the gauge (worst-case sum)',
                budget_reasons=dict(ent['reasons']))
-    what = _gauge_value_words(ctx, est, raw)
+    if any(e in budgets for e in ('rolls_touch', 'rolls_touch_other')):
+        _flat_rolls(ctx, row)          # SPEC30 package 2: the estimate with the rolls touching
+    off = OFF_CENTRE_THICKNESS_REASON if ent.get('off_centre') else None
+    if off:
+        row['rolls_touching_reason'] = off         # SPEC30 package 8 (added key)
+    what = _gauge_value_words(ctx, est, raw, off)
     last = _is_last(ctx, p)
     tail = _budget_tail(ctx, ent, budgets.get('gap_open') or next(iter(budgets.values())))
     if not last:
@@ -1966,7 +2120,7 @@ def _fill_thickness(ctx, row, p):
     if c['origin'] == 'entered':
         row['limit_origin'] = 'entered'
     applying = [x for x in classes if x['status'] == 'COMPARED']
-    what_c = _gauge_value_words(ctx, est, vals)
+    what_c = _gauge_value_words(ctx, est, vals, off)
     lim = (f'at most {q(c["limit_fraction"], "fraction")}'
            + ('' if c['kind'] == 'relative' else
               f' ({q(c["plus_minus"], "m")} on {q(p["src"]["exit_thickness_m"], "m")})'))
@@ -1996,13 +2150,15 @@ def _measurement_noise(ctx, row, p):
                                  doubled=ctx.doubled == 'yes')
 
 
-def _gauge_value_words(ctx, est, vals):
+def _gauge_value_words(ctx, est, vals, other_why=None):
     names = _estimate_names(ctx)
     if len(est) == 1:
         e = est[0]
+        # SPEC30 package 8: with an off-centre strip the words say why the other is missing
+        why = 'the other response is not available' if other_why is None else other_why
         both = (' (the work rolls do not touch outside the strip on this pass or before it, so '
                 'both gauge responses are the same)' if e.get('same_for_both') else
-                ' (' + names[e['estimate']] + '; the other response is not available)'
+                ' (' + names[e['estimate']] + '; ' + why + ')'
                 if len([x for x in STATUS_ESTIMATES if x in vals]) < 2 else '')
         s = (f'{q(e["value"], "fraction")} of the gauge if every stated disturbance acts at once '
              f'in the worst direction ({q(e["rss"], "fraction")} if they are independent){both}')
@@ -2351,6 +2507,7 @@ def _fill_flatness(ctx, row, p):
     ctx.flat_passes.append(fl)
     if vals is None:
         return _not_assessable(row, note, _engine_reason(ctx, p))
+    _flat_rolls(ctx, row)
     words = _level_words(ctx, p)
     est = [{'name': words[k], 'value': v['value_i_units'], 'level': k}
            for k, v in vals.items()]
@@ -2617,6 +2774,13 @@ SUB_STATE_SENTENCE = (
     'the same for every pass; inputs entered for the pass under study alone (shape inputs, '
     'incoming crown and ridges, a measured strip temperature, an entered bite heat or sideways '
     'stress) are not carried to the other passes.')
+# SPEC30 package 6: in the output only with waits entered (setup_check.between_passes)
+SUB_STATE_ENTRY_WITH_WAITS = (
+    'the strip entry temperature: the entered value for the first pass and passes with no wait, '
+    'else the chained value (Between the passes)')
+SUB_STATE_WAITS_SENTENCE = (
+    'With the waits you entered, a pass after a wait enters at the coil temperature of Between '
+    'the passes: its strip temperatures in the table are shifted by that difference.')
 # what the case-pass rows read from a state (pruned: long lists are dropped)
 SUB_READ_PATHS = (('bite',), ('width', 'status'), ('width', 'failures'),
                   ('width', 'roll_stack'), ('width', 'thermal_steady'),
@@ -3576,6 +3740,9 @@ def _pass_row(ctx, reg, p, doubled):
             _EVERY_FILLERS[cid](ctx, row, p)
         else:
             _not_assessable(row, 'the tool has no value for this class on this pass')
+        if (cid in ONE_SIDED_IDS or t in ('NEW_GAUGE', 'NEW_FLAT_I', 'FLAT_OTHER')) and \
+                row['status'] not in ('CASE_PASS_ONLY',):
+            _one_sided(ctx, row, p)               # SPEC30 package 8
     except bproc.SECTION_ERRORS as exc:
         _not_assessable(row, 'the row could not be formed', bproc.failed(cid, exc)['error'])
     if ctx.model_ranges[p['label']]['status'] == MODEL_RANGE[1]:
@@ -3598,6 +3765,7 @@ def _sub_ctx(ctx, p):
     sub.doubled_from = getattr(ctx, 'doubled_from', None)
     sub.model_ranges = ctx.model_ranges
     sub.not_carried = {x['input']: x['what'] for x in _not_carried(ctx.case)}
+    sub.temperature_offset_k = ctx.temperature_offset_k
     return sub
 
 
@@ -3734,6 +3902,15 @@ def section(case, result, gauge_forces=None, back_out=None):
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    # SPEC30 package 6: the waits between the passes, before the rows (only when entered); the
+    # table checks the recipe's proposal: the waits apply to the route you entered (O12)
+    waits = None
+    if sc.get('between_passes') is not None:
+        from . import recipe_search
+        proposal = bool(((sc.get('recipe') or {}).get(recipe_search.PRE_KEY) or {})
+                        .get('checked'))
+        waits = between_passes.block(case, result, passes, ctx.last_label, proposal)
+        ctx.temperature_offset_k = between_passes.offsets(waits)
     # SPEC26 package 2: the friction of each checked pass and where it came from
     ctx.route_friction = route_friction_rows(result, case)
     ctx.fs_rows = {}
@@ -3809,7 +3986,7 @@ def section(case, result, gauge_forces=None, back_out=None):
     sentences.append(NOT_A_VERDICT)
     engine = _engine_block(ctx, case)
     if engine['computed_labels'] or engine['failed_labels']:
-        sentences.append(SUB_STATE_SENTENCE)
+        sentences.append(engine['sentence'])
     case_label = next((p['label'] for p in passes if p['is_case_pass']), None)
     rt = {'labels': [p['label'] for p in passes], 'left_out': left,
           'case_pass_label': case_label,
@@ -3848,6 +4025,11 @@ def section(case, result, gauge_forces=None, back_out=None):
            # SPEC27 package 2: the recipe, last and in its own guard (L6); package 3: with the
            # rows of the check, for the check of a proposed route
            'recipe': recipe_block(case, result, passes, checked, out_passes, along_coil, ctx)}
+    if waits is not None:
+        out['between_passes'] = waits             # SPEC30 package 6 (added key, waits only)
+    fl_block = full_length_block(ctx, out_passes)
+    if fl_block is not None:
+        out['full_length'] = fl_block             # SPEC30 package 8 (added key)
     if doubled == 'yes' and passes:
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
@@ -4110,6 +4292,8 @@ def rows_from_states(mctx, items):
         pc.gauge, pc.gauge_by_label = gauge, by_label
         pc.gauge_forces = (lambda st=state: st.get('setup_gauge_forces'))
         pc.loops, pc.flat_passes, pc.flat_classes = {}, [], None
+        # SPEC30 package 6: the re-solved states carry the same waits as the table
+        pc.temperature_offset_k = getattr(mctx, 'temperature_offset_k', {})
         out[sp['label']] = {r['id']: _pass_row(pc, r, sp, mctx.doubled)
                             for r in mctx.per_pass_reg}
     for e in gauge['passes']:
@@ -4145,14 +4329,16 @@ def _engine_block(ctx, case):
     for p in ctx.checked:
         e = ctx.states[p['label']]
         passes.append({k: v for k, v in e.items() if not k.startswith('_')})
+    waits = ctx.sc.get('between_passes') is not None
     return {'per_pass': ctx.per_pass, 'path': SUB_PATH,
             'passes': passes,
             'computed_labels': [e['label'] for e in passes if e['status'] == 'COMPUTED'],
             'failed_labels': [e['label'] for e in passes if e['status'] == 'FAILED'],
             'from_the_pass': list(SUB_STATE_FROM_THE_PASS),
-            'from_the_case': list(SUB_STATE_FROM_THE_CASE),
+            'from_the_case': list(SUB_STATE_FROM_THE_CASE) + (
+                [SUB_STATE_ENTRY_WITH_WAITS] if waits else []),
             'not_carried_to_other_passes': _not_carried(case),
-            'sentence': SUB_STATE_SENTENCE}
+            'sentence': SUB_STATE_SENTENCE + (' ' + SUB_STATE_WAITS_SENTENCE if waits else '')}
 
 
 def all_sentences(sec):

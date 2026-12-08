@@ -84,6 +84,9 @@ class QuestionTest(unittest.TestCase):
                                                             bpl.SETUP_MILL_QUESTIONS}
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
+        # 31 / 44 / 227: SPEC30 package 10 moved the mill count 224 -> 225 (the other
+        # backup roll's diameter), SPEC30 package 12 225 -> 227 and the group questions
+        # 140 -> 142 (the header's feed; CAUSES_COUNTS of tests/test_band_app_setup.py)
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), CAUSES_ASK_FIRST)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)

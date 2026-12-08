@@ -31,12 +31,16 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # the causes path as it was before the front screen (HEAD f351c7a): steps and question counts;
 # issue 65 added one question, the mill stiffness of the gap-mode choice "With a mill stiffness I
 # enter" (shown only with that choice), to "Your mill" and the group "Gauge control and coil
-# run-out": 223 -> 224 mill questions and 139 -> 140 group questions
+# run-out": 223 -> 224 mill questions and 139 -> 140 group questions; SPEC30 package 10 added
+# the other backup roll's diameter to "Rolls and stand" (not ask-first, no add-on group):
+# 224 -> 225 mill questions, the group questions unchanged; SPEC30 package 12 added where the
+# spray header is fed and its pressure drop to the add-on group "The spray nozzles": 225 -> 227
+# mill questions and 140 -> 142 group questions
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 224}
+CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 227}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 140
+CAUSES_GROUP_QUESTIONS = 142
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',
@@ -235,7 +239,7 @@ class QuestionTest(unittest.TestCase):
     def test_worked_example_and_preset_round_trip(self):
         p = preset('example_setup_check')
         self.assertEqual((p['kind'], p['way_in']), ('example', 'setup'))
-        setup_ids = {e[0] for e in bpl.SETUP_EXAMPLES}     # SPEC25 package 9: two now
+        setup_ids = {e[0] for e in bpl.SETUP_EXAMPLES}     # SPEC30 package 13: five now
         self.assertTrue(all(x.get('way_in') == 'causes' for x in bpl.presets(EXAMPLES)
                             if x['kind'] == 'example' and x['id'] not in setup_ids))
         a = bpl.answers_from_case(p['case'])

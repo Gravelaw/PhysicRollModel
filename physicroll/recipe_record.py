@@ -1551,6 +1551,11 @@ def quick_stop(case, tl, rl, stop_time_s):
                        'torque_not_checked': regen,
                        'tension_margin_n': reel['set_tension_n']
                        - abs(pt['tension_error_without_compensation_n'])}
+            idle = rb._idle(case)
+            if rb._side_has(idle, side):           # SPEC30 package 4 (added key)
+                pts[at]['idle_rolls'] = rb.idle_at_gap(side, reel['set_tension_n'],
+                                                       rb.idle_roll_terms(idle['rolls'], side,
+                                                                          -rate * k))
         out[name] = pts
     return {'rate_m_s2': rate, 'stop_time_s': stop_time_s, 'reels': out}
 
@@ -2142,6 +2147,10 @@ def record(case, result, checked, out_passes, along_coil, rc, search=None, ctx=N
                  'end_words': dict(c.end_words), 'cells': cells, 'counts': counts(cells)}
         if warm is not None:
             entry['second_roll_start'] = warm
+            if ((ent.get('crown') or {}).get('roll_start') == 'after_standstill'):
+                # SPEC30 package 5 (added key): the record reruns the cold start
+                entry['second_roll_start_words'] = ('the start you entered (after a standstill), '
+                                                    'and the other end (the cold start)')
         states[label] = entry
     rec = {'status': 'COMPUTED', 'basis': list(BASIS),
            'states_for': rc.get('states_for'), 'roll_starts': rc.get('roll_starts'),
@@ -2149,6 +2158,10 @@ def record(case, result, checked, out_passes, along_coil, rc, search=None, ctx=N
            'no_model_cells': {k: dict(v) for k, v in NO_MODEL_CELLS.items()},
            'sentences': record_sentences(passes, states, ac),
            'statement': STATEMENT, 'out_of_scope': list(OUT_OF_SCOPE)}
+    if search is not None and (case.get('setup_check') or {}).get('between_passes') is not None:
+        # SPEC30 package 6 (added key, O12): the proposal is not chained
+        from . import between_passes
+        rec['waits_words'] = between_passes.PROPOSAL_WORDS
     return passes, states, rec
 
 

@@ -111,7 +111,8 @@ HEADER_OPTIONAL = ('footprint_profile', 'footprint_width_m', 'htc_flow_exponent'
 # SPEC29 package 9: the header's nozzle positions or blocks, its side; ``layout`` is derived at
 # validation (a validated case read again carries it)
 HEADER_LAYOUT_KEYS = ('nozzle_positions_m', 'footprint_widths_m', 'flow_factors', 'blocks',
-                      'first_nozzle_position_m', 'side', 'layout')
+                      'first_nozzle_position_m', 'side', 'layout',
+                      'feed')         # SPEC30 package 7 (kept only when entered)
 VENDOR_OVERLAP_MAX_WIDTH_OVER_PITCH = 1.5   # 1.1 to 1.5 nozzle pitches [SN2; SN7; SN13]
 FP_FLAG_STAND_IN = 'FOOTPRINT_PROFILE_STAND_IN'
 FP_FLAG_EXPONENT = 'SPRAY_FLOW_EXPONENT_APPLIED'
@@ -997,6 +998,13 @@ def _validate_header_layout(hs, out, barrel_length_m):
         out.update(entered)
         out['nozzle_pitch_m'] = lay['mean_spacing_m']
         out['layout'] = lay
+    # SPEC30 package 7: a header fed from one end; without a layout the feed makes one of the
+    # header's own equal nozzles (the equal-header path is untouched without a feed)
+    feed = srw.validate_feed(where, hs.get('feed'))
+    if feed is not None:
+        out['layout'] = srw.feed_layout(where, hs, out.get('layout'), out['nozzle_pitch_m'], None,
+                                        barrel_length_m, out, feed)
+        out['feed'] = feed
     side = srw.validate_side(where, hs.get('side'))
     if side is not None:
         out['side'] = side
@@ -1035,10 +1043,15 @@ def _block_pairs(header):
     return out
 
 
-def header_description(header):
+def header_description(header, feed=None):
     """The footprint keys reported with the thermal section and the spray layout. SPEC29
     package 9: with a layout the ratio is the largest footprint over spacing of its blocks (the
-    mean spacing would hide a block), and the blocks are listed."""
+    mean spacing would hide a block), and the blocks are listed. SPEC30 package 7: the feed of
+    the header where one is entered (added key)."""
+    if feed is not None:
+        return dict(header_description(header), feed={
+            'end': feed['end'], 'pressure_fall_fraction': feed['pressure_fall_fraction'],
+            'provenance': feed['provenance'], 'words': srw.feed_words(feed)})
     if header.layout is not None:
         blocks = _block_pairs(header)
         return {'footprint_profile': header.footprint_profile,
@@ -1052,6 +1065,31 @@ def header_description(header):
             'footprint_width_over_pitch': header.effective_footprint_width_m
             / header.nozzle_pitch_m,
             'htc_flow_exponent': header.htc_flow_exponent}
+
+
+def one_sided_block(w, steady):
+    """``width.thermal_steady.one_sided`` (SPEC30 package 7): the largest difference of the
+    healthy radius growth from its mirror about the strip centre on the strip, where, and
+    whether it switches the full-length roll model on (above ``ONE_SIDED_GROWTH_M``, with a
+    roll stack that includes the thermal camber). The difference comes from the iterated
+    steady roll temperature; it is stored at 5 significant digits (the trigger reads it
+    unrounded)."""
+    d, at = band_roll_stack.mirror_difference(steady)
+    rsi = w.get('roll_stack') or {}
+    lim = band_roll_stack.ONE_SIDED_GROWTH_M
+    switches = d > lim and bool(rsi.get('include_thermal_camber'))
+    um = f'{d * 1e6:.2g} µm'
+    if switches:
+        s = (f'The header cools one side more: the healthy roll growth differs from its mirror '
+             f'by up to {um}. The roll stack is solved over the full barrel length.')
+    elif d > lim:
+        s = (f'The header cools one side more: the healthy roll growth differs from its mirror '
+             f'by up to {um}. No roll stack with the thermal camber reads it.')
+    else:
+        s = ('The healthy roll growth is symmetric about the strip centre within 0.01 µm: the '
+             'half roll model applies.')
+    return {'largest_mirror_difference_m': float(f'{d:.5g}'), 'at_m': at,
+            'threshold_m': lim, 'switches_full_length': switches, 'sentence': s}
 
 
 def header_flags(header):
@@ -1807,7 +1845,8 @@ def spray_layout(case):
             'effective_footprint_width_m': th.header.effective_footprint_width_m,
             'barrel_length_m': th.length, 'strip_centre_m': th.centre,
             'strip_width_m': th.width, 'strip_start_m': th.centre - th.width / 2,
-            'strip_end_m': th.centre + th.width / 2, **header_description(th.header),
+            'strip_end_m': th.centre + th.width / 2,
+            **header_description(th.header, th.w['spray_header'].get('feed')),
             # SPEC23 package 9: the rows for the drawing (absent for a single-row header)
             **({'rows': srw.layout_rows(th.spray_rows, th)} if th.rows is not None else {}),
             # SPEC29 package 9: the blocks in words ("18 at 26 mm, 22 at 35 mm") and the side,
@@ -1872,7 +1911,7 @@ def _steady_section(th, sp):
         'expansion_factor': actual['expansion_factor'],
         'flags': actual['flags']}
     # SPEC22: footprint description, flags and notes (keys added after the earlier ones)
-    out.update(header_description(th.header))
+    out.update(header_description(th.header, th.w['spray_header'].get('feed')))
     hf = header_flags(th.header)
     if hf:
         out['flags'] = list(out['flags']) + [f for f in hf if f not in out['flags']]
@@ -1890,6 +1929,10 @@ def _steady_section(th, sp):
         out['nozzle_pattern_ripple']['window_rule'] = (
             'the moving-average window is the local nozzle spacing at each sample (a header of '
             'mixed spacing); window_m is the mean spacing')
+    if th.layout_entered:
+        # SPEC30 package 7 (added key, a header or row with a layout, flow factors or a feed):
+        # how far the healthy growth is from its mirror about the strip centre
+        out['one_sided'] = one_sided_block(th.w, out)
     if th.layout_entered or side_entered(th.w):
         out['spray_layout'] = layout_block(th.w, th)
         wb = wide_blocks(th.header)
@@ -6013,6 +6056,37 @@ def validate_coil_thermal(ct, coil_winding):
     return out
 
 
+def coil_cooling_fractions(case, h, times_s, gap_m):
+    """The coil cooling of ``coil_temperature_section`` for a coil wound at gauge ``h`` with the
+    lap gap ``gap_m`` (SPEC30 package 6: the ONE call, shared with ``between_passes``): the gap
+    conductivity and its basis, the radial and axial conductivities, the heat capacity per
+    volume and ``wound_roll.coil_cooling`` after each of ``times_s`` (fractions of the excess
+    over the surroundings), with the case's coil radii, width and coil cooling inputs."""
+    from . import wound_roll as wr
+    from . import bite_tribology as bt
+    w = case['width_model']
+    ct, coil, gap = w['coil_thermal'], w['coil'], gap_m
+    if ct['gap_medium'] == 'oil':
+        trib = case.get('tribology') or {}
+        lub = trib.get('lubricant') or {}
+        k_g = (lub.get('conductivity_w_mk') if lub.get('conductivity_w_mk') is not None
+               else bt.DEFAULT_OIL_CONDUCTIVITY_W_MK)
+        kg_basis = ('tribology.lubricant.conductivity_w_mk' if lub.get('conductivity_w_mk')
+                    is not None else 'default oil conductivity 0.13 W/mK [M]')
+    else:
+        k_g, kg_basis = wr.AIR_CONDUCTIVITY_W_MK, 'air 0.026 W/mK [M]'
+    ks = ct['strip_conductivity_w_mk']
+    kr = wr.radial_conductivity_w_mk(h, gap, ks, k_g)
+    kz = wr.axial_conductivity_w_mk(h, gap, ks)
+    rc = bt.ALUMINIUM_VOLUMETRIC_HEAT_CAPACITY_J_M3K * h / (h + gap)
+    cool = wr.coil_cooling(inner_radius_m=coil['inner_radius_m'],
+                           outer_radius_m=coil['outer_radius_m'], width_m=case['pass']['width_m'],
+                           surface_htc_w_m2k=ct['surface_htc_w_m2k'], k_radial_w_mk=kr,
+                           k_axial_w_mk=kz, rho_c_j_m3k=rc, hold_times_s=times_s)
+    return {'k_gap_w_mk': k_g, 'k_gap_basis': kg_basis, 'k_radial_w_mk': kr,
+            'k_axial_w_mk': kz, 'rho_c_j_m3k': rc, 'cooling': cool}
+
+
 def coil_temperature_section(case, result):
     """SPEC19 package 11: cooling of the coil from the winding temperature (an upper bound),
     against the published coil limits; never evidence. Called after thermal_check."""
@@ -6046,23 +6120,10 @@ def coil_temperature_section(case, result):
                         ' (its entrained-film bound)'))
         if not gap:
             return not_assessable('no interlayer gap: width.coil_winding did not run with air')
-    if ct['gap_medium'] == 'oil':
-        trib = case.get('tribology') or {}
-        lub = trib.get('lubricant') or {}
-        k_g = (lub.get('conductivity_w_mk') if lub.get('conductivity_w_mk') is not None
-               else bt.DEFAULT_OIL_CONDUCTIVITY_W_MK)
-        kg_basis = ('tribology.lubricant.conductivity_w_mk' if lub.get('conductivity_w_mk')
-                    is not None else 'default oil conductivity 0.13 W/mK [M]')
-    else:
-        k_g, kg_basis = wr.AIR_CONDUCTIVITY_W_MK, 'air 0.026 W/mK [M]'
+    cf = coil_cooling_fractions(case, h, ct['hold_times_s'], gap)
+    k_g, kg_basis, kr, kz, rc, cool = (cf[k] for k in (
+        'k_gap_w_mk', 'k_gap_basis', 'k_radial_w_mk', 'k_axial_w_mk', 'rho_c_j_m3k', 'cooling'))
     ks = ct['strip_conductivity_w_mk']
-    kr = wr.radial_conductivity_w_mk(h, gap, ks, k_g)
-    kz = wr.axial_conductivity_w_mk(h, gap, ks)
-    rc = bt.ALUMINIUM_VOLUMETRIC_HEAT_CAPACITY_J_M3K * h / (h + gap)
-    cool = wr.coil_cooling(inner_radius_m=coil['inner_radius_m'],
-                           outer_radius_m=coil['outer_radius_m'], width_m=case['pass']['width_m'],
-                           surface_htc_w_m2k=ct['surface_htc_w_m2k'], k_radial_w_mk=kr,
-                           k_axial_w_mk=kz, rho_c_j_m3k=rc, hold_times_s=ct['hold_times_s'])
     ta = ct['ambient_temperature_k']
 
     def temp(theta):

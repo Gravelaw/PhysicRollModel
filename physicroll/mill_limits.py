@@ -565,16 +565,42 @@ def coil_quantities(case):
                                       * case['pass']['width_m']),
                    exit_coil_outer_diameter_m=2 * ro, exit_coil_core_diameter_m=2 * ri,
                    density_kg_m3=ALUMINIUM_DENSITY_KG_M3)
+        pk = (((case.get('setup_check') or {}).get('along_coil')) or {}).get('packing')
+        if pk is not None:                   # SPEC30 package 3: the exit coil is not solid
+            from . import coil_course
+            phi, _ = coil_course.packing_factor(pk, case['pass']['exit_thickness_m'],
+                                                case['pass']['width_m'])
+            out['exit_coil_mass_kg'] = phi * out['exit_coil_mass_kg']
+            out['packing_factor'] = phi
     return out
 
 
 def case_wide_checks(case, lim, coil, stack_rows=None):
     p = case['pass']
     passes = [p] + list(case['schedule'])
-    rows = _range_rows('work_roll_diameter_m', 2 * p['work_roll_radius_m'], 'm',
-                       lim['work_roll_diameter_range_m'])
-    rows += _range_rows('backup_roll_diameter_m', case['kinematics']['backup_roll_diameter_m'],
-                        'm', lim['backup_roll_diameter_range_m'])
+    rs = case.get('roll_set')
+    if rs is None:
+        rows = _range_rows('work_roll_diameter_m', 2 * p['work_roll_radius_m'], 'm',
+                           lim['work_roll_diameter_range_m'])
+        rows += _range_rows('backup_roll_diameter_m', case['kinematics']['backup_roll_diameter_m'],
+                            'm', lim['backup_roll_diameter_range_m'])
+    else:
+        # SPEC30 package 9: both rolls of each pair entered in the roll set against the range
+        # (two rows where there is one without it; each row names its roll)
+        rows = []
+        for q, pair, one, rng in (
+                ('work_roll_diameter_m', rs.get('work_roll_diameters_m'),
+                 2 * p['work_roll_radius_m'], lim['work_roll_diameter_range_m']),
+                ('backup_roll_diameter_m', rs['backup_roll_diameters_m'], None,
+                 lim['backup_roll_diameter_range_m'])):
+            if pair is None:
+                rows += _range_rows(q, one, 'm', rng)
+                continue
+            for name, d in zip(('top', 'bottom'), pair):
+                for r in _range_rows(q, d, 'm', rng):
+                    r['roll'] = name
+                    r['reason'] = f'The {name} roll. ' + r['reason']
+                    rows.append(r)
     rows += _range_rows('strip_width_m', p['width_m'], 'm', lim['strip_width_range_m'])
     rows.append(check_maximum('entry_thickness_m',
                               max(x['entry_thickness_m'] for x in passes), 'm',
@@ -586,6 +612,8 @@ def case_wide_checks(case, lim, coil, stack_rows=None):
     exit_ne = no_coil if coil['exit_coil_mass_kg'] is None else None
     rows.append(check_maximum('exit_coil_mass_kg', coil['exit_coil_mass_kg'], 'kg',
                               lim['max_coil_mass_kg'], not_evaluated=exit_ne))
+    if coil.get('packing_factor') is not None:          # SPEC30 package 3 (added key)
+        rows[-1]['packing_factor'] = coil['packing_factor']
     rows.append(check_maximum('exit_coil_outer_diameter_m', coil['exit_coil_outer_diameter_m'],
                               'm', lim['max_coil_outer_diameter_m'], not_evaluated=exit_ne))
     ent = coil['entry_coil_outer_diameter_m']

@@ -155,18 +155,51 @@ class RoundTrip(unittest.TestCase):
                     n += 1
         self.assertGreaterEqual(n, 2 * 14)
 
+    def test_round_trip_other_backup_roll(self):
+        """SPEC30 package 10: the other backup roll's diameter (no sheet code; the sheet reads
+        ``QUESTIONS``) goes through the sheet and back; the built case carries the roll set."""
+        for pid, way in (('example_realistic_header', 'causes'), ('example_setup_check', 'setup'),
+                         ('foil_mill', 'causes')):
+            p = PRESETS[pid]
+            a = own_answers(pid, way)
+            a['values']['bur_diameter_other'] = 720
+            want = build(a, p)
+            self.assertEqual(want['roll_set']['backup_roll_diameters_m'], [0.75, 0.72])
+            sheet = bs.make(way, p, a['values'].get('product'),
+                            [g for g, _ in bs.group_choices(way)], a)
+            self.assertIn('bur_diameter_other', [r['id'] for r in sheet['rows']])
+            filled = fill(sheet, a)
+            self.assertIn('bur_diameter_other', filled)
+            base = copy.deepcopy(a)
+            for k in filled:
+                base['values'][k] = copy.deepcopy(bpl.answers_from_case(p['case'])['values']
+                                                  .get(k)) if bs.QALL[k].origin_tracked \
+                    else None
+                base['origins'].pop(k, None)
+            for form, data in (('xlsx', bs.to_xlsx(sheet)), ('json', bs.to_json(sheet))):
+                with self.subTest(preset=pid, way=way, form=form):
+                    rv = bs.judge(bs.read(data), base, p, way, check=check_of(p))
+                    self.assertEqual(rv['look'], [])
+                    self.assertEqual(rv['unused'], [])
+                    got = bs.apply(base, rv, way)
+                    self.assertEqual(got['values']['bur_diameter_other'], 720)
+                    self.assertEqual(build(got, p), want)
+
     def test_question_counts_follow_the_form(self):
         sheet = sheet_of('causes', groups=[g for g, _ in bs.group_choices('causes')])
         by = {}
         for r in sheet['rows']:
             by[r['sheet']] = by.get(r['sheet'], 0) + 1
-        # the pinned counts (31 / 44 / 224) less the one question the form shows as a view;
-        # issue 65 added the mill stiffness of the gap-mode choice (222 -> 223)
+        # the pinned counts (31 / 44 / 227) less the one question the form shows as a view;
+        # issue 65 added the mill stiffness of the gap-mode choice (222 -> 223); SPEC30
+        # package 10 the other backup roll's diameter (223 -> 224); SPEC30 package 12 where the
+        # spray header is fed and its pressure drop (224 -> 226)
         self.assertEqual(by, {'What do you see': 31, 'What are you rolling': 44,
-                              'Your mill': 223})
+                              'Your mill': 226})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)
-        self.assertEqual(len(bs.group_choices('setup')), 18)
+        # SPEC30 package 11: the set-up fold "Between the passes" (18 -> 19)
+        self.assertEqual(len(bs.group_choices('setup')), 19)
         setup = sheet_of('setup')
         self.assertFalse([r for r in setup['rows'] if r['sheet'] == 'What do you see'])
         self.assertIn('recipe_mode', [r['id'] for r in setup['rows']])

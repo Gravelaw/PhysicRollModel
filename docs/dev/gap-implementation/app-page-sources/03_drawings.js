@@ -37,7 +37,10 @@
     // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
     // 35 mm"), first in the caption, wrapped with it to the drawing width
     var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
-    var off = 15 * cap.length, narrow = W < 600;
+    // SPEC30 package 12: a header fed from one end gets an arrow at the fed nozzle(s) and short
+    // words ("fed here; far end −6.8 %") in a line of its own above the nozzles
+    var fd = o.feed || null;
+    var off = 15 * cap.length + (fd ? 18 : 0), narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
@@ -84,6 +87,7 @@
     if (inter) {
       noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
       (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      if (fd) { rvItems.push({k: 'f', x: fd.at_m[0]}); }
       rvItems.sort(function (a, b) { return a.x - b.x; });
     }
     var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
@@ -117,6 +121,18 @@
         s += '<text x="' + X(n.pos) + '" y="' + (yN + r + 15) + '" font-size="13" font-weight="600" text-anchor="middle">' + n.number + '</text>';
       }
     });
+    if (fd) {
+      var ya = yN - r - 3, xf = X(fd.at_m[0]), tw = fd.words.length * 6.6, right = xf + 8 + tw <= W - 4;
+      fd.at_m.forEach(function (x) {
+        var xa = X(x);
+        s += '<path class="feedarrow" aria-hidden="true" d="M' + xa + ' ' + (ya - 15) + 'V' + ya + 'M' + (xa - 4) + ' ' + (ya - 5) + 'L' + xa + ' ' + ya + 'L' + (xa + 4) + ' ' + (ya - 5) + '"/>';
+      });
+      // the box first: a focused mark rings its first child (app.css), so the words stay plain
+      var bx = right ? xf + 4 : xf - 12 - tw;
+      s += '<g class="feedmark mark' + (inter ? ' rv' : '') + '"' + (inter ? rvAttr('f', xf) : ' tabindex="0"') + ' aria-label="' + esc(fd.tip) + '" data-tip="' + esc(fd.tip) + '">' +
+        '<rect class="feedbox" x="' + bx.toFixed(1) + '" y="' + (ya - 21) + '" width="' + (tw + 8).toFixed(1) + '" height="17" rx="3"/>' +
+        '<text x="' + (right ? xf + 8 : xf - 8) + '" y="' + (ya - 8) + '" font-size="12"' + (right ? '' : ' text-anchor="end"') + '>' + esc(fd.words) + '</text></g>';
+    }
     // shapemeter zones (from the server's model): dashed boundaries just above the strip
     if (o.zones && o.zones.length) {
       var yZ = yTop - 7;
@@ -301,7 +317,7 @@
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || '', feed: h.feed || null});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +

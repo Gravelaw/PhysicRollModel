@@ -188,6 +188,14 @@ svg .mark:focus>*:first-child{stroke:var(--ink);stroke-width:3}
 .legend svg,.fig .legend svg{width:30px;height:16px;flex:none}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--paper);
 padding:.3rem .55rem;border-radius:5px;font-size:.85rem;max-width:280px}
+/* SPEC30 package 10: the flat-rolls line (a chip; its tooltip a short explanation) */
+.flatline{margin:.4rem 0}
+.flatchip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:999px;color:var(--soft)}
+.flatchip:focus{outline:2px solid var(--ink);outline-offset:2px}
+/* SPEC30 package 12: the one-sided part under the set-up table (a long line wraps) */
+.onesided{margin:.5rem 0}
+.oschip{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;cursor:help;padding:4px 12px;border:1px dashed var(--soft);border-radius:12px;color:var(--soft)}
+.oschip:focus{outline:2px solid var(--ink);outline-offset:2px}
 .poslist{list-style:none;padding:0;margin:.3rem 0}
 .poslist li{display:flex;align-items:center;gap:.4rem;margin:.25rem 0}
 .poslist input{width:6.5rem;padding:.3rem;border:1px solid var(--line);border-radius:4px;background:var(--card)}
@@ -402,6 +410,10 @@ svg .axis-title{fill:var(--ink)}
 .addon-section>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .addon-section>.card.addon{box-shadow:none;margin:.8rem 0 0}
 .valve-bracket{fill:none;stroke:var(--soft);stroke-width:1.4}
+/* SPEC30 package 12: where the spray header is fed (an arrow and short words) */
+.feedarrow{fill:none;stroke:var(--ink);stroke-width:1.5}
+.feedmark text{fill:var(--ink)}
+.feedbox{fill:transparent;stroke:none}
 .headline .addon-index{margin:.6rem 0 0}
 .addon-index .ai-row{margin:0}
 @media print{.lpprint{display:block!important;clear:both;margin-top:4px}.lpprint svg{width:60%;height:auto}}
@@ -1107,6 +1119,23 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 @media (max-width:600px){.rowsedit tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .srow .thin,.srow .noise{grid-column:1/-1}
 .thin .tl1{font-weight:600}
+/* SPEC30 package 11: between the passes, the coil weight's packing share, the rolls the strip turns */
+.wwait{cursor:help;border:1px dashed var(--soft);margin:0 .35rem}
+.wwait:focus{outline:2px solid var(--ink);outline-offset:2px}
+.packshare{margin:4px 0 0;color:var(--ink)}
+.nowall{font-size:13px}
+.waitsedit{max-width:420px}
+.waitsedit .wpass{font-weight:600}
+/* the waits stay a two-column table on a phone (the pass, its wait): one short row each */
+@media (max-width:600px){
+.listedit.waitsedit{display:table;width:100%}
+.listedit.waitsedit thead{display:table-header-group}
+.listedit.waitsedit tbody{display:table-row-group}
+.listedit.waitsedit tr{display:table-row;border:0;padding:0;margin:0;background:none}
+.listedit.waitsedit td{display:table-cell;padding:.2rem;vertical-align:middle}
+.listedit.waitsedit td[data-label]::before{content:none}
+.listedit.waitsedit td.wpass{width:4rem}
+}
 '''
 
 APP_JS = r''''use strict';
@@ -1233,7 +1262,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 5};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 8};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -2098,6 +2127,7 @@ APP_JS = r''''use strict';
         (q.unknown === 'preset' ? 'none' : "Don't know") + '" aria-describedby="' + ctx.prefix + '-h-' + q.id +
         '">' + unitText(q) + '<span class="small soft">separate with commas</span></div>';
     }
+    if (q.id === 'bp_waits' && ctx.prefix === 'f') { return '<div data-view="bpwaits">' + VIEWS.bpwaits() + '</div>'; }   // SPEC30 package 11
     if (q.kind === 'list') { return listEditor(q, ctx) + (q.id === 'spray_rows' && ctx.prefix === 'f' ? '<div data-view="rows">' + VIEWS.rows() + '</div>' : ''); }
     if (q.kind === 'positions') { return bandsInput(q, ctx); }
     if (q.kind === 'nozzles') { return nozzleInput(q, ctx); }
@@ -2120,7 +2150,7 @@ APP_JS = r''''use strict';
     // A5: on a wide screen the route's pass name has a line of its own above the row's numbers
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
-    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
+    var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
     q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
@@ -2132,8 +2162,12 @@ APP_JS = r''''use strict';
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
           '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '" data-label="' + esc(f.label + (f.unit_label ? ' (' + f.unit_label + ')' : '')) + '">';
         var lab = ' aria-label="' + esc(f.label + ', entry ' + (i + 1)) + '"';
-        if (f.kind === 'choice') {
-          h += tdo + '<select' + a + lab + '>' + f.choices.map(function (c) {
+        if (q.id === 'idle_rolls' && f.name === 'wall_m' && row.form !== 'tube') {
+          // SPEC30 package 11: the wall is asked for a tube only
+          h += tdo + '<span class="soft nowall">tube only</span></td>';
+        } else if (f.kind === 'choice') {
+          // an optional choice starts at "Don't know" (SPEC30 package 11: the construction)
+          h += tdo + '<select' + a + lab + '>' + (f.optional ? '<option value=""' + (v === null || v === undefined ? ' selected' : '') + '>Don\'t know</option>' : '') + f.choices.map(function (c) {
             return '<option value="' + esc(c.value) + '"' + (c.value === v ? ' selected' : '') + '>' + esc(c.label) + '</option>';
           }).join('') + '</select></td>';
         } else if (f.kind === 'numbers') {
@@ -2191,6 +2225,7 @@ APP_JS = r''''use strict';
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
       widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
+      (q.id === 'ac_coil_mass' && ctx.prefix === 'f' ? '<div data-view="packshare">' + VIEWS.packshare() + '</div>' : '') +   // SPEC30 package 11
       '<div class="err" role="alert">' + esc(shownErr(q.id)) + '</div></div>';
   }
 
@@ -2239,7 +2274,10 @@ APP_JS = r''''use strict';
     // SPEC29 package 19: the spacing label reads the blocks of the header ("18 at 26 mm, 22 at
     // 35 mm"), first in the caption, wrapped with it to the drawing width
     var cap = wrapWords((o.spacing ? 'Nozzle ' + o.spacing + '. ' : '') + captionOf(o.rows), Math.max(30, Math.floor((W - ML - MR) / 6.6)));
-    var off = 15 * cap.length, narrow = W < 600;
+    // SPEC30 package 12: a header fed from one end gets an arrow at the fed nozzle(s) and short
+    // words ("fed here; far end −6.8 %") in a line of its own above the nozzles
+    var fd = o.feed || null;
+    var off = 15 * cap.length + (fd ? 18 : 0), narrow = W < 600;
     // nozzle row, then the work roll (the fans end on it), then the strip under it
     // candidate letters (result) stack in up to LETTER_ROWS rows over close marks; lay them out
     // first, so the strip moves down by the rows actually used and no letter sits on the roll bar
@@ -2286,6 +2324,7 @@ APP_JS = r''''use strict';
     if (inter) {
       noz.forEach(function (n) { rvItems.push({k: 'n' + n.index, x: n.pos}); });
       (o.bands || []).forEach(function (b, i) { rvItems.push({k: 'b' + i, x: b.x}); });
+      if (fd) { rvItems.push({k: 'f', x: fd.at_m[0]}); }
       rvItems.sort(function (a, b) { return a.x - b.x; });
     }
     var rvOn = inter && rvItems.length ? (S.rv && S.rv[o.id] && rvItems.some(function (it) { return it.k === S.rv[o.id]; }) ? S.rv[o.id] : rvItems[0].k) : null;
@@ -2319,6 +2358,18 @@ APP_JS = r''''use strict';
         s += '<text x="' + X(n.pos) + '" y="' + (yN + r + 15) + '" font-size="13" font-weight="600" text-anchor="middle">' + n.number + '</text>';
       }
     });
+    if (fd) {
+      var ya = yN - r - 3, xf = X(fd.at_m[0]), tw = fd.words.length * 6.6, right = xf + 8 + tw <= W - 4;
+      fd.at_m.forEach(function (x) {
+        var xa = X(x);
+        s += '<path class="feedarrow" aria-hidden="true" d="M' + xa + ' ' + (ya - 15) + 'V' + ya + 'M' + (xa - 4) + ' ' + (ya - 5) + 'L' + xa + ' ' + ya + 'L' + (xa + 4) + ' ' + (ya - 5) + '"/>';
+      });
+      // the box first: a focused mark rings its first child (app.css), so the words stay plain
+      var bx = right ? xf + 4 : xf - 12 - tw;
+      s += '<g class="feedmark mark' + (inter ? ' rv' : '') + '"' + (inter ? rvAttr('f', xf) : ' tabindex="0"') + ' aria-label="' + esc(fd.tip) + '" data-tip="' + esc(fd.tip) + '">' +
+        '<rect class="feedbox" x="' + bx.toFixed(1) + '" y="' + (ya - 21) + '" width="' + (tw + 8).toFixed(1) + '" height="17" rx="3"/>' +
+        '<text x="' + (right ? xf + 8 : xf - 8) + '" y="' + (ya - 8) + '" font-size="12"' + (right ? '' : ' text-anchor="end"') + '>' + esc(fd.words) + '</text></g>';
+    }
     // shapemeter zones (from the server's model): dashed boundaries just above the strip
     if (o.zones && o.zones.length) {
       var yZ = yTop - 7;
@@ -2503,7 +2554,7 @@ APP_JS = r''''use strict';
     var svg = drawStrip({id: 'strip-nozzles', label: 'Spray header over the strip. Click a nozzle to cycle healthy, weak and blocked. With the keyboard the drawing is one stop: the arrow keys go from nozzle to nozzle, Enter or Space changes one, Escape leaves the drawing.',
       barrel: a.barrel, edge: a.edge, width: a.width,
       nozzles: nozzlesOf(m), bands: bandsOf(m, false), interactive: 'nozzles', zones: zonesOf(m),
-      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || ''});
+      valves: m.control_zones ? m.control_zones.valves : null, rows: rowCount(m), spacing: h.spacing_words || '', feed: h.feed || null});
     var known = h.levels_known, lst = '';
     if (known) {
       lst = '<details class="more"' + (S.nozListOpen ? ' open' : '') + ' data-nozlist="1"><summary>Nozzle list (flow level of each nozzle, 1 = full, 0 = blocked)</summary><div class="nozlist">' +
@@ -3221,7 +3272,8 @@ APP_JS = r''''use strict';
       return '<li><span class="vw ' + (good ? 'ok' : 'no') + '"><span aria-hidden="true">' + (good ? '✓' : '✕') + '</span> ' + esc(e.verdict_words) +
         '</span> <span class="w">(' + esc(e.weight_words) + ')</span>: <span class="lab">' + esc(e.label) + '</span>' +
         '<ul class="evsub small">' + (e.seen_words ? '<li>' + esc(e.seen_words) + '</li>' : '') + (e.model_words ? '<li>' + esc(e.model_words) + '</li>' : '') +
-        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') + '</ul></li>';
+        '<li>' + esc(e.expects_words) + '</li>' + (e.why_words ? '<li class="why">' + esc(e.why_words) + '</li>' : '') +
+        (e.per_roll_words ? '<li class="roll">' + esc(e.per_roll_words) + '</li>' : '') + '</ul></li>';   // SPEC30 package 10
     }
     var rest = items.slice(3);
     return '<ul class="evid">' + items.slice(0, 3).map(li).join('') + '</ul>' +
@@ -3238,6 +3290,8 @@ APP_JS = r''''use strict';
       '<p>' + esc(c.description) + '</p><p>' + standWords(c) + ' <span class="num small">score ' + c.score + ', place ' + c.rank + ' of 20</span></p></div></div>' +
       '<div class="cols"><div><h4>What fits</h4>' + evidList(c.fits_because, 'Nothing entered speaks for it yet.', c.fits_because.length - 3 === 1 ? 'line that fits' : 'lines that fit') + '</div>' +
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
+      // SPEC30 package 10: a roll fact the mark rule's evidence line does not carry, one plain line
+      (c.roll_lines && c.roll_lines.length ? c.roll_lines.map(function (t) { return '<p class="small rollfact">' + esc(t) + '</p>'; }).join('') : '') +
       '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
@@ -3904,10 +3958,17 @@ APP_JS = r''''use strict';
     return '';
   }
 
+  // SPEC30 package 10: a result made with flat rolls says so once: one line, its tooltip a short
+  // explanation (the set-up table's notes and the roll-model card)
+  function flatLine(f) {
+    if (!f) { return ''; }
+    return '<p class="flatline small"><span class="mark flatchip" tabindex="0" data-tip="' + esc(f.tip) + '" aria-label="' + esc(f.line + '. ' + f.tip) + '">' + esc(f.line) + '</span></p>';
+  }
+
   // ------------------------------------------------------------------ the one add-on card pattern
   function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
-    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>';
+    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + flatLine(card.flat_rolls);
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
@@ -4157,12 +4218,37 @@ APP_JS = r''''use strict';
   function endsHtml(r) {
     return '<div class="ends2">' + r.ends.map(function (e) { return '<p>' + chip(e.kind, '') + '<span>' + esc(e.text) + '</span></p>'; }).join('') + '</div>';
   }
+  // SPEC30 package 11: a strip temperature read after the waits entered says so beside its value
+  function waitsTag(r) {
+    return r.with_waits ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.with_waits.tip) + '">after your waits</span>' : '';
+  }
+  // SPEC30 package 12: the thickness row of a strip off the barrel centre says why its estimate
+  // with the rolls touching is missing (a short tag, the reason as its tooltip)
+  function offCentreTag(r) {
+    return r.off_centre ? ' <span class="tag wwait mark" tabindex="0" data-tip="' + esc(r.off_centre.tip) + '">' + esc(r.off_centre.words) + '</span>' : '';
+  }
+  // SPEC30 package 12: one line under the table, the one-sided part the rows do not hold (the
+  // full-length roll model's facts of the pass; its tooltip the full sentence); in the whole-route
+  // view the last checked pass's, named. For a symmetric entered header, one line that there is
+  // none (no place named).
+  function oneSidedHtml(v, p) {
+    var o = v.one_sided;
+    if (!o) { return ''; }
+    var x = o, name = '';
+    if (o.kind !== 'symmetric') {
+      var id = p ? p.pass_id : (v.passes.filter(function (q) { return q.label === v.default_pass; })[0] || {}).pass_id;
+      x = (o.passes || []).filter(function (q) { return q.pass_id === id; })[0];
+      if (!x) { return ''; }
+      name = p ? '' : x.short + ': ';
+    }
+    return '<p class="onesided small"><span class="mark oschip" tabindex="0" data-tip="' + esc(x.tip) + '" aria-label="' + esc(name + x.line + '. ' + x.tip) + '">' + esc(name + x.line) + '</span></p>';
+  }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
     return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
       (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span> <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
+      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
       (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
       '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
@@ -4199,11 +4285,11 @@ APP_JS = r''''use strict';
     TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
       copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
-      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
-    else if (view === 'route') { h += routePart(v, true); }
+    else if (view === 'route') { h += routePart(v, true) + oneSidedHtml(v, null); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
-    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false)) + '</div>'; }
+    else { h += limitsTabs() + '<div id="vpanel" role="tabpanel" aria-labelledby="vtab-' + (S.limitsTab === 'pass' ? 'pass' : 'route') + '">' + (S.limitsTab === 'pass' ? passPart(v) : routePart(v, false) + oneSidedHtml(v, null)) + '</div>'; }
     return h + (v.computed_limits.length ? '<details class="more"><summary>Closest to a limit the tool computes itself (' + v.computed_limits.length + '): screening numbers, read apart</summary><p class="small">These limits are results of the tool\'s own models, not published or entered limits.</p><ul class="small">' +
         v.computed_limits.map(function (x) { return '<li>' + chip(x.kind, x.status_words) + ' <b>' + esc(x.short) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul></details>' : '') +
       '<details class="more"><summary>How to read the two estimates, and how this check was made</summary><ul class="small">' +
@@ -4250,6 +4336,7 @@ APP_JS = r''''use strict';
       var rr = limitsRows(v.route_rows);
       if (rr.length) { body += '<h4 class="grp">The route and the final gauge</h4><ul class="srows">' + rr.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
     }
+    body += oneSidedHtml(v, p);              // SPEC30 package 12: the one-sided part of this pass
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
@@ -4456,6 +4543,8 @@ APP_JS = r''''use strict';
       part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
       // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
       if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
+      // SPEC30 package 11: the waits between the passes, only when they are entered (06j_waits.js)
+      if (sum.between_passes_view && sum.between_passes_view.available) { part(sum.between_passes_view.title, function () { h += betweenCard(sum); }); }
       var sv = sum.setup_sensitivity_view;
       if (sv && sv.available) {
         part('What moves the closest limits', function () { h += movesCard(sv); });
@@ -4495,7 +4584,34 @@ APP_JS = r''''use strict';
     var st = (model().setup || {})[id] || {filled: false, summary: 'not filled in'};
     return '<span class="g-state ' + (st.filled ? 'filled' : 'empty') + '"><span aria-hidden="true">' + (st.filled ? '●' : '○') + '</span> ' + esc(st.summary) + '</span>';
   }
-  ['coil_run', 'reel_drives', 'speed_law'].forEach(function (id) { VIEWS['fold_' + id] = function () { return foldLineHtml(id); }; });
+  ['coil_run', 'between_passes', 'reel_drives', 'speed_law'].forEach(function (id) { VIEWS['fold_' + id] = function () { return foldLineHtml(id); }; });
+  // SPEC30 package 11: the waits between the passes, one row per route pass after the first
+  // (band_plain's bp_route, from the built case); a row keeps its wait while its pass stays in
+  // the route. The answer is null while no row has a wait.
+  function waitRows() {
+    var route = (model().setup || {}).bp_route || [], cur = Array.isArray(val('bp_waits')) ? val('bp_waits') : [];
+    return route.map(function (r) {
+      var old = cur.filter(function (x) { return x && x.pass === r.label; })[0];
+      return {pass: r.label, wait_before_s: old && isNum(old.wait_before_s) ? old.wait_before_s : null};
+    });
+  }
+  VIEWS.bpwaits = function () {
+    var q = Q.bp_waits, route = (model().setup || {}).bp_route || [];
+    if (!q) { return ''; }
+    if (!route.length) { return '<p class="small soft">The route has one pass: there is no wait to enter.</p>'; }
+    var f = q.fields[1], rows = waitRows();
+    return '<div class="scrollbox"><table class="listedit waitsedit"><thead><tr><th scope="col">' + esc(q.fields[0].label) + '</th><th scope="col">' + esc(f.label) + ' (' + esc(f.unit_label) + ')</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        var name = route[i].name;
+        return '<tr><td class="lname wpass">' + esc(name) + '</td><td class="lf" data-label="' + esc(f.label + ' (' + f.unit_label + ')') + '"><input type="number" step="any" min="0" id="f-wait-' + i + '" data-wait="' + esc(r.pass) + '" aria-label="' + esc(f.label + ', ' + name) + '" value="' + (isNum(r.wait_before_s) ? esc(r.wait_before_s) : '') + '" placeholder="none"></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  // the coil weight's packing share, made by the check reply; shown only beside the weight it was
+  // made for, and not while the field shows a refusal
+  VIEWS.packshare = function () {
+    var ps = (model().setup || {}).packing_share;
+    return ps && ps.answer === val('ac_coil_mass') && !shownErr('ac_coil_mass') ? '<p class="small packshare">' + esc(ps.words) + '</p>' : '';
+  };
   function passesChoice(q) {
     // a case file may name its passes as a list: shown as one more choice, kept as it is
     var v = val(q.id);
@@ -4740,6 +4856,7 @@ APP_JS = r''''use strict';
     h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
     if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
+    if (v.waits_line) { h += '<p class="small soft">' + esc(v.waits_line) + '</p>'; }   // SPEC30 package 11
     h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
     h += '<details class="actd"><summary>Every value, state by state</summary>' + v.lists.map(function (b) {
@@ -5124,6 +5241,9 @@ APP_JS = r''''use strict';
   function tableRedraw(key, back) {
     var el = document.querySelector('[data-table="' + key + '"]'), t = TBL[key];
     if (!el || !t) { return; }
+    // a tools fold opened just before (its toggle event not yet handled) is not drawn closed
+    // again (found with SPEC30 package 10); a state already set is kept as it is
+    el.querySelectorAll('[data-tfold]').forEach(function (d) { var s0 = tst(d.getAttribute('data-tfold')); if (d.open && !s0.open) { s0.open = true; } });
     var y = window.scrollY;
     var wrap = document.createElement('div'); wrap.innerHTML = t.draw();
     var fresh = wrap.firstElementChild;
@@ -5603,6 +5723,16 @@ APP_JS = r''''use strict';
     });
     csvSave('along_tables:' + t.id, t.id, head, rows, el);
   }
+  // SPEC30 package 11: the same CSV for a typed table of another key (T12)
+  function acCsvAs(t, idx, el, key) {
+    var head = [];
+    t.columns.forEach(function (c, j) { head.push(t.head[j]); if (c.unit) { head.push(t.head[j] + ' (SI)', t.head[j] + ': unit (SI)'); } });
+    csvSave(key, t.id, head, idx.map(function (i) {
+      var line = [];
+      t.columns.forEach(function (c, j) { var cell = t.items[i].cells[j]; line.push(t.rows[i][j]); if (c.unit) { line.push(cell && isNum(cell.value) ? cell.value : null, cell ? cell.unit : ''); } });
+      return line;
+    }), el);
+  }
 
   // ------------------------------------------------------------------ T7: the proposed passes, what binds
   function bindsBlock(t) {
@@ -5973,7 +6103,7 @@ APP_JS = r''''use strict';
     if (k === 'multiples') { var cols = w >= 900 ? 4 : w >= 520 ? 2 : 1; return Math.ceil(d.length / cols) * 250; }
     if (k === 'rows') { return ecRowsOf(box).length * (narrow ? 44 : 36) + ecRowsTop(box) + 32 + 16 * ecTitleLines(box.desc.x_axis, w).length; }
     return ({timeline: narrow ? 250 : 262, crown: narrow ? 390 : 400, tail: narrow ? 290 : 300, recipe: narrow ? 300 : 340,
-      temperature: narrow ? 290 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
+      temperature: narrow ? 290 : 300, between: narrow ? 280 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
       valves: ecValvesHeight(box, w)})[k] || 300;
   }
   // an axis title as lines that fit the chart box (a number and its unit never apart)
@@ -6292,6 +6422,14 @@ APP_JS = r''''use strict';
     if (xa.log && !xCat) { xAxis.axisLabel = dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 1); }}); xAxis.min = null; xAxis.max = null; }
     if (shape === 'tail') { xAxis.interval = 25; }
     if (mag || xa.log) { xAxis.logBase = 10; }
+    // SPEC30 package 11: an axis whose description names its ticks (the passes of "Between the
+    // passes"): a label at each, no other number
+    if (Array.isArray(xa.ticks) && !xCat) {
+      var tv = xa.ticks.map(function (k) { return k.value; });
+      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: tv, hideOverlap: false, showMinLabel: true, showMaxLabel: true,
+        formatter: function (v) { var k = xa.ticks.filter(function (x) { return x.value === v; })[0]; return k ? k.label : ''; }});
+      xAxis.axisTick = {customValues: tv, lineStyle: {color: T.soft}}; xAxis.splitLine = {show: false};
+    }
     if (wlNames.length) { ecPlaceNames(wlNames, d, box, {left: grid.left, top: grid.top, w: plotW, h: Math.max(40, H - grid.top - grid.bottom),
       x0: box.o.xmin !== undefined ? box.o.xmin : xlo, x1: box.o.xmax !== undefined ? box.o.xmax : xhi, y0: ylo, y1: yhi}); }
     var yName = ya ? ecAxisWords(ya) : '';
@@ -7342,6 +7480,50 @@ APP_JS = r''''use strict';
     var b = e.target.closest && e.target.closest('[data-typical-header]');
     if (b) { e.preventDefault(); fillTypicalHeader(b.dataset.typicalHeader); }
   });
+  // ------------------------------------------------------------------ between the passes (SPEC30 package 11)
+  // The part "Between the passes" of the set-up result (only with waits entered): one sentence,
+  // the step chart of the coil temperature along the route (the ECharts adapter, from the chart
+  // description band_plain.between_passes_chart made), one how-to-read line, then the table of
+  // passes (T12, its controls from RESULT_CONTROLS) and how it is computed, each under a fold.
+  // Every word and number comes from band_plain.between_passes_view.
+  function betweenCard(sum) {
+    var v = sum.between_passes_view;
+    if (!v || !v.available) { return ''; }
+    var h = '<section class="card setup-card between" id="between-passes"><h2>' + esc(v.title) + '</h2>' +
+      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + needsHtml(v.needs);
+    if (v.chart) {
+      // the how-to-read line right under the chart (before its tools and its list)
+      h += '<div class="fig ecwide">' + ecBox(v.chart, {fam: 'between_passes', shape: 'between', refKey: true, label: v.chart.description,
+        extra: '<p class="howto">' + esc(v.how_to_read) + '</p>'}) + '</div>';
+    }
+    if (v.table) { h += rcFold('The passes, one by one', bpTableBlock(v.table), 'bp_table'); }
+    if (v.how && v.how.length) { h += rcFold('How it is computed', '<ul class="small">' + v.how.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>', 'bp_how'); }
+    return h + '</section>';
+  }
+  // T12: the passes, with "Show only" (after a wait / as you entered) and CSV where
+  // RESULT_CONTROLS lists the table
+  function bpTableBlock(t) {
+    var key = 'between_passes', st = tst(key);
+    var kinds = (t.kinds || []).map(function (k) { return k.id; });
+    var on = activeOf(st, kinds);
+    var idx = t.rows.map(function (r, i) { return i; }).filter(function (i) { return !on.length || on.indexOf(t.items[i].kind) >= 0; });
+    var g = [];
+    if (ctrlOn(key, 'filter_status') && kinds.length > 1) {
+      g.push(tgroup('Show only', t.kinds.map(function (k) {
+        var n = t.items.filter(function (it) { return it.kind === k.id; }).length;
+        return tchip(key, 'filter', k.id, !!st.filter[k.id], esc(k.words) + ' <span class="n">' + n + '</span>');
+      }).join('')));
+    }
+    if (ctrlOn(key, 'csv')) { g.push(tgroup('Take the rows', tbtn(key, 'csv', 'Download CSV'))); }
+    TBL[key] = {draw: function () { return bpTableBlock(t); }, csv: function (el) { acCsvAs(t, idx, el, key); },
+      say: function () { return idx.length + ' of ' + t.rows.length + ' passes shown.'; }};
+    var words = (t.kinds || []).filter(function (k) { return on.indexOf(k.id) >= 0; }).map(function (k) { return k.words.toLowerCase(); });
+    return '<div class="tblock" data-table="' + key + '">' + toolsHtml(key, g) + activeLine(key, [on.length ? 'Showing the passes that enter ' + words.join(' or ') : '']) +
+      '<div class="actabw"><table class="actab bptab"><thead><tr>' + t.head.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      idx.map(function (i) {
+        return '<tr data-pass-id="' + esc(t.items[i].pass_id || '') + '">' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;
@@ -7668,7 +7850,7 @@ APP_JS = r''''use strict';
     else if (d.listAdd) {
       var q = Q[d.listAdd], cur = (ctxOf(t) === 'p' ? PEND : FORM).get(q.id);
       var rows = Array.isArray(cur) ? clone(cur) : [], row = {};
-      q.fields.forEach(function (f) { row[f.name] = f.kind === 'choice' ? f.choices[0].value : f.kind === 'numbers' ? [] : null; });
+      q.fields.forEach(function (f) { row[f.name] = f.kind === 'choice' && !f.optional ? f.choices[0].value : f.kind === 'numbers' ? [] : null; });
       rows.push(row); store(q.id, rows, t); if (ctxOf(t) === 'f') { render(); }
     }
     else if (d.listDel) {
@@ -7836,6 +8018,8 @@ APP_JS = r''''use strict';
     else if (t.id === 'sheetfile') { readSheetFile(t.files[0]); t.value = ''; }
     else if (d.num && ctxOf(t) === 'f') { S.typingField = null; if (S.heldReset) { checkNow().catch(pageFailed); } }   // drawings follow the model
     else if (d.bandpos !== undefined) { checkNow().catch(pageFailed); }
+    // SPEC30 package 11: a roll's construction shows or hides its wall (a tube only)
+    else if (d.list === 'idle_rolls' && d.field === 'form' && ctxOf(t) === 'f') { S.focusSel = '[data-list="idle_rolls"][data-row="' + d.row + '"][data-field="form"]'; render(); }
     else if (d.nozlevel !== undefined) {
       var x = Number(t.value);
       if (t.value !== '' && isFinite(x)) { sendEdit({op: 'set_level', index: Number(d.nozlevel), level: x}, '#nz-' + d.nozlevel); }
@@ -7872,7 +8056,7 @@ APP_JS = r''''use strict';
     else if (d.nums) { var p = parseNums(t.value); if (p !== undefined) { storeQuiet(d.nums, p, t); } }
     else if (d.list) {
       var q = Q[d.list], cur = clone((ctxOf(t) === 'p' ? PEND : FORM).get(q.id) || []), row = cur[Number(d.row)];
-      var fk = d.fkind, v = t.tagName === 'SELECT' ? t.value : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
+      var fk = d.fkind, v = t.tagName === 'SELECT' ? (t.value === '' ? null : t.value) : fk === 'numbers' ? (parseNums(t.value) || []) : fk === 'text' ? t.value : (t.value === '' ? null : Number(t.value));
       row[d.field] = v;
       // SPEC26: a value the person types is their own (the estimate's mark goes); a force they
       // type is a new reading (the keys of an older one go with it)
@@ -7887,6 +8071,11 @@ APP_JS = r''''use strict';
       }
       if (q.id === 'route' && d.field === 'measured_roll_force_n') { ['measured_provenance', 'measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'].forEach(function (k) { delete row[k]; }); }
       storeQuiet(q.id, cur, t);
+    }
+    else if (d.wait !== undefined) {          // SPEC30 package 11: a wait before a route pass
+      var wr = waitRows();
+      wr.forEach(function (r) { if (r.pass === d.wait) { r.wait_before_s = t.value === '' ? null : Number(t.value); } });
+      storeQuiet('bp_waits', wr.some(function (r) { return isNum(r.wait_before_s); }) ? wr : null, t);
     }
     else if (d.bandpos !== undefined) { var bl = bandsList(); if (t.value !== '' && bandInRange(Number(t.value), t)) { bl[Number(d.bandpos)] = Number(t.value); setVal('band_positions', bl); } }
   });

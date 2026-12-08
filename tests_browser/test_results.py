@@ -1,6 +1,6 @@
 """B4, B6, B8 and B9: the stored runs (SPEC28 package 2); C1 and C2: the contract (package 3).
 
-B4: every stored result (the ten committed demos) opens at both sizes: its headline, every card
+B4: every stored result (the eleven committed demos) opens at both sizes: its headline, every card
 heading of its kind, no sideways scrolling (folds closed and every fold open), the first chart
 mark shows its tip on focus, no "could not be drawn" part. B6: the failed and the interrupted
 run. B8: print emulation. B9: the dark scheme (screenshots only). C1: a run stored before the
@@ -36,6 +36,10 @@ MORE_CARDS = {
     'along-coil-demo': ('What moves it, and how far each setting can go', 'Along the coil'),
     'setup-check-forces-demo': ('What moves it, and how far each setting can go',),
     'recipe-demo': ('The proposed passes', 'Along the coil'),
+    # SPEC30 package 13: the machine as it is (the along-coil example with waits and a header
+    # fed from one end)
+    'machine-today-demo': ('What moves it, and how far each setting can go', 'Along the coil',
+                           'Between the passes'),
 }
 # no chart of these two results carries a read-out point today (their charts are pictures)
 NO_CHART_MARKS = {'bearing-order-demo', 'thin-gauge-chatter-demo'}
@@ -169,7 +173,10 @@ NEWER_REVISION_ID = 'e' * 32           # schema_revision one above the page's
 # SPEC28 package 8: explicit revisions; 2 is what the app writes since package 8
 REVISION_IDS = {1: 'a' * 31 + '1', 2: 'a' * 31 + '2', 3: 'a' * 31 + '3', 4: 'a' * 31 + '4',
                 5: 'a' * 31 + '5',                  # SPEC28 package 10: revision 4
-                6: 'a' * 31 + '6'}                  # SPEC29 package 18: revision 5
+                6: 'a' * 31 + '6',                  # SPEC29 package 18: revision 5
+                7: 'a' * 31 + '7',                  # SPEC30 package 10: revision 6
+                8: 'a' * 31 + '8',                  # SPEC30 package 11: revision 7
+                9: 'a' * 31 + '9'}                  # SPEC30 package 12: revision 8
 REFUSAL_TITLE = 'This result cannot be shown on this page'
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 REFUSAL_BUTTONS = ['Open the full engineering report', 'Download the result',
@@ -222,10 +229,11 @@ class StoredContract(BrowserCase):
 
     def test_c3_revisions_1_to_4_open_and_5_does_not(self):
         """SPEC28 package 8: the page reads revision 2 (and still 1); package 9: revision 3;
-        package 10: revision 4; SPEC29 package 18: revision 5, so revisions 1 to 5 open (a
-        stored run of an older revision still opens) and a revision 6 shows the plain message
+        package 10: revision 4; SPEC29 package 18: revision 5; SPEC30 package 10: revision 6;
+        SPEC30 package 11: revision 7; SPEC30 package 12: revision 8, so revisions 1 to 8 open
+        (a stored run of an older revision still opens) and a revision 9 shows the plain message
         (the test keeps its name; it checked 1 to 4 against 5 before revision 5)."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 5)
+        self.assertEqual(bpl.SCHEMA_REVISION, 8)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:

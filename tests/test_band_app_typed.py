@@ -43,7 +43,10 @@ _CACHE = {}
 def demos():
     """{demo: (result, summary)} as the run store makes the summary."""
     if not _CACHE:
-        for name in fixtures.DEMOS:
+        # SPEC30 package 11: the engine-made fixture with waits (no committed demo has them)
+        # carries the chart kind "between_passes"; SPEC30 package 12: the engine-made fixtures
+        # with the header's feed and the strip off centre carry the one-sided part
+        for name in tuple(fixtures.DEMOS) + fixtures.BETWEEN_DEMOS + fixtures.HEADER_FEED_DEMOS:
             r = fixtures.committed(name)
             case = r['inputs']
             _CACHE[name] = (r, bpl.plain_summary(r, case, bpl.value_origins(case),
@@ -78,12 +81,17 @@ def shown(x, unit, text, q=scheck.q):
 
 def renderings(v):
     """The ways a number can be written in a cell's words (3 significant digits, in its unit,
-    as a share in %, in mm or µm, in kN, MN, kW, °C)."""
-    a = abs(v)
-    out = {scheck._g(v), scheck._g(a)}
-    for u in ('N', 'N per chock', 'N m', 'W', 'K', 'm', 'Pa', 'fraction', 'm/s'):
-        out.add(num_part(scheck.q(a, u)))
-    out.add(scheck._g(a * 60.0))
+    as a share in %, in mm or µm, in kN, MN, kW, °C). As in ``shown``, the typed number is
+    nudged by its own 6-digit rounding (SPEC30 package 13, on the owner's word: the
+    machine-today example has a roll force of 3494995.2 N, typed 3495000 and written
+    "3.49 MN")."""
+    out = set()
+    for f in (1.0, 1 + 1e-6, 1 - 1e-6):
+        a = abs(v * f)
+        out |= {scheck._g(v * f), scheck._g(a)}
+        for u in ('N', 'N per chock', 'N m', 'W', 'K', 'm', 'Pa', 'fraction', 'm/s'):
+            out.add(num_part(scheck.q(a, u)))
+        out.add(scheck._g(a * 60.0))
     return out
 
 
@@ -143,8 +151,12 @@ class SetupRowsTest(unittest.TestCase):
                     self.assertFalse(re.search(r'\d', rv['margin'] or ''), rv['margin'])
                 m = re.search(r'\(([\d.]+) % of the limit\)', rv['margin'] or '')
                 if m:
-                    self.assertEqual(num['share_lo'], num['share_hi'])
-                    self.assertEqual(breport._g3(100 * abs(num['share_lo'])), m.group(1))
+                    # one share is written when both ends round to it (band_report's rule):
+                    # each end is the number shown (SPEC30 package 13, on the owner's word:
+                    # the machine-today example is the first with two shares that differ
+                    # below the digits shown, 0.908181 and 0.908198)
+                    for k in ('share_lo', 'share_hi'):
+                        self.assertEqual(breport._g3(100 * abs(num[k])), m.group(1))
                 self.assertEqual('share_lo' in num, rv['bar'] is not None)
                 if rv['bar'] is not None:
                     self.assertAlmostEqual(rv['bar']['lo'], max(-1.0, min(1.0, num['share_lo'])),
@@ -501,11 +513,11 @@ class TablesTest(unittest.TestCase):
 
 class RevisionTest(unittest.TestCase):
     def test_revision_and_schema(self):
-        self.assertEqual(bpl.SCHEMA_REVISION, 5)          # SPEC29 package 18: revision 5
+        self.assertEqual(bpl.SCHEMA_REVISION, 8)          # SPEC30 package 12: revision 8
         if Draft202012Validator is None:
             self.skipTest('optional JSON Schema validator unavailable')
         schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 5)
+        self.assertEqual(schema['x-schema-revision'], 8)
         v = Draft202012Validator(schema)
         for name, (r, s) in demos().items():
             with self.subTest(demo=name):

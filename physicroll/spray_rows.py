@@ -113,6 +113,107 @@ LAYOUT_NORMALISATION = (
     'the per-nozzle weight (level**n for cooling, linear for the liquid); a healthy header '
     'averages 1 over its covered length [derived in SPEC29]')
 LAYOUT_SIDE_NOTE = 'recorded and reported; the model is a circumferential mean and does not read it'
+# SPEC30 package 7: a header (or row) fed from one end. The pressure fall is entered (two gauges or
+# the header maker); its shape between the fed point and the far nozzle is the tool's choice
+FEED_KEYS = ('end', 'pressure_fall_fraction', 'provenance')
+FEED_ENDS = ('near', 'far', 'centre', 'both')
+FEED_FALL_MAX = 0.6                       # the input range (0, 0.6] of the brief
+FEED_END_WORDS = {'near': 'fed at the end of nozzle 1', 'far': 'fed at the other end',
+                  'centre': 'fed in the middle', 'both': 'fed at both ends'}
+FEED_LOW_WORDS = {'near': 'at the far end', 'far': 'at the end of nozzle 1',
+                  'centre': 'at the two ends', 'both': 'in the middle'}
+FEED_PRESSURE_SHAPE = (  # [D, SPEC30: analyst choice] the pressure along a header
+    'p(xi) = p_fed (1 - dp (1 - (1 - xi)^3)), xi the distance from the fed nozzle over the '
+    'distance from the fed nozzle to the farthest one (centre feed: from the centre out; both '
+    'ends: from each end to the centre); the friction term of the manifold momentum equation with '
+    'a flow falling linearly along the header, the momentum term left out [derived in SPEC30 from '
+    'ID-MAN EX]; nozzle flow ~ sqrt(p) [SN8 VP; SN5 VP]; the flow factors are then normalised as '
+    'any flow factors (a healthy header averages 1 over its covered length)')
+FEED_REFERENCE = ('One spray-bar guide\'s worked example of a bar fed from one end loses 6.8 % of '
+                  'the pressure at the far nozzle [ID-BJ VP]: a reference, not your header.')
+
+
+def validate_feed(where, v):
+    """``feed`` of a header or row (SPEC30 package 7): null, or ``{end, pressure_fall_fraction,
+    provenance}`` with ``end`` near, far, centre or both and the fall in (0, 0.6]."""
+    if v is None:
+        return None
+    w = f'{where}.feed'
+    keys(w, v, FEED_KEYS)
+    if v['end'] not in FEED_ENDS:
+        raise ValueError(f'{w}.end must be one of {list(FEED_ENDS)} (near: the barrel end of '
+                         'nozzle 1)')
+    dp = num(f'{w}.pressure_fall_fraction', v['pressure_fall_fraction'])
+    if not 0 < dp <= FEED_FALL_MAX:
+        raise ValueError(f'{w}.pressure_fall_fraction must be above 0 and at most 0.6 (the '
+                         'pressure at the low point below the fed point, as a share of the '
+                         'pressure there)')
+    if not isinstance(v['provenance'], str) or not v['provenance'].strip():
+        raise ValueError(f'{w}.provenance must be a nonempty text (e.g. two gauges, 4.9 and '
+                         '4.6 bar)')
+    return {'end': v['end'], 'pressure_fall_fraction': dp, 'provenance': v['provenance']}
+
+
+def feed_flow_factors(positions_m, feed):
+    """Per nozzle the flow factor of a header fed at ``feed['end']`` with the entered pressure
+    fall (``FEED_PRESSURE_SHAPE``), normalised to a mean of 1. The cube is formed by
+    multiplication (no ``**``) and the mean is an exactly rounded sum (``math.fsum``: the built-in
+    ``sum`` rounds differently from Python 3.12 on), so the factors are the same on every
+    machine."""
+    xs = list(positions_m)
+    if len(xs) < 2:
+        raise ValueError('a header fed from one end needs at least two nozzles')
+    a, b = xs[0], xs[-1]
+    half, c = (b - a) / 2, (a + b) / 2
+    dp, end = feed['pressure_fall_fraction'], feed['end']
+    q = []
+    for x in xs:
+        if end == 'near':
+            xi = (x - a) / (b - a)
+        elif end == 'far':
+            xi = (b - x) / (b - a)
+        elif end == 'centre':
+            xi = abs(x - c) / half
+        else:
+            xi = min(x - a, b - x) / half
+        u = 1.0 - xi
+        q.append(math.sqrt(1.0 - dp * (1.0 - u * u * u)))
+    m = math.fsum(q) / len(q)
+    return [v / m for v in q]
+
+
+def feed_words(feed):
+    """'fed at the end of nozzle 1, 6.8 % lower pressure at the far end'."""
+    return (f'{FEED_END_WORDS[feed["end"]]}, {feed["pressure_fall_fraction"] * 100:.3g} % lower '
+            f'pressure {FEED_LOW_WORDS[feed["end"]]}')
+
+
+def feed_layout(where, d, own_layout, pitch, first, barrel_length_m, geometry, feed):
+    """The layout of a header or row with a feed: its own layout (positions or blocks), else
+    one block of its own equal nozzles (``pitch``, centred, or from ``first``), with the flow
+    factors of the feed. A feed and entered flow factors are one source too many (R5)."""
+    if d.get('flow_factors') is not None or any(
+            isinstance(b, dict) and b.get('flow_factor') is not None
+            for b in (d.get('blocks') or [])):
+        raise ValueError(f'{where}.feed and entered flow factors are not allowed together: the '
+                         'flow of the nozzles has one source (the feed or the flow factors)')
+    if own_layout is None:
+        length = float(barrel_length_m)
+        if first is None:
+            count = max(1, int(math.floor(length / pitch + 1e-9)))
+            spec = {'blocks': [{'count': count, 'spacing_m': pitch}]}
+        else:
+            count = int(math.floor((length - first) / pitch + 1e-9)) + 1
+            spec = {'blocks': [{'count': count, 'spacing_m': pitch}],
+                    'first_nozzle_position_m': first}
+        _, lay = validate_layout(where, spec, barrel_length_m, geometry)
+    else:
+        lay = copy.deepcopy(own_layout)
+    lay['flow_factors'] = feed_flow_factors(lay['positions_m'], feed)
+    lay['feed'] = dict(feed, words=feed_words(feed), shape=FEED_PRESSURE_SHAPE,
+                       reference=FEED_REFERENCE)
+    lay['words'] = f'{lay["words"]}; {feed_words(feed)}'
+    return lay
 
 
 def has_layout(d):
@@ -350,7 +451,8 @@ def validate(sr, header, barrel_length_m, local_coupling_raw=None):
     rows = []
     for r, row in enumerate(rows_in):
         where = f'{WHERE}.rows[{r}]'
-        keys(where, row, ('role', 'flow_share'), ROW_KEYS + LAYOUT_INPUT_KEYS + ('side', 'layout'))
+        keys(where, row, ('role', 'flow_share'), ROW_KEYS + LAYOUT_INPUT_KEYS + ('side', 'layout',
+                                                                              'feed'))
         role = row['role']
         if role not in ROLES:
             raise ValueError(f'{where}.role must be one of {list(ROLES)}')
@@ -399,6 +501,19 @@ def validate(sr, header, barrel_length_m, local_coupling_raw=None):
             out.update(entered)
             out['nozzle_pitch_m'] = lay['mean_spacing_m']
             out['layout'] = lay
+        # SPEC30 package 7: the row's feed (kept only when entered)
+        feed = validate_feed(where, row.get('feed'))
+        if feed is not None:
+            if (out.get('layout') is None and header.get('layout') is not None
+                    and row.get('nozzle_pitch_m') is None
+                    and row.get('first_nozzle_position_m') is None):
+                raise ValueError(f'{where}.feed needs the row\'s own nozzles (nozzle_positions_m, '
+                                 'blocks or nozzle_pitch_m): the row takes the header\'s layout')
+            out['layout'] = feed_layout(where, row, out.get('layout'),
+                                        row.get('nozzle_pitch_m') or header['nozzle_pitch_m'],
+                                        row.get('first_nozzle_position_m'), barrel_length_m, geo,
+                                        feed)
+            out['feed'] = feed
         side = validate_side(where, row.get('side'))
         if side is not None:
             out['side'] = side

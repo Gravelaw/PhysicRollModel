@@ -1436,3 +1436,244 @@ without being asked).
 - **The header drawing**: where the header is fed, and the pressure at both ends if gauges exist
   (or the header maker's figure).
 - For O2 and O9: the owner's decision.
+
+## Amendments (as built)
+
+**A1 (packages 1 to 9 as built), 2026-12-07.**
+
+Packages 1 to 9 are built on the engine branch: `b24f48c` (1), `2ec0976` (2), `0b0ede0` (3),
+`58bf33c` (4), `fb727d7` (5), `7a43a99` (6), `3cc3a1d` (7), `31b76c0` (8), `9e3fbae` (9). Every
+committed result regenerates byte for byte after each package except the added keys of package 2.
+The app packages (10 to 12) build on what is written here, not on the package texts, where the
+two differ.
+
+*One rule for all nine: no new flag is written into a result.* `limitations.FLAG_REGISTER` must
+equal `band_plain.FLAGS`, and `BLOCK_FLAG_REGISTER` must stay empty (tests hold both). Every fact
+the brief names as a flag is carried as data in its own block:
+
+| The brief's flag | Where the fact is |
+|---|---|
+| `ROLL_STACK_FLAT_ROLLS_NO_CAMBER_ENTERED` | `width.roll_stack.cambers.ground_camber`; `camber_basis` on the set-up rows |
+| `ENTRY_TEMPERATURE_CHAIN_APPROXIMATE` | `setup_check.between_passes.exactness` and `exactness_sentence` |
+| `SPRAY_HEADER_FED_FROM_ONE_END` | `feed` on the header description and on the layout |
+| `ROLL_STACK_FULL_LENGTH_FOR_ONE_SIDED_HEADER` | `roll_stack.full_length_inputs.reason_full_length` and `one_sided_header` |
+| `WORK_ROLL_PAIR_NOT_MATCHED`, `BACKUP_ROLLS_DIFFER_MORE_THAN_MARK_TOLERANCE` | `result.roll_set.marks[]` |
+
+So package 10 adds no words to `band_plain.FLAGS` for these; it reads the blocks.
+
+*Differences from the package texts.*
+
+- Package 3: the new set-up inputs are in `coil_course.OPTIONAL_KEYS`, not `KEYS` (app tests walk
+  `KEYS`). The sentence of open point O5 is not built.
+- Package 4: `idle_rolls` is an object `{rolls, provenance}`, not a bare list.
+- Package 6: the status `NOT_APPLIED_TO_THE_PROPOSAL` is new (the table checks the recipe's
+  proposal; the recipe record gains `waits_words`). With no gap between the laps entered the block
+  says it needs the gap; it does not borrow the winding air gap of the case pass. The softening row
+  is shifted with the fire row (the same strip exit temperature). The chain solves each wait on
+  its own time grid; the pins agree with the prototype within 0.01 K.
+- Package 7: the pressure fall is measured from the fed nozzle. A feed with entered flow factors,
+  and a row feed on a row that inherits the header's layout, are refused. `one_sided` on
+  `width.thermal_steady` is formed for a header or row with a layout or a feed. The run-time cost
+  measured on the set-up example is about 2.2 s per pass.
+- Package 8: with a strip off centre the mirror test of package 7 is skipped (the growth is
+  one-sided about an off-centre strip whatever the header). The sentence prints three figures.
+- Package 9: `roll_set` is in the new `band_diagnosis.V2_OPTIONAL_SECTIONS` and is written to the
+  case only when entered. The result block is top-level `result.roll_set` (no `mill_state` block
+  exists). With two backup rolls that differ the catalogue ids end in `:top` and `:bottom`
+  (`MillKinematics.backup_roll_diameters_m`). An equal pair gives exactly the result without a
+  roll set, apart from the echo.
+
+*What the app must do because of this.* Write `kinematics.backup_roll_diameter_m` (and any
+roll-stack backup diameter) as the mean of the two backup rolls, or the case is refused. Give
+words to the catalogue ids ending in `:top` and `:bottom`. Read `result.roll_set` for the marks.
+
+*Found in review, fixed with package 10.*
+
+- `between_passes._limits` writes "75 °C", "80 °C" and "90 °C" as text; the sentences take the
+  numbers from the limit records.
+- A symmetric entered header stored the rounding of its mirror difference (1.8e-19 m, at a place
+  that means nothing). A difference below 1e-11 m (a thousandth of the display step) is stored as
+  0 with no place.
+
+*Reported, not fixed (on issue #67).* The coil cooling stores full-precision values that differ in
+the last digit between Python 3.10 and 3.12. The battery coil limits follow `material.product`; a
+different `setup_check.product` is not looked at (the existing coil section has the same gap).
+
+**A2 (packages 10 and 11 as built), 2026-12-07.**
+
+Package 10 is `28b758a` with the review wording in `374f094`. Package 11 follows it. The cause
+path still asks 31 / 44 / 225 questions (29 ask-first, 14 groups, 140 group questions); the one
+added mill question of package 10 (`bur_diameter_other`) is in that count.
+
+*Revisions after package 11.* Summary `schema_revision` 7, check reply 4, meta 5 (package 11
+added data inside it, no key). `RESULT_TABLES` runs to T12, `RESULT_CHARTS` and `CHART_KINDS`
+include `between_passes`. The set-up mill folds are `coil_run`, `between_passes`, `reel_drives`,
+`speed_law`, in that order.
+
+*Differences from the package 11 text.*
+
+- The wait range is 0 to 2777 h (the engine's 1e7 s is 2777.8 h).
+- The fields of `idle_rolls` start with the name, then the side. The wall is asked for a tube
+  only; the other rolls show "tube only".
+- "Did the sprays run during the stop?" is a choice of two ("Yes, the sprays ran" / "No, they
+  were off"); with "After a stop" both stop answers are needed, and the check says which is
+  missing.
+- The rolls the strip turns are a line of their own after "The reels" on "Along the coil", not
+  words added to the reel line.
+- The stop answers are written only with the start "After a stop"; with another start they are
+  dropped (the page hides them).
+
+*What the recipe record does not do.* `recipe_record` reads the strip temperatures of an entered
+route at the entered entry temperature, also when waits are entered (the fire row and the
+softening row are shifted, package 6). The app says so in one line in "The recipe, state by
+state" and points to "Between the passes"; register row `L-APP-32` carries it. Chaining the
+record is engine work outside this brief.
+
+*For package 12.* A new chart kind must appear in the demos `tests/test_band_app_typed.py`
+reads. A new top-level helper in `band_plain` must not reuse a name: a later definition wins
+without an error (package 11 hit this with `_c`).
+
+**A3 (package 12 as built), 2026-12-07.**
+
+The cause path now asks 31 / 44 / 227 questions (29 ask-first, 14 groups, 142 group questions),
+as open point O10's default says. Summary `schema_revision` 8, check reply 5 (the header drawing's
+`feed` key), meta 5.
+
+*Differences from the package text.*
+
+- The helps of the two questions are short. The published 6.8 % example is in `docs/band-app.md`
+  only, marked as a reference.
+- The pressure drop's range (above 0, at most 60 %) is checked by the app with its own message.
+- The one-sided line sits under each pass's table (the facts differ per pass); the whole-route
+  view shows the last checked pass's line, named.
+- The line and its tooltip show the first of the roll model's two estimates; the register row
+  `L-APP-33` says so. The tooltip says which side "near" is (the nozzle 1 end).
+- Added beyond the text: one line for a symmetric entered header ("No one-sided part"), and a tag
+  "strip off centre" on a thickness row with the engine's reason as its tooltip.
+- A feed is asked for the header only; a feed on a row of the spray bar stays case-file only.
+- A feed with nozzle flows already in the case file is refused on the question before the engine
+  refuses it.
+
+*Not done.* The line shows the tilt without its sign, as the engine's sentence does. Reopening a
+case the app built carries the engine's derived `layout` key on the header; the feed itself reads
+back correctly. Whether a header feed reaches rows of the spray bar that have their own blocks was
+not checked.
+
+*For package 13.* An example fed at the near end with 6.8 % shows the one-sided line on every
+checked pass. The three engine-made fixtures in `tests/fixtures/header_feed` must be remade
+(`make_fixtures.py`) when the engine's result changes.
+
+**A4 (package 13 as built), 2026-12-07.**
+
+The example is `scenarios/band_diagnosis_machine_today.json` (case `machine_today_demo`), its
+result `artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`, made on
+Python 3.12 by `python -m physicroll.band_cli scenarios/band_diagnosis_machine_today.json --out
+artifacts/band_diagnosis`. The app lists it last under the worked examples of the set-up path
+(`band_plain.SETUP_EXAMPLES`): eleven worked examples, no new way in, no front-page link, the
+cause path's counts and the three revisions unchanged. The browser job has 89 tests.
+
+*Differences from the package text.*
+
+- The example is built on the along-coil example, not the set-up example: that one carries the
+  along-coil block and the reel drives. Its `setup_check.sensitivity` is null, as there.
+- The roll set makes `pass.work_roll_radius_m` 135.01 mm and `kinematics.backup_roll_diameter_m`
+  735 mm (amendment A1, one source for each diameter).
+- The two work-roll diameters and the date ground are in the case file only; the app does not ask
+  for them and keeps them while the backup-roll answers stay.
+- Added beyond the text: `tests/test_band_app_machine_today.py` (9 tests, in group h of
+  `verify_tests.sh`) and `tests_browser/test_machine_today.py` (2 tests).
+- Run time on the development machine, Python 3.12, as the app runs it: quick 26 s, detailed
+  77 s (the recipe example, the slowest, 69 s and 136 s).
+
+*Changed outside the package text.*
+
+- `spray_rows.feed_flow_factors` forms its mean with `math.fsum`. The built-in `sum` rounds
+  differently from Python 3.12 on, so the derived flow factors differed in their last digit
+  between 3.10 and 3.12, against the function's own words. No committed result changes (the
+  example and the three fixtures of `tests/fixtures/header_feed` hold the same values).
+- `tests/test_band_app_typed.py`, two checks corrected on the owner's word (2026-12-07). One
+  share written for a range is checked at each end against the number shown (the example is the
+  first whose two shares differ below the digits shown: 0.908181 and 0.908198, "90.8 % of the
+  limit"). `renderings` allows for the 6-digit rounding of a typed number as `shown` already
+  did (a roll force of 3494995.2 N, typed 3495000, written "3.49 MN").
+
+*Not done.*
+
+- Python 3.10 does not remake the result byte for byte: about 11,000 stored numbers differ in
+  their last digits (at most about 1e-6 relative; one count, `roll_gap_solves`, 92 against 93 and
+  90). No status, verdict, word or hypothesis differs. The committed along-coil result behaves
+  the same way (issue #67). Regenerate both on Python 3.12.
+- The set-up result and the HTML report do not show `result.roll_set` (the backup rolls 4.2 %
+  apart). It is in the result file and on the cause path.
+- A range whose two ends round alike is written with both ("-23 to -23 kN per chock"): the
+  engine's wording, left as it is (issue #88 holds the shorter explanations).
+
+**A5 (end steps), 2026-12-07.**
+
+All on the tree of package 13 (`212b995`), against `main` (`8af6f64`, the commit before
+package 1).
+
+- **E.1 (the suite).** Every `tests/test_*.py` module on Python 3.12 and 3.10: 224 modules,
+  2,975 tests each, all pass; `scripts/smoke.py` and `scripts/check_installed_wheel.py` pass. The
+  ten slowest modules (s on 3.12 / 3.10, three run at once): `test_transient_t2` 141 / 169,
+  `test_transient_t2_two_reel` 120 / 149, `test_route_friction_closure` 63 / 91,
+  `test_real_standstill` ≤ 50 / 60, `test_setup_check_sensitivity` ≤ 50 / 59,
+  `test_band_roll_stack` ≤ 50 / 57, `test_setup_check_forces_range` 36 / 53, `test_benchmarks`
+  ≤ 50 / 53, `test_band_setup_path` ≤ 50 / 53. None was split: the slow modules are tracked in
+  issue 72.
+- **E.2 (the committed results).** The twelve artifact pairs regenerated on Python 3.12 with the
+  commands of `docs/band-diagnosis.md` section 4 (eleven scenarios and `--product-survey`) into a
+  scratch folder: all 24 files are the committed ones byte for byte. `verify_additive.py -v` with
+  its base set to `8af6f64`: "additive only"; hypotheses the same in all eleven results that
+  existed there; `machine-today-demo.result.json` is the one new file (with its report, the two
+  added paths of package 13). Added keys: 87, all of package 2 and nothing else:
+  `width.roll_stack.cambers.ground_camber` in five results (along-coil, mill-data, recipe,
+  set-up, forces), `camber_basis` on 80 set-up rows (21 each in along-coil, set-up and forces,
+  17 in recipe) and `crown.ground_camber` on the along-coil block of along-coil and recipe. No
+  list grew (the flag stays out of `flags`, amendment A1); no value changed. Of the eleven reports
+  that existed at `8af6f64`, six are unchanged and five differ by insertions only: the flat-rolls
+  sentence after the roll-stack heading (five reports, 365 characters each) and in the set-up
+  table's notes (four reports, 354 characters each); nothing removed or changed (checked by a
+  token and character diff, since each report is one long line).
+- **E.3.** `python -m physicroll.limitations --check docs/limitations.md`: up to date (before and
+  after the end-step edits).
+- **E.4 (the pins).** From `band_plain` at `8af6f64` and at `212b995`: the cause path asks
+  31 / 44 / 227 questions (224 before), 29 ask-first, 14 groups with 142 group questions (140
+  before), two front-page cards. Pinned by `tests/test_band_app_header_feed.py`
+  (`test_counts_move_by_the_two_questions`, all six) and by `CAUSES_COUNTS` and
+  `test_two_cards_from_one_list` in `tests/test_band_app_setup.py`. `meta.questions` grows from 350
+  to 358, by eight questions, none removed and the old order kept: `bur_diameter_other`
+  (package 10); `bp_waits`, `ac_coil_mass`, `ac_standstill`, `ac_standstill_coolant`,
+  `idle_rolls` (package 11, set-up only); `spray_feed_end`, `spray_feed_fall` (package 12). No
+  test pins the total of 358; the tests compare `meta['questions']` with `band_plain.QUESTIONS`.
+- **E.5 (gap study).** `docs/simulation-coverage-gaps.md` section 11: rows IA-1, IA-2, IA-3,
+  IA-7, IA-11, IA-13 `BUILT`; IA-8 `BUILT_IN_PART` (a new status word, said in the section's
+  intro: the set-up rows keep the half model and carry the full-length facts beside them, no
+  search on the full-length model, open point O11); IA-4, IA-5, IA-6, IA-9, IA-10, IA-12, IA-14,
+  IA-15 `NOT_BUILT`, "not planned (SPEC30 scope)", each with what a later brief would need.
+- **E.6.** `verify_tests.sh` group h names all eight `tests/test_real_*.py` modules and the four
+  app modules (`test_band_app_roll_set`, `test_band_app_between_passes`,
+  `test_band_app_header_feed`, `test_band_app_machine_today`). The helper test
+  (`tests/test_setup_check.py`, `test_verify_helper_lists_every_module`) globs `test_real_*.py`.
+  The script's first comment line said "seven parallel groups" (now eight).
+- **E.7.** The browser job (reviewer): 89 tests, green. SPEC28 E.7 is closed (SPEC28 A12). The
+  guide `docs/band-app.md` matches the app in sections 2.6, 2.7, 11.10 and 11.11. Corrected in
+  it: the data sheet and section 11.6 named three set-up folds of "Your mill" (now four, with
+  "Between the passes"); section 11.1 listed three of the five worked examples of the set-up
+  path (now all five, in the app's order); the result bar of a set-up result lacked "Proposed
+  passes". `docs/band-diagnosis.md` section 4: the demo table gains the row of the eleventh
+  worked example.
+- **E.8.** `docs/dev/gap-implementation/README.md`: the `SPEC30.md` row says thirteen packages,
+  all built, with the worked example; a row for `prototypes/real-machine/` and
+  `prototypes/idealisations-audit/`; the status line; the `verify_tests.sh` row (eight groups,
+  `test_real_*`); the `SPEC29.md` row names its amendments A5 and A6. No other stale count was
+  found in `README.md`, `docs/*.md` or `packaging/README.md` ("eleven" worked examples and
+  demos, 227 questions, 89 browser tests are current). Register row `L-APP-32` said finding
+  causes "still asks 31 / 44 / 225 questions"; it now adds "227 since SPEC30 package 12".
+
+*Not done.*
+
+- `docs/band-diagnosis.md` section 4 said the committed files were "the output of these four
+  commands" with the run times of four demos (older than this brief). Corrected after the end
+  steps: twelve commands, with the run times of step E.2.
+- E.9 (the pull request text) is written by the reviewer.

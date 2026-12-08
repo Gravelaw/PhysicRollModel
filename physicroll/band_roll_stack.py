@@ -68,6 +68,56 @@ ENTRY_CROWN_FRACTION = 0.2               # SPEC23 package 6: |C_H| <= 0.2*H (inp
 LEVEL_ENTRY_TENSION = 'pointwise_with_entry_tension'
 NUMERICS_KEYS = ('body_slice_m', 'edge_zone_m', 'edge_slice_m', 'overhang_slice_m')
 CAMBER_FORMS = ('parabolic', 'profile', 'roll_ground_profile')
+# SPEC30 package 2: a result made with flat rolls says so (information: no number, status or
+# score reads it). The size "20 µm on the radius: bending −37 %" is the idealisations audit's
+# run R4 (IA item 2); the published crowns are a reference, never a fill-in (SPEC30 O2):
+# roll-grinding.md, RG1 FT, RG2 VP, RG3 VP.
+CAMBER_KEYS = ('work_roll_ground_camber', 'backup_roll_ground_camber')
+FLAT_ROLLS_SENTENCE = (
+    'Made with flat rolls: no ground camber is entered for the work rolls or the backup rolls, '
+    'so the rolls are taken as ground flat. A ground camber moves the bending for a flat strip, '
+    'the roll kiss and the flatness much more than most other inputs (20 µm on the radius: '
+    'bending −37 % in one worked example); enter the camber from the grinding card.')
+FLAT_ROLL_SENTENCES = {
+    'work_roll_ground_camber': 'The backup rolls are taken as ground flat: no ground camber is '
+                               'entered for them.',
+    'backup_roll_ground_camber': 'The work rolls are taken as ground flat: no ground camber is '
+                                 'entered for them.'}
+FLAT_ROLLS_SHORT = 'made with flat rolls (no ground camber entered)'
+PUBLISHED_CROWNS = {
+    'text': ('Published work-roll crowns (basis, diameter or radius, not stated): 40 to 90 µm by '
+             'pass, 80 to 90 µm on finishing passes [RG1 FT]; 40 then 60 for a battery-foil '
+             'route [RG2 VP, unit printed as per mille]; 90 and 120 µm on the diameter on a '
+             '1600 mm face [RG3 VP]. Read on the diameter, 20 to 45 µm on the radius. A '
+             'reference, not your rolls.'),
+    'sources': [{'id': 'RG1', 'read': 'FT'}, {'id': 'RG2', 'read': 'VP'},
+                {'id': 'RG3', 'read': 'VP'}],
+    'note': 'docs/research/band-screening-2026-11/roll-grinding.md',
+    'use': 'reference only: shown beside the result, never used and never filled in'}
+
+
+def ground_camber(rsi):
+    """``cambers.ground_camber`` (SPEC30 package 2): which ground cambers ``rsi`` (the roll-stack
+    inputs) enters, the flat-rolls sentence when none or one is entered, and the published
+    crowns as a reference."""
+    which = [k for k in CAMBER_KEYS if (rsi or {}).get(k) is not None]
+    if not which:
+        sentence = FLAT_ROLLS_SENTENCE
+    elif len(which) == 1:
+        sentence = FLAT_ROLL_SENTENCES[which[0]]
+    else:
+        sentence = None
+    return {'entered': bool(which), 'which': which, 'sentence': sentence,
+            'published_crowns': dict(PUBLISHED_CROWNS,
+                                     sources=[dict(s) for s in PUBLISHED_CROWNS['sources']])}
+
+
+def camber_basis(rsi):
+    """``camber_basis`` of a set-up row that read the roll stack (SPEC30 package 2), or None
+    when a ground camber is entered."""
+    if any((rsi or {}).get(k) is not None for k in CAMBER_KEYS):
+        return None
+    return {'entered': False, 'sentence': FLAT_ROLLS_SHORT}
 LEVELS = ('pointwise', 'kernel')
 CENTRED_TOLERANCE_M = 1e-9               # as SPEC23 R.4: strip centre equals L/2 within 1e-9 m
 PROFILE_MAX_POINTS = 300                 # as band_width.HISTORY_MAX_POINTS
@@ -477,6 +527,12 @@ def _um(v):
 # display steps of the full-length sentences (lesson 11): a tilt below 0.01 um and a wedge on
 # the gauge below 0.001 um are zero in words; nothing is printed finer (display rules only)
 TILT_WORD_STEP_M = 0.01e-6
+# SPEC30 package 7: a header whose healthy growth differs from its mirror about the strip centre
+# by more than this anywhere on the strip switches the full-length model on (the tilt-word step)
+ONE_SIDED_GROWTH_M = 1e-8     # [D, SPEC30: analyst choice] TILT_WORD_STEP_M, 0.01 µm
+# a thousandth of the display step; below it the difference is rounding (a symmetric entered
+# header stores 0.0 with no place, not the rounding of its positions)
+MIRROR_ROUNDING_M = 1e-11     # [D, SPEC30: analyst choice] ONE_SIDED_GROWTH_M / 1000
 WEDGE_WORD_STEP_M = 0.001e-6
 
 
@@ -1146,6 +1202,38 @@ def _setup(case, w, sp, steady, bite, allow_off_centre=False):
             'steady': steady}, None
 
 
+def roll_set_basis(case):
+    """SPEC30 package 9: the sentence of a roll set whose two backup rolls differ (the stack is
+    symmetric top to bottom and takes their mean; open point O8); [] otherwise."""
+    rs = case.get('roll_set')
+    if rs is None or rs['backup_roll_diameters_m'][0] == rs['backup_roll_diameters_m'][1]:
+        return []
+    a, b = rs['backup_roll_diameters_m']
+    m = (a + b) / 2
+    eq = math.sqrt(math.sqrt(2.0 / (1.0 / (a * a * a * a) + 1.0 / (b * b * b * b))))
+    return [f'Top and bottom backup rolls {a * 1e3:.4g} and {b * 1e3:.4g} mm: the symmetric '
+            f'stack takes their mean, {m * 1e3:.4g} mm (the equal-compliance diameter differs by '
+            f'{(eq / m - 1) * 100:+.3f} %).']
+
+
+def mirror_difference(steady):
+    """(largest |g(z) - g(2 c - z)|, z) of the healthy radius growth g of
+    ``width.thermal_steady`` over the strip, c the strip centre (SPEC30 package 7); (0.0, None)
+    without a strip node, or when the largest difference is below ``MIRROR_ROUNDING_M``
+    (rounding of a symmetric header's entered positions, not a one-sided header)."""
+    zs, gs, c = steady['z_m'], steady['healthy_radius_growth_m'], steady['strip_centre_m']
+    a0, a1 = steady['strip_start_m'], steady['strip_end_m']
+    best, at = 0.0, None
+    for z, g in zip(zs, gs):
+        if a0 <= z <= a1:
+            d = abs(g - _interp(zs, gs, 2 * c - z))
+            if d > best:
+                best, at = d, z
+    if best < MIRROR_ROUNDING_M:
+        return 0.0, None
+    return best, at
+
+
 def _entry_fns(rsi, w, width_m):
     """(entry thickness deviation ``x -> m`` or None, entry strain ``x -> strain`` or None)
     from the strip centre (= the mill centre: the strip is centred). SPEC23 package 6."""
@@ -1279,11 +1367,14 @@ def section(case, w, sp, steady, wc, bite, onset_kinds=ONSET_KINDS):
                         'thermal_camber_basis': (
                             'healthy-header steady radius growth of width.thermal_steady, '
                             'symmetric part about the strip centre' if
-                            rsi['include_thermal_camber'] else 'not included')},
+                            rsi['include_thermal_camber'] else 'not included'),
+                        # SPEC30 package 2 (added key)
+                        'ground_camber': ground_camber(rsi)},
             'bending_in_use_n_per_chock': rsi['bending_n_per_chock'],
             'levels': levels, 'how_to_read_the_levels': LEVEL_READING,
             'used_by_the_evidence': USED_BY_THE_EVIDENCE, 'transfer_note': TRANSFER_NOTE,
             'basis': list(BASIS) + (list(ENTRY_BASIS) if (has_entry or iet) else [])
+            + roll_set_basis(case)
             + (list(FULL_BASIS) if fstack.applies else []),
             'flags': sorted(set(flags)),
             'limitations': list(LIMITATIONS) + (list(ENTRY_LIMITATIONS)
@@ -2032,6 +2123,9 @@ TILT_STATUSES = ('FOUND', 'BEYOND_MAXIMUM_TILT', 'BEYOND_MINIMUM_TILT', 'NOT_FOU
 OFF_CENTRE_REASON = ('the strip is off the mill centre, so the half model (kiss stiffness, '
                      'bending influence and search, kiss onsets, heredity) does not apply; the '
                      'full-length state is in full_length')
+ONE_SIDED_WORDS = ('the header cools one side of the strip more (its healthy roll growth differs '
+                   'from its mirror about the strip centre by more than 0.01 µm), so the roll '
+                   'stack is solved over the full barrel length')
 HALF_MODEL_APPLIES = ('no tilt, no entry wedge and the strip on the mill centre: the half model '
                       'applies (the full-length model gives the same state)')
 FULL_FRAME = (
@@ -2087,7 +2181,16 @@ class _FullStack:
         self.offset = ctx['offset_m']
         self.tilt = rsi.get('screw_position_difference_m') or 0.0
         self.wedge = rsi.get('entry_wedge_m') or 0.0
-        self.applies = self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
+        # SPEC30 package 7: a one-sided header (healthy growth off its mirror by more than
+        # ONE_SIDED_GROWTH_M on the strip) switches the full-length model on too
+        # (not read with a strip off centre: its growth is one-sided about the strip centre
+        # whatever the header, and the full-length model applies already)
+        self.mirror = (mirror_difference(ctx['steady']) if rsi['include_thermal_camber']
+                       and self.offset == 0.0 and isinstance(ctx.get('steady'), dict)
+                       else (0.0, None))
+        self.one_sided = self.mirror[0] > ONE_SIDED_GROWTH_M
+        self.applies = (self.offset != 0.0 or self.tilt != 0.0 or self.wedge != 0.0
+                        or self.one_sided)
         self.k_side = SIDE_STIFFNESS_SHARE * case['stand']['housing_stiffness_n_m']
         self.bend = rsi['bending_n_per_chock']
         lw = ctx['lw']
@@ -2109,12 +2212,27 @@ class _FullStack:
         self.xi, self.edges = self.half.xi, self.half.edges
         self.edge_ctx = None          # SPEC23 package 8: set by section (edge_context)
 
+    def reasons(self):
+        """Why the full-length model applies (SPEC30 package 7): 'tilt', 'wedge',
+        'off_centre', 'one_sided_header'."""
+        return ([k for k, on in (('tilt', self.tilt != 0.0), ('wedge', self.wedge != 0.0),
+                                 ('off_centre', self.offset != 0.0),
+                                 ('one_sided_header', self.one_sided)) if on])
+
     def inputs_block(self):
-        return {'model_used': 'full_length' if self.applies else 'half',
-                'strip_centre_offset_m': self.offset,
-                'screw_position_difference_m': self.tilt, 'entry_wedge_m': self.wedge,
-                'side_stiffness_n_m': self.k_side, 'frame': FULL_FRAME,
-                'reason': None if self.applies else HALF_MODEL_APPLIES}
+        out = {'model_used': 'full_length' if self.applies else 'half',
+               'strip_centre_offset_m': self.offset,
+               'screw_position_difference_m': self.tilt, 'entry_wedge_m': self.wedge,
+               'side_stiffness_n_m': self.k_side, 'frame': FULL_FRAME,
+               'reason': None if self.applies else HALF_MODEL_APPLIES}
+        if self.applies:            # SPEC30 package 7 (added keys, the full-length model only)
+            out['reason_full_length'] = self.reasons()
+            if self.one_sided:
+                out['one_sided_header'] = {
+                    'largest_mirror_difference_m': float(f'{self.mirror[0]:.5g}'),
+                    'at_m': self.mirror[1], 'threshold_m': ONE_SIDED_GROWTH_M,
+                    'sentence': ONE_SIDED_WORDS}
+        return out
 
     def solve(self, k_fb, k_e, *, held, wedge=True, start=None):
         r = rs.solve_full_stack(

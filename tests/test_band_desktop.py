@@ -835,7 +835,7 @@ class PackagingTests(unittest.TestCase):
     def test_spec_bundles_the_ten_worked_examples(self):
         files = bdk.bundled_examples(ROOT)
         self.assertEqual([p.name for p in files], TEN)
-        self.assertEqual(len(set(TEN)), 10)
+        self.assertEqual(len(set(TEN)), 11)       # SPEC30 package 13: the machine as it is
         for p in files:
             self.assertTrue(p.is_file(), p)
         spec = (WIN / 'band-app.spec').read_text(encoding='utf-8')
@@ -846,7 +846,8 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("COLLECT(", spec)
 
     def test_examples_found_in_source_checkout_and_bundled_layout(self):
-        self.assertEqual(len(band_app.load_worked_examples()), 10)   # SCENARIOS_DIR
+        # SCENARIOS_DIR; SPEC30 package 13: eleven with the machine as it is
+        self.assertEqual(len(band_app.load_worked_examples()), 11)
         tmp = Path(tempfile.mkdtemp(prefix='band-desktop-bundle-'))
         self.addCleanup(shutil.rmtree, tmp, True)
         (tmp / 'scenarios').mkdir()

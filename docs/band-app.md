@@ -13,7 +13,7 @@ trust level is never higher than "fair".
 ## Contents
 
 1. [Starting it](#1-starting-it)
-2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law))
+2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls); 2.7: [Where the spray header is fed, and the one-sided part](#27-where-the-spray-header-is-fed-and-the-one-sided-part))
 3. [Running](#3-running)
 4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
@@ -22,7 +22,7 @@ trust level is never higher than "fair".
 8. [Safeguards](#8-safeguards)
 9. [What it cannot tell you](#9-what-it-cannot-tell-you)
 10. [Troubleshooting](#10-troubleshooting)
-11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass))
+11. [Checking a set-up](#11-checking-a-set-up) (11.3: [pass by pass, the whole route, or both](#113-how-close-each-limit-is-pass-by-pass-the-whole-route-or-both); 11.6: [Along the coil](#116-along-the-coil); 11.7: [The route with roll forces](#117-the-route-with-roll-forces); 11.8: [Propose passes for me](#118-propose-passes-for-me); 11.9: [Thin gauges and the doubled pass](#119-thin-gauges-and-the-doubled-pass); 11.10: [Between the passes, a stop, the coil weight and the rolls the strip turns](#1110-between-the-passes-a-stop-the-coil-weight-and-the-rolls-the-strip-turns); 11.11: [The worked example of the machine as it is](#1111-the-worked-example-of-the-machine-as-it-is))
 
 ## 1. Starting it
 
@@ -288,7 +288,7 @@ and a backup-roll change did; and whether the marks are on one face or both.
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (140 questions):
+  The fourteen groups (142 questions; 140 before SPEC30 package 12 added the header's feed):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -326,8 +326,8 @@ and a backup-roll change did; and whether the marks are on one face or both.
     the bending and tilt in use, what stays the same when the bender moves (the load, the screw
     position or the gauge), the profile, flatness and wedge of the incoming strip, and the roll
     ends (heat loss of the end faces, edge heaters, the largest edge tension you accept), under
-    the plain sub-headings "The stand", "How the rolls are ground", "In use on this pass", "The
-    incoming strip" and "Roll ends and edges". Once
+    the plain sub-headings "The stand", "The grinding card: how the rolls in the mill today are
+    ground", "In use on this pass", "The incoming strip" and "Roll ends and edges". Once
     the two centres are entered, the group shows the roll outline as the run reads it: the
     barrels, the bearing centres (triangles) and the bending cylinders (crosses);
   - **Pass records (force, torque, slip)** (1): up to 8 logged coils of this pass, each with the
@@ -343,9 +343,10 @@ and a backup-roll change did; and whether the marks are on one face or both.
     half-peak width and how much higher or lower the friction is there); and the sideways metal
     flow in the roll gap (the one published value is 0.05, for steel; leave it empty unless you
     want to compare);
-  - **The spray nozzles: data sheet and where they hit the roll** (6): the fan pattern, the
+  - **The spray nozzles: data sheet and where they hit the roll** (8): the fan pattern, the
     pattern width along the roll and how cooling follows flow, from the nozzle maker's data sheet;
-    how much of the circumference the sprays wet and where each spray band starts and how long it
+    where the header is fed and how much lower the pressure is at the far end (section 2.7); how
+    much of the circumference the sprays wet and where each spray band starts and how long it
     is; and the rows of the spray bar (from its drawing: the kind of each row, its share of the
     flow, whether it stays on when a flatness zone closes, its own coolant temperature), drawn
     under the list as the run lays them out. With more than one row, nozzle marks, valve events,
@@ -481,8 +482,8 @@ The two links sit on the first step of each way in ("What do you see?" when you 
   collect for), lets you choose the form (an Excel workbook, a JSON file, a page to print) and
   the add-on groups to include. The questions of each step are always in; the groups already
   holding values are ticked; "Tick all" ticks every group. On the set-up path the groups are the
-  three folds of "Your mill" ("How a coil is run", "The reel drives", "How friction changes with
-  speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
+  four folds of "Your mill" ("How a coil is run", "Between the passes", "The reel drives", "How
+  friction changes with speed"), "Your recipe values" and the add-on groups; "Propose passes for me" and its questions
   are in the sheet when that choice is made.
 - **The workbook** has a sheet "About" (how to fill it in, the tool's version, the date, the way
   in, the starting point, the product and a cell "Name of this case"), one sheet per step and a
@@ -555,6 +556,101 @@ These are fields and links on questions that were already there; no question was
   loading, valid from 0.4 to 3.8 MPa of coil pressure (its tooltip says so); outside that range
   or gauge the result says so.
 
+### 2.6 Two backup rolls, the grinding card and flat rolls
+
+Register L-APP-31. One question was added (the mill count of the cause-finding path is 225, 227
+since SPEC30 package 12; the ask-first questions, the steps and the fourteen add-on groups are as
+before).
+
+- **The other backup roll's diameter, if the two differ** (mm, under "Rolls and stand" right
+  after "Backup-roll diameter", not ask-first, "Don't know" by default): from the roll shop
+  record. Marks once per turn of a backup roll fit one roll only; a second roll 3 % or more away
+  cannot pass the mark rule with one diameter. With both diameters the tool tests each roll and
+  keeps the one that fits better. "Backup-roll diameter" is then the top roll. The app writes the
+  roll set of the case from the two answers (the record `roll_set`, "entered in the band app")
+  and gives the roll gap, the frequency catalogue and the roll model the mean of the two (one
+  place for each value). Left at "Don't know", the case is exactly the one the app made before.
+  "Backup roll diameter for the roll model" (Roll drawings and grinding) must then stay "Don't
+  know" or be that mean; otherwise the check says "Enter the backup rolls under Rolls and stand
+  only". A case file's roll set reads back into the two answers; the second work-roll diameter
+  and the date the rolls were ground are case-file only (the work pair is matched to 0.05 mm and
+  only marked). The data sheet lists the question like any other.
+- **The grinding card**: the sub-heading of "Roll drawings and grinding" is "The grinding card:
+  how the rolls in the mill today are ground"; the help of "How the work rolls are ground" names
+  the published crowns for foil work rolls (40 to 90 µm, basis not stated), shown beside the
+  result as a reference and never filled in.
+- **On the result.** The line of the mark rule names the roll it used ("mark spacing against the
+  backup-roll circumference (the bottom backup roll, 720 mm)") and says how each roll fared; the
+  cause adds one plain line only for a fact that line does not carry (a work-roll pair from a
+  case file that is not matched). The roll-model card says in its details "Backup rolls 750 and
+  720 mm: the roll model takes their mean, 735 mm" (the equal-compliance diameter is in the
+  result and the report). The mark rule's expectation reads "within 3 % for one whole number of
+  marks per turn from 1 to 8, the same number for every spacing", with entered grinder mark
+  counts named. A result made with flat rolls (no ground camber entered) says so once in the
+  notes of the set-up table, "Made with flat rolls (no ground camber entered)"; its tooltip
+  (hover, tap or Tab) is short: "No ground camber is entered, so the rolls are taken as ground
+  flat. A camber changes the bending, the roll kiss and the flatness more than most inputs:
+  enter it from the grinding card. Published crowns for foil work rolls: 40 to 90 µm (diameter
+  or radius not stated). A reference, not your rolls." The rows of the table that read the roll
+  model say it in their tooltip; the roll-model card of the cause-finding path shows the same
+  line, its words first in its details. The published crowns with their sources: 40 to 90 µm by
+  pass and 80 to 90 µm on finishing passes (full text); 40 then 60 for a battery-foil route
+  (vendor page, unit printed as per mille); 90 and 120 µm on the diameter on a 1600 mm face
+  (vendor page); read on the diameter, 20 to 45 µm on the radius (the result file carries them
+  with their source ids, `width.roll_stack.cambers.ground_camber.published_crowns`).
+
+### 2.7 Where the spray header is fed, and the one-sided part
+
+Register L-APP-33 (SPEC30 package 12). Two questions were added to the add-on group "The spray
+nozzles", on both ways in: the mill count of the cause-finding path is 227 (225 before) and the
+fourteen groups hold 142 questions (140 before); the ask-first questions and the steps are as
+before. The feed is part of the header drawing this group already asks for, and the roll
+temperature model reads it on both paths.
+
+- **Where is the spray header fed?** At the end of nozzle 1, at the other end, in the middle, or
+  at both ends; "Don't know" by default. Help: "From the header drawing: where the coolant pipe
+  joins the header. Nozzle 1 is at the barrel end the drawing counts from."
+- **How much lower is the pressure at the far end?** (%; shown only once a feed is chosen, no
+  default; more than 0 and at most 60 %). Help: "From two pressure gauges or the header maker:
+  the drop from the fed point to the farthest nozzle, in % of the fed pressure." For a feed in
+  the middle the farthest nozzles are the two ends; for both ends, the middle.
+
+The app writes the feed of the case (`width_model.spray_header.feed`, "entered in the band app")
+only when both are answered; a feed chosen without the drop is refused with "To use the header
+feed, also answer: How much lower is the pressure at the far end." Left at "Don't know", the case
+is exactly the one the app made before (checked byte for byte for every starting point and both
+ways in). A case file's feed reads back into the two answers and keeps its own record while they
+stay. The tool turns the pressure into the flow of each nozzle (the flow follows the square root
+of the pressure; the shape of the pressure between the ends is the tool's choice) and, when the
+header cools one side more, solves the roll model over the whole barrel, about 2 s more per pass.
+A case file whose header already gives the flow of each nozzle cannot take a feed too; the
+question says "Your case file already gives the flow of each nozzle, and the tool takes the flow
+from one place only: leave the feed at "Don't know"." The data sheet lists both questions like any
+other.
+
+A reference, not your header: one spray-bar guide's worked example of a bar fed from one end loses
+6.8 % of the pressure at the far nozzle (a vendor page). Measure your own.
+
+**The header drawing.** With a feed, a small arrow points at the fed nozzle (both end nozzles for a
+header fed at both ends, the middle for a feed in the middle) with the words "fed here; far end
+−6.8 %" ("nozzle 1 end", "ends" or "middle" for the other feeds); its tooltip says the feed in a
+sentence ("Fed at the end of nozzle 1, 6.8 % lower pressure at the far end."). The spacing label
+is unchanged.
+
+**On the set-up result.** Where the full-length roll model applies to a checked pass (a header
+that cools one side more, or a strip off the barrel centre), the pass's table ends with one line,
+"One-sided part, not in these rows: tilt for a level strip 0.93 µm; the rolls touch with 270 kN
+near, 269 kN far" (the numbers of the set-up example fed at the end of nozzle 1 with 6.8 %, pass
+F2). Its tooltip (hover, tap or Tab) is the full sentence, why the full-length model is used, and
+"A screening estimate, not compared with a mill." With "The whole route" alone the line of the
+last checked pass shows under the table, named ("F2: One-sided part, ..."). The rows themselves
+are the half model's, as before: their values, statuses and margins do not change. For a header
+you entered that is symmetric (fed in the middle or at both ends), the line reads "No one-sided
+part: the header cools both sides alike", no place named. For a strip off the barrel centre, the
+thickness row shows a tag "strip off centre" whose tooltip says why its estimate with the work
+rolls touching and the roll model's edge drop are not computed. Presentation only: every number
+is the result's own. The roll-model card of the cause-finding path keeps its chart.
+
 ## 3. Running
 
 The running view shows the elapsed time, the kind of run (quick or detailed) and the expected
@@ -601,8 +697,8 @@ Each block starts with a one-line "How to read this".
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
 "What you added" when you added something (or "From the starting point" when only the starting
-point brought cards), Trust; on a set-up result: Table, What moves it,
-Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
+point brought cards), Trust; on a set-up result: Proposed passes when the tool proposed them,
+Table, What moves it, Along the coil when it was computed, Trust), then **Report** (the full engineering report). A
 chip scrolls its card's heading to just below the bar and puts the keyboard focus on it. On a
 phone the bar is one row; its chips scroll sideways and fade at the right edge while more
 follow. On a phone the trust level comes after the shortlist.
@@ -1295,11 +1391,13 @@ On a phone the route (and every other list question, on both paths) is one block
 pass name on top with its "Study this pass" (or "Use as the pass") control and "Remove", the
 numbers as labelled fields in two columns.
 
-The starting points on this path are the two typical mills, a case file and the worked examples
-**following the battery-foil pass along its coil** (section 11.6) and
-**checking the battery-foil route** (the mill-data example's route S1 to F2, scenario
-`band_diagnosis_setup_check.json`). The example opens by running: the table takes about 18 s
-quick on the development machine (measured through the app; about 37 s in detail, measured on
+The starting points on this path are the two typical mills, a case file and five worked
+examples, in this order: **checking the battery-foil route** (the mill-data example's route S1
+to F2, scenario `band_diagnosis_setup_check.json`), **following the battery-foil pass along its
+coil** (section 11.6), **the battery-foil route from logged roll forces** (section 11.7),
+**proposing passes for battery foil, and comparing them with the plant's** (section 11.8) and
+**the battery-foil mill as it is** (section 11.11). The first of them opens by running: its table
+takes about 18 s quick on the development machine (measured through the app; about 37 s in detail, measured on
 the engine).
 
 **Check the set-up** runs the engine's set-up path (`diagnose(case, path='setup')`) on the case;
@@ -1428,10 +1526,13 @@ no one-page print layout of its own.
 
 ### 11.6 Along the coil
 
-**The inputs.** On the set-up path only, "Your mill" has three folds of their own, each closed
-with one line saying whether it is filled in. They are not in the add-on group list and the
+**The inputs.** On the set-up path only, "Your mill" has four folds of their own, each closed
+with one line saying whether it is filled in ("Between the passes", the second, is in section
+11.10). They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
-and 224 questions, one more since issue 65; 29 asked first; 14 groups with 140 questions).
+and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
+roll, and two more since SPEC30 package 12, the header's feed; 29 asked first; 14 groups with 142
+questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while
@@ -1726,3 +1827,125 @@ the doubled pass's own inputs (`setup_check.doubled_inputs`: the other sheet's g
 finishing roll's roughness, the number of sheets), the reduction of the doubled pass
 (`setup_check.recipe.doubled_reduction`), the gauge's own noise
 (`measurement.thickness_gauge.noise_m`) and anneal steps (`hardening.anneals`).
+
+### 11.10 Between the passes, a stop, the coil weight and the rolls the strip turns
+
+Register L-APP-32 (SPEC30 package 11). Set-up path only: every new question is in a fold of
+"Your mill" that the cause-finding path never shows, so its counts stay 31, 44 and 225, 29 asked
+first, 14 groups with 140 questions (SPEC30 package 12 then added two questions to both ways in:
+227 and 142, section 2.7). Every answer is optional; left at "Don't know" the case is
+exactly the one the app made before (checked byte for byte for every starting point and both
+ways in).
+
+**The inputs.**
+
+- **Between the passes** (a fold of its own after "How a coil is run"; its line says how many
+  waits are entered). One table, **How long each coil waits before its next pass**: one row per
+  route pass after the first, the pass written in (not editable), the wait in hours (0 to
+  2777 h; empty: none). Help: "From the production log: from the end of the pass before to the
+  start of this one. Left empty, the pass enters at the strip temperature you entered." What the
+  help leaves to this page: the coil enters its next pass at the temperature the tool's own coil
+  cooling gives after that wait (the coil's mean; the hottest point is shown beside); the coil
+  cooling inputs (how fast the coil surface gives off heat, the temperature where the coil
+  stands, the gap between the laps) are under "The coil"; without them the result says the
+  waits are not used and points to those questions. Published practice for battery foil is at
+  least 10 h of natural cooling before the final pass (an excerpt; the result names it as a
+  reference, never as a rule of the tool). The rows follow the route: change the route and the
+  rows are rebuilt from it, each pass keeping its wait; a wait of a pass the route no longer has
+  is dropped and a note under the question says so. A route of one pass has no row. The first
+  pass always enters at the strip temperature you entered. A proposal of "Propose passes for me"
+  is not chained: the waits apply to your route.
+- **How a coil is run** gains three things. "How warm the rolls are at the start" has a third
+  choice, **After a stop (the rolls stood for a while)**; with it, **How long the mill stood
+  before this coil** (minutes, 1 min to one week) and **Did the sprays run during the stop?**
+  (yes or no, no default: it decides how fast the rolls cool) are asked, and both are needed.
+  **Weight of a full entry coil, from the scale** (kg) gives, with the fold's entry coil and core
+  diameters (both needed), how much of the coil is metal; after the check the share shows under
+  the field ("98 % of a solid coil."), computed with the tool's 2700 kg/m³ for aluminium (a value
+  from memory) and the strip width. A weight heavier than a solid coil of those sizes, or below
+  half of one, is refused in words. The packing factor and the gap between the laps as packing
+  inputs are case-file only (an opened case keeps them while the weight stays empty).
+- **The reel drives** gains a sub-heading **Rolls the strip turns** with one list, **Rolls the
+  strip turns between a reel and the roll gap**: per roll its name, side (entry: between the
+  unwind and the roll gap; exit: between the roll gap and the rewind), diameter (mm), and either
+  its inertia (kg·m²) or its mass (kg) with its construction (solid, thin shell, tube; a tube
+  also its wall in mm, the wall field shows "tube only" otherwise), and optionally a drag torque
+  (N·m, from a spin-down test; empty: no drag, the result says it is left out). One row is one
+  block of fields on every width.
+
+The data sheet lists the new questions like any other; the waits are one entry per route pass,
+its pass written in.
+
+**The result.**
+
+- **Between the passes** (a part of the set-up result under the per-pass tables, only when
+  waits are entered): one sentence, for the last pass that enters after a wait, against the
+  published battery-foil limits where they apply ("F2 enters at 59 °C after 4 h and leaves at
+  85 °C: within the published 75 °C going in, above the published 80 °C coming out."); a chart
+  of the coil and strip temperature along the route (each pass rises from its entry dot to its
+  exit dot; a dashed fall is a wait you entered; the published 75 °C entering and 80 °C leaving
+  the final pass as dashed lines, for battery collector foil only); one how-to-read line; then
+  under folds the passes one by one (pass, wait before it, enters at, hottest point, leaves at,
+  how it enters; "Show only" after a wait or as you entered, and CSV, in its table tools) and how
+  it is computed (the coil mean after the wait, the rise of each pass computed at the entry
+  temperature you entered, exact for the model when the heat share is entered and approximate
+  otherwise, the coil cooling inputs used, the published 10 h as a reference). Every
+  temperature is in °C and every number is the result's own. The chart has the read-out, the
+  "Save this chart" tools and its list.
+- **The fire row** of a pass after a wait shows the value after the waits with a tag "after
+  your waits"; its tooltip gives the value at the entry temperature you entered ("After the
+  waits you entered; 66.1 °C at the entry temperature you entered."). The row's own tooltip ends
+  "after the waits you entered".
+- **Along the coil.** The timeline line adds the packing ("coil packed at 98 % of solid (from
+  the weighed coil)"); the line "Crown and bending" starts with the stop ("After a stop of 60
+  min with the sprays off: ..."); a line **The rolls the strip turns** after the reels says the
+  largest difference at the roll gap ("41 N less tension at the roll gap while speeding up
+  (4.52 % of the set tension)"), opens to the engine's sentences (the gauge each leaves, the slow-down, a
+  drag left out) and lists the rolls with the inertia used.
+- **The recipe, state by state** says in one line when the strip temperatures in it are at the
+  entry temperature you entered while its pass enters after a wait, or that a proposal is not
+  chained.
+
+
+### 11.11 The worked example of the machine as it is
+
+Register L-DATA-01 (SPEC30 package 13). The worked example **the battery-foil mill as it is**
+(set-up path; scenario `band_diagnosis_machine_today.json`, result
+`artifacts/band_diagnosis/machine-today-demo.result.json` and `.report.html`) is the along-coil
+example (section 11.6: the route S1 to F2 of battery collector foil, F2 followed along its coil)
+with every input of sections 2.6, 2.7 and 11.10 filled in. Each added value is invented for the
+example, not a mill's:
+
+- **Between the passes:** a wait of 10 h before S2, S3, F1 and F2.
+- **The rolls:** work rolls 270.00 and 270.04 mm (the work-roll diameter reads their mean,
+  270.02 mm), backup rolls 750 and 720 mm (the backup-roll diameter 750 mm, the other backup
+  roll 720 mm; the tool takes their mean, 735 mm), ground on 2026-11-30. The two work rolls and
+  the date are in the case file only: the app does not ask for them, and they stay as they are
+  while the backup-roll answers stay.
+- **The grinding:** the work rolls ground with a parabolic crown of 20 µm on the radius.
+- **The coil run of F2:** a start after a stop of 60 min with the sprays off; a full entry coil
+  of 2270 kg (98 % of a solid coil); one deflector roll on the exit side, a steel tube of
+  250 mm, wall 10 mm, 88.8 kg, drag torque 1.0 N·m.
+- **The spray header:** fed at the nozzle 1 end, the pressure 6.8 % lower at the far end.
+
+It is listed under "Worked examples" in **Start from** on the set-up path; it has no link on the
+front screen. Its line in the list: "The battery-foil route with 10 h waits between passes,
+today's rolls, a stop and a one-sided spray header. The values are synthetic, not a mill's."
+
+**What its result shows.** Every coil waits 10 h, so each pass enters at about 38 to 43 °C (the
+first at the 40 °C entered); F2 enters at 43 °C and leaves at 69 °C, within the published 75 °C
+going in and 80 °C coming out ("Between the passes"). The closest limit is the one of the
+along-coil example: on F2 the thickness against the tolerance, 4.53 to 6.55 % against at most
+3 %, outside (3.76 to 6.64 % there). Each pass has its
+one-sided line, because the header cools one side more: on S1 to F1 a tilt of a few thousandths
+of a micrometre and the rolls clear of each other, on F2 a tilt of 0.93 µm and the rolls touching
+outside the strip with 194 kN near and 193 kN far. "Along the coil" starts after the stop
+("After a stop of 60 min with the sprays off"), gives the coil packed at 98 % of solid and the
+line of the rolls the strip turns. The two backup rolls differ by 4.2 %, more than the 3 % the
+mark rule allows around one diameter, so the mark rules test each roll; the work rolls differ by
+40 µm, a matched pair. These roll facts are in the result file (`roll_set`) and on the cause path;
+the set-up result does not repeat them.
+
+A quick run took about 26 s and a detailed one about 77 s on the development machine (measured
+on the engine as the app runs it, Python 3.12; the along-coil example 21 s and 52 s, the recipe
+example, the slowest, 69 s and 136 s).

@@ -143,6 +143,9 @@
   function tableRedraw(key, back) {
     var el = document.querySelector('[data-table="' + key + '"]'), t = TBL[key];
     if (!el || !t) { return; }
+    // a tools fold opened just before (its toggle event not yet handled) is not drawn closed
+    // again (found with SPEC30 package 10); a state already set is kept as it is
+    el.querySelectorAll('[data-tfold]').forEach(function (d) { var s0 = tst(d.getAttribute('data-tfold')); if (d.open && !s0.open) { s0.open = true; } });
     var y = window.scrollY;
     var wrap = document.createElement('div'); wrap.innerHTML = t.draw();
     var fresh = wrap.firstElementChild;
@@ -621,6 +624,16 @@
       return line;
     });
     csvSave('along_tables:' + t.id, t.id, head, rows, el);
+  }
+  // SPEC30 package 11: the same CSV for a typed table of another key (T12)
+  function acCsvAs(t, idx, el, key) {
+    var head = [];
+    t.columns.forEach(function (c, j) { head.push(t.head[j]); if (c.unit) { head.push(t.head[j] + ' (SI)', t.head[j] + ': unit (SI)'); } });
+    csvSave(key, t.id, head, idx.map(function (i) {
+      var line = [];
+      t.columns.forEach(function (c, j) { var cell = t.items[i].cells[j]; line.push(t.rows[i][j]); if (c.unit) { line.push(cell && isNum(cell.value) ? cell.value : null, cell ? cell.unit : ''); } });
+      return line;
+    }), el);
   }
 
   // ------------------------------------------------------------------ T7: the proposed passes, what binds

@@ -121,9 +121,10 @@ class QuestionTableTest(unittest.TestCase):
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
-        """A12 (b): steps and question counts (31 / 44 / 224; 223 before issue 65), 29
-        ask-first questions, 14 groups and 140 group questions; the recipe's questions are not
-        among them."""
+        """A12 (b): steps and question counts (31 / 44 / 227; 223 before issue 65, 224
+        before SPEC30 package 10, which added the other backup roll's diameter, 225 before
+        SPEC30 package 12, which added the header's feed), 29 ask-first questions, 14 groups
+        and 142 group questions; the recipe's questions are not among them."""
         self.assertEqual(bpl.STEPS, CAUSES_STEPS)
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
@@ -132,8 +133,8 @@ class QuestionTableTest(unittest.TestCase):
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), CAUSES_ASK_FIRST)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), CAUSES_GROUP_QUESTIONS)
-        self.assertEqual([g[0] for g in bpl.SETUP_MILL_FOLDS],
-                         ['coil_run', 'reel_drives', 'speed_law'])
+        self.assertEqual([g[0] for g in bpl.SETUP_MILL_FOLDS],          # SPEC30 package 11
+                         ['coil_run', 'between_passes', 'reel_drives', 'speed_law'])
         # the recipe's answers on the cause-finding path change nothing in the case
         p = preset('example_recipe')
         a = bpl.answers_from_case(p['case'])

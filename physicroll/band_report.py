@@ -1939,6 +1939,9 @@ def _roll_stack_block(w):
     head = '<h3>What the rolls do (roll stack model, beside the shape chain)</h3>'
     if _bad(sec):
         return head + _state_p('Roll stack ' + _bad(sec))
+    gc = _get(sec, 'cambers', 'ground_camber')                     # SPEC30 package 2
+    if isinstance(gc, dict) and gc.get('entered') is False and gc.get('sentence'):
+        head += '<p class="note">' + _e(gc['sentence']) + '</p>'
     lv = sec.get('levels') or {}
     rows = []
     names = STACK_LEVEL_NAMES + ((STACK_ENTRY_TENSION_NAME,)
@@ -5028,6 +5031,15 @@ def _sc_pass(p, sc, r, is_open):
                         rests=fs.get('rests_on_flow_stress') or ()) + '</details>')
 
 
+def _has_key(obj, key):
+    """True when a dict anywhere in ``obj`` carries ``key`` (SPEC30 package 2)."""
+    if isinstance(obj, dict):
+        return key in obj or any(_has_key(v, key) for v in obj.values())
+    if isinstance(obj, list):
+        return any(_has_key(v, key) for v in obj)
+    return False
+
+
 def _setup_check_block(r):
     """SPEC24 packages 4 to 9: the part "Set-up check: what the product is rejected on"
     (nothing when the case has no setup_check). First screen: product and scope, route, per
@@ -5077,6 +5089,10 @@ def _setup_check_block(r):
                    + '</details>')
     counts = sc.get('status_counts') or {}
     notes = [_e(sc_plain(t, names)) for t in sc.get('sentences') or []]
+    gc = _get(r, 'width', 'roll_stack', 'cambers', 'ground_camber')    # SPEC30 package 2
+    if (isinstance(gc, dict) and gc.get('entered') is False and gc.get('sentence')
+            and _has_key(sc.get('passes'), 'camber_basis')):
+        notes.append(_e(gc['sentence']))
     out.append('<details class="how"><summary>How this check was made, and its limits'
                '</summary>' + _ul(notes)
                + '<p>Rows by status: ' + _e('; '.join(
@@ -5084,10 +5100,72 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
+    out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
+    out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _full_length_part(b):
+    """SPEC30 package 8: "The full-length roll model beside the rows" ('' when it does not
+    apply): per pass why it applies, the tilt for a level strip and the kiss force near and far
+    (pointwise level, else kernel), and the sentence. Read from the result."""
+    if not isinstance(b, dict) or not b.get('passes'):
+        return ''
+
+    def um(v):
+        return '-' if v is None else f'{abs(v) * 1e6:.3g} µm'
+
+    def kn(v):
+        return '-' if v is None else f'{v / 1e3:.4g} kN'
+    rows = []
+    for p in b['passes']:
+        lv = p['levels'].get('pointwise') or p['levels'].get('kernel') or {}
+        rows.append([_e(p['pass_name']), _e('; '.join(p.get('reason_words') or [])),
+                     _e(um(lv.get('tilt_for_level_strip_m'))),
+                     _e(kn(lv.get('kiss_force_near_side_n'))),
+                     _e(kn(lv.get('kiss_force_far_side_n')))])
+    return ('<details class="acd"><summary>The full-length roll model beside the rows</summary>'
+            + _table(('pass', 'why it applies', 'tilt for a level strip', 'kiss near side',
+                      'kiss far side'), rows, 'wrapall')
+            + _ul([_e(p['sentence']) for p in b['passes']] + [_e(b.get('statement') or '')])
+            + '</details>')
+
+
+def _between_passes_part(b):
+    """SPEC30 package 6: "Between the passes" ('' when no wait is entered): a table of the
+    route's passes with the wait, the entry and exit temperature and where the entry comes from,
+    the published limit lines of a battery product, the sentences. Read from the result."""
+    if not isinstance(b, dict):
+        return ''
+    from . import between_passes as bpw
+    head = '<details class="acd"><summary>Between the passes</summary>'
+    if b.get('status') == 'FAILED':
+        return head + _state_p('Between the passes: ' + str(b.get('error'))) + '</details>'
+
+    def t(k):
+        return '-' if k is None else bpw.temperature_words(k)
+    rows = [[_e(e['pass_name']),
+             _e('-' if e.get('wait_s') is None else bpw.wait_words(e['wait_s'])),
+             _e(t(e.get('entry_temperature_k'))),
+             _e(t(e.get('entry_temperature_hottest_k')) if e.get('source') == 'chain' else '-'),
+             _e(t(e.get('exit_temperature_k'))),
+             _e('after the wait' if e.get('source') == 'chain' else 'entered')]
+            for e in b.get('passes') or []]
+    lim = [[_e(x['quantity']), _e(t(x.get('value_k'))), _e(t(x['limit_k'])),
+            _e({'ABOVE': 'above', 'WITHIN': 'within'}.get(x['verdict'], 'not computed')),
+            _e(' '.join(x.get('source') or []))] for x in b.get('limits') or []]
+    return (head
+            + (_table(('pass', 'wait before it', 'enters at (coil mean)', 'hottest point',
+                       'leaves at', 'entry from'), rows, 'wrapall') if rows else '')
+            + (_table(('published limit, final pass', 'value', 'limit', 'status', 'source'),
+                      lim, 'wrapall') if lim else '')
+            + _ul([_e(x) for x in b.get('sentences') or []])
+            + (f'<p class="prov">Waits from: {_e(b["provenance"])}.</p>'
+               if b.get('provenance') else '')
+            + '</details>')
 
 
 def _doubled_estimate_line(e):

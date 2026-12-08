@@ -1,6 +1,6 @@
 """Fixture runs folder for the browser tests (SPEC28 package 2).
 
-Built at test time from the ten committed demo results, through the app's own run store, so
+Built at test time from the eleven committed demo results, through the app's own run store, so
 every file is the one the app writes (nothing typed here): per demo a finished run with
 ``meta.json``, ``answers.json`` (``band_plain.answers_from_case`` of the result's inputs, on the
 worked example's starting point), ``case.json`` (the result's inputs) and ``summary.json``
@@ -40,6 +40,7 @@ DEMOS = {
     'along-coil-demo': ('example_along_coil', 'setup'),
     'setup-check-forces-demo': ('example_setup_forces', 'setup'),
     'recipe-demo': ('example_recipe', 'setup'),
+    'machine-today-demo': ('example_machine_today', 'setup'),     # SPEC30 package 13
 }
 # SPEC29 package 18: no committed demo has a single-sheet pass below 12 µm or a doubled last
 # pass, so two results made by the engine from its own test fixtures are committed under
@@ -49,6 +50,25 @@ DEMOS = {
 THIN = ROOT / 'tests' / 'fixtures' / 'thin'
 THIN_DEMOS = {'thin-setup': ('example_setup_check', 'setup'),
               'doubled-setup': ('example_setup_check', 'setup')}
+# SPEC30 package 10: no committed demo has two backup rolls that differ; the engine-made result of
+# tests/fixtures/roll_set (tests/fixtures/roll_set/make_fixtures.py: the R16 case with the other
+# backup roll entered in the app) is what the gate engine answers with in the browser check of
+# the other backup roll
+ROLL_SET = ROOT / 'tests' / 'fixtures' / 'roll_set'
+ROLL_SET_DEMOS = ('two-backup-rolls',)
+# SPEC30 package 11: no committed demo enters waits between the passes, a stop, a weighed coil or
+# a roll the strip turns; the engine-made result of tests/fixtures/between_passes
+# (tests/fixtures/between_passes/make_fixtures.py: the along-coil worked example with them,
+# entered in the app) is what the gate engine answers with in the browser checks of the package
+BETWEEN = ROOT / 'tests' / 'fixtures' / 'between_passes'
+BETWEEN_DEMOS = ('waits-and-stop',)
+# SPEC30 package 12: no committed demo enters a feed of the spray header or a strip off the
+# barrel centre; the engine-made results of tests/fixtures/header_feed
+# (tests/fixtures/header_feed/make_fixtures.py: the set-up worked example with the header fed at
+# one end, fed in the middle, or the strip 10 mm off centre, entered in the app) are fixture runs
+# of the browser checks of the one-sided part
+HEADER_FEED = ROOT / 'tests' / 'fixtures' / 'header_feed'
+HEADER_FEED_DEMOS = ('one-sided-header', 'centre-fed-header', 'off-centre')
 FAILED_NAME = 'failed fixture run'
 INTERRUPTED_NAME = 'interrupted fixture run'
 FAILED_TEXT = 'fixture: the engine refused this case'
@@ -66,6 +86,12 @@ def committed(name):
             r = json.load(f)
         r['path'] = 'setup'
         return r
+    if name in BETWEEN_DEMOS:                     # SPEC30 package 11 (a set-up result)
+        with gzip.open(BETWEEN / f'{name}.result.json.gz', 'rt', encoding='utf-8') as f:
+            return json.load(f)
+    if name in HEADER_FEED_DEMOS:                 # SPEC30 package 12 (set-up results)
+        with gzip.open(HEADER_FEED / f'{name}.result.json.gz', 'rt', encoding='utf-8') as f:
+            return json.load(f)
     r = json.loads((ARTIFACTS / f'{name}.result.json').read_text(encoding='utf-8'))
     if DEMOS[name][1] == 'setup':
         r['path'] = 'setup'            # the set-up path's engine run marks its result so
@@ -170,6 +196,55 @@ def add_thin_runs(root):
     return ids
 
 
+def add_between_runs(root):
+    """SPEC30 package 11: add the run of ``BETWEEN_DEMOS`` (the along-coil worked example with
+    waits, a stop, a weighed coil and a roll the strip turns) to the runs folder ``root`` through
+    the app's own run store, as ``add_thin_runs`` does. Returns {name: run id}."""
+    root = Path(root)
+    engine = _CommittedEngine()
+    store = band_app.RunStore(root, worked_examples(), engine=engine, quiet=True)
+    ids = {}
+    try:
+        for name in BETWEEN_DEMOS:
+            result = committed(name)
+            case = result['inputs']
+            engine.by_name[case['name']] = name
+            answers = bpl.answers_from_case(case)
+            answers['way_in'] = 'setup'
+            run_id = store.submit(case, answers, store.presets['example_along_coil'], 'quick')
+            if _wait_done(store, run_id) != 'done':
+                raise RuntimeError(f'fixture run of {name} did not finish')
+            ids[name] = run_id
+    finally:
+        store.stop()
+    return ids
+
+
+def add_header_feed_runs(root):
+    """SPEC30 package 12: add the runs of ``HEADER_FEED_DEMOS`` (the set-up worked example with
+    the header fed at one end, fed in the middle, or the strip off centre) to the runs folder
+    ``root`` through the app's own run store, as ``add_between_runs`` does. Returns
+    {name: run id}."""
+    root = Path(root)
+    engine = _CommittedEngine()
+    store = band_app.RunStore(root, worked_examples(), engine=engine, quiet=True)
+    ids = {}
+    try:
+        for name in HEADER_FEED_DEMOS:
+            result = committed(name)
+            case = result['inputs']
+            engine.by_name[case['name']] = name
+            answers = bpl.answers_from_case(case)
+            answers['way_in'] = 'setup'
+            run_id = store.submit(case, answers, store.presets['example_setup_check'], 'quick')
+            if _wait_done(store, run_id) != 'done':
+                raise RuntimeError(f'fixture run of {name} did not finish')
+            ids[name] = run_id
+    finally:
+        store.stop()
+    return ids
+
+
 class GateEngine:
     """Holds each run until ``release()``; then returns the committed result of
     ``self.demo`` with the run's own case (as ``tests/test_band_app.fake_engine`` does)."""
@@ -186,7 +261,13 @@ class GateEngine:
             self.calls += 1
         self.entered.set()
         self.gate.wait(GATE_TIMEOUT_S)
-        r = json.loads((ARTIFACTS / f'{self.demo}.result.json').read_text(encoding='utf-8'))
+        if self.demo in ROLL_SET_DEMOS:
+            with gzip.open(ROLL_SET / f'{self.demo}.result.json.gz', 'rt', encoding='utf-8') as f:
+                r = json.load(f)
+        elif self.demo in BETWEEN_DEMOS:
+            r = committed(self.demo)
+        else:
+            r = json.loads((ARTIFACTS / f'{self.demo}.result.json').read_text(encoding='utf-8'))
         r['inputs'] = bd.validate_case(case)
         r['case_name'] = case['name']
         if path == 'setup':

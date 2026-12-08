@@ -1,8 +1,14 @@
 """B2 and B5: the cause-finding path through the app's real check and start routes, with the
 gate engine standing in for the engine (SPEC28 package 2)."""
+import atexit
+import json
+from pathlib import Path
+import shutil
+import tempfile
 import unittest
 
-from tests_browser.base import BrowserCase, VIEWPORTS
+from physicroll import band_plain as bpl
+from tests_browser.base import OUT, BrowserCase, VIEWPORTS
 
 EXAMPLE = 'example_battery_foil'
 STEPS = ('see', 'rolling', 'mill')
@@ -165,6 +171,198 @@ class CausesPath(BrowserCase):
                 page.locator('#f-q-gap_mode label.chip', has_text='Held gap position').click()
                 page.wait_for_selector(q, state='detached')
                 page.wait_for_load_state('networkidle')
+
+
+class OtherBackupRoll(BrowserCase):
+    """SPEC30 package 10: the R16 case (marks once per turn of a 0.72 m backup roll, one
+    backup roll of 0.75 m entered) is opened as a case file and the other backup roll entered
+    under "Rolls and stand"; the gate engine answers with the R16 result made by the engine with
+    that roll (tests/fixtures/roll_set); the mark rule of "Backup-roll marks" names the roll it
+    used, once (no repeated roll facts under it)."""
+    engine_demo = 'two-backup-rolls'
+    group = 'details[data-more="mill:Rolls and stand"]'
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        # the R16 case of tests/test_real_roll_set (one backup roll of 0.75 m), as a case file
+        from tests.test_real_roll_set import _raw, _r16
+        case = _r16(_raw())
+        case['name'] = 'R16 marks, one backup roll entered'
+        folder = Path(tempfile.mkdtemp(prefix='band-browser-r16-'))
+        atexit.register(shutil.rmtree, folder, True)
+        cls.case_file = folder / 'r16.case.json'
+        cls.case_file.write_text(json.dumps(case), encoding='utf-8')
+
+    def _mill_step(self, page):
+        # the battery-foil example's link, then the R16 case opened as a case file in "Your
+        # mill" (no answer of the person is replaced)
+        self.goto(page)
+        page.click(f'[data-example="{EXAMPLE}"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+        page.set_input_files('#casefile', str(self.case_file))
+        page.wait_for_selector('#loaded-here')
+        page.wait_for_load_state('networkidle')
+
+    def _checked_inputs(self, page):
+        self.expect_js(page, "() => { const t = document.body.innerText;"
+                       " return t.indexOf('Checking the inputs') < 0; }", 20_000,
+                       'the input check answered')
+
+    def test_other_backup_roll_named_in_the_mark_rule(self):
+        for vp in VIEWPORTS:
+            for scheme in (('light', 'dark') if vp == 'desktop' else ('light',)):
+                with self.subTest(viewport=vp, scheme=scheme):
+                    page = self.open_page(vp, color_scheme=scheme)
+                    self._mill_step(page)
+                    page.click(f'{self.group} > summary')
+                    q = '#f-q-bur_diameter_other'
+                    page.wait_for_selector(q)
+                    self.assertIn("The other backup roll's diameter, if the two differ",
+                                  page.inner_text(q))
+                    self.assertEqual(page.inner_text(f'{q} .unit'), 'mm')
+                    page.fill('#f-in-bur_diameter_other', '720')
+                    page.locator('#f-in-bur_diameter_other').blur()
+                    page.wait_for_load_state('networkidle')
+                    self._checked_inputs(page)
+                    self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    page.locator('#f-q-bur_diameter').evaluate(
+                        "e => e.scrollIntoView({block: 'start'})")
+                    tag = '' if scheme == 'light' else '-dark'
+                    self.screenshot(page, f's30p10-rolls-and-stand{tag}-{vp}', full_page=False)
+                    OUT.mkdir(parents=True, exist_ok=True)
+                    page.locator(self.group).screenshot(
+                        path=str(OUT / f's30p10-rolls-and-stand-group{tag}-{vp}.png'))
+                    page.click('#runbtn')
+                    page.wait_for_selector('.result .headline .text')
+                    page.wait_for_load_state('networkidle')
+                    bar = '.result [data-cause="backup_roll_borne_marks"]'
+                    page.click(bar)
+                    page.wait_for_selector('#detail-backup_roll_borne_marks')
+                    detail = page.inner_text('#detail-backup_roll_borne_marks')
+                    self.assertIn('(the bottom backup roll, 720 mm)', detail)
+                    self.assertIn('Each backup roll was tested: the top backup roll, 750 mm, does '
+                                  'not fit', detail)
+                    # said once, in the evidence line (no repeated roll facts below it)
+                    self.assertNotIn('The rolls in the mill today', detail)
+                    rest = page.evaluate(
+                        "() => { const d = document.querySelector('#detail-backup_roll_borne_marks')"
+                        ".cloneNode(true); d.querySelectorAll('.evid').forEach(e => e.remove());"
+                        " return d.textContent; }")
+                    self.assertNotIn('720 mm', rest)
+                    self.assertIn('Within 3 % for one whole number of marks per turn from 1 to '
+                                  '8, the same number for every spacing', detail)
+                    self.assertNotIn('[]', detail)
+                    self.assertNotRegex(detail, r'\bNone\b|:top\b|:bottom\b|D_b|\bD 0\.')
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    page.locator('#detail-backup_roll_borne_marks li.roll').first.evaluate(
+                        "e => e.scrollIntoView({block: 'center'})")
+                    self.screenshot(page, f's30p10-mark-rule-roll{tag}-{vp}', full_page=False)
+                    # the case the run was made from carries the roll set
+                    run_id = page.url.split('run=')[1].split('&')[0]
+                    case = json.loads((self.root / run_id / 'case.json').read_text(
+                        encoding='utf-8'))
+                    self.assertEqual(case['roll_set']['backup_roll_diameters_m'], [0.75, 0.72])
+                    self.assertEqual(case['kinematics']['backup_roll_diameter_m'], 0.735)
+
+    def test_roll_model_card_made_with_flat_rolls(self):
+        """The mill-data demo's roll model is made with flat rolls: its card says so in one
+        line, its tooltip a short explanation."""
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self.open_run(page, self.ids['mill-data-demo'])
+                page.click('#sec-roll_drawings > summary')
+                page.wait_for_selector('#rollstack .flatchip')
+                self.assertEqual(page.locator('#rollstack .flatchip').count(), 1)
+                chip = page.locator('#rollstack .flatchip')
+                chip.evaluate("e => e.scrollIntoView({block: 'center'})")
+                chip.focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertEqual(page.inner_text('.tip'), bpl.FLAT_ROLLS_TIP)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p10-roll-model-card-{vp}', full_page=False)
+
+
+class HeaderFeed(BrowserCase):
+    """SPEC30 package 12: on the realistic-header worked example (chosen as the starting point in
+    "Your mill"), the two questions of "The spray nozzles": where the spray header is fed (the
+    pressure drop is asked only once an end is chosen) and the drop; the header drawing then
+    marks the fed nozzle with an arrow and short words, its tooltip the feed in a sentence; the
+    case carries the feed as the engine reads it."""
+    engine_demo = 'realistic-header-demo'
+    LABEL = 'fed here; far end \u22126.8 %'
+
+    def _mill_step(self, page):
+        self.goto(page)
+        page.click(f'[data-example="{EXAMPLE}"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+        page.select_option('#f-preset', 'example_realistic_header')
+        self.expect_js(page, "() => { const s = document.querySelector('#f-preset');"
+                       " return !!s && s.value === 'example_realistic_header'; }", 20_000,
+                       'the realistic-header example is the starting point')
+        page.wait_for_load_state('networkidle')
+
+    def test_feed_questions_and_the_drawing_label(self):
+        end, fall = '#f-q-spray_feed_end', '#f-q-spray_feed_fall'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                page = self.open_page(vp)
+                self._mill_step(page)
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="sprays"] > summary')
+                page.wait_for_selector(end)
+                self.assertIn('Where is the spray header fed?', page.inner_text(end))
+                self.assertEqual(page.locator(fall).count(), 0)       # asked after an end only
+                page.locator(f'{end} label.chip', has_text='At the end of nozzle 1').click()
+                page.wait_for_selector(fall)
+                self.assertIn('How much lower is the pressure at the far end?',
+                              page.inner_text(fall))
+                self.assertEqual(page.inner_text(f'{fall} .unit'), '%')
+                self.assertEqual(page.input_value('#f-in-spray_feed_fall'), '')   # no default
+                page.fill('#f-in-spray_feed_fall', '6.8')
+                page.locator('#f-in-spray_feed_fall').blur()
+                self.expect_js(page, "() => { const t = document.querySelector('#strip-nozzles');"
+                               " return !!t && t.textContent.indexOf('" + self.LABEL + "') >= 0; }",
+                               20_000, 'the drawing labels the feed')
+                page.wait_for_load_state('networkidle')
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                # (a) the group with the two questions answered
+                page.locator(end).evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -70); }")
+                self.screenshot(page, f's30p12-a-feed-questions-{vp}', full_page=False)
+                # (b) the header drawing: an arrow at nozzle 1 and the short words, the feed in
+                # a sentence as its tooltip
+                self.assertEqual(page.locator('#strip-nozzles .feedarrow').count(), 1)
+                self.assertEqual(page.text_content('#strip-nozzles .feedmark'), self.LABEL)
+                page.locator('#strip-nozzles').evaluate(
+                    "e => { e.scrollIntoView({block: 'start'}); window.scrollBy(0, -90); }")
+                page.locator('#strip-nozzles .feedmark').focus()
+                page.wait_for_selector('.tip', state='visible')
+                self.assertEqual(page.inner_text('.tip'),
+                                 'Fed at the end of nozzle 1, 6.8 % lower pressure at the far end.')
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.screenshot(page, f's30p12-b-drawing-label-{vp}', full_page=False)
+                # the run's case carries the feed as the engine reads it
+                page.click('#runbtn')
+                page.wait_for_selector('.result')
+                page.wait_for_load_state('networkidle')
+                run_id = page.url.split('run=')[1].split('&')[0]
+                case = json.loads((self.root / run_id / 'case.json').read_text(encoding='utf-8'))
+                self.assertEqual(case['width_model']['spray_header']['feed'],
+                                 {'end': 'near', 'pressure_fall_fraction': 0.068,
+                                  'provenance': 'entered in the band app'})
 
 
 if __name__ == '__main__':

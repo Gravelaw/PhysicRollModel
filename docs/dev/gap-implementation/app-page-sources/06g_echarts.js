@@ -81,7 +81,7 @@
     if (k === 'multiples') { var cols = w >= 900 ? 4 : w >= 520 ? 2 : 1; return Math.ceil(d.length / cols) * 250; }
     if (k === 'rows') { return ecRowsOf(box).length * (narrow ? 44 : 36) + ecRowsTop(box) + 32 + 16 * ecTitleLines(box.desc.x_axis, w).length; }
     return ({timeline: narrow ? 250 : 262, crown: narrow ? 390 : 400, tail: narrow ? 290 : 300, recipe: narrow ? 300 : 340,
-      temperature: narrow ? 290 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
+      temperature: narrow ? 290 : 300, between: narrow ? 280 : 300, loads: 170, cycle: narrow ? 280 : 290, width: narrow ? 250 : 270, step: narrow ? 280 : 290,
       valves: ecValvesHeight(box, w)})[k] || 300;
   }
   // an axis title as lines that fit the chart box (a number and its unit never apart)
@@ -400,6 +400,14 @@
     if (xa.log && !xCat) { xAxis.axisLabel = dictWith(A.axisLabel, {formatter: function (v) { return sig(v, 1); }}); xAxis.min = null; xAxis.max = null; }
     if (shape === 'tail') { xAxis.interval = 25; }
     if (mag || xa.log) { xAxis.logBase = 10; }
+    // SPEC30 package 11: an axis whose description names its ticks (the passes of "Between the
+    // passes"): a label at each, no other number
+    if (Array.isArray(xa.ticks) && !xCat) {
+      var tv = xa.ticks.map(function (k) { return k.value; });
+      xAxis.axisLabel = dictWith(A.axisLabel, {customValues: tv, hideOverlap: false, showMinLabel: true, showMaxLabel: true,
+        formatter: function (v) { var k = xa.ticks.filter(function (x) { return x.value === v; })[0]; return k ? k.label : ''; }});
+      xAxis.axisTick = {customValues: tv, lineStyle: {color: T.soft}}; xAxis.splitLine = {show: false};
+    }
     if (wlNames.length) { ecPlaceNames(wlNames, d, box, {left: grid.left, top: grid.top, w: plotW, h: Math.max(40, H - grid.top - grid.bottom),
       x0: box.o.xmin !== undefined ? box.o.xmin : xlo, x1: box.o.xmax !== undefined ? box.o.xmax : xhi, y0: ylo, y1: yhi}); }
     var yName = ya ? ecAxisWords(ya) : '';

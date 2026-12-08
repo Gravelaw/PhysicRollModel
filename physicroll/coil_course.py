@@ -50,8 +50,17 @@ KEYS = ('passes', 'thread_speed_m_s', 'thread_length_m', 'tension_on_time_s',
         'tail_speed_m_s', 'tail_length_m', 'heel_wraps', 'entry_coil_radius_m',
         'entry_core_radius_m', 'exit_core_radius_m', 'roll_start',
         'inertia_compensation_error_fraction', 'bearing_oil_film', 'provenance')
+# SPEC30: optional keys kept in the validated case only when entered (R3); apart from KEYS, the
+# keys every validated block carries (the app asks a question for each of KEYS)
+OPTIONAL_KEYS = ('packing',                               # SPEC30 package 3
+                 'idle_rolls',                            # SPEC30 package 4
+                 'standstill_s', 'coolant_during_standstill')   # SPEC30 package 5
 PASS_CHOICES = ('last_checked', 'all')
-ROLL_STARTS = ('cold', 'steady')
+ROLL_STARTS = ('cold', 'steady', 'after_standstill')     # SPEC30 package 5: the third
+# SPEC30 package 5: a coil after a standstill of the mill, from one minute to a week [brief's
+# input table]; whether the sprays ran decides the answer, so it has no default (H7)
+STANDSTILL_RANGE_S = (60.0, 604800.0)
+STANDSTILL_COOLANT = ('on', 'off')
 # key: (low, low included, high, words) of the brief's input table; every range is closed above
 RANGES = {
     'thread_speed_m_s': (0.0, False, 5.0, 'a speed above 0 and at most 5 m/s'),
@@ -67,6 +76,26 @@ RANGES = {
     'inertia_compensation_error_fraction': (0.0, True, 1.0, 'a share from 0 to 1'),
 }
 RADII = ('entry_coil_radius_m', 'entry_core_radius_m', 'exit_core_radius_m')
+# SPEC30 package 3: a coil that is not solid. One of three forms (never two), with provenance;
+# kept in the validated case only when entered (R3). Ranges are the brief's input table.
+PACKING_KEYS = ('packing_factor', 'lap_gap_m', 'weighed_coil', 'provenance')
+PACKING_FORMS = ('packing_factor', 'lap_gap_m', 'weighed_coil')
+PACKING_FACTOR_RANGE = (0.5, 1.0)        # (0.5, 1]: below 0.5 not credible [SPEC30 package 3]
+LAP_GAP_MAX_M = 1e-5                     # (0, 1e-5] m [SPEC30 package 3]
+# the tool's density of aluminium (strip_buckling.ALUMINIUM_DENSITY_KG_M3, a value from memory,
+# flag COIL_MASS_DENSITY_FROM_MEMORY of the mill-limit check)
+PACKING_SENTENCE = ('Packing as you entered it: the coil holds metal and the gap between its '
+                    'laps; its packing factor (metal volume over coil volume) is {basis}. The '
+                    'strip in the spans and trimming are not subtracted between passes.')
+PACKING_BASIS = (
+    'A coil that is not solid [derived in SPEC30]: the entry strip on the spool is '
+    'phi pi (R^2 - r^2) / H with the packing factor phi of the entry coil; the entry coil '
+    'radius after a length x of exit strip is sqrt(R^2 - h x / (phi_in pi)), the exit coil '
+    'radius sqrt(r_c^2 + h x / (phi_out pi)) with phi of the exit coil; the slow-down starts '
+    'at sqrt(r^2 + H L_left / (phi_in pi)); the heel of N wraps holds 2 pi N (r + N H / '
+    '(2 phi_in)) of entry strip, its radius growing by H / phi a wrap [D, SPEC30: analyst '
+    'choice]. The reel inertia and the exit coil mass of the mill limits take phi of their '
+    'coil.')
 # keys read by later parts of the block (SPEC25 packages 4 to 6), validated and kept here
 LATER_KEYS = ('roll_start', 'inertia_compensation_error_fraction')
 
@@ -192,9 +221,10 @@ def validate(v, route_labels):
         return None
     if not isinstance(v, dict):
         raise ValueError(f'{WHERE} must be an object or null')
-    extra = sorted(set(v) - set(KEYS))
+    extra = sorted(set(v) - set(KEYS) - set(OPTIONAL_KEYS))
     if extra:
-        raise ValueError(f'{WHERE} has unknown keys {extra}; allowed: {list(KEYS)}')
+        raise ValueError(f'{WHERE} has unknown keys {extra}; allowed: '
+                         f'{list(KEYS) + list(OPTIONAL_KEYS)}')
     prov = v.get('provenance')
     if not isinstance(prov, str) or not prov.strip():
         raise ValueError(f'{WHERE}.provenance must be a non-empty text (where the values come '
@@ -242,9 +272,217 @@ def validate(v, route_labels):
     if rs not in ROLL_STARTS:
         raise ValueError(f'{WHERE}.roll_start must be one of {list(ROLL_STARTS)}')
     out['roll_start'] = rs
+    st, cl = v.get('standstill_s'), v.get('coolant_during_standstill')   # SPEC30 package 5
+    if rs == 'after_standstill':
+        if st is None or cl is None:
+            raise ValueError(f'{WHERE}.roll_start "after_standstill" needs {WHERE}.standstill_s '
+                             f'(how long the mill stood, in s) and {WHERE}.'
+                             'coolant_during_standstill ("on" or "off": whether the sprays ran)')
+        if (isinstance(st, bool) or not isinstance(st, (int, float)) or not math.isfinite(st)
+                or not STANDSTILL_RANGE_S[0] <= st <= STANDSTILL_RANGE_S[1]):
+            raise ValueError(f'{WHERE}.standstill_s must be a time from 60 s (one minute) to '
+                             '604800 s (one week)')
+        if cl not in STANDSTILL_COOLANT:
+            raise ValueError(f'{WHERE}.coolant_during_standstill must be "on" or "off"')
+        out['standstill_s'] = float(st)
+        out['coolant_during_standstill'] = cl
+    elif st is not None or cl is not None:
+        raise ValueError(f'{WHERE}.standstill_s and {WHERE}.coolant_during_standstill are read '
+                         f'only with {WHERE}.roll_start "after_standstill"')
     from . import coil_states      # SPEC25 package 4 (here: coil_states imports this module)
     out['bearing_oil_film'] = coil_states.validate_film(v.get('bearing_oil_film'))
+    if v.get('packing') is not None:                     # SPEC30 package 3 (R3)
+        out['packing'] = validate_packing(v['packing'])
+    idle = validate_idle_rolls(v.get('idle_rolls'))      # SPEC30 package 4 (R3)
+    if idle is not None:
+        out['idle_rolls'] = idle
     return out
+
+
+IDLE_ROLL_KEYS = ('name', 'side', 'diameter_m', 'inertia_kg_m2', 'mass_kg', 'form', 'wall_m',
+                  'drag_torque_n_m')
+IDLE_ROLL_FORMS = ('solid', 'thin_shell', 'tube')
+IDLE_ROLL_SIDES = ('entry', 'exit')
+IDLE_ROLL_MAX_DIAMETER_M = 2.0           # (0, 2] m [SPEC30 package 4, input table]
+
+
+def validate_idle_rolls(v):
+    """``setup_check.along_coil.idle_rolls`` (SPEC30 package 4): ``{'rolls': [...],
+    'provenance'}``, each roll with ``name``, ``side`` ('entry' or 'exit'), ``diameter_m`` and
+    either ``inertia_kg_m2`` or ``mass_kg`` with ``form`` (a 'tube' with ``wall_m``), and an
+    optional ``drag_torque_n_m``. None, or an empty list of rolls, is no roll (None)."""
+    w = f'{WHERE}.idle_rolls'
+    if v is None:
+        return None
+    if not isinstance(v, dict) or sorted(set(v) - {'rolls', 'provenance'}):
+        raise ValueError(f'{w} must be an object with rolls (a list) and provenance, or null')
+    rolls = v.get('rolls')
+    if rolls is None or rolls == []:
+        return None
+    if not isinstance(rolls, list) or len(rolls) > 20:
+        raise ValueError(f'{w}.rolls must be a list of at most 20 rolls')
+    prov = v.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a non-empty text (where the roll data come '
+                         'from)')
+    out = []
+    for i, r in enumerate(rolls):
+        wi = f'{w}.rolls[{i}]'
+        if not isinstance(r, dict):
+            raise ValueError(f'{wi} must be an object')
+        extra = sorted(set(r) - set(IDLE_ROLL_KEYS))
+        if extra:
+            raise ValueError(f'{wi} has unknown keys {extra}; allowed: {list(IDLE_ROLL_KEYS)}')
+        name = r.get('name')
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f'{wi}.name must be a non-empty text (for example "deflector '
+                             'roll")')
+        if r.get('side') not in IDLE_ROLL_SIDES:
+            raise ValueError(f'{wi}.side must be "entry" (between the unwind and the roll gap) '
+                             'or "exit" (between the roll gap and the rewind)')
+
+        def num(key, lo, hi, words, lo_in=False, hi_in=True):
+            x = r.get(key)
+            if (isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x)
+                    or x < lo or x > hi or (x == lo and not lo_in) or (x == hi and not hi_in)):
+                raise ValueError(f'{wi}.{key} must be {words}')
+            return float(x)
+        d = num('diameter_m', 0.0, IDLE_ROLL_MAX_DIAMETER_M, 'a diameter above 0 and at most 2 m')
+        roll = {'name': name, 'side': r['side'], 'diameter_m': d}
+        has_j = r.get('inertia_kg_m2') is not None
+        has_m = r.get('mass_kg') is not None or r.get('form') is not None
+        if has_j and has_m:
+            raise ValueError(f'{wi}: inertia_kg_m2 and mass_kg with form are both given: give '
+                             'one, the inertia or the mass with its form')
+        if not has_j and not has_m:
+            raise ValueError(f'{wi} needs inertia_kg_m2, or mass_kg with form ("solid", '
+                             '"thin_shell" or "tube")')
+        if has_j:
+            roll['inertia_kg_m2'] = num('inertia_kg_m2', 0.0, math.inf, 'an inertia above 0 '
+                                        'kg m²')
+            if r.get('wall_m') is not None:
+                raise ValueError(f'{wi}.wall_m is read only with mass_kg and form "tube"')
+        else:
+            roll['mass_kg'] = num('mass_kg', 0.0, math.inf, 'a mass above 0 kg')
+            if r.get('form') not in IDLE_ROLL_FORMS:
+                raise ValueError(f'{wi}.form must be one of {list(IDLE_ROLL_FORMS)}')
+            roll['form'] = r['form']
+            if r['form'] == 'tube':
+                if r.get('wall_m') is None:
+                    raise ValueError(f'{wi}.wall_m is needed for a tube (the wall thickness)')
+                roll['wall_m'] = num('wall_m', 0.0, d / 2.0, 'a wall above 0 and below the '
+                                     'roll\'s radius', hi_in=False)
+            elif r.get('wall_m') is not None:
+                raise ValueError(f'{wi}.wall_m is read only for the form "tube"')
+        if r.get('drag_torque_n_m') is not None:
+            roll['drag_torque_n_m'] = num('drag_torque_n_m', 0.0, math.inf,
+                                          'a torque of 0 N m or more, or null', lo_in=True)
+        out.append(roll)
+    return {'rolls': out, 'provenance': prov}
+
+
+def validate_packing(pk):
+    """``setup_check.along_coil.packing`` (SPEC30 package 3): one of ``packing_factor``,
+    ``lap_gap_m`` or ``weighed_coil``, and ``provenance``. The weighed coil's factor is checked
+    against the case width by ``check_packing``."""
+    w = f'{WHERE}.packing'
+    if not isinstance(pk, dict):
+        raise ValueError(f'{w} must be an object or null')
+    extra = sorted(set(pk) - set(PACKING_KEYS))
+    if extra:
+        raise ValueError(f'{w} has unknown keys {extra}; allowed: {list(PACKING_KEYS)}')
+    prov = pk.get('provenance')
+    if not isinstance(prov, str) or not prov.strip():
+        raise ValueError(f'{w}.provenance must be a non-empty text (where the value comes from)')
+    given = [k for k in PACKING_FORMS if pk.get(k) is not None]
+    if len(given) != 1:
+        raise ValueError(f'{w} must give one of {list(PACKING_FORMS)}, never two'
+                         + (f' (given: {given})' if given else ''))
+    k = given[0]
+    x = pk[k]
+
+    def num(key, v, lo, lo_in, hi, words):
+        if (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                or v > hi or v < lo or (v == lo and not lo_in)):
+            raise ValueError(f'{w}.{key} must be {words}')
+        return float(v)
+    out = {'provenance': prov}
+    if k == 'packing_factor':
+        out[k] = num(k, x, PACKING_FACTOR_RANGE[0], False, PACKING_FACTOR_RANGE[1],
+                     'a share above 0.5 and at most 1 (metal volume over coil volume)')
+    elif k == 'lap_gap_m':
+        out[k] = num(k, x, 0.0, False, LAP_GAP_MAX_M, 'a gap above 0 and at most 1e-05 m')
+    else:
+        if not isinstance(x, dict) or sorted(x) != ['inner_diameter_m', 'mass_kg',
+                                                    'outer_diameter_m']:
+            raise ValueError(f'{w}.weighed_coil must be an object with mass_kg, '
+                             'outer_diameter_m and inner_diameter_m')
+        m = num('weighed_coil.mass_kg', x['mass_kg'], 0.0, False, math.inf, 'a mass above 0 kg')
+        do = num('weighed_coil.outer_diameter_m', x['outer_diameter_m'], 0.0, False, math.inf,
+                 'a diameter above 0 m')
+        di = num('weighed_coil.inner_diameter_m', x['inner_diameter_m'], 0.0, False, math.inf,
+                 'a diameter above 0 m')
+        if not do > di:
+            raise ValueError(f'{w}.weighed_coil.outer_diameter_m must be above its '
+                             'inner_diameter_m')
+        out[k] = {'mass_kg': m, 'outer_diameter_m': do, 'inner_diameter_m': di}
+    return out
+
+
+def check_packing(sc_valid, width_model, width_m):
+    """Case-level rules of ``setup_check.along_coil.packing`` (SPEC30 package 3): a weighed
+    coil gives a factor in (0.5, 1] at the case width; a lap gap entered here and the coil
+    cooling's gap (``width_model.coil_thermal.interlayer_gap_m``) must not differ (R5: one
+    source per number). Raises ValueError naming both keys."""
+    pk = (((sc_valid or {}).get('along_coil')) or {}).get('packing')
+    if pk is None:
+        return
+    if pk.get('weighed_coil') is not None:
+        wc = pk['weighed_coil']
+        phi = weighed_factor(wc, width_m)
+        if phi > 1.0:
+            raise ValueError(f'{WHERE}.packing.weighed_coil: the coil weighs more than a solid '
+                             'coil of these sizes: check the mass, the diameters and the width '
+                             f'(pass.width_m); a solid coil would weigh {sc._g(wc["mass_kg"] / phi)} '
+                             'kg')
+        if not phi > PACKING_FACTOR_RANGE[0]:
+            raise ValueError(f'{WHERE}.packing.weighed_coil gives a packing factor of '
+                             f'{sc._g(phi)}, not credible (at most half of the coil metal): '
+                             'check the mass, the diameters and the width (pass.width_m)')
+    ct = (width_model or {}).get('coil_thermal')
+    g = (ct or {}).get('interlayer_gap_m')
+    if pk.get('lap_gap_m') is not None and g is not None and g != pk['lap_gap_m']:
+        raise ValueError(f'{WHERE}.packing.lap_gap_m and width_model.coil_thermal.'
+                         'interlayer_gap_m differ; enter one gap between the laps')
+
+
+def weighed_factor(wc, width_m):
+    """phi = m / (rho pi (R^2 - r^2) b) of a weighed coil [derived in SPEC30]; rho the tool's
+    2700 kg/m3 (``strip_buckling.ALUMINIUM_DENSITY_KG_M3``, a value from memory)."""
+    from .strip_buckling import ALUMINIUM_DENSITY_KG_M3
+    R, r = wc['outer_diameter_m'] / 2.0, wc['inner_diameter_m'] / 2.0
+    return wc['mass_kg'] / (ALUMINIUM_DENSITY_KG_M3 * math.pi * (R * R - r * r) * width_m)
+
+
+def packing_factor(packing, h, width_m=None):
+    """(phi, basis words) of a coil wound at gauge ``h`` (SPEC30 package 3): the entered
+    factor (the same for every coil), h / (h + g) for a lap gap g (a thinner coil packs less),
+    or a weighed coil's m / (rho pi (R^2 - r^2) b), taken for every coil of the block."""
+    if packing.get('packing_factor') is not None:
+        phi = packing['packing_factor']
+        return phi, (f'the value you entered, {sc._g(phi)}, for every coil')
+    if packing.get('lap_gap_m') is not None:
+        g = packing['lap_gap_m']
+        return h / (h + g), (f'h / (h + g) with the gap between the laps you entered, '
+                             f'{sc.q(g, "m")}, at the gauge the coil is wound at')
+    from .strip_buckling import ALUMINIUM_DENSITY_KG_M3
+    wc = packing['weighed_coil']
+    phi = weighed_factor(wc, width_m)
+    return phi, (f'm / (rho pi (R^2 - r^2) b) of the coil you weighed ({sc._g(wc["mass_kg"])} '
+                 f'kg on {sc.q(wc["outer_diameter_m"], "m")} and '
+                 f'{sc.q(wc["inner_diameter_m"], "m")}, width {sc.q(width_m, "m")}), with '
+                 f'{sc._g(ALUMINIUM_DENSITY_KG_M3)} kg/m³ for aluminium (the tool\'s value, '
+                 'from memory), taken for every coil of the block')
 
 
 # ============================================================================== words
@@ -346,10 +584,12 @@ def _not(status, sentence, **extra):
     return dict({'status': status, 'sentence': sentence, 'sentences': [sentence]}, **extra)
 
 
-def timeline(pass_row, inputs, coil):
+def timeline(pass_row, inputs, coil, packing=None):
     """The timeline of one pass. ``pass_row``: ``{'label', 'src', 'run_speed_m_s'}`` (``src``
     the route's pass with its gauges); ``inputs``: the values of ``resolve``; ``coil``:
-    ``{'entry_coil_radius_m', 'entry_core_radius_m', 'exit_core_radius_m'}``."""
+    ``{'entry_coil_radius_m', 'entry_core_radius_m', 'exit_core_radius_m'}``; ``packing``
+    (SPEC30 package 3): None for a solid coil (today's expressions, unchanged), else
+    ``{'entry', 'exit', 'basis', 'provenance'}`` with phi of the entry and the exit coil."""
     name = sc.pass_name(pass_row['label'], pass_row['src'], pass_row.get('is_case_pass'))
     H = pass_row['src']['entry_thickness_m']
     h = pass_row['src']['exit_thickness_m']
@@ -371,9 +611,14 @@ def timeline(pass_row, inputs, coil):
                     f'{sc.q(R_u, "m")} is not above the entry core radius of {sc.q(r_u, "m")}, '
                     'so the coil holds no strip.')
     n = inputs['heel_wraps']
-    L_in = math.pi * (R_u * R_u - r_u * r_u) / H
+    if packing is None:
+        L_in = math.pi * (R_u * R_u - r_u * r_u) / H
+        heel_in = 2.0 * math.pi * n * (r_u + n * H / 2.0)
+    else:                                                   # SPEC30 package 3
+        p_in, p_out = packing['entry'], packing['exit']
+        L_in = p_in * math.pi * (R_u * R_u - r_u * r_u) / H
+        heel_in = 2.0 * math.pi * n * (r_u + n * H / (2.0 * p_in))
     L_out = L_in * H / h
-    heel_in = 2.0 * math.pi * n * (r_u + n * H / 2.0)
     heel_out = heel_in * H / h
     if heel_in > L_in:
         return _not('NOT_COMPUTED_COIL_TOO_SHORT',
@@ -416,21 +661,26 @@ def timeline(pass_row, inputs, coil):
     phases, x, t = [], 0.0, 0.0
 
     def r_entry(xo):            # entry coil after xo of exit strip rolled
+        if packing is not None:
+            return math.sqrt(R_u * R_u - h * xo / (p_in * math.pi))
         return math.sqrt(R_u * R_u - h * xo / math.pi)    # >= r_u + N H: the heel stays
 
     def r_exit(xo):
+        if packing is not None:
+            return math.sqrt(r_c * r_c + h * xo / (p_out * math.pi))
         return math.sqrt(r_c * r_c + h * xo / math.pi)
 
     for ph, L, dt, u0, u1 in rows:
         phases.append(_phase(ph, True, t, dt, L, h / H, L_out, total_t, u0, u1,
                              r_entry(x), r_entry(x + L), r_exit(x), r_exit(x + L)))
         x, t = x + L, t + dt
-    R_heel = r_u + n * H
+    R_heel = r_u + n * H if packing is None else r_u + n * H / p_in
     R_end = r_exit(L_out - heel_out)
     phases.append(_phase('heel', False, total_t, 0.0, heel_out, h / H, L_out, total_t, 0.0,
                          0.0, R_heel, R_heel, R_end, R_end))
     rem_in = (L_dn + L_tail) * h / H + heel_in
-    R_tr = math.sqrt(r_u * r_u + H * rem_in / math.pi)
+    R_tr = (math.sqrt(r_u * r_u + H * rem_in / math.pi) if packing is None
+            else math.sqrt(r_u * r_u + H * rem_in / (p_in * math.pi)))
     t_tr = phases[PHASES.index('deceleration')]['start_time_s']
     trigger = {'entry_coil_radius_m': R_tr, 'height_above_core_m': R_tr - r_u,
                'wraps_of_entry_strip': (R_tr - r_u) / H, 'entry_length_left_m': rem_in,
@@ -449,6 +699,9 @@ def timeline(pass_row, inputs, coil):
                      'down': {'rate_m_s2': a_dn, 'time_s': t_dn, 'exit_length_m': L_dn,
                               'from': how_dn}},
            'phases': phases, 'total_time_s': total_t, 'slow_down_trigger': trigger}
+    if packing is not None:                                 # SPEC30 package 3 (added keys)
+        out['coil']['packing'] = dict(packing)
+        out['coil']['solid_exit_length_m'] = math.pi * (R_u * R_u - r_u * r_u) / h
     out['sentences'] = _sentences(out, name)
     out['sentence'] = out['sentences'][0]
     return out
@@ -536,6 +789,7 @@ def section(case, checked=None):
     passes, sentences = {}, [STATEMENT, RAMP_SENTENCE]
     chain = labels[labels.index(in_route[0]):labels.index(in_route[-1]) + 1] if in_route else []
     radius = vals.get('entry_coil_radius_m')
+    pk = ac.get('packing')                                   # SPEC30 package 3
     for lab in chain:
         p = by_label[lab]
         name = sc.pass_name(lab, p['src'], p.get('is_case_pass'))
@@ -552,10 +806,11 @@ def section(case, checked=None):
                     'entry_core_radius_m': vals['entry_core_radius_m'],
                     'exit_core_radius_m': vals['exit_core_radius_m']}
             try:
-                tl = timeline(row, vals, coil)
+                tl = timeline(row, vals, coil, _packing_of(pk, p, case))
             except bproc.SECTION_ERRORS as exc:
                 tl = dict(bproc.failed(f'{WHERE} of {name}', exc), sentences=[], sentence='')
-        radius = _next_radius(vals, p, radius) if not missing else None
+        radius = (_next_radius(vals, p, radius, _packing_of(pk, p, case)) if not missing
+                  else None)
         if lab in chosen:
             passes[lab] = {'label': lab, 'pass_name': name, 'status': tl['status'],
                            'timeline': tl}
@@ -574,17 +829,41 @@ def section(case, checked=None):
     computed = [k for k, v in passes.items() if v['status'] in TIMELINE_STATUSES]
     later = [WHERE + '.' + k for k in LATER_KEYS if v_entered(ac, k)]
     basis = (list(BASIS) + notes + [OUT_OF_SCOPE_BASIS]
+             + ([PACKING_BASIS, 'The packing factor used: ' + _packing_of(pk, by_label[in_route[0]],
+                                                                    case)['basis']
+                 + f' (provenance: {pk["provenance"]}).'] if pk is not None and in_route else [])
              + ([f'Kept for a later part of this block and not used by the timeline: '
                  f'{", ".join(later)}.'] if later else []))
     out = {'status': STATUS, 'not_supplied': False, 'pass_choice': sel,
            'pass_labels': list(passes), 'passes': passes,
            'inputs_used': used, 'missing': missing, 'roll_start': ac['roll_start'],
            'provenance': ac['provenance'], 'basis': basis,
-           'flags': [FLAG] if computed else [], 'limitations': list(LIMITATIONS),
+           'flags': [FLAG] if computed else [], 'limitations': _limitations(pk, case),
            'ramp_sentence': RAMP_SENTENCE, 'statement': STATEMENT,
            'sentences': sentences, 'out_of_scope': list(OUT_OF_SCOPE)}
     json.dumps(out, allow_nan=False)
     return out
+
+
+def _packing_of(pk, p, case):
+    """The packing of one pass's coils (SPEC30 package 3), or None (solid, today): phi of the
+    entry coil at the pass's entry gauge and of the exit coil at its exit gauge."""
+    if pk is None:
+        return None
+    b = case['pass']['width_m']
+    H, h = p['src']['entry_thickness_m'], p['src']['exit_thickness_m']
+    p_in, basis = packing_factor(pk, H, b)
+    p_out, _ = packing_factor(pk, h, b)
+    return {'entry': p_in, 'exit': p_out, 'basis': basis, 'provenance': pk['provenance']}
+
+
+def _limitations(pk, case):
+    """The block's limitations; with packing entered the "no packing factor" sentence is
+    replaced in the output (the constant keeps its text for the results without it)."""
+    if pk is None:
+        return list(LIMITATIONS)
+    _, basis = packing_factor(pk, case['pass']['exit_thickness_m'], case['pass']['width_m'])
+    return [LIMITATIONS[0], PACKING_SENTENCE.format(basis=basis)] + list(LIMITATIONS[2:])
 
 
 def v_entered(ac, k):
@@ -593,21 +872,29 @@ def v_entered(ac, k):
     return ac[k] is not None and not (k == 'roll_start' and ac[k] == 'cold')
 
 
-def _next_radius(vals, p, radius):
+def _next_radius(vals, p, radius, packing=None):
     """The entry coil of the next pass: this pass's exit coil, by mass, wound on the entry core
-    (None when the heel takes the whole coil)."""
+    (None when the heel takes the whole coil). With ``packing`` (SPEC30 package 3) each coil
+    takes its own phi: this pass's entry coil phi_in, the next pass's entry coil (wound at this
+    pass's exit gauge) phi_out."""
     if radius is None:
         return None
     H, h = p['src']['entry_thickness_m'], p['src']['exit_thickness_m']
     r_u, n = vals['entry_core_radius_m'], vals['heel_wraps']
     if not (H > 0 and h > 0) or not radius > r_u:
         return None
-    L_in = math.pi * (radius * radius - r_u * r_u) / H
-    heel_in = 2.0 * math.pi * n * (r_u + n * H / 2.0)
+    if packing is None:
+        L_in = math.pi * (radius * radius - r_u * r_u) / H
+        heel_in = 2.0 * math.pi * n * (r_u + n * H / 2.0)
+    else:
+        L_in = packing['entry'] * math.pi * (radius * radius - r_u * r_u) / H
+        heel_in = 2.0 * math.pi * n * (r_u + n * H / (2.0 * packing['entry']))
     wound = (L_in - heel_in) * H / h
     if not wound > 0:
         return None
-    return math.sqrt(r_u * r_u + h * wound / math.pi)
+    if packing is None:
+        return math.sqrt(r_u * r_u + h * wound / math.pi)
+    return math.sqrt(r_u * r_u + h * wound / (packing['exit'] * math.pi))
 
 
 def all_sentences(block):

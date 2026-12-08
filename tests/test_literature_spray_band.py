@@ -79,7 +79,7 @@ class CommittedResults(unittest.TestCase):
                     self.assertEqual(f_['basis_comparable'], 'NOT_COMPARABLE')
                     self.assertEqual(pb['bands'][0]['value_w_m2k'], f_['value'])
                     self.assertNotEqual(pb['bands'][1]['position'], bth.SPRAY_BAND_ABOVE)
-        self.assertEqual(n, 8)
+        self.assertEqual(n, 9)          # SPEC30 package 13: one more in the machine-today example
 
 
 if __name__ == '__main__':
