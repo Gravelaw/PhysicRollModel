@@ -1673,6 +1673,7 @@ package 1).
 
 *Not done.*
 
-- `docs/band-diagnosis.md` section 4 still says the committed files are "the output of these four
-  commands" with the run times of four demos (older than this brief).
+- `docs/band-diagnosis.md` section 4 said the committed files were "the output of these four
+  commands" with the run times of four demos (older than this brief). Corrected after the end
+  steps: twelve commands, with the run times of step E.2.
 - E.9 (the pull request text) is written by the reviewer.

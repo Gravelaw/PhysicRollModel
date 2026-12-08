@@ -2707,11 +2707,12 @@ case, and `diagnose` never runs them.
 
 Each run validates the case, writes `<case-name-slug>.result.json` (deterministic: sorted
 keys, no timestamps) and `<case-name-slug>.report.html` atomically, and prints the ranked
-standings. The committed result and report files are the output of these four commands
-(regenerated with the stage-B tension-line rules of section 6.2; for the three sheet demos
-that changed only the `foil_tension_lines` texts and, in the lengthwise demo, its score). On
-this container (Python 3.13) they took about 23 s (battery foil), 52 s (lengthwise), 18 s
-(thin-gauge chatter) and 7 s (bearing order); expect different times on other machines. From Python:
+standings. The committed result and report files are the output of the twelve commands above
+that write into `artifacts/band_diagnosis` (the eleven demos and the product survey), made on
+Python 3.12, where they come out byte for byte the same again (SPEC30 amendment A5). On the
+development machine, three running at once, they took from 8 s (bearing order) and 14 s
+(thin-gauge chatter) to 249 s (recipe) and 356 s (set-up check); expect different times on
+other machines. From Python:
 `from physicroll.band_diagnosis import load_case, diagnose`.
 
 **The set-up path.** `diagnose(case, path='setup')` (Phase 4a) computes what a set-up check
