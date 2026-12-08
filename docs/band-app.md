@@ -411,7 +411,12 @@ and a backup-roll change did; and whether the marks are on one face or both.
 If an answer is not accepted, the question is marked in red with one short sentence that names
 the field once, for example "Exit gauge of the pass where the bands show must be below the entry
 gauge (50 µm)." or "Entry tension (stress) must not be negative." (a limit is given in the field's
-own unit), and pressing Run takes you there.
+own unit), and pressing Run takes you there. A range is said the same way, in the field's own unit:
+"Oil flow of one spray nozzle must be more than 0 and at most 6000 l/min." A value that another
+answer makes necessary is named by its question: with the gauge control described and no thickness
+gauge, an empty response time gives "To use the gauge control, also answer: Response time of the
+gauge signal used by the control. Or describe the thickness gauge under "A thickness gauge": the
+control then uses its response time."
 
 **What the drawings show.** Every drawing and every statement about the case on the input pages
 (the strip and band drawing with its ruler, the band list, the spray header with its nozzle
@@ -492,7 +497,12 @@ The two links sit on the first step of each way in ("What do you see?" when you 
   has entries plus three. Each step sheet has one row per value: its id, the question (with "only
   if ..." when another answer decides whether it is asked), **Your value**, the unit,
   **Measured or estimated**, the default if left empty, the values allowed, what it means and
-  where the default comes from. Only "Your value" and "Measured or estimated" are white; the
+  where the default comes from. A value with no default reads "none: if left empty, the tool
+  treats it as not known"; a value that a choice makes necessary (the mill stiffness with "With a
+  mill stiffness I enter", the stack stiffness with its kind of press test, a ground crown, the
+  pressure drop of a fed header, the coefficients of a speed law, the stop before the coil) reads
+  "none: needed when you choose ..." with the choice's words. Only "Your value" and "Measured or
+  estimated" are white; the
   shaded columns are locked (the sheets are protected without a password, so a slip of the hand
   cannot change an id). Choices, yes/no and "measured, estimated" have a drop-down. Numbers in a
   list cell (band positions, the level of each nozzle) are separated by `;`.

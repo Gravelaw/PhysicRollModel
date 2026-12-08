@@ -66,6 +66,9 @@ NOT_FILLED = 'Fill in on the sheet "Lists"'
 SKIPPED = ('blocked_nozzles',)         # a view of the nozzle levels in the form, never typed
 
 QALL = dict(bpl.QUESTION_BY_ID, **bpl.RECIPE_QUESTION_BY_ID)
+# issue 73: {question id: (choice question id, choice values)} of the values a choice makes
+# necessary (their default text says so)
+NEEDED_WITH = bpl.needed_with_choice()
 
 # the words of the review (7b.3)
 STATUS_WORDS = {'accepted': 'accepted', 'out_of_range': 'out of range',
@@ -383,7 +386,7 @@ def _product_name(pid):
     return None
 
 
-def _default(q, pre_values, preset_label, literature):
+def _default(q, pre_values, preset_label, literature, way=None):
     """(default text, where it comes from) by the question's ``unknown`` rule (7b.1)."""
     v = pre_values.get(q.id)
     lab = _unit(q)
@@ -402,6 +405,14 @@ def _default(q, pre_values, preset_label, literature):
                 f'value of the starting point: {preset_label}')
     if q.unknown == 'empty':
         return 'none', 'none: an empty list'
+    if q.id in NEEDED_WITH:
+        # issue 73: a value a choice makes necessary is not "not known" when left empty
+        dep, vals = NEEDED_WITH[q.id]
+        dq = QALL[dep]
+        if set(vals) == {v for v, _ in dq.choices}:          # any answer of the choice
+            return 'none', f'none: needed when you answer "{_wording(dq, way)}"'
+        labs = [_choice_label(dq.choices, v) or str(v) for v in vals]
+        return 'none', 'none: needed when you choose ' + ' or '.join(f'"{x}"' for x in labs)
     return 'none', 'none: if left empty, the tool treats it as not known'
 
 
@@ -445,7 +456,7 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
     rows = []
     for step, group, qs in _plan(way_in, values, pre_values, groups):
         for q in qs:
-            d, src = _default(q, pre_values, preset['label'], literature)
+            d, src = _default(q, pre_values, preset['label'], literature, way_in)
             row = {'id': q.id, 'step': STEP_TITLES[step], 'sheet': SHEET_NAMES[step],
                    'group': group, 'kind': q.kind, 'wording': _wording(q, way_in),
                    'help': _help(q, way_in), 'unit': _unit(q), 'range': _range_text(q),

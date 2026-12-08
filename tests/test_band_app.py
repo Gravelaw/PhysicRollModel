@@ -787,7 +787,11 @@ class InputStepsPackage4Test(unittest.TestCase):
             bpl.case_from_answers({'values': {'exit_gauge': 80.0}}, p)
         self.assertTrue(bpl.plain_error(cm.exception)['text'].endswith('below the entry gauge.'))
         self.assertIn('is not accepted', bpl.plain_error(
-            ValueError('pass.width_m must be finite in (0, 10] m'))['text'])
+            ValueError('pass.width_m must be a finite number'))['text'])
+        # issue 73: an engine range in SI is said in the field's own unit
+        self.assertEqual(bpl.plain_error(
+            ValueError('pass.width_m must be finite in (0, 10] m'))['text'],
+            'Strip width must be more than 0 and at most 10000 mm.')
 
     def test_server_check_names_the_other_value(self):
         server = band_app.make_server(tempfile.mkdtemp(prefix='band-app-test-'), 0,

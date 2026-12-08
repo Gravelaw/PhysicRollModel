@@ -172,6 +172,90 @@ class CausesPath(BrowserCase):
                 page.wait_for_selector(q, state='detached')
                 page.wait_for_load_state('networkidle')
 
+    def test_gauge_control_without_a_response_time_asks_it(self):
+        """Issue 73: the gauge control described, no thickness gauge and the response time of
+        its signal left empty: the check names that question under it in plain words (not the
+        engine's key and range); filled, the check accepts it."""
+        q = '#f-q-gauge_response'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                # the gauge control half answered: the check refuses it and the page says why
+                # under the question (expected answers)
+                self.allow_refusal(400, r'^/api/case/check$')
+                page = self.open_page(vp)
+                self._example_at_first_step(page)
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+                page.wait_for_load_state('networkidle')
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="gauge_control"] > summary')
+                page.wait_for_selector('#f-q-gap_mode')
+                self.assertEqual(page.input_value('#f-in-gauge_response'), '')
+                page.locator('#f-q-gap_mode label.chip', has_text='Held gap position').click()
+                for qid, v in (('gauge_distance', '2'), ('tension_loop_bandwidth', '5'),
+                               ('tension_trim_limit', '10')):
+                    page.fill(f'#f-in-{qid}', v)
+                    page.locator(f'#f-in-{qid}').blur()
+                err = ("() => { const e = document.querySelector('" + q + " .err');"
+                       " return !!e && e.textContent.indexOf('also answer: Response time of the"
+                       " gauge signal used by the control') >= 0; }")
+                self.expect_js(page, err, 20_000, 'the plain message under the response time')
+                text = page.inner_text(f'{q} .err')
+                self.assertIn('Or describe the thickness gauge under "A thickness gauge"', text)
+                for raw in ('gauge_time_constant', 'measurement.', '[0, 1]', 'not accepted'):
+                    self.assertNotIn(raw, text)
+                self.assertNotIn('gauge_time_constant', page.inner_text('#app'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator(f'{q} .err').evaluate("e => e.scrollIntoView({block: 'center'})")
+                self.screenshot(page, f'i73-gauge-response-empty-{vp}', full_page=False)
+                page.fill('#f-in-gauge_response', '50')
+                page.locator('#f-in-gauge_response').blur()
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + "');"
+                               " return !!e && !e.classList.contains('bad'); }", 20_000,
+                               'the response time accepted')
+                page.wait_for_load_state('networkidle')
+                self.assertEqual(page.locator('#app .q.bad').count(), 0)
+                self.screenshot(page, f'i73-gauge-response-{vp}', full_page=False)
+
+    def test_an_engine_range_is_said_in_the_fields_unit(self):
+        """Issue 73: a value outside the engine's range is refused under its question with the
+        range in the question's own unit (l/min), not the engine's bracket range in m³/s."""
+        q = '#f-q-oil_flow_per_nozzle'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                self.allow_refusal(400, r'^/api/case/check$')     # the refused value: expected
+                page = self.open_page(vp)
+                self._example_at_first_step(page)
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+                page.wait_for_load_state('networkidle')
+                page.click('details[data-more="addons"] > summary')
+                page.click('details[data-group="oil_data"] > summary')
+                page.wait_for_selector('#f-in-oil_flow_per_nozzle')
+                page.fill('#f-in-oil_flow_per_nozzle', '-1')
+                page.locator('#f-in-oil_flow_per_nozzle').blur()
+                want = 'Oil flow of one spray nozzle must be more than 0 and at most 6000 l/min.'
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + " .err');"
+                               " return !!e && e.textContent.indexOf(" + json.dumps(want)
+                               + ") >= 0; }", 20_000, 'the range in l/min under the question')
+                text = page.inner_text(f'{q} .err')
+                for raw in ('(0, 0.1]', 'oil_flow', 'not accepted'):
+                    self.assertNotIn(raw, text)
+                self.assertNotIn('oil_flow_per_nozzle', page.inner_text('#app'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator(f'{q} .err').evaluate("e => e.scrollIntoView({block: 'center'})")
+                self.screenshot(page, f'i73-range-oil-flow-{vp}', full_page=False)
+                page.fill('#f-in-oil_flow_per_nozzle', '2')
+                page.locator('#f-in-oil_flow_per_nozzle').blur()
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + "');"
+                               " return !!e && !e.classList.contains('bad'); }", 20_000,
+                               'a flow in the range accepted')
+                page.wait_for_load_state('networkidle')
+
 
 class OtherBackupRoll(BrowserCase):
     """SPEC30 package 10: the R16 case (marks once per turn of a 0.72 m backup roll, one

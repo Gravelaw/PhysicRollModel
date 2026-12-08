@@ -3425,10 +3425,10 @@ def case_from_answers(answers, preset):
         sec = _get(case, path)
         lack = [r for r in required if sec.get(r) is None]
         if lack:
-            qs = [QUESTION_BY_KEY[f'{path}.{r}'].wording.rstrip('?') for r in lack
-                  if f'{path}.{r}' in QUESTION_BY_KEY]
-            raise AnswerError(f'To use {label}, also answer: ' + '; '.join(qs) + '.',
-                              QUESTION_BY_KEY.get(f'{path}.{lack[0]}', QUESTIONS[0]).id)
+            qs = _required_questions(path, lack)
+            raise AnswerError(f'To use {label}, also answer: ' + '; '.join(
+                dict.fromkeys(q.wording.rstrip('?') for q in qs)) + '.',
+                (qs[0] if qs else QUESTIONS[0]).id)
     _roll_set_tidy(case, base, values)           # SPEC30 package 10
     _phase2_to_case(case)
     _tidy_optional(case, values)
@@ -4094,6 +4094,9 @@ def _recipe_answers(case):
     return values, origins
 
 
+SPEED_LAW_PATH = 'tribology.speed_law'
+
+
 def _speed_law_tidy(case):
     """SPEC25 package 9: the keys of the other form of an entered speed law are left out (the
     page hides them); a law with no form and no coefficient is not described."""
@@ -4110,6 +4113,12 @@ def _speed_law_tidy(case):
     for k in coeffs:
         if k not in keep:
             law[k] = None
+    # issue 73: the coefficients its form needs, asked in the questions' words
+    lack = [QUESTION_BY_KEY[f'{SPEED_LAW_PATH}.{k}']
+            for k in bproc.SPEED_LAW_REQUIRED.get(law.get('form'), ()) if law.get(k) is None]
+    if lack:
+        raise AnswerError('To use the law of friction against speed, also answer: '
+                          + '; '.join(q.wording for q in lack) + '.', lack[0].id)
 
 
 def sensitivity_asked(case):
@@ -4132,6 +4141,19 @@ def with_sensitivity(case, passes='last_checked'):
 
 def _section_questions(path):
     return [q for q in QUESTIONS if q.key == path or q.key.startswith(path + '.')]
+
+
+def _required_questions(path, lack):
+    """The questions that answer the required keys ``lack`` of the section ``path``: the key's
+    own question, else (issue 73: a key that is an object, such as the stack law of the coil
+    build-up) the first question inside it."""
+    out = []
+    for r in lack:
+        q = QUESTION_BY_KEY.get(f'{path}.{r}') or next(
+            (x for x in _section_questions(f'{path}.{r}')), None)
+        if q is not None:
+            out.append(q)
+    return out
 
 
 STACK_LAW_KEYS = {'constant': ('radial_modulus_pa',), 'ratio_of_hoop_modulus': ('ratio',),
@@ -4242,18 +4264,78 @@ def _phase2_tidy(case):
         # needed with it (the engine refuses the case without it), dropped with any other
         if fgc.get('gap_mode') == 'supplied_modulus':
             if fgc.get('effective_mill_modulus_n_m') is None:
-                _need('gap_mill_stiffness', 'the gauge control with a mill stiffness you enter')
+                _need('gap_mill_stiffness', CHOICE_NEED_LABELS['gap_mill_stiffness'])
         elif fgc.get('effective_mill_modulus_n_m') is not None:
             fgc['effective_mill_modulus_n_m'] = None
+        _gauge_response_tidy(fgc, (case.get('measurement') or {}).get('thickness_gauge'))
     reels = (case.get('foil_gauge_control') or {}).get('reels')
     if isinstance(reels, dict) and isinstance(reels.get('entry'), dict):
-        if reels['entry'].get('regulator_bandwidth_hz') is None:
-            reels['entry'].pop('regulator_bandwidth_hz', None)
+        entry = reels['entry']
+        # issue 73: the regulator's speed belongs to the answer "Yes" (a regulator acts): needed
+        # with it, dropped with "No" (the question is hidden then)
+        if entry.get('regulator') == 'direct' and entry.get('regulator_bandwidth_hz') is None:
+            _need('reel_regulator_bandwidth', CHOICE_NEED_LABELS['reel_regulator_bandwidth'])
+        if entry.get('regulator') != 'direct' or entry.get('regulator_bandwidth_hz') is None:
+            entry.pop('regulator_bandwidth_hz', None)
+
+
+# issue 73: the answers a choice makes necessary that ``_need`` asks for (question id -> what
+# the choice is called); with the other rules of ``needed_with_choice``
+CHOICE_NEED_LABELS = {'gap_mill_stiffness': 'the gauge control with a mill stiffness you enter',
+                      'rs_work_crown': 'a ground work-roll crown',
+                      'rs_entry_crown': 'a crown of the incoming strip',
+                      'reel_regulator_bandwidth': 'a tension regulator on the entry reel'}
 
 
 def _need(qid, label):
     raise AnswerError(f'To use {label}, also answer: {QUESTION_BY_ID[qid].wording}. The tool '
                       'never fills in a number for it.', qid)
+
+
+def needed_with_choice():
+    """Issue 73: {question id: (choice question id, choice values)} of the questions shown only
+    with an answer of another (``show_if``) that the check then refuses to leave empty. From
+    the rules that refuse them: the required keys of ``SECTIONS``, the keys of the stack law's
+    kind (``STACK_LAW_KEYS``) and of the speed law's form (the engine's
+    ``band_process.SPEED_LAW_REQUIRED``), the answers ``_need`` asks (``CHOICE_NEED_LABELS``)
+    and the stop before the coil (``STANDSTILL_IDS``)."""
+    need = set(CHOICE_NEED_LABELS) | set(STANDSTILL_IDS)
+    for path, (_, required, _) in SECTIONS.items():
+        need.update(QUESTION_BY_KEY[f'{path}.{r}'].id for r in required
+                    if f'{path}.{r}' in QUESTION_BY_KEY)
+    by_form = (('width_model.coil_winding.radial_law.', STACK_LAW_KEYS),
+               (SPEED_LAW_PATH + '.', bproc.SPEED_LAW_REQUIRED))
+    out = {}
+    for q in QUESTIONS:
+        if not q.show_if:
+            continue
+        if q.id in need:
+            out[q.id] = q.show_if
+            continue
+        for path, keys_of in by_form:
+            if q.key.startswith(path):
+                kinds = tuple(k for k, keys in keys_of.items()
+                              if q.key[len(path):] in keys and k in q.show_if[1])
+                if kinds:
+                    out[q.id] = (q.show_if[0], kinds)
+    return out
+
+
+def _gauge_response_tidy(fgc, gauge):
+    """Issue 73: the response time of the gauge control's signal is needed unless the thickness
+    gauge is described (the control then uses the gauge's own response time); given both, they
+    must be the same. Said in the questions' words before the engine refuses the case."""
+    own = fgc.get('gauge_time_constant_s')
+    q, qg = QUESTION_BY_ID['gauge_response'], QUESTION_BY_ID['gauge_time_constant']
+    if own is None and not isinstance(gauge, dict):
+        raise AnswerError(f'To use the gauge control, also answer: {q.wording}. Or describe the '
+                          f'thickness gauge under "{GROUP_TITLES["thickness_gauge"]}": the '
+                          'control then uses its response time.', q.id)
+    theirs = gauge.get('time_constant_s') if isinstance(gauge, dict) else None
+    if _isnum(own) and _isnum(theirs) and own != theirs:
+        a, b = _short_value(q, answer_from_si(q, own)), _short_value(qg, answer_from_si(qg, theirs))
+        raise AnswerError(f'"{q.wording}" ({a}) differs from "{qg.wording}" ({b}). Give one of '
+                          'them: with the thickness gauge described, leave the first empty.', q.id)
 
 
 def _phase3a_tidy(case):
@@ -4265,14 +4347,14 @@ def _phase3a_tidy(case):
         if isinstance(c, dict):
             if c.get('form') == 'parabolic':
                 if c.get('radius_amplitude_m') is None:
-                    _need('rs_work_crown', 'a ground work-roll crown')
+                    _need('rs_work_crown', CHOICE_NEED_LABELS['rs_work_crown'])
             else:
                 c.pop('radius_amplitude_m', None)
         e = rs_.get('entry_profile')
         if isinstance(e, dict):
             if e.get('form') == 'parabolic':
                 if e.get('crown_m') is None:
-                    _need('rs_entry_crown', 'a crown of the incoming strip')
+                    _need('rs_entry_crown', CHOICE_NEED_LABELS['rs_entry_crown'])
             else:
                 e.pop('crown_m', None)
     w = case.get('width_model') or {}
@@ -4486,6 +4568,11 @@ def _feed_tidy(case, base):
         del sh['feed']
         return
     dp = feed.get('pressure_fall_fraction')
+    if dp is None or feed.get('end') is None:
+        # issue 73: half of a feed of the starting point left (the other answer emptied)
+        qid = 'spray_feed_fall' if dp is None else 'spray_feed_end'
+        raise AnswerError('To use the header feed, also answer: '
+                          f'{QUESTION_BY_ID[qid].wording.rstrip("?")}.', qid)
     if _isnum(dp) and not 0 < dp <= bsr.FEED_FALL_MAX:
         raise AnswerError(f'The pressure drop must be more than 0 % and at most '
                           f'{bsr.FEED_FALL_MAX * 100:.0f} %.', 'spray_feed_fall')
@@ -4590,7 +4677,7 @@ def _tidy_optional(case, values):
         label, required, defaults = SECTIONS[path]
         lack = [r for r in required if _empty(sec.get(r))]
         if lack:
-            qs = [QUESTION_BY_KEY[f'{path}.{r}'] for r in lack]
+            qs = _required_questions(path, lack)
             names = list(dict.fromkeys(q.wording.rstrip('?') for q in qs))
             raise AnswerError(f'To use {label}, also answer: ' + '; '.join(names) + '.', qs[0].id)
         for k, d in defaults.items():
@@ -4790,6 +4877,221 @@ def _check_sentence(q, text, values):
     return f'{head} {rule} {shown}.'
 
 
+# Issue 73: engine checks that reached the page half translated (a case key, a bracket range in
+# SI units, a Python word), each said in the question's words and its own unit. The key must be
+# the question's own (a field of a list keeps the longer form). Other messages keep it.
+_E_NUM = r'-?[0-9.]+(?:[eE][-+]?[0-9]+)?'
+_E_KEY = r'[a-z_]+(?:(?:\.|: )[a-z_0-9]+)+'
+_LEAD_KEY_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?=[ \[])')
+_RANGE_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?:\[\d+\])? must be (?:null or |None or )?'
+                       rf'(?:a number |an int |finite )?in (?P<lb>[\[(])(?P<lo>{_E_NUM}), '
+                       rf'(?P<hi>{_E_NUM}|2\*pi|[a-z_]+)(?P<rb>[\])])(?: [^ ]+)?(?: or null)?\s*$')
+_PAIR_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be \[min, max\] with (?P<rule>0 < min < max|'
+                      r'0 <= min < max|min < max)\s*$')
+_INDEX_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})\[\d+\] must be an int >= 0\s*$')
+_CLASS_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must name a tolerance class of the product '
+                       r'\(words of one of: \[(?P<names>.*)\]\)\s*$')
+_EXCEED_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must not exceed (?P<other>[a-z_0-9]+)\s*$')
+_BARREL_RE = re.compile(rf'work_barrel_length_m / backup_barrel_length_m: the strip '
+                        rf'\((?P<w>{_E_NUM}) m\) is wider than a roll barrel')
+_ALIGN_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) is the roller (?:misalignment in m per m|radius '
+                       rf'difference across the strip width): (?P<lo>{_E_NUM}) to '
+                       rf'(?P<hi>{_E_NUM})\b')
+_NEEDS_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?: "(?P<choice>[a-z_]+)")? needs '
+                       rf'(?P<other>{_E_KEY})(?::.*)?\s*$')
+_NOZZLE_RE = re.compile(r'^\s*(?P<key>[a-z_.]+?):? nozzle index \d+ out of range \(header has '
+                        r'(?P<n>\d+) nozzles\)\s*$')
+_CENTRE_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}): a strip edge leaves the roll barrel for the roll '
+                        rf'stack \(.*; the shorter barrel from (?P<lo>{_E_NUM}) to '
+                        rf'(?P<hi>{_E_NUM}) m\)\s*$')
+_DIFFER_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) and (?P<other>{_E_KEY}) differ; enter one\b')
+_EDGE_COUNT_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be an int >= 0 with 2\*count <= '
+                            r'(?P<count>[a-z_]+); 0 when (?P<width>[a-z_]+) is null')
+# what the check says when a case key reached it unchanged (the generic fallback): code words
+_CODE_WORDS = ((r'\s+or null\b', ''), (r'\b(?:null|None) or\s+', ''), (r'>=', 'at least'),
+               (r'<=', 'at most'), (r'(?<=\s)>(?=\s)', 'more than'),
+               (r'(?<=\s)<(?=\s)', 'below'), (r'\bnonempty string\b', 'text'),
+               (r'\ba list of\s+', ''), (r'\bfinite number\b', 'number'))
+
+
+def _own_question(key):
+    """The question whose own key (not a parent's) is ``key`` ("a: b" read as "a.b"); a key
+    the engine shortens to its section and name ("tribology: mu_b") is the one question of
+    that section with that name."""
+    k = re.sub(r'\[\d+\]', '', key).replace(': ', '.')
+    if k in QUESTION_BY_KEY:
+        return QUESTION_BY_KEY[k]
+    head, _, name = k.partition('.')
+    if '.' in name:
+        return None
+    hits = [q for q in QUESTIONS if q.key.startswith(head + '.') and q.key.endswith('.' + name)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _choice_label_of(q, value):
+    return next((lab for v, lab in q.choices if v == value), value)
+
+
+def _sibling(q, name):
+    """The question of the key ``name`` in ``q``'s own section."""
+    return QUESTION_BY_KEY.get(q.key.rpartition('.')[0] + '.' + name)
+
+
+def _head(q):
+    w = q.wording
+    return f'The answer to "{w}"' if w.endswith('?') else w
+
+
+def _si_number(q, x, unit=True, toward=0):
+    """An SI number of ``q``'s key in the question's own unit ("1000 ms"), or None. Kept to 6
+    digits; a limit is rounded into its range (``toward`` +1 up for a lower limit, -1 down for
+    an upper one), so the number shown is itself accepted."""
+    if q.kind not in ('number', 'numbers', 'positions') or not _isnum(x):
+        return None
+    try:
+        v = _num_display(x, q.unit, 0.0)
+    except (ValueError, TypeError, KeyError):
+        return None
+    lab = unit_label(q.unit) if (q.unit and unit) else ''
+    v = float(f'{v:.12g}')                       # the unit change's last-digit noise
+    g = float(f'{v:.6g}')
+    if toward and g != v and (g > v) != (toward > 0):
+        step = 10.0 ** (math.floor(math.log10(abs(v))) - 5)
+        g = float(f'{g + toward * step:.6g}')
+    num = f'{g:.0f}' if 1e4 <= abs(g) < 1e9 and g == int(g) else f'{g:.6g}'
+    return num + (f' {lab}' if lab else '')
+
+
+def _range_words(q, lb, lo, hi, rb, whole=False):
+    a = _si_number(q, lo, unit=False, toward=1)
+    b = (f'"{hi.wording.rstrip("?")}"' if isinstance(hi, Question)
+         else _si_number(q, hi, toward=-1))
+    if a is None or b is None:
+        return None
+    kind = 'a whole number ' if whole else ''
+    if lb == '[' and rb == ']' and not isinstance(hi, Question):
+        return f'{_head(q)} must be {kind}from {a} to {b}.'
+    low = 'at least' if lb == '[' else 'more than'
+    high = 'at most' if rb == ']' else 'below'
+    return f'{_head(q)} must be {kind}{low} {a} and {high} {b}.'
+
+
+def _engine_sentence(text, values):
+    """(question id, plain sentence) for the engine checks of issue 73, or None."""
+    m = _LEAD_KEY_RE.match(text)
+    q = _own_question(m.group('key')) if m else None
+    if q is not None and m.group('key') != q.key:
+        # a shortened key ("tribology: mu_b"): the check read with the question's own key
+        short = _check_sentence(q, q.key + text[m.end():], values)
+        if short:
+            return q.id, short
+    m = _RANGE_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        h = m.group('hi')
+        hi = (2 * math.pi if h == '2*pi' else _sibling(q, h) if re.fullmatch('[a-z_]+', h)
+              else float(h))
+        s = _range_words(q, m.group('lb'), float(m.group('lo')), hi, m.group('rb'),
+                         whole=' an int in ' in text) if hi is not None else None
+        return (q.id, s) if s else None
+    m = _EXCEED_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        other = _sibling(q, m.group('other'))
+        if other is not None:
+            return q.id, f'{_head(q)} must not be more than "{other.wording.rstrip("?")}".'
+    m = _NEEDS_RE.match(text)
+    if m and _own_question(m.group('key')) is not None and \
+            _own_question(m.group('other')) is not None:
+        q, other = _own_question(m.group('key')), _own_question(m.group('other'))
+        what = f'"{q.wording.rstrip("?")}"'
+        if m.group('choice'):
+            lab = _choice_label_of(q, m.group('choice'))
+            # a choice whose words quote another title is not quoted again
+            what = (lab[0].lower() + lab[1:] if '"' in lab and lab.startswith('The ')
+                    else f'"{lab}"')
+        return other.id, f'To use {what}, also answer: {other.wording.rstrip("?")}.'
+    m = _NOZZLE_RE.match(text)
+    if m:
+        n = int(m.group('n'))
+        q = _own_question(m.group('key')) if '.' in m.group('key') else None
+        if q is None:
+            q = next((QUESTION_BY_ID[i] for i in ('blocked_nozzles', 'coverage_blocked_nozzles')
+                      if any(_isnum(x) and not 1 <= x <= n
+                             for x in ((values or {}).get(i) or []))),
+                     QUESTION_BY_ID['nozzle_levels'])
+        return q.id, f'"{q.wording}": the nozzles are numbered from 1 to {n}.'
+    m = _CENTRE_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        length = _si_number(q, float(m.group('hi')) - float(m.group('lo')))
+        return q.id, (f'"{q.wording}": the strip would leave the roll barrel. Both strip '
+                      f'edges must stay on the shorter barrel ({length} long).')
+    m = _DIFFER_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q, other = _own_question(m.group('key')), _own_question(m.group('other'))
+        if other is not None:
+            return q.id, (f'"{q.wording.rstrip("?")}" and "{other.wording.rstrip("?")}" differ. '
+                          'Give the same value in both, or leave one empty.')
+        return q.id, (f'"{q.wording.rstrip("?")}" differs from the value your starting point '
+                      'gives for it elsewhere. Give that value, or leave it empty.')
+    m = _ALIGN_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        s = _range_words(q, '[', float(m.group('lo')), float(m.group('hi')), ']')
+        return (q.id, s) if s else None
+    m = _PAIR_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        rule = {'0 < min < max': ' Both must be more than 0.',
+                '0 <= min < max': ' Neither may be negative.', 'min < max': ''}[m.group('rule')]
+        return q.id, (f'"{q.wording}": enter two numbers, the lowest first. The first must be '
+                      f'below the second.{rule}')
+    m = _INDEX_RE.match(text)
+    if m and _own_question(m.group('key')) is not None and \
+            _own_question(m.group('key')).kind in ('numbers', 'nozzles'):
+        q = _own_question(m.group('key'))
+        return q.id, f'"{q.wording}": the nozzles are numbered from 1. Enter whole numbers.'
+    m = _EDGE_COUNT_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        count, width = _sibling(q, m.group('count')), _sibling(q, m.group('width'))
+        if count is not None and width is not None:
+            return q.id, (f'"{q.wording}" must be a whole number, at most half of '
+                          f'"{count.wording.rstrip("?")}". It is 0 without "{width.wording}" '
+                          'and at least 1 with it.')
+    m = _CLASS_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        names = re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", m.group('names'))
+        names = [a or b for a, b in names]
+        return q.id, (f'"{q.wording}": write the words of one class of the product: '
+                      + '; '.join(f'"{n}"' for n in names) + '.')
+    m = _BARREL_RE.search(text)
+    if m:
+        w = float(m.group('w'))
+        q = QUESTION_BY_ID['rs_backup_barrel']
+        mine = (values or {}).get('rs_backup_barrel')
+        qid = 'rs_backup_barrel' if _isnum(mine) and mine < w * 1e3 else 'barrel_length'
+        return qid, (f'The strip ({_si_number(q, w)}) is wider than a roll barrel. '
+                     f'"{QUESTION_BY_ID["barrel_length"].wording}" and "{q.wording}" must be at '
+                     'least the strip width.')
+    if 'gauge_time_constant_s is needed' in text or \
+            'interlayer_gap_m is required unless' in text:
+        q = QUESTION_BY_ID['gauge_response' if 'gauge_time' in text else 'coil_gap']
+        what = 'the gauge control' if q.id == 'gauge_response' else 'the coil cooling'
+        return q.id, f'To use {what}, also answer: {q.wording}.'
+    if re.match(r'^\s*setup_check needs a product\b', text):
+        return 'product', 'Choose the product: the limits come from it.'
+    return None
+
+
+def _code_free(text):
+    for a, b in _CODE_WORDS:
+        text = re.sub(a, b, text)
+    return text
+
+
 def _plain_error(message, values=None):
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
@@ -4799,14 +5101,18 @@ def _plain_error(message, values=None):
     short = _check_sentence(q, text, values) if q is not None else None
     if short:
         return {'question': qid, 'step': q.step, 'text': short}
+    eng = _engine_sentence(text, values)
+    if eng is not None:
+        q = QUESTION_BY_ID.get(eng[0]) or RECIPE_QUESTION_BY_ID.get(eng[0])
+        return {'question': eng[0], 'step': q.step if q else None, 'text': eng[1]}
     if q is not None:
         return {'question': qid, 'step': q.step,
                 'text': f'The answer to "{q.wording}" is not accepted: '
-                        f'{engine_message_words(text)}. Check the value and its unit, or set it '
-                        'back to "Don\'t know".'}
+                        f'{_code_free(engine_message_words(text))}. Check the value and its '
+                        'unit, or set it back to "Don\'t know".'}
     return {'question': None, 'step': None,
-            'text': f'The inputs are not accepted: {engine_message_words(text)}. Check the '
-                    'values you changed last.'}
+            'text': f'The inputs are not accepted: {_code_free(engine_message_words(text))}. '
+                    'Check the values you changed last.'}
 
 
 # ============================================================================= dependent answers
