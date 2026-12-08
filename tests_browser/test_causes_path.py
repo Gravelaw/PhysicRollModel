@@ -317,6 +317,10 @@ class HeaderFeed(BrowserCase):
         end, fall = '#f-q-spray_feed_end', '#f-q-spray_feed_fall'
         for vp in VIEWPORTS:
             with self.subTest(viewport=vp):
+                # an end chosen and the drop not yet entered: the check refuses and the page
+                # says so under the drop (an expected answer; it was met only on a slow run,
+                # when more than the check's 450 ms passed before the drop was typed)
+                self.allow_refusal(400, r'^/api/case/check$')
                 page = self.open_page(vp)
                 self._mill_step(page)
                 page.click('details[data-more="addons"] > summary')
@@ -330,6 +334,10 @@ class HeaderFeed(BrowserCase):
                               page.inner_text(fall))
                 self.assertEqual(page.inner_text(f'{fall} .unit'), '%')
                 self.assertEqual(page.input_value('#f-in-spray_feed_fall'), '')   # no default
+                self.expect_js(page, "() => { const e = document.querySelector('" + fall +
+                               " .err'); return !!e && e.textContent.indexOf('To use the header"
+                               " feed, also answer: How much lower is the pressure at the far"
+                               " end') >= 0; }", 20_000, 'the plain message under the drop')
                 page.fill('#f-in-spray_feed_fall', '6.8')
                 page.locator('#f-in-spray_feed_fall').blur()
                 self.expect_js(page, "() => { const t = document.querySelector('#strip-nozzles');"

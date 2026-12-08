@@ -198,6 +198,9 @@ class BetweenThePasses(BrowserCase):
     def test_inputs_waits_stop_weight_and_idle_roll(self):
         for vp in VIEWPORTS:
             with self.subTest(viewport=vp):
+                # "After a stop" chosen and its two answers not yet given: the check refuses
+                # and the page says so under the minutes (an expected answer)
+                self.allow_refusal(400, r'^/api/case/check$')
                 page = self.open_page(vp)
                 self._mill_step(page)
                 # (a) the fold "Between the passes" with two waits entered
@@ -210,6 +213,10 @@ class BetweenThePasses(BrowserCase):
                 self._fold(page, 'coil_run')
                 page.click('#f-q-ac_roll_start label:has-text("After a stop")')
                 page.wait_for_selector('#f-in-ac_standstill')
+                self.expect_js(page, "() => { const e = document.querySelector("
+                               "'#f-q-ac_standstill .err'); return !!e && e.textContent.indexOf("
+                               "'To start after a stop, also answer') >= 0; }", 20_000,
+                               'the plain message under the minutes of the stop')
                 page.fill('#f-in-ac_standstill', '60')
                 page.locator('#f-in-ac_standstill').blur()
                 page.click('#f-q-ac_standstill_coolant label:has-text("No, they were off")')
