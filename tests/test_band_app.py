@@ -781,13 +781,14 @@ class InputStepsPackage4Test(unittest.TestCase):
             t = err(changes)['text']
             self.assertNotIn('>=', t)
             self.assertEqual(t.count(bpl.QUESTION_BY_ID[next(iter(changes))].wording), 1, t)
-        # without the other answer's value the sentence leaves it out; other engine messages
-        # keep their longer form
+        # without the other answer's value the sentence leaves it out; another engine message
+        # that starts with the field names it once too (second audit of issue 73)
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers({'values': {'exit_gauge': 80.0}}, p)
         self.assertTrue(bpl.plain_error(cm.exception)['text'].endswith('below the entry gauge.'))
-        self.assertIn('is not accepted', bpl.plain_error(
-            ValueError('pass.width_m must be a finite number'))['text'])
+        self.assertEqual(bpl.plain_error(
+            ValueError('pass.width_m must be a finite number'))['text'],
+            'Strip width must be a number.')
         # issue 73: an engine range in SI is said in the field's own unit
         self.assertEqual(bpl.plain_error(
             ValueError('pass.width_m must be finite in (0, 10] m'))['text'],

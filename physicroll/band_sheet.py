@@ -412,6 +412,10 @@ def _default(q, pre_values, preset_label, literature, way=None):
         if set(vals) == {v for v, _ in dq.choices}:          # any answer of the choice
             return 'none', f'none: needed when you answer "{_wording(dq, way)}"'
         labs = [_choice_label(dq.choices, v) or str(v) for v in vals]
+        if set(labs) <= {'Yes', 'No'}:
+            # a bare "Yes" does not say which question: the choice's question is named
+            return 'none', (f'none: needed when you answer "{labs[0]}" to '
+                            f'"{_wording(dq, way)}"')
         return 'none', 'none: needed when you choose ' + ' or '.join(f'"{x}"' for x in labs)
     return 'none', 'none: if left empty, the tool treats it as not known'
 

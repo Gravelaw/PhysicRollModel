@@ -2680,9 +2680,8 @@ SECTIONS = {
     'mill_limits.exit_reel_drive': ('the rewind reel drive', (), APP_PROV),
     'tribology.speed_law': ('the law of friction against speed', ('form', 'provenance'), {}),
 }
-SECTION_NAMES = {'width_model': 'a roll thermal model (width model)',
-                 'tribology': 'rolling-oil data (tribology)', 'lubrication': 'a simple oil film '
-                 'check', 'coolant': 'a simple spray coverage check'}
+SECTION_NAMES = {'width_model': 'roll thermal model', 'tribology': 'rolling-oil data',
+                 'lubrication': 'simple oil film check', 'coolant': 'simple spray coverage check'}
 
 
 def questions(step=None):
@@ -2819,8 +2818,8 @@ def canonical_nozzles(case):
 
 def _num_si(q, label, value, unit, origin):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise AnswerError(f'"{label}" must be a number in '
-                          f'{unit_label(unit) or "plain numbers"}', q.id)
+        lab = unit_label(unit)
+        raise AnswerError(f'"{label}" must be a number' + (f' in {lab}.' if lab else '.'), q.id)
     if unit == 'pos_mm':
         return value / 1e3 + origin
     return to_si(value, unit)
@@ -2842,20 +2841,20 @@ def _field_si(q, f, value, origin):
         return _num_si(q, label, value, f.unit, origin)
     if f.kind == 'numbers':
         if not isinstance(value, list):
-            raise AnswerError(f'"{label}" must be a list of numbers', q.id)
+            raise AnswerError(f'"{label}" must be a list of numbers.', q.id)
         return [_num_si(q, label, v, f.unit, origin) for v in value]
     if f.kind == 'text':
         if value is None:
             return None
         if not isinstance(value, str):
-            raise AnswerError(f'"{label}" must be text', q.id)
+            raise AnswerError(f'"{label}" must be text.', q.id)
         return value.strip() or None
     if f.kind == 'yesno':
         if value is not None and not isinstance(value, bool):
-            raise AnswerError(f'"{label}" must be yes, no or unknown', q.id)
+            raise AnswerError(f'"{label}" must be yes, no or unknown.', q.id)
         return value
     if value not in [c[0] for c in f.choices]:
-        raise AnswerError(f'"{label}": choose one of the listed answers', q.id)
+        raise AnswerError(f'"{label}": choose one of the listed answers.', q.id)
     return value
 
 
@@ -2869,6 +2868,34 @@ def _field_display(f, value, origin):
     return value
 
 
+# a lower limit this small (SI) only keeps a value off 0 (the question's range)
+TINY_LOWER_LIMIT_SI = 1e-8
+
+
+def _outside_words(q):
+    """Second audit of issue 73: an answer outside the question's own range, said with that
+    range in the question's unit (a limit rounded into the range)."""
+    hi = _si_number(q, q.hi_si, toward=-1) if q.hi_si is not None else None
+    if q.lo_si is not None and 0 < q.lo_si <= TINY_LOWER_LIMIT_SI:
+        low = 'more than 0'                      # a guard against 0, said as such
+    elif q.lo_si == 0:
+        low = 'from 0' if hi is not None else 'not negative'
+    elif q.lo_si is not None:
+        lo = _si_number(q, q.lo_si, unit=hi is None, toward=1)
+        low = None if lo is None else f'from {lo}' if hi is not None else f'at least {lo}'
+    else:
+        low = ''
+    if low is None or (q.hi_si is not None and hi is None):
+        return f'{_head(q)} is outside the range the tool accepts.'
+    if not low:
+        return f'{_head(q)} must be at most {hi}.'
+    if hi is None:
+        return f'{_head(q)} must ' + ('not be negative.' if low == 'not negative'
+                                       else f'be {low}.')
+    join = ' to ' if low.startswith('from') else ' and at most '
+    return f'{_head(q)} must be {low}{join}{hi}.'
+
+
 def answer_to_si(q, value, origin_m=0.0):
     """One answer in display units -> the case value (SI). ``None`` means unknown."""
     if value is None:
@@ -2876,27 +2903,27 @@ def answer_to_si(q, value, origin_m=0.0):
     if q.kind == 'number':
         out = _num_si(q, q.wording, value, q.unit, origin_m)
         if q.lo_si is not None and out < q.lo_si or q.hi_si is not None and out > q.hi_si:
-            raise AnswerError(f'"{q.wording}" is outside the range the tool accepts', q.id)
+            raise AnswerError(_outside_words(q), q.id)
         return out
     if q.kind in ('positions', 'numbers', 'nozzles'):
         if not isinstance(value, list):
-            raise AnswerError(f'"{q.wording}" must be a list of numbers', q.id)
+            raise AnswerError(f'{_head(q)} must be a list of numbers.', q.id)
         return [_num_si(q, q.wording, v, q.unit, origin_m) for v in value]
     if q.kind == 'yesno':
         if not isinstance(value, bool):
-            raise AnswerError(f'"{q.wording}" must be yes, no or unknown', q.id)
+            raise AnswerError(f'{_head(q)} must be yes, no or unknown.', q.id)
         return value
     if q.kind == 'text':
         if not isinstance(value, str):
-            raise AnswerError(f'"{q.wording}" must be text', q.id)
+            raise AnswerError(f'{_head(q)} must be text.', q.id)
         return value.strip() or None
     if q.kind == 'choice':
         if value not in [c[0] for c in q.choices]:
-            raise AnswerError(f'"{q.wording}": choose one of the listed answers', q.id)
+            raise AnswerError(f'"{q.wording}": choose one of the listed answers.', q.id)
         return value
     # list of records
     if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
-        raise AnswerError(f'"{q.wording}" must be a list of entries', q.id)
+        raise AnswerError(f'{_head(q)} must be a list of entries.', q.id)
     if q.id == 'idle_rolls':                    # SPEC30 package 11
         return _idle_rolls_to_case(q, value)
     if q.id == 'bp_waits':                      # SPEC30 package 11
@@ -3004,7 +3031,7 @@ def _idle_rolls_to_case(q, value):
             rec['wall_m'] = None
         d = rec['diameter_m']
         if not 0 < d <= ccourse.IDLE_ROLL_MAX_DIAMETER_M:
-            raise AnswerError(f'{who}: the diameter must be above 0 and at most '
+            raise AnswerError(f'{who}: the diameter must be more than 0 and at most '
                               f'{ccourse.IDLE_ROLL_MAX_DIAMETER_M * 1000:.0f} mm.', q.id)
         has_j = rec['inertia_kg_m2'] is not None
         has_m = rec['mass_kg'] is not None or rec['form'] is not None
@@ -3018,13 +3045,13 @@ def _idle_rolls_to_case(q, value):
         if rec['form'] == 'tube' and rec['wall_m'] is None:
             raise AnswerError(f'{who}: a tube needs its wall thickness.', q.id)
         if rec['wall_m'] is not None and not 0 < rec['wall_m'] < d / 2:
-            raise AnswerError(f'{who}: the wall must be above 0 and less than half the '
+            raise AnswerError(f'{who}: the wall must be more than 0 and below half the '
                               'diameter.', q.id)
         for k, what in (('mass_kg', 'mass'), ('inertia_kg_m2', 'inertia')):
             if rec[k] is not None and not rec[k] > 0:
-                raise AnswerError(f'{who}: the {what} must be above 0.', q.id)
+                raise AnswerError(f'{who}: the {what} must be more than 0.', q.id)
         if rec['drag_torque_n_m'] is not None and rec['drag_torque_n_m'] < 0:
-            raise AnswerError(f'{who}: the drag torque must be 0 or more.', q.id)
+            raise AnswerError(f'{who}: the drag torque must not be negative.', q.id)
         roll = {'name': rec.get('name') or f'roll {i}', 'side': rec['side'], 'diameter_m': d}
         roll.update({k: rec[k] for k in ccourse.IDLE_ROLL_KEYS[3:] if rec.get(k) is not None})
         rolls.append(roll)
@@ -3125,13 +3152,13 @@ def _row_layout(rec):
                 raise AnswerError('Rows of the spray header: the nozzles of a block are a whole '
                                   f'number of 1 or more (block {i + 1}).', qid)
             if not sp > 0:
-                raise AnswerError('Rows of the spray header: the spacing of a block must be above '
-                                  f'0 (block {i + 1}).', qid)
+                raise AnswerError('Rows of the spray header: the spacing of a block must be more '
+                                  f'than 0 (block {i + 1}).', qid)
             b = {'count': int(c), 'spacing_m': sp}
             if widths:
                 if not widths[i] > 0:
-                    raise AnswerError('Rows of the spray header: a pattern width must be above 0 '
-                                      f'(block {i + 1}).', qid)
+                    raise AnswerError('Rows of the spray header: a pattern width must be more than '
+                                      f'0 (block {i + 1}).', qid)
                 b['footprint_width_m'] = widths[i]
             blocks.append(b)
         rec['blocks'] = blocks
@@ -4242,8 +4269,7 @@ def _phase2_tidy(case):
         if lack:
             qid = QUESTION_BY_KEY[f'width_model.coil_winding.radial_law.{lack[0]}'].id
             raise AnswerError('To use the stack stiffness, also answer: '
-                              + QUESTION_BY_ID[qid].wording + '. The tool never fills in a '
-                              'number for it.', qid)
+                              + QUESTION_BY_ID[qid].wording + '.', qid)
         for k in list(law):
             if k != 'kind' and k not in need:
                 del law[k]
@@ -4288,8 +4314,7 @@ CHOICE_NEED_LABELS = {'gap_mill_stiffness': 'the gauge control with a mill stiff
 
 
 def _need(qid, label):
-    raise AnswerError(f'To use {label}, also answer: {QUESTION_BY_ID[qid].wording}. The tool '
-                      'never fills in a number for it.', qid)
+    raise AnswerError(f'To use {label}, also answer: {QUESTION_BY_ID[qid].wording}.', qid)
 
 
 def needed_with_choice():
@@ -4423,7 +4448,8 @@ def _roll_set_tidy(case, base, values):
     radius = (case.get('pass') or {}).get('work_roll_radius_m')
     for d in (top, other):
         if not 0.02 < d <= 10.0:
-            raise AnswerError('A backup-roll diameter must be above 20 mm and at most 10 000 mm.',
+            raise AnswerError('A backup-roll diameter must be more than 20 mm and at most '
+                              '10000 mm.',
                               'bur_diameter_other' if d is other else 'bur_diameter')
         if isinstance(radius, (int, float)) and d < 2 * radius:
             raise AnswerError(f'Each backup roll must be at least as large as the work roll '
@@ -4847,8 +4873,7 @@ def _check_sentence(q, text, values):
     m = _CHECK_RE.match(text)
     if m is None or _question_of_key(m.group('key')) is not q:
         return None
-    w = q.wording
-    head = f'The answer to "{w}"' if w.endswith('?') else w
+    head = _head(q)
     if m.group('other'):
         q2 = _question_of_key(m.group('other'))
         if q2 is None:
@@ -4866,10 +4891,7 @@ def _check_sentence(q, text, values):
         return f'{head} {rule}.'
     if q.kind != 'number' or not q.unit:
         return None
-    try:
-        shown = _short_value(q, answer_from_si(q, x))
-    except (ValueError, TypeError, KeyError):
-        return None
+    shown = _si_number(q, x, toward=1 if m.group('op') in ('>=', '>') else -1)
     if shown is None:
         return None
     rule = {'>=': 'must be at least', '>': 'must be more than', '<=': 'must be at most',
@@ -4892,6 +4914,7 @@ _INDEX_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})\[\d+\] must be an int >= 0\s*$')
 _CLASS_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must name a tolerance class of the product '
                        r'\(words of one of: \[(?P<names>.*)\]\)\s*$')
 _EXCEED_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must not exceed (?P<other>[a-z_0-9]+)\s*$')
+_NOT_BELOW_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be at least (?P<other>[a-z_0-9]+)\s*$')
 _BARREL_RE = re.compile(rf'work_barrel_length_m / backup_barrel_length_m: the strip '
                         rf'\((?P<w>{_E_NUM}) m\) is wider than a roll barrel')
 _ALIGN_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) is the roller (?:misalignment in m per m|radius '
@@ -4908,7 +4931,13 @@ _DIFFER_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) and (?P<other>{_E_KEY}) differ;
 _EDGE_COUNT_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be an int >= 0 with 2\*count <= '
                             r'(?P<count>[a-z_]+); 0 when (?P<width>[a-z_]+) is null')
 # what the check says when a case key reached it unchanged (the generic fallback): code words
-_CODE_WORDS = ((r'\s+or null\b', ''), (r'\b(?:null|None) or\s+', ''), (r'>=', 'at least'),
+_CODE_WORDS = ((r'\bmust be a (?:finite )?number >= 0\b', 'must not be negative'),
+               (r'\bmust be (?:a )?(?:finite )?number (?=[<>]=? )', 'must be '),
+               (r'\bmust be a nonempty string\b', 'must not be empty'),
+               (r'\bmust be positive\b', 'must be more than 0'),
+               (r'\bmust be above\b', 'must be more than'), (r'\+/-\s*', '±'),
+               (r'(?<=\d) x (?=the\b)', ' times '),
+               (r'\s+or null\b', ''), (r'\b(?:null|None) or\s+', ''), (r'>=', 'at least'),
                (r'<=', 'at most'), (r'(?<=\s)>(?=\s)', 'more than'),
                (r'(?<=\s)<(?=\s)', 'below'), (r'\bnonempty string\b', 'text'),
                (r'\ba list of\s+', ''), (r'\bfinite number\b', 'number'))
@@ -4938,8 +4967,12 @@ def _sibling(q, name):
 
 
 def _head(q):
+    """How a sentence "X must ..." names the question: its words; in quotes when they hold a
+    comma (the sentence would run on); "The answer to ..." for a question."""
     w = q.wording
-    return f'The answer to "{w}"' if w.endswith('?') else w
+    if w.endswith('?'):
+        return f'The answer to "{w}"'
+    return f'"{w}"' if ',' in w else w
 
 
 def _si_number(q, x, unit=True, toward=0):
@@ -4958,7 +4991,7 @@ def _si_number(q, x, unit=True, toward=0):
     if toward and g != v and (g > v) != (toward > 0):
         step = 10.0 ** (math.floor(math.log10(abs(v))) - 5)
         g = float(f'{g + toward * step:.6g}')
-    num = f'{g:.0f}' if 1e4 <= abs(g) < 1e9 and g == int(g) else f'{g:.6g}'
+    num = f'{g:.0f}' if 1e4 <= abs(g) < 1e12 and g == int(g) else f'{g:.6g}'
     return num + (f' {lab}' if lab else '')
 
 
@@ -5000,6 +5033,12 @@ def _engine_sentence(text, values):
         other = _sibling(q, m.group('other'))
         if other is not None:
             return q.id, f'{_head(q)} must not be more than "{other.wording.rstrip("?")}".'
+    m = _NOT_BELOW_RE.match(text)
+    if m and _own_question(m.group('key')) is not None:
+        q = _own_question(m.group('key'))
+        other = _sibling(q, m.group('other'))
+        if other is not None:
+            return q.id, f'{_head(q)} must be at least "{other.wording.rstrip("?")}".'
     m = _NEEDS_RE.match(text)
     if m and _own_question(m.group('key')) is not None and \
             _own_question(m.group('other')) is not None:
@@ -5025,8 +5064,8 @@ def _engine_sentence(text, values):
     if m and _own_question(m.group('key')) is not None:
         q = _own_question(m.group('key'))
         length = _si_number(q, float(m.group('hi')) - float(m.group('lo')))
-        return q.id, (f'"{q.wording}": the strip would leave the roll barrel. Both strip '
-                      f'edges must stay on the shorter barrel ({length} long).')
+        return q.id, (f'"{q.wording}": both strip edges must stay on the shorter roll barrel '
+                      f'({length} long).')
     m = _DIFFER_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q, other = _own_question(m.group('key')), _own_question(m.group('other'))
@@ -5043,23 +5082,22 @@ def _engine_sentence(text, values):
     m = _PAIR_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q = _own_question(m.group('key'))
-        rule = {'0 < min < max': ' Both must be more than 0.',
-                '0 <= min < max': ' Neither may be negative.', 'min < max': ''}[m.group('rule')]
-        return q.id, (f'"{q.wording}": enter two numbers, the lowest first. The first must be '
-                      f'below the second.{rule}')
+        rule = {'0 < min < max': ', both more than 0', '0 <= min < max': ', neither negative',
+                'min < max': ''}[m.group('rule')]
+        return q.id, f'"{q.wording}": enter two different numbers, the lowest first{rule}.'
     m = _INDEX_RE.match(text)
     if m and _own_question(m.group('key')) is not None and \
             _own_question(m.group('key')).kind in ('numbers', 'nozzles'):
         q = _own_question(m.group('key'))
-        return q.id, f'"{q.wording}": the nozzles are numbered from 1. Enter whole numbers.'
+        return q.id, f'"{q.wording}": nozzle numbers are whole numbers from 1.'
     m = _EDGE_COUNT_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q = _own_question(m.group('key'))
         count, width = _sibling(q, m.group('count')), _sibling(q, m.group('width'))
         if count is not None and width is not None:
-            return q.id, (f'"{q.wording}" must be a whole number, at most half of '
-                          f'"{count.wording.rstrip("?")}". It is 0 without "{width.wording}" '
-                          'and at least 1 with it.')
+            return q.id, (f'{_head(q)} must be a whole number, at most half of '
+                          f'"{count.wording.rstrip("?")}"; 0 without "{width.wording}", at least 1 '
+                          'with it.')
     m = _CLASS_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q = _own_question(m.group('key'))
@@ -5092,6 +5130,34 @@ def _code_free(text):
     return text
 
 
+_LEAD_FIELD_RE = re.compile(r'^\s*(?P<list>[a-z_]+(?:\.[a-z_0-9]+)+)\[\d+\]\.(?P<f>[a-z_0-9]+)\b')
+_FALLBACK_TAIL = ' Check the value and its unit, or set it back to "Don\'t know".'
+
+
+def _fallback_sentence(q, text):
+    """Second audit of issue 73: an engine message of the question ``q`` that no shorter form
+    covers. When it starts with the field (a field of a list by its own name), the field is
+    named once: "<field> <the engine's rule>."; the tail says what to do unless the rule does.
+    Otherwise the longer form names the question first."""
+    m = _LEAD_FIELD_RE.match(text)
+    lq = QUESTION_BY_KEY.get(m.group('list')) if m else None
+    f = next((x for x in (lq.fields or ()) if x.name == m.group('f')), None) if lq else None
+    if f is not None and lq is q:
+        name = f'{q.wording.rstrip("?")}: {f.label}'
+        head, text = f'"{name}"', f'"{name}"' + text[m.end():]
+    else:
+        name, head = q.wording.rstrip('?'), _head(q)
+    said = _code_free(engine_message_words(text))
+    if not said.startswith(f'"{name}" '):
+        return (f'The answer to "{q.wording}" is not accepted: {said}.{_FALLBACK_TAIL}')
+    # the engine's own gloss of the key, after the field's name, is not said twice
+    rest = re.sub(r'^ \([^()]*\)(?= must\b)', '', said[len(name) + 2:].rstrip('.'))
+    tail = '' if re.search(r'\b(?:must|enter|leave|supply)\b', rest) else _FALLBACK_TAIL
+    if not rest.startswith(' must '):
+        head = f'"{name}"'                  # "<field> must ..." only; otherwise it stays quoted
+    return f'{head}{rest}.{tail}'
+
+
 def _plain_error(message, values=None):
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
@@ -5106,10 +5172,7 @@ def _plain_error(message, values=None):
         q = QUESTION_BY_ID.get(eng[0]) or RECIPE_QUESTION_BY_ID.get(eng[0])
         return {'question': eng[0], 'step': q.step if q else None, 'text': eng[1]}
     if q is not None:
-        return {'question': qid, 'step': q.step,
-                'text': f'The answer to "{q.wording}" is not accepted: '
-                        f'{_code_free(engine_message_words(text))}. Check the value and its '
-                        'unit, or set it back to "Don\'t know".'}
+        return {'question': qid, 'step': q.step, 'text': _fallback_sentence(q, text)}
     return {'question': None, 'step': None,
             'text': f'The inputs are not accepted: {_code_free(engine_message_words(text))}. '
                     'Check the values you changed last.'}

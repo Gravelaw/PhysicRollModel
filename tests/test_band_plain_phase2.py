@@ -116,7 +116,8 @@ class Phase2AnswersTest(unittest.TestCase):
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(a, p)
         self.assertEqual(cm.exception.question, 'stack_modulus')
-        self.assertIn('never fills in', str(cm.exception))
+        self.assertEqual(str(cm.exception),
+                         'To use the stack stiffness, also answer: Stiffness of the stack.')
 
 
 class Phase2SummaryTest(unittest.TestCase):

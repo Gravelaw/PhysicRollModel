@@ -501,7 +501,9 @@ The two links sit on the first step of each way in ("What do you see?" when you 
   treats it as not known"; a value that a choice makes necessary (the mill stiffness with "With a
   mill stiffness I enter", the stack stiffness with its kind of press test, a ground crown, the
   pressure drop of a fed header, the coefficients of a speed law, the stop before the coil) reads
-  "none: needed when you choose ..." with the choice's words. Only "Your value" and "Measured or
+  "none: needed when you choose ..." with the choice's words (a yes or no with its question:
+  "none: needed when you answer "Yes" to "Entry reel: does a tension regulator act on the
+  reel?""). Only "Your value" and "Measured or
   estimated" are white; the
   shaded columns are locked (the sheets are protected without a password, so a slip of the hand
   cannot change an id). Choices, yes/no and "measured, estimated" have a drop-down. Numbers in a

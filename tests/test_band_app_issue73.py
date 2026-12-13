@@ -201,8 +201,10 @@ class SheetTest(unittest.TestCase):
         # every answer of the choice makes it necessary: the choice question is named
         self.assertEqual(self.row(s, 'spray_feed_fall')['default_source'],
                          'none: needed when you answer "Where is the spray header fed?"')
+        # a yes or no choice is said with its question
         self.assertEqual(self.row(s, 'reel_regulator_bandwidth')['default_source'],
-                         'none: needed when you choose "Yes"')
+                         'none: needed when you answer "Yes" to "Entry reel: does a tension '
+                         'regulator act on the reel?"')
         setup = self.sheet('setup')
         self.assertEqual(self.row(setup, 'sl_exponent')['default_source'],
                          'none: needed when you choose "'
@@ -281,22 +283,22 @@ SWEEP = [
     ('foil_mill', 'causes', {'coil_hold_temperature': 1e6}, 'coil_hold_temperature',
      'Temperature of the coil after rolling must be from -23.15 to 326.85 °C.'),
     ('foil_mill', 'causes', {'ml_width_range': [3.0, 1.0]}, 'ml_width_range',
-     '"Strip width: narrowest and widest the mill rolls": enter two numbers, the lowest first. '
-     'The first must be below the second. Both must be more than 0.'),
+     '"Strip width: narrowest and widest the mill rolls": enter two different numbers, the '
+     'lowest first, both more than 0.'),
     ('foil_mill', 'causes', {'ml_unwind_range': [3.0, 1.0]}, 'ml_unwind_range',
-     '"Unwind reel: lowest and highest steady tension": enter two numbers, the lowest first. The '
-     'first must be below the second. Neither may be negative.'),
+     '"Unwind reel: lowest and highest steady tension": enter two different numbers, the lowest '
+     'first, neither negative.'),
     ('foil_mill', 'causes', {'ml_tilt_range': [3.0, 1.0]}, 'ml_tilt_range',
-     '"Tilt: smallest and largest screw position difference": enter two numbers, the lowest '
-     'first. The first must be below the second.'),
+     '"Tilt: smallest and largest screw position difference": enter two different numbers, the '
+     'lowest first.'),
     ('foil_mill', 'causes', {'core_stiffness': 1.0}, 'stack_law_kind',
      'To use the coil build-up, also answer: How stiff a stack of your foil is (from a press '
      'test).'),
     ('foil_mill', 'causes', {'thickness_class': 'x'}, 'product',
      'Choose the product: the limits come from it.'),
     ('example_battery_foil', 'causes', {'step_test_nozzles': [0.0]}, 'step_test_nozzles',
-     '"A test you ran: the nozzles of the spray zone you closed": the nozzles are numbered from '
-     '1. Enter whole numbers.'),
+     '"A test you ran: the nozzles of the spray zone you closed": nozzle numbers are whole '
+     'numbers from 1.'),
     ('example_battery_foil', 'causes', {'shapemeter_zone_count': -1.0}, 'shapemeter_zone_count',
      'The answer to "How many zones does it have?" must be a whole number from 1 to 400.'),
     ('example_battery_foil', 'causes', {'shapemeter_edge_zone_width': -1.0},
@@ -305,9 +307,9 @@ SWEEP = [
      'is one measuring zone of your flatness roll".'),
     ('example_battery_foil', 'causes', {'shapemeter_edge_zone_width': 1e-6},
      'shapemeter_edge_zone_count',
-     '"Narrower zones at the strip edges: how many at each side" must be a whole number, at most '
-     'half of "How many zones does it have". It is 0 without "Narrower zones at the strip '
-     'edges: their width" and at least 1 with it.'),
+     'Narrower zones at the strip edges: how many at each side must be a whole number, at most '
+     'half of "How many zones does it have"; 0 without "Narrower zones at the strip edges: '
+     'their width", at least 1 with it.'),
     ('example_battery_foil', 'causes', {'shapemeter_spreading': -1.0}, 'shapemeter_spreading',
      'Share of a zone\'s signal that spreads to each neighbour must be from 0 to 25 %.'),
     ('example_battery_foil', 'causes', {'step_test_nozzles': [1e9]}, 'step_test_nozzles',
@@ -324,8 +326,8 @@ SWEEP = [
     ('example_setup_check', 'causes', {'reel_motor_inertia': -1.0}, 'reel_motor_inertia',
      'Entry reel: motor and mandrel inertia must be more than 0 and at most 100000 kg·m².'),
     ('example_setup_check', 'causes', {'strip_centre': -1.0}, 'strip_centre',
-     '"Strip centre on the barrel": the strip would leave the roll barrel. Both strip edges must '
-     'stay on the shorter barrel (1500 mm long).'),
+     '"Strip centre on the barrel": both strip edges must stay on the shorter roll barrel '
+     '(1500 mm long).'),
     ('foil_mill', 'causes', {'coil_hold_time': 0.0}, 'coil_hold_temperature',
      'To use "How long the coil stays at that temperature", also answer: Temperature of the coil '
      'after rolling.'),
@@ -341,6 +343,29 @@ SWEEP = [
     ('example_mill_data', 'causes', {'rs_backup_barrel': 1e-6}, 'rs_backup_barrel',
      'The strip (1200 mm) is wider than a roll barrel. "Work-roll barrel length" and "Backup '
      'roll barrel length" must be at least the strip width.'),
+    # second audit: the field named once, no lead-in; the engine's own "what to do" is the tail
+    ('foil_mill', 'causes', {'ml_max_force': -1.0}, 'ml_max_force',
+     'Largest rolling force of the mill must be more than 0: a limit of zero would make every '
+     'pass fail; leave it empty if it is not known.'),
+    # a field of a list by its own name
+    ('foil_mill', 'causes', {'ml_drive_power': [{'roll_surface_speed_m_s': -1501.0,
+                                                 'max_motor_power_w': 650.0}]}, 'ml_drive_power',
+     '"Main drive power against roll speed: Up to roll speed" must not be negative.'),
+    ('example_mill_data', 'causes', {'rs_entry_wedge': 1e6}, 'rs_entry_wedge',
+     'Wedge of the incoming strip must be within ±0.2 times the entry gauge (±0.01 mm; entry '
+     'thickness at the far strip edge minus the near edge).'),
+    ('foil_mill', 'causes', {'nozzle_pattern_width': -1.0}, 'nozzle_pattern_width',
+     'Pattern width along the roll at the nozzle\'s distance must be more than 0 and at most '
+     '5000 mm.'),
+    ('foil_mill', 'causes', dict(REEL, reel_regulator='none', reel_coil_radius=1e-6),
+     'reel_coil_radius',
+     'Entry coil: diameter at the start must be at least "Entry coil: core diameter".'),
+    # the question's own range, in its unit (a guard against 0 said as "more than 0")
+    ('foil_mill', 'causes', {'band_width': 1e6}, 'band_width',
+     'The answer to "How wide is one band across the strip?" must be at most 10000 mm.'),
+    ('foil_mill', 'causes', {'ac_compensation_error': -1.0}, 'ac_compensation_error',
+     'Both reels: tension error left by the inertia compensation while the speed changes must be '
+     'from 0 to 100 %.'),
 ]
 
 
@@ -355,6 +380,21 @@ class SweepTest(unittest.TestCase):
                 self.assertIsNone(RAW.search(text), text)
                 for word in bpl.FORBIDDEN:
                     self.assertNotIn(word.lower(), text.lower())
+
+    def test_a_name_with_a_comma_is_quoted_and_a_large_limit_is_in_digits(self):
+        # the sentence would run on after the comma; 1e9 is written out
+        self.assertEqual(check('example_along_coil', 'setup', ac_coil_mass=-1.0), (
+            'ac_coil_mass', 'mill',
+            '"Weight of a full entry coil, from the scale" must be more than 0.'))
+        self.assertEqual(
+            check(strip_temperature_scan=[{'position': -1.0, 'temperature': 80.0}]), (
+                'strip_temperature_scan', 'mill',
+                '"Strip temperature across the width, measured after the roll gap" must be at '
+                'least 3 strictly increasing positions on the barrel.'))
+        self.assertEqual(check(interface_conductance=-1.0), (
+            'interface_conductance', 'mill',
+            'Heat-transfer coefficient between strip and work roll in the roll gap must be from '
+            '1000 to 1000000000 W/(m²·K).'))
 
     def test_the_thickness_class_names_the_classes_in_words(self):
         q, step, text = check('foil_mill', 'setup', thickness_class='x')
@@ -371,9 +411,16 @@ class SweepTest(unittest.TestCase):
                                'To use the coil cooling, also answer: Gap between the laps.'))
 
     def test_the_generic_fallback_stays(self):
+        # second audit: a message that starts with the field names it once, with no lead-in
         out = bpl.plain_error(ValueError('pass.width_m must be a finite number'))
-        self.assertEqual(out['question'], 'strip_width')
-        self.assertIn('is not accepted', out['text'])
+        self.assertEqual((out['question'], out['text']), ('strip_width',
+                                                         'Strip width must be a number.'))
+        # one that does not keeps the longer form, naming the question first
+        out = bpl.plain_error(ValueError('the strip of pass.width_m is not rolled'))
+        self.assertEqual((out['question'], out['text']), (
+            'strip_width', 'The answer to "Strip width" is not accepted: the strip of "Strip '
+            'width" is not rolled. Check the value and its unit, or set it back to "Don\'t '
+            'know".'))
         out = bpl.plain_error(ValueError('something the tool cannot place'))
         self.assertEqual((out['question'], out['step']), (None, None))
         self.assertTrue(out['text'].startswith('The inputs are not accepted: '))

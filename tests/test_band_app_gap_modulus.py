@@ -113,7 +113,8 @@ class CaseTest(unittest.TestCase):
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(answers(p, gap_mode='supplied_modulus', **{QID: -1.0}), p)
         self.assertEqual(cm.exception.question, QID)
-        self.assertIn('outside the range the tool accepts', str(cm.exception))
+        self.assertEqual(str(cm.exception),
+                         'Mill stiffness for the gauge control must be from 0 to 1000000 kN/mm.')
 
 
 class SheetTest(unittest.TestCase):
