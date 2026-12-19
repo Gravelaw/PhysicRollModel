@@ -14,9 +14,10 @@ unchanged; the build tools are never a dependency of the wheel.
 | `packaging/windows/band-app.iss` | the Inno Setup script (per-user install, Start menu entry, uninstaller) |
 | `packaging/windows/smoke_installed.py` | the smoke test of the built or installed program (standard library only) |
 | `packaging/build_info.py` | writes `build/build_info.json` (version, commit, build date, Python) |
+| `packaging/release_info.py` | prints a release's version, tag, notes file, pre-release flag and file names; checks the tag and the notes |
 | `packaging/build-requirements.txt` | the pinned build tools |
 | `packaging/THIRD-PARTY-NOTICES.md` | the licences of what the installer carries |
-| `.github/workflows/windows-app.yml` | the CI job that builds, installs, smoke-tests and keeps the installer |
+| `.github/workflows/windows-app.yml` | the CI job that builds, installs, smoke-tests and keeps the installer; on a version tag also the wheel and the GitHub release |
 
 ## In CI
 
@@ -33,6 +34,8 @@ which compiles the installer and a second one of the same program with the highe
 and uninstalls. The installer is kept as the artifact `band-screening-setup-<version>-<commit>`
 (`band-screening-setup-<version>` for a tag), 90 days; the logs, the PyInstaller warnings file
 and the folder listing as `frozen-app-diagnostics`. Sizes and times are in the job summary.
+A pull request or a branch push runs this job only. A version tag and "Run workflow" also run
+the wheel job and a release job ("Making a release", below).
 
 What the smoke test asserts (each a numbered line in the log, `PASS`, `FAIL` or `INFO`; the last
 line is `RESULT: all asserted checks passed` or `RESULT: FAILED <checks>`): I1 the silent
@@ -55,8 +58,8 @@ build\venv\Scripts\python -m pip install -r packaging\build-requirements.txt
 build\venv\Scripts\python -m pip install --no-deps .
 build\venv\Scripts\python packaging\build_info.py
 build\venv\Scripts\python -m PyInstaller packaging\windows\band-app.spec --noconfirm --clean
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.0.dev1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
-python packaging\windows\smoke_installed.py --installer build\installer\band-screening-setup-0.3.0.dev1.exe
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.0rc1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
+python packaging\windows\smoke_installed.py --installer build\installer\band-screening-setup-0.3.0rc1.exe
 ```
 
 The program is `dist\BandScreening\BandScreening.exe`; the installer
@@ -82,6 +85,55 @@ python3 packaging/windows/smoke_installed.py --program $S/dist/BandScreening/Ban
 
 (`pip install --no-deps .` from the checkout would write `build/` and an `.egg-info` folder into
 it; installing from a copy keeps the checkout clean.)
+
+## Making a release
+
+A release puts three files on the repository's Releases page: the installer
+`band-screening-setup-<version>.exe`, the wheel `physicroll-<version>-py3-none-any.whl` and
+`SHA256SUMS.txt`. The workflow `Windows app` makes it from a version tag; nobody uploads a file
+by hand.
+
+1. **Set the version** in `pyproject.toml` (`version = "..."`), in the canonical PEP 440 form:
+   `0.3.0rc1`, `0.3.0`, `0.3.1.dev1` (not `0.3.0-rc1` or `v0.3.0`). A version with `a`, `b`,
+   `rc` or `dev` is published as a pre-release. `python packaging/release_info.py` prints the
+   tag, the notes file, the pre-release flag and the file names it gives.
+2. **Write the notes** `docs/releases/<version>.md`: what the version is and has, the downloads,
+   how to install and check them, the known limits. They become the release's text. They must
+   name the version and hold no placeholder (`TODO`, `TBD`, ...): `python
+   packaging/release_info.py --check-notes` and `tests/test_release_step.py` check it.
+3. **Merge to `main`** through a pull request, with the checks passing.
+4. **Rehearse.** GitHub, Actions, "Windows app", "Run workflow" on `main`. It runs the Windows
+   job, the wheel job and `release-rehearsal`: the notes check, the installer and the wheel of
+   that run, `SHA256SUMS.txt`, and in the job summary the title, the pre-release flag and the
+   files with their sizes. The three files are kept as the artifact `release-rehearsal`. This job
+   has a read-only token and no release command: it cannot make or change a release. (By hand on
+   `main` the installer's name ends in the commit; on the tag it does not.)
+5. **Tag the `main` commit** and push the tag:
+
+   ```
+   git switch main && git pull
+   git tag v0.3.0rc1        # "v" + the pyproject.toml version
+   git push origin v0.3.0rc1
+   ```
+
+What the workflow then does: the Windows job builds, smoke-tests and keeps the installer (it
+fails unless the tag is `v` + the `pyproject.toml` version); the wheel job builds the wheel from
+the checkout, checks its name, installs it in a new venv outside the checkout and runs
+`scripts/check_installed_wheel.py --wheel` on it. Only when both pass, the job `release` (the
+only job whose token can write to the repository): checks the tag again and the notes file;
+refuses a tag whose commit is not on `main`; refuses when a release (also a draft) exists for the
+tag; fetches the installer and the wheel from the run's artifacts; writes `SHA256SUMS.txt`;
+creates the release as a **draft** with the notes as its text (a pre-release when the version is
+one); attaches the three files; checks the draft holds them; and only then publishes it. A
+failure before the last step leaves at most a draft, which nobody but the repository's writers
+sees.
+
+**A bad release, or a failed run.** GitHub, Releases: open the release (or the draft), "Delete".
+Then delete the tag: `git push origin --delete v<version>` and `git tag -d v<version>` (or, on
+GitHub, Tags, the tag, "Delete"). Fix the problem on `main`. For a draft left by a failed run
+the same version can be tagged again on the fixed commit. For a release that was published and
+downloaded, prefer a new version (for example `0.3.0rc2`) over reusing the old one: a file with
+the same name and other contents confuses anyone who has the first one.
 
 ## What the program does
 

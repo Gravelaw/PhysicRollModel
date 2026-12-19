@@ -57,10 +57,11 @@ installer `band-screening-setup-<version>.exe` installs for the current user onl
 administrator), starts from the Start menu "Band Screening", keeps the runs in
 `%LOCALAPPDATA%\Band Screening\runs` (an update or an uninstall keeps them) and has "Quit the
 app" in its top bar. In the pilot it is not signed, so Windows may warn before it runs; the
-[guide](docs/band-app.md#installing-on-windows) says what to do. No release has been made yet:
-the installer is the artifact `band-screening-setup-<version>-<commit>` of the job "Windows
-frozen app, installer and smoke test" in the workflow "Windows app" (GitHub, Actions; kept for
-90 days).
+[guide](docs/band-app.md#installing-on-windows) says what to do. Once a version is published,
+the installer and the Python wheel are on the repository's Releases page (GitHub, "Releases"),
+with `SHA256SUMS.txt` to check them. Until then the installer is the artifact
+`band-screening-setup-<version>-<commit>` of the job "Windows frozen app, installer and smoke
+test" in the workflow "Windows app" (GitHub, Actions; kept for 90 days).
 
 - The first screen asks "What do you want to solve?": find causes of bands or marks, or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published

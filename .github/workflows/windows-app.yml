@@ -3,9 +3,20 @@ name: Windows app
 # SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build, Python 3.12),
 # wrapped in an Inno Setup per-user installer, installed, smoke-tested (S1 to S11: see
 # packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. The installer is
-# kept as a workflow artifact for 90 days. A tag v<version> (SPEC28 7.10) runs the same job as a
-# release build: it fails unless the tag is "v" + the version in pyproject.toml, and its
-# installer is named without the commit. packaging/README.md says how to build the same locally.
+# kept as a workflow artifact for 90 days. A pull request or a branch push runs this job only.
+#
+# A tag v<version> (SPEC28 7.10) runs the same job as a release build: it fails unless the tag
+# is "v" + the version in pyproject.toml, and its installer is named without the commit. It also
+# runs the job "wheel" (the Python wheel, built and checked outside the checkout) and then the
+# job "release": the tag's commit must be on main, docs/releases/<version>.md must be written and
+# no release may exist for the tag; it writes SHA256SUMS.txt for the installer and the wheel,
+# creates the GitHub release as a draft (a pre-release for a, b, rc and dev versions), attaches
+# the three files and publishes the release as its last step.
+#
+# "Run workflow" (workflow_dispatch) is the rehearsal: the Windows job, the wheel job and the job
+# "release-rehearsal", which does what "release" does except anything with a release (its token
+# cannot write to the repository) and keeps the three files as the artifact release-rehearsal.
+# packaging/README.md says how to build the same locally and how to make a release.
 
 on:
   pull_request:
@@ -35,6 +46,9 @@ jobs:
     name: Windows frozen app, installer and smoke test
     runs-on: windows-latest
     timeout-minutes: 60
+    outputs:
+      # the installer's artifact name (also its file name without .exe), for the release jobs
+      setup_name: ${{ steps.build-info.outputs.setup_name }}
     env:
       PYTHONUTF8: '1'
       BAND_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -63,6 +77,7 @@ jobs:
           "BUILD_PY=$py" >> $env:GITHUB_ENV
 
       - name: Build information
+        id: build-info
         run: |
           & $env:BUILD_PY packaging/build_info.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -77,9 +92,11 @@ jobs:
               exit 1
             }
             "SETUP_NAME=band-screening-setup-$($info.version)" >> $env:GITHUB_ENV
+            "setup_name=band-screening-setup-$($info.version)" >> $env:GITHUB_OUTPUT
             Write-Host "release build of tag $env:GITHUB_REF_NAME"
           } else {
             "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
+            "setup_name=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_OUTPUT
           }
           Write-Host "version $($info.version), file version $($info.file_version), commit $($info.commit), Python $($info.python)"
 
@@ -171,4 +188,302 @@ jobs:
             build/folder-listing.txt
             build/build_info.json
           if-no-files-found: warn
+          retention-days: 30
+
+  wheel:
+    name: Python wheel, built and checked outside the checkout
+    # a version tag or "Run workflow" only; never on a pull request or a branch push
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      wheel_name: ${{ steps.wheel.outputs.wheel_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Release information
+        id: info
+        run: python packaging/release_info.py --github-output "$GITHUB_OUTPUT"
+
+      - name: Build the wheel from a copy of the checkout
+        id: wheel
+        env:
+          EXPECTED_WHEEL: ${{ steps.info.outputs.wheel }}
+        run: |
+          set -euo pipefail
+          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
+          # builds it; nothing is fetched but the build backend (setuptools)
+          src="$RUNNER_TEMP/wheel-source"
+          out="$RUNNER_TEMP/wheelhouse"
+          rm -rf "$src" "$out"
+          mkdir -p "$src" "$out"
+          cp pyproject.toml LICENSE "$src/"
+          cp -r physicroll "$src/"
+          find "$src" -name __pycache__ -prune -exec rm -rf {} +
+          python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir "$out" "$src"
+          ls -l "$out"
+          found="$(cd "$out" && ls)"
+          if [ "$found" != "$EXPECTED_WHEEL" ]; then
+            echo "::error::the wheel is '$found'; expected $EXPECTED_WHEEL"
+            exit 1
+          fi
+          echo "wheel_name=$found" >> "$GITHUB_OUTPUT"
+          echo "WHEEL_PATH=$out/$found" >> "$GITHUB_ENV"
+
+      - name: Install the wheel in a new venv outside the checkout and check it
+        run: python scripts/check_installed_wheel.py --wheel "$WHEEL_PATH"
+
+      - name: Keep the wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: physicroll-wheel
+          path: ${{ env.WHEEL_PATH }}
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    name: GitHub release of the version tag
+    needs: [frozen-app, wheel]
+    # a pushed version tag only; "Run workflow" on a tag runs the rehearsal, never this job
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REF_NAME: ${{ github.ref_name }}
+      SETUP_NAME: ${{ needs.frozen-app.outputs.setup_name }}
+      WHEEL_NAME: ${{ needs.wheel.outputs.wheel_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Release information (the tag is v + the pyproject.toml version; the notes are written)
+        id: rel
+        run: python packaging/release_info.py --tag "$REF_NAME" --check-notes --github-output "$GITHUB_OUTPUT"
+
+      - name: The tag's commit is on main
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse "$GITHUB_SHA^{commit}")"
+          tagged="$(git rev-parse "refs/tags/$REF_NAME^{commit}")"
+          if [ "$commit" != "$tagged" ]; then
+            echo "::error::the tag $REF_NAME names $tagged, the run $commit"
+            exit 1
+          fi
+          git rev-parse --verify origin/main
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::the commit $commit of the tag $REF_NAME is not on main: no release from a branch"
+            exit 1
+          fi
+          echo "the commit $commit of the tag $REF_NAME is on main"
+
+      - name: No release exists for the tag (a draft included)
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -euo pipefail
+          existing="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')"
+          if printf '%s\n' "$existing" | grep -Fxq -- "$TAG"; then
+            echo "::error::a release for $TAG exists already (perhaps a draft); it is left as it is"
+            exit 1
+          fi
+          echo "no release for $TAG yet"
+
+      - name: Fetch the installer and the wheel of this run
+        env:
+          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
+          EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/release"
+          rm -rf "$dir"
+          mkdir -p "$dir"
+          if [ "$SETUP_NAME" != "$EXPECTED_SETUP" ] || [ "$WHEEL_NAME" != "$EXPECTED_WHEEL" ]; then
+            echo "::error::the jobs made '$SETUP_NAME' and '$WHEEL_NAME'; expected $EXPECTED_SETUP and $EXPECTED_WHEEL"
+            exit 1
+          fi
+          gh run download "$GITHUB_RUN_ID" -n "$SETUP_NAME" -D "$dir"
+          gh run download "$GITHUB_RUN_ID" -n physicroll-wheel -D "$dir"
+          found="$(cd "$dir" && ls | sort)"
+          want="$(printf '%s\n' "$SETUP_NAME.exe" "$WHEEL_NAME" | sort)"
+          if [ "$found" != "$want" ]; then
+            echo "::error::fetched: $found; expected: $want"
+            exit 1
+          fi
+          echo "RELEASE_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd "$RELEASE_DIR"
+          sha256sum -- "$SETUP_NAME.exe" "$WHEEL_NAME" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create the release as a draft
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+          TITLE: ${{ steps.rel.outputs.title }}
+          NOTES: ${{ steps.rel.outputs.notes }}
+          PRERELEASE: ${{ steps.rel.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          args=(--draft --verify-tag --title "$TITLE" --notes-file "$NOTES")
+          if [ "$PRERELEASE" = true ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "${args[@]}"
+
+      - name: Attach the installer, the wheel and SHA256SUMS.txt
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RELEASE_DIR"
+          gh release upload "$TAG" -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt
+
+      - name: Check the draft (still a draft, the three files, their sizes)
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RELEASE_DIR"
+          draft="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
+          attached="$(gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"' | sort)"
+          local_files="$(stat -c '%n %s' -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt | sort)"
+          printf 'draft: %s\nattached:\n%s\n' "$draft" "$attached"
+          if [ "$draft" != true ] || [ "$attached" != "$local_files" ]; then
+            echo "::error::the draft differs from what was attached (expected: $local_files); it is not published"
+            exit 1
+          fi
+
+      - name: Publish the release (the last step)
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false
+
+  release-rehearsal:
+    name: Release rehearsal (makes no release)
+    needs: [frozen-app, wheel]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # read only: this job cannot create or change a release
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SETUP_NAME: ${{ needs.frozen-app.outputs.setup_name }}
+      WHEEL_NAME: ${{ needs.wheel.outputs.wheel_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Release information (the notes of the pyproject.toml version are written)
+        id: rel
+        run: python packaging/release_info.py --check-notes --github-output "$GITHUB_OUTPUT"
+
+      - name: Is this commit on main (recorded, not asserted)
+        run: |
+          set -euo pipefail
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "the commit $GITHUB_SHA is on main: a version tag on it would be released"
+          else
+            echo "::warning::the commit $GITHUB_SHA is not on main: a version tag on it would be refused"
+          fi
+
+      - name: Fetch the installer and the wheel of this run
+        env:
+          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
+          EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/release"
+          rm -rf "$dir"
+          mkdir -p "$dir"
+          # by hand on a branch the installer's name ends in the commit; on a tag it does not
+          case "$SETUP_NAME" in
+            "$EXPECTED_SETUP" | "$EXPECTED_SETUP"-*) ;;
+            *) echo "::error::the installer is '$SETUP_NAME'; expected $EXPECTED_SETUP"; exit 1 ;;
+          esac
+          if [ "$WHEEL_NAME" != "$EXPECTED_WHEEL" ]; then
+            echo "::error::the wheel is '$WHEEL_NAME'; expected $EXPECTED_WHEEL"
+            exit 1
+          fi
+          gh run download "$GITHUB_RUN_ID" -n "$SETUP_NAME" -D "$dir"
+          gh run download "$GITHUB_RUN_ID" -n physicroll-wheel -D "$dir"
+          found="$(cd "$dir" && ls | sort)"
+          want="$(printf '%s\n' "$SETUP_NAME.exe" "$WHEEL_NAME" | sort)"
+          if [ "$found" != "$want" ]; then
+            echo "::error::fetched: $found; expected: $want"
+            exit 1
+          fi
+          echo "RELEASE_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd "$RELEASE_DIR"
+          sha256sum -- "$SETUP_NAME.exe" "$WHEEL_NAME" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: What a release would be
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+          TITLE: ${{ steps.rel.outputs.title }}
+          NOTES: ${{ steps.rel.outputs.notes }}
+          PRERELEASE: ${{ steps.rel.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Release rehearsal (no release made)"
+            echo
+            echo "- title: $TITLE"
+            echo "- tag: $TAG"
+            echo "- pre-release: $PRERELEASE"
+            echo "- notes: $NOTES"
+            echo "- files (bytes):"
+            (cd "$RELEASE_DIR" && stat -c '  - %n: %s' -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt)
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the three files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-rehearsal
+          path: ${{ env.RELEASE_DIR }}/
+          if-no-files-found: error
           retention-days: 30
