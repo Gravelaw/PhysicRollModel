@@ -444,8 +444,9 @@ class RunStore:
             meta = copy.deepcopy(self.runs.get(run_id))
         try:
             case = json.loads((self._folder(run_id) / 'case.json').read_text(encoding='utf-8'))
+            bpl.check_spray_bounds(case)                # issue 93: before the engine's layout
             bd.validate_case(case)
-        except (OSError, ValueError, TypeError, KeyError, RequestError):
+        except (OSError, ValueError, TypeError, KeyError, ArithmeticError, RequestError):
             raise RequestError(409, RUN_UNREADABLE_TEXT, 'preset', 'mill')
         from_file = bool(meta) and meta.get('preset') == 'case_file'
         name = case.get('name') or 'unnamed'
@@ -467,7 +468,7 @@ class RunStore:
                                         'point.', 'preset', 'mill')
             try:
                 return bpl.file_preset(case)
-            except (ValueError, TypeError, KeyError) as exc:
+            except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
                 err = bpl.plain_error(exc)
                 raise RequestError(400, 'The case file is not accepted: ' + err['text'],
                                    err['question'], err['step'])
@@ -483,7 +484,7 @@ class RunStore:
         that were reset, for the page to apply."""
         try:
             fixed, notices = bpl.reconcile_answers(answers, preset)
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError, ArithmeticError):
             return answers, [], {}
         return fixed, notices, _answers_patch(answers, fixed)
 
@@ -497,7 +498,7 @@ class RunStore:
             fixed, _, _ = cls.reconcile(answers, preset)
             try:
                 new = bpl.apply_nozzle_edit(fixed, preset, edit)
-            except (ValueError, TypeError, KeyError) as exc:
+            except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
                 way = (answers if isinstance(answers, dict) else {}).get('way_in')
                 err = bpl.plain_error(exc, way)
                 raise RequestError(400, err['text'], err['question'], err['step'])
@@ -520,7 +521,7 @@ class RunStore:
                                extra={'reconciled': notices, 'answers_patch': patch})
         try:
             return bpl.case_from_answers(fixed, preset), notices, patch
-        except (ValueError, TypeError, KeyError) as exc:
+        except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             err = bpl.plain_error(exc, (answers or {}).get('way_in')
                                   if isinstance(answers, dict) else None,
                                   _form_values(fixed, preset))
@@ -941,7 +942,7 @@ def _form_values(answers, preset):
     with the given ones over them, for a message that names another answer's value (D1)."""
     try:
         out = dict(bpl.answers_from_case(preset['case'])['values'])
-    except (ValueError, TypeError, KeyError, AttributeError):
+    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError):
         out = {}
     vals = (answers or {}).get('values') if isinstance(answers, dict) else None
     if isinstance(vals, dict):

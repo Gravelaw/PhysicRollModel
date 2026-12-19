@@ -6725,6 +6725,11 @@ def _general_foil_span():
     return GENERAL_FOIL_PER_PASS_SPAN.values[0]
 
 
+# the largest mean flow stress a pass may carry (an input check, far above any aluminium
+# alloy); the band app's check reads it so that it refuses what this check refuses (issue 93)
+MAX_FLOW_STRESS_PA = 2e9
+
+
 def check_pass(product_id, entry_thickness_m, exit_thickness_m, *, exit_speed_m_s=None,
                mean_flow_stress_pa=None, doubled=None, is_final_pass=False, alloy=None,
                temper=None, surface=None):
@@ -6742,7 +6747,8 @@ def check_pass(product_id, entry_thickness_m, exit_thickness_m, *, exit_speed_m_
     speed = (None if exit_speed_m_s is None
              else _num('exit_speed_m_s', exit_speed_m_s, positive=True, hi=200.0))
     sigma = (None if mean_flow_stress_pa is None
-             else _num('mean_flow_stress_pa', mean_flow_stress_pa, positive=True, hi=2e9))
+             else _num('mean_flow_stress_pa', mean_flow_stress_pa, positive=True,
+                        hi=MAX_FLOW_STRESS_PA))
     if doubled is not None and not isinstance(doubled, bool):
         raise ValueError('doubled must be None or bool')
     if not isinstance(is_final_pass, bool):

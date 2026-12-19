@@ -137,6 +137,13 @@ KINDS = ('choice', 'yesno', 'number', 'positions', 'list', 'numbers', 'text', 'n
 UNKNOWN_RULES = ('null', 'empty', 'preset')
 FAMILIES = ('lengthwise', 'transverse', 'foil', 'both')
 WEAK_NOZZLE_LEVEL = 0.5     # analyst choice for the page's "weak" nozzle (demos use 0.45)
+# Issue 93: the check's bounds of a spray header. The engine has no smallest nozzle spacing and
+# no largest nozzle count; the coverage screen's time grows with the square of the count (each
+# of its zones counts every nozzle), so a spacing of a fraction of a millimetre never returned.
+# Real headers space their nozzles tens of millimetres apart (26 to 52 mm in this repository's
+# data); 2.5 m of barrel at 5 mm is 500 nozzles.
+MIN_NOZZLE_SPACING_M = 0.005    # analyst choice (issue 93): the smallest nozzle spacing checked
+MAX_NOZZLE_COUNT = 1000         # analyst choice (issue 93): the most nozzles of one header
 NOTE_PREFIX = 'Band app: '
 ORIGIN_NOTE = NOTE_PREFIX + 'value origins'
 
@@ -618,7 +625,7 @@ PASS_QUESTIONS = (
        hi_si=bsig.MAX_EXIT_SPEED_M_S),
     _p('flow_stress', 'pass.mean_flow_stress_pa', 'number', 'Mean flow stress in the pass',
        'From the setup model; the as-rolled tensile strength is a usable indicator.',
-       unit='mpa'),
+       unit='mpa', hi_si=bprod.MAX_FLOW_STRESS_PA),
     _p('entry_tension', 'pass.entry_tension_pa', 'number', 'Entry tension (stress)',
        'Back tension divided by the strip cross-section.', unit='mpa'),
     _p('exit_tension', 'pass.exit_tension_pa', 'number', 'Exit tension (stress)',
@@ -776,16 +783,17 @@ MILL_QUESTIONS = (
        ask_first=True, group='Rolls and stand'),
     _m('mill_modulus', 'stand.housing_stiffness_n_m', 'number', 'Mill modulus (housing stiffness)',
        'From the mill-modulus (stretch) test or the gauge-control setup.', unit='kn_mm',
-       ask_first=True, group='Rolls and stand'),
+       ask_first=True, group='Rolls and stand', lo_si=1e-9),
     _m('roll_contact_stiffness', 'stand.work_backup_contact_stiffness_n_m', 'number',
        'Work-roll to backup-roll contact stiffness',
        'Stand designer\'s data or a roll-contact calculation.', unit='kn_mm',
-       group='Rolls and stand'),
+       group='Rolls and stand', lo_si=1e-9),
     _m('wr_mass', 'stand.work_roll_mass_kg', 'number', 'Work-roll assembly mass',
-       'Roll, necks, chocks and bearings of one work roll.', unit='kg', group='Rolls and stand'),
+       'Roll, necks, chocks and bearings of one work roll.', unit='kg', group='Rolls and stand',
+       lo_si=1e-9),
     _m('bur_mass', 'stand.backup_roll_mass_kg', 'number', 'Backup-roll assembly mass',
        'Roll, necks, chocks and bearings of one backup roll.', unit='kg',
-       group='Rolls and stand'),
+       group='Rolls and stand', lo_si=1e-9),
     _m('stand_damping', 'stand.modal_damping_ratio', 'number', 'Damping of the stand vibration',
        'From a modal or tap test; 0.03 is the demo value.', unit='ratio',
        group='Rolls and stand'),
@@ -858,7 +866,7 @@ MILL_QUESTIONS = (
     _m('nozzle_pitch', 'width_model.spray_header.nozzle_pitch_m', 'number',
        'Distance between nozzles', 'Nozzle pitch along the header. Not all the same? Enter the '
        'blocks under \'Rows of the spray header\' (for example 18 at 26 mm, then 22 at 35 mm).',
-       unit='mm', ask_first=True,
+       unit='mm', ask_first=True, lo_si=MIN_NOZZLE_SPACING_M,
        group='Spray header', also_keys=('coolant.nozzle_pitch_m',)),
     _m('nozzle_standoff', 'width_model.spray_header.standoff_m', 'number',
        'Nozzle distance from the roll', 'Stand-off of the nozzle tips.', unit='mm',
@@ -2778,7 +2786,7 @@ def same_spray_header(case):
     app keeps ONE set of nozzle marks for both (``canonical_nozzles``)."""
     try:
         a, b = nozzle_layout(case), coverage_layout(case)
-    except ValueError:
+    except (ValueError, ArithmeticError):
         return False
     return bool(a) and len(a) == len(b) and all(abs(x - y) <= 1e-6 for x, y in zip(a, b))
 
@@ -3133,6 +3141,120 @@ ROW_LAYOUT_FIELDS = ('block_counts', 'block_spacings_m', 'block_widths_m')
 ROW_LAYOUT_ANSWER_FIELDS = ROW_LAYOUT_FIELDS + ('first_nozzle_position_m', 'side')
 
 
+# Issue 93: the bounds of a spray header (``MIN_NOZZLE_SPACING_M``, ``MAX_NOZZLE_COUNT``),
+# checked on the built case before the engine lays out its nozzles: the question's own range
+# reaches only its answer; the coverage check's copy, the blocks of the rows and a case file
+# carry spacings and counts of their own.
+def _min_spacing_words():
+    return _si_number(QUESTION_BY_ID['nozzle_pitch'], MIN_NOZZLE_SPACING_M, toward=1)
+
+
+def _block_spacing_words(i):
+    return ('Rows of the spray header: the spacing of a block must be at least '
+            f'{_min_spacing_words()} (block {i + 1}).')
+
+
+def _equal_nozzle_count(length, pitch, first=None):
+    """The nozzles of an equal header, counted as ``roll_thermal.SprayHeader.nozzle_positions``
+    and ``band_signatures.spray_coverage`` lay them out."""
+    if first is None:
+        return max(1, int(math.floor(length / pitch + 1e-9)))
+    return max(0, int(math.floor((length - first) / pitch + 1e-9)) + 1)
+
+
+def _header_nozzle_count(d, length, pitch):
+    """The nozzles of a header or row dict ``d`` (its positions, its blocks, else its equal
+    spacing ``pitch`` on the barrel ``length``); None when a value is not a usable number (the
+    engine's validation then reports it)."""
+    xs = d.get('nozzle_positions_m')
+    if isinstance(xs, list):
+        return len(xs)
+    bl = d.get('blocks')
+    if isinstance(bl, list) and bl:
+        counts = [b.get('count') if isinstance(b, dict) else None for b in bl]
+        if all(isinstance(c, int) and not isinstance(c, bool) for c in counts):
+            return sum(counts)
+        return None
+    if not (_isnum(pitch) and pitch > 0 and _isnum(length) and length > 0):
+        return None
+    first = d.get('first_nozzle_position_m')
+    return _equal_nozzle_count(length, pitch, first if _isnum(first) else None)
+
+
+def spray_bounds_problem(case):
+    """(text, question id) of the first spacing or nozzle count of the case's spray headers
+    outside the check's bounds, or None."""
+    q = QUESTION_BY_ID['nozzle_pitch']
+
+    def small(v):
+        return _isnum(v) and v < MIN_NOZZLE_SPACING_M
+
+    def section(d, k):
+        v = d.get(k) if isinstance(d, dict) else None
+        return v if isinstance(v, dict) else None
+    w, c = section(case, 'width_model'), section(case, 'coolant')
+    hs, roll, sr = section(w, 'spray_header'), section(w, 'roll'), section(w, 'spray_rows')
+    rows = [r for r in (sr or {}).get('rows') or [] if isinstance(r, dict)] \
+        if isinstance((sr or {}).get('rows'), list) else []
+    if hs is not None and not bsr.has_layout(hs) and small(hs.get('nozzle_pitch_m')):
+        return _outside_words(q), q.id
+    if c is not None and small(c.get('nozzle_pitch_m')):
+        return _outside_words(q), q.id
+    for d in ([hs] if hs is not None else []) + rows:
+        bl = d.get('blocks')
+        for i, b in enumerate(bl if isinstance(bl, list) else []):
+            if isinstance(b, dict) and small(b.get('spacing_m')):
+                if d is hs:                            # the header's own blocks (a case file)
+                    return (f'{_head(q)}: the spacing of a block must be at least '
+                            f'{_min_spacing_words()} (block {i + 1}).', q.id)
+                return _block_spacing_words(i), 'spray_rows'
+    for k, r in enumerate(rows):
+        if small(r.get('nozzle_pitch_m')):
+            return ('Rows of the spray header: the distance between nozzles of a row must be at '
+                    f'least {_min_spacing_words()} (row {k + 1}).', 'spray_rows')
+    most = MAX_NOZZLE_COUNT
+    length = (roll or {}).get('barrel_length_m')
+    pitch = (hs or {}).get('nozzle_pitch_m')
+    if rows:
+        counts = [_header_nozzle_count(r, length, r.get('nozzle_pitch_m', pitch)) for r in rows]
+        if None not in counts and sum(counts) > most:
+            return (f'Rows of the spray header: the rows would have {sum(counts)} nozzles '
+                    f'together; the tool takes at most {most}. Check the distance between '
+                    'nozzles and the blocks of each row.', 'spray_rows')
+    header_words = ('The spray header would have {} nozzles; the tool takes at most '
+                    f'{most}. Check the distance between nozzles and the barrel length.')
+    if hs is not None and not rows:
+        n = _header_nozzle_count(hs, length, pitch)
+        if n is not None and n > most:
+            return header_words.format(n), q.id
+    if c is not None:
+        n = _header_nozzle_count(c, c.get('barrel_length_m'), c.get('nozzle_pitch_m'))
+        if n is not None and n > most:
+            return header_words.format(n), q.id
+    return None
+
+
+def check_spray_bounds(case):
+    """``spray_bounds_problem`` raised as the plain answer error."""
+    got = spray_bounds_problem(case)
+    if got is not None:
+        raise AnswerError(*got)
+
+
+def _route_flow_stress_bounds(case, way_in=None):
+    """Issue 93: a flow stress of a route row is refused where the engine's pass check
+    (``band_products.check_pass``) refuses it: more than 0, at most ``MAX_FLOW_STRESS_PA``."""
+    q = QUESTION_BY_ID['flow_stress']
+    top = _si_number(q, bprod.MAX_FLOW_STRESS_PA, toward=-1)
+    for r in case.get('schedule') or []:
+        v = r.get('mean_flow_stress_pa') if isinstance(r, dict) else None
+        if _isnum(v) and not 0 < v <= bprod.MAX_FLOW_STRESS_PA:
+            head = (SETUP_WORDS['route_wording'] if way_in == 'setup'
+                    else QUESTION_BY_ID['route'].wording)
+            raise AnswerError(f'{head}, pass "{r.get("label") or "unnamed"}": the flow stress '
+                              f'must be more than 0 and at most {top}.', 'route')
+
+
 def _row_layout(rec):
     """SPEC29 package 19: the block fields of a spray row (page) -> the engine's ``blocks``,
     ``first_nozzle_position_m`` and ``side`` (``spray_rows.validate_layout``), in place; blank
@@ -3151,9 +3273,8 @@ def _row_layout(rec):
             if not (isinstance(c, (int, float)) and float(c).is_integer() and c >= 1):
                 raise AnswerError('Rows of the spray header: the nozzles of a block are a whole '
                                   f'number of 1 or more (block {i + 1}).', qid)
-            if not sp > 0:
-                raise AnswerError('Rows of the spray header: the spacing of a block must be more '
-                                  f'than 0 (block {i + 1}).', qid)
+            if not sp >= MIN_NOZZLE_SPACING_M:           # issue 93
+                raise AnswerError(_block_spacing_words(i), qid)
             b = {'count': int(c), 'spacing_m': sp}
             if widths:
                 if not widths[i] > 0:
@@ -3281,7 +3402,11 @@ def presets(worked_examples=None):
 
 
 def file_preset(case):
-    """A starting point from an opened case file (validated by the engine)."""
+    """A starting point from an opened case file (validated by the engine; issue 93: its spray
+    headers within the check's bounds first, so that a spacing of 0 or a fraction of a
+    millimetre is refused in plain words before the engine lays out the nozzles)."""
+    if isinstance(case, dict):
+        check_spray_bounds(case)
     return {'id': 'case_file', 'label': f'Case file: {case.get("name", "unnamed")}',
             'description': 'Opened from a case file.', 'kind': 'file',
             'generated_by_model': False, 'case': as_v2(case)}
@@ -3487,6 +3612,7 @@ def case_from_answers(answers, preset):
     # SPEC26 package 3: every route row checked as built (3.1), then the pass under study's
     # friction from its route row's logged force (3.2)
     _check_route_rows(case, (answers or {}).get('way_in'))
+    _route_flow_stress_bounds(case, (answers or {}).get('way_in'))     # issue 93
     _pass_estimate_mark(case, base, answers or {})
     _pass_force_rule(case, base, origin_by_key, (answers or {}).get('way_in'))
     # the person's identity of the case
@@ -3536,6 +3662,7 @@ def case_from_answers(answers, preset):
             if key in sh and sh[key] is None:
                 del sh[key]
     case = json.loads(json.dumps(case, allow_nan=False))
+    check_spray_bounds(case)                     # issue 93: before the engine lays out nozzles
     bd.validate_case(case)
     canonical_nozzles(case)                      # one set of nozzle marks, as the engine reads
     bd.validate_case(case)
@@ -4772,10 +4899,12 @@ def _fold_nozzle_answers(case, values, origin):
     w = case.get('width_model')
     if w is None:
         return
+    if spray_bounds_problem(case) is not None:
+        return                                     # issue 93: the check reports it
     try:
         eff = (effective_nozzle_levels(case) if w.get('nozzle_levels') is not None
                or w.get('blocked_nozzle_indices') else None)
-    except (ValueError, TypeError, KeyError, IndexError):
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError):
         return                                     # an invalid case: validation reports it
     values['nozzle_levels'] = answer_from_si(QUESTION_BY_ID['nozzle_levels'], eff, origin)
     values['blocked_nozzles'] = None
@@ -5158,7 +5287,14 @@ def _fallback_sentence(q, text):
     return f'{head}{rest}.{tail}'
 
 
+# Issue 93: an arithmetic error of the engine's validation (a division by zero, an overflow)
+ARITHMETIC_TEXT = ('The inputs are not accepted: a value is too small or too large for the tool '
+                   'to compute with. Check the values you changed last.')
+
+
 def _plain_error(message, values=None):
+    if isinstance(message, ArithmeticError):
+        return {'question': None, 'step': None, 'text': ARITHMETIC_TEXT}
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
     text = str(message)
@@ -5342,7 +5478,7 @@ def reconcile_answers(answers, preset):
     probe['values']['bp_waits'] = None             # SPEC30 package 11: the route first
     try:
         case = case_from_answers(probe, preset)
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, ArithmeticError):
         # validation reports the real problem
         return answers, setup_product_notice(answers, preset)
     out = copy.deepcopy(answers)
@@ -5352,7 +5488,7 @@ def reconcile_answers(answers, preset):
     try:
         n_header = len(nozzle_layout(case)) if case.get('width_model') else None
         n_cover = _coverage_nozzle_count(case)
-    except ValueError:
+    except (ValueError, ArithmeticError):
         return answers, setup_product_notice(answers, preset)
     levels = vals.get('nozzle_levels')
     if n_header is not None and isinstance(levels, list) and len(levels) != n_header:
