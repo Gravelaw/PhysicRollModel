@@ -38,7 +38,8 @@ uses only the Python standard library and opens in the web browser you already h
 released, the installer is built on GitHub by the workflow "Windows app" (its job "Windows
 frozen app, installer and smoke test") on every change to the app. Open a finished run of that
 workflow under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it
-is kept for 90 days. The download is a zip file with the installer in it.
+is kept for 90 days for a build of `main` and 14 days for a build of a branch or a pull request.
+The download is a zip file with the installer in it.
 
 **Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
 only and does not ask for an administrator. While the installer is not signed, Windows may show

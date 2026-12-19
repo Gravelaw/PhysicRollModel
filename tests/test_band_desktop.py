@@ -909,7 +909,11 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(wf.count('tags:'), 1)
         self.assertIn('if ($env:GITHUB_REF_NAME -ne "v$($info.version)")', wf)
         self.assertIn('--update-installer', wf)
-        self.assertIn('retention-days: 90', wf)
+        # the installer is kept 90 days for main and a version tag, 14 days otherwise (a full
+        # artifact store refuses every upload, the release's files included)
+        self.assertEqual(wf.count(
+            "retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') "
+            "&& 90 || 14 }}"), 2)
         self.assertNotIn('SIGN_WINDOWS', wf)      # 7.11: written up in packaging/README.md
         uses = sorted(set(re.findall(r'uses: (\S+)', wf)))
         self.assertEqual(uses, ['actions/checkout@v7', 'actions/setup-python@v7',

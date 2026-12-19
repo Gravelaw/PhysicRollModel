@@ -32,7 +32,8 @@ which compiles the installer and a second one of the same program with the highe
 `<version>+s11` (for check S11 only; never kept), then `smoke_installed.py --installer
 --update-installer`, which installs silently into a temporary folder, runs the checks S1 to S11
 and uninstalls. The installer is kept as the artifact `band-screening-setup-<version>-<commit>`
-(`band-screening-setup-<version>` for a tag), 90 days; the logs, the PyInstaller warnings file
+(`band-screening-setup-<version>` for a tag), 90 days for `main` and a tag and 14 days for a
+branch or a pull request; the logs, the PyInstaller warnings file
 and the folder listing as `frozen-app-diagnostics`. Sizes and times are in the job summary.
 A pull request or a branch push runs this job only. A version tag and "Run workflow" also run
 the wheel job and a release job ("Making a release", below).

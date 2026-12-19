@@ -3,7 +3,8 @@ name: Windows app
 # SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build, Python 3.12),
 # wrapped in an Inno Setup per-user installer, installed, smoke-tested (S1 to S11: see
 # packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. The installer is
-# kept as a workflow artifact for 90 days. A pull request or a branch push runs this job only.
+# kept as a workflow artifact: 90 days for main and a version tag, 14 days for a branch or a
+# pull request. A pull request or a branch push runs this job only.
 #
 # A tag v<version> (SPEC28 7.10) runs the same job as a release build: it fails unless the tag
 # is "v" + the version in pyproject.toml, and its installer is named without the commit. It also
@@ -174,7 +175,8 @@ jobs:
           name: ${{ env.SETUP_NAME }}
           path: build/installer/${{ env.SETUP_NAME }}.exe
           if-no-files-found: error
-          retention-days: 90
+          # 90 days for main and a version tag; 14 for a branch, a pull request, a rehearsal
+          retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && 90 || 14 }}
 
       - name: Keep the logs, the warnings file and the folder listing
         if: always()
@@ -248,7 +250,8 @@ jobs:
           name: physicroll-wheel
           path: ${{ env.WHEEL_PATH }}
           if-no-files-found: error
-          retention-days: 90
+          # 90 days for main and a version tag; 14 for a branch, a pull request, a rehearsal
+          retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && 90 || 14 }}
 
   release:
     name: GitHub release of the version tag
@@ -486,4 +489,4 @@ jobs:
           name: release-rehearsal
           path: ${{ env.RELEASE_DIR }}/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
