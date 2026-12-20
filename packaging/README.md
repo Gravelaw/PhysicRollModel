@@ -17,26 +17,40 @@ unchanged; the build tools are never a dependency of the wheel.
 | `packaging/release_info.py` | prints a release's version, tag, notes file, pre-release flag and file names; checks the tag and the notes |
 | `packaging/build-requirements.txt` | the pinned build tools |
 | `packaging/THIRD-PARTY-NOTICES.md` | the licences of what the installer carries |
-| `.github/workflows/windows-app.yml` | the CI job that builds, installs, smoke-tests and keeps the installer; on a version tag also the wheel and the GitHub release |
+| `.github/workflows/windows-app.yml` | the CI workflow: on a pull request or a branch push it builds, installs, smoke-tests and (when GitHub can) keeps the installer; on a version tag it makes the GitHub release; by hand it rehearses one |
+| `.github/actions/windows-installer/action.yml` | the build and smoke-test steps the three jobs of that workflow share (a local composite action) |
 
 ## In CI
 
 The workflow `Windows app` runs on every pull request, on a push to `main`, `dev/**` or
 `claude/**` that touches one of the files above (or `band_app.py`, `band_app_assets.py`,
-`pyproject.toml`), on a version tag `v<version>` (SPEC28 7.10; the job fails unless the tag is
-`v` followed by the version in `pyproject.toml`) and by hand (`workflow_dispatch`). One job on
-`windows-latest`: a clean venv with the pinned tools, `build_info.py`, PyInstaller, Inno Setup
-(`ISCC.exe` from the runner image, found on `PATH`, through its uninstall registry key or in
-`Program Files (x86)\Inno Setup 6`; installed with Chocolatey at version 6.7.1 only if absent),
-which compiles the installer and a second one of the same program with the higher `AppVersion`
-`<version>+s11` (for check S11 only; never kept), then `smoke_installed.py --installer
---update-installer`, which installs silently into a temporary folder, runs the checks S1 to S11
-and uninstalls. The installer is kept as the artifact `band-screening-setup-<version>-<commit>`
-(`band-screening-setup-<version>` for a tag), 90 days for `main` and a tag and 14 days for a
-branch or a pull request; the logs, the PyInstaller warnings file
-and the folder listing as `frozen-app-diagnostics`. Sizes and times are in the job summary.
-A pull request or a branch push runs this job only. A version tag and "Run workflow" also run
-the wheel job and a release job ("Making a release", below).
+`pyproject.toml`), on a version tag `v<version>` (SPEC28 7.10) and by hand
+(`workflow_dispatch`, "Run workflow"). It has three jobs on `windows-latest`, and exactly one of
+them runs for an event:
+
+| Event | Job | What it does |
+|---|---|---|
+| a pull request, a branch push | `frozen-app` | builds and smoke-tests the installer, tries to keep it |
+| a pushed version tag | `release` | builds, checks and publishes the GitHub release ("Making a release", below) |
+| "Run workflow" (on a branch or a tag) | `release-rehearsal` | everything `release` does but the release |
+
+All three build and smoke-test the installer with the same steps, the local composite action
+`.github/actions/windows-installer`: a clean venv with the pinned tools, `build_info.py`,
+PyInstaller, Inno Setup (`ISCC.exe` from the runner image, found on `PATH`, through its uninstall
+registry key or in `Program Files (x86)\Inno Setup 6`; installed with Chocolatey at version 6.7.1
+only if absent), which compiles the installer and a second one of the same program with the
+higher `AppVersion` `<version>+s11` (for check S11 only; never kept), then `smoke_installed.py
+--installer --update-installer`, which installs silently into a temporary folder, runs the checks
+S1 to S11 and uninstalls. Sizes and times are in the job summary. The installer is named
+`band-screening-setup-<version>-<commit>`, on a tag `band-screening-setup-<version>` (and the job
+fails unless the tag is `v` followed by the version in `pyproject.toml`).
+
+`frozen-app` then tries to keep the installer as the workflow artifact of that name, 90 days for
+`main` and 14 days for a branch or a pull request, and the logs, the PyInstaller warnings file
+and the folder listing as `frozen-app-diagnostics`. GitHub can refuse these uploads (for example
+when the account's artifact storage is full): that is a warning in the log and a line in the job
+summary, not a failure; the job fails only when the build or the smoke test fails. So the
+installer of an ordinary build is an artifact only when GitHub could keep it.
 
 What the smoke test asserts (each a numbered line in the log, `PASS`, `FAIL` or `INFO`; the last
 line is `RESULT: all asserted checks passed` or `RESULT: FAILED <checks>`): I1 the silent
@@ -103,12 +117,15 @@ by hand.
    name the version and hold no placeholder (`TODO`, `TBD`, ...): `python
    packaging/release_info.py --check-notes` and `tests/test_release_step.py` check it.
 3. **Merge to `main`** through a pull request, with the checks passing.
-4. **Rehearse.** GitHub, Actions, "Windows app", "Run workflow" on `main`. It runs the Windows
-   job, the wheel job and `release-rehearsal`: the notes check, the installer and the wheel of
-   that run, `SHA256SUMS.txt`, and in the job summary the title, the pre-release flag and the
-   files with their sizes. The three files are kept as the artifact `release-rehearsal`. This job
-   has a read-only token and no release command: it cannot make or change a release. (By hand on
-   `main` the installer's name ends in the commit; on the tag it does not.)
+4. **Rehearse.** GitHub, Actions, "Windows app", "Run workflow" on `main`. It runs only the job
+   `release-rehearsal`, which does what `release` does without the release: the notes check, the
+   installer built and smoke-tested, the wheel built and checked, `SHA256SUMS.txt` written and
+   verified, and in the log and the job summary the title, the tag, the pre-release flag, the
+   notes file, the three files with their sizes and the checksum lines. It reports, without
+   failing, whether the commit is on `main`. It then tries to keep the three files as the
+   artifact `release-rehearsal` (7 days); if GitHub refuses the upload that is a warning. This job
+   has a read-only token and runs no `gh` command: it cannot make or change a release. (By hand
+   on `main` the installer's name ends in the commit; on the tag it does not.)
 5. **Tag the `main` commit** and push the tag:
 
    ```
@@ -117,17 +134,20 @@ by hand.
    git push origin v0.3.0rc1
    ```
 
-What the workflow then does: the Windows job builds, smoke-tests and keeps the installer (it
-fails unless the tag is `v` + the `pyproject.toml` version); the wheel job builds the wheel from
-the checkout, checks its name, installs it in a new venv outside the checkout and runs
-`scripts/check_installed_wheel.py --wheel` on it. Only when both pass, the job `release` (the
-only job whose token can write to the repository): checks the tag again and the notes file;
-refuses a tag whose commit is not on `main`; refuses when a release (also a draft) exists for the
-tag; fetches the installer and the wheel from the run's artifacts; writes `SHA256SUMS.txt`;
-creates the release as a **draft** with the notes as its text (a pre-release when the version is
-one); attaches the three files; checks the draft holds them; and only then publishes it. A
-failure before the last step leaves at most a draft, which nobody but the repository's writers
-sees.
+What the workflow then does: the job `release` (the only job whose token can write to the
+repository, and only the steps that call `gh` get the token), all in one job on the Windows
+runner, in this order: checks the tag is `v` + the `pyproject.toml` version and the notes file
+is written; refuses a tag whose commit is not on `main`; refuses when a release (also a draft)
+exists for the tag; builds and smoke-tests the installer as `frozen-app` does; builds the wheel
+from a copy of `pyproject.toml`, `LICENSE` and `physicroll/`, checks its name, installs it in a
+new venv outside the checkout and runs `scripts/check_installed_wheel.py --wheel` on it; puts the
+installer and the wheel in one folder and writes `SHA256SUMS.txt` there (the format `sha256sum
+-c` reads) and verifies it; creates the release as a **draft** with the notes as its text (a
+pre-release when the version is one); attaches the three files; checks the draft still is a
+draft and holds them with the same sizes; and only then publishes it. A release does not use
+GitHub's workflow-artifact storage at all: nothing is uploaded to it or fetched from it, so a
+full artifact store cannot stop a release. A failure before the last step leaves at most a
+draft, which nobody but the repository's writers sees.
 
 **A bad release, or a failed run.** GitHub, Releases: open the release (or the draft), "Delete".
 Then delete the tag: `git push origin --delete v<version>` and `git tag -d v<version>` (or, on

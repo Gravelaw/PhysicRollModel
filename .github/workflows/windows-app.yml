@@ -2,21 +2,24 @@ name: Windows app
 
 # SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build, Python 3.12),
 # wrapped in an Inno Setup per-user installer, installed, smoke-tested (S1 to S11: see
-# packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. The installer is
-# kept as a workflow artifact: 90 days for main and a version tag, 14 days for a branch or a
-# pull request. A pull request or a branch push runs this job only.
+# packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. Those steps live in
+# the local composite action .github/actions/windows-installer, which all three jobs use. Exactly
+# one job runs for an event:
 #
-# A tag v<version> (SPEC28 7.10) runs the same job as a release build: it fails unless the tag
-# is "v" + the version in pyproject.toml, and its installer is named without the commit. It also
-# runs the job "wheel" (the Python wheel, built and checked outside the checkout) and then the
-# job "release": the tag's commit must be on main, docs/releases/<version>.md must be written and
-# no release may exist for the tag; it writes SHA256SUMS.txt for the installer and the wheel,
-# creates the GitHub release as a draft (a pre-release for a, b, rc and dev versions), attaches
-# the three files and publishes the release as its last step.
-#
-# "Run workflow" (workflow_dispatch) is the rehearsal: the Windows job, the wheel job and the job
-# "release-rehearsal", which does what "release" does except anything with a release (its token
-# cannot write to the repository) and keeps the three files as the artifact release-rehearsal.
+# - frozen-app (a pull request or a branch push): builds and smoke-tests the installer and tries
+#   to keep it as a workflow artifact (90 days for main, 14 days otherwise) with the diagnostics.
+#   An upload GitHub refuses (for example a full artifact store) is a warning, not a failure; a
+#   failed build or smoke test still fails the job.
+# - release (a pushed tag v<version>, SPEC28 7.10; the only job whose token can write): checks
+#   the tag is "v" + the version in pyproject.toml and docs/releases/<version>.md is written, the
+#   tag's commit is on main and no release (a draft included) exists for the tag; builds and
+#   smoke-tests the installer (named without the commit), builds and checks the wheel, writes
+#   SHA256SUMS.txt, creates the release as a draft (a pre-release for a, b, rc and dev versions),
+#   attaches the three files, checks the draft and publishes it as its last step. It uses no
+#   workflow artifact: everything is built in this one job.
+# - release-rehearsal ("Run workflow", workflow_dispatch): what release does except anything with
+#   a release (its token cannot write to the repository); prints what the release would be and
+#   tries to keep the three files as the artifact release-rehearsal (a refusal is a warning).
 # packaging/README.md says how to build the same locally and how to make a release.
 
 on:
@@ -37,6 +40,7 @@ on:
       - packaging/**
       - pyproject.toml
       - .github/workflows/windows-app.yml
+      - .github/actions/windows-installer/**
   workflow_dispatch:
 
 permissions:
@@ -45,11 +49,11 @@ permissions:
 jobs:
   frozen-app:
     name: Windows frozen app, installer and smoke test
+    # a pull request or a branch push only; a version tag runs release, "Run workflow" the
+    # rehearsal
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')
     runs-on: windows-latest
     timeout-minutes: 60
-    outputs:
-      # the installer's artifact name (also its file name without .exe), for the release jobs
-      setup_name: ${{ steps.build-info.outputs.setup_name }}
     env:
       PYTHONUTF8: '1'
       BAND_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -65,121 +69,28 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Build environment (a clean venv with the pinned build tools)
-        run: |
-          python -m venv "$env:RUNNER_TEMP\build-venv"
-          $py = "$env:RUNNER_TEMP\build-venv\Scripts\python.exe"
-          & $py -m pip install --disable-pip-version-check -r packaging/build-requirements.txt
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $py -m pip install --disable-pip-version-check --no-deps .
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $py --version
-          & $py -m pip list --disable-pip-version-check
-          "BUILD_PY=$py" >> $env:GITHUB_ENV
+      - name: Build and smoke-test the installer
+        id: installer
+        uses: ./.github/actions/windows-installer
 
-      - name: Build information
-        id: build-info
-        run: |
-          & $env:BUILD_PY packaging/build_info.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $info = Get-Content build/build_info.json -Raw | ConvertFrom-Json
-          $short = $env:BAND_BUILD_COMMIT.Substring(0, 7)
-          "APP_VERSION=$($info.version)" >> $env:GITHUB_ENV
-          "FILE_VERSION=$($info.file_version)" >> $env:GITHUB_ENV
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            # SPEC28 7.10: a release build only for the version in pyproject.toml
-            if ($env:GITHUB_REF_NAME -ne "v$($info.version)") {
-              Write-Host "::error::tag $env:GITHUB_REF_NAME differs from the pyproject.toml version $($info.version) (expected tag v$($info.version))"
-              exit 1
-            }
-            "SETUP_NAME=band-screening-setup-$($info.version)" >> $env:GITHUB_ENV
-            "setup_name=band-screening-setup-$($info.version)" >> $env:GITHUB_OUTPUT
-            Write-Host "release build of tag $env:GITHUB_REF_NAME"
-          } else {
-            "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
-            "setup_name=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_OUTPUT
-          }
-          Write-Host "version $($info.version), file version $($info.file_version), commit $($info.commit), Python $($info.python)"
-
-      - name: Freeze with PyInstaller (folder build)
-        run: |
-          $watch = [Diagnostics.Stopwatch]::StartNew()
-          & $env:BUILD_PY -m PyInstaller packaging/windows/band-app.spec --noconfirm --clean
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
-          "BUILD_SECONDS=$seconds" >> $env:GITHUB_ENV
-          $files = Get-ChildItem dist/BandScreening -Recurse -File
-          $bytes = ($files | Measure-Object Length -Sum).Sum
-          Write-Host ("build {0} s; folder dist/BandScreening: {1:N1} MB (10^6 bytes) in {2} files" -f $seconds, ($bytes / 1e6), $files.Count)
-          $files | Sort-Object FullName | ForEach-Object { "{0,12} {1}" -f $_.Length, $_.FullName.Substring((Get-Location).Path.Length + 1) } | Set-Content build/folder-listing.txt
-          Write-Host "binaries collected (for packaging/THIRD-PARTY-NOTICES.md):"
-          $files | Where-Object { $_.Extension -in '.dll', '.pyd', '.exe' } | ForEach-Object { "  {0,12} {1}" -f $_.Length, $_.Name }
-          Write-Host "PyInstaller warnings file: $((Get-Content build/band-app/warn-band-app.txt).Count) lines"
-
-      - name: Find Inno Setup (ISCC.exe)
-        run: |
-          # on the image (runner-images Windows 2025 lists InnoSetup 6.7.1). The real ISCC.exe
-          # first (uninstall registry key, then the standard folders); PATH last, because on
-          # the image PATH holds a Chocolatey shim; else install it, pinned
-          $iscc = $null; $how = $null; $regVersion = $null
-          foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-                           'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
-                           'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
-            $item = Get-ItemProperty $key -ErrorAction SilentlyContinue
-            if ($item -and $item.InstallLocation -and (Test-Path (Join-Path $item.InstallLocation 'ISCC.exe'))) {
-              $iscc = Join-Path $item.InstallLocation 'ISCC.exe'; $how = "registry $key"; $regVersion = $item.DisplayVersion; break
-            }
-          }
-          if (-not $iscc) {
-            foreach ($p in "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") {
-              if (Test-Path $p) { $iscc = $p; $how = 'standard folder'; break }
-            }
-          }
-          if (-not $iscc) {
-            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
-            if ($cmd) { $iscc = $cmd.Source; $how = 'PATH' }
-          }
-          if (-not $iscc) {
-            Write-Host "Inno Setup not on the image: installing innosetup 6.7.1 with Chocolatey"
-            choco install innosetup --version=6.7.1 -y --no-progress
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; $how = 'installed by this job'
-          }
-          if (-not (Test-Path $iscc)) { Write-Host "ISCC.exe not found"; exit 1 }
-          $vi = (Get-Item $iscc).VersionInfo
-          Write-Host "ISCC.exe: $iscc (found by $how); file version $($vi.FileVersion), product version $($vi.ProductVersion), registry DisplayVersion $regVersion"
-          "ISCC=$iscc" >> $env:GITHUB_ENV
-
-      - name: Compile the installer
-        run: |
-          $root = (Get-Location).Path
-          & $env:ISCC "/DAppVersion=$env:APP_VERSION" "/DFileVersion=$env:FILE_VERSION" "/DDistDir=$root\dist\BandScreening" "/DOutDir=$root\build\installer" "/F$env:SETUP_NAME" packaging\windows\band-app.iss
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $setup = Get-Item "build\installer\$env:SETUP_NAME.exe"
-          Write-Host ("installer {0}: {1:N1} MB (10^6 bytes)" -f $setup.Name, ($setup.Length / 1e6))
-          # smoke S11 only (never kept): the same program with a higher AppVersion, installed
-          # over the first to test the update path (SPEC28 7, acceptance)
-          & $env:ISCC "/DAppVersion=$env:APP_VERSION+s11" "/DFileVersion=$env:FILE_VERSION" "/DDistDir=$root\dist\BandScreening" "/DOutDir=$root\build\update-test" "/F$env:SETUP_NAME-s11" packaging\windows\band-app.iss
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
-      - name: Smoke test (install, start, run a worked example, quit, second start, update, uninstall)
-        run: |
-          New-Item -ItemType Directory -Force build\smoke | Out-Null
-          python packaging/windows/smoke_installed.py --installer "build\installer\$env:SETUP_NAME.exe" --update-installer "build\update-test\$env:SETUP_NAME-s11.exe" --out build\smoke --build-seconds $env:BUILD_SECONDS 2>&1 | Tee-Object -FilePath build\smoke\smoke-output.txt
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
+      # a refused upload (for example a full artifact store) does not fail the job: the step
+      # after these two says what was not kept
       - name: Keep the installer
+        id: keep-installer
         if: always() && hashFiles('build/installer/*.exe') != ''
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.SETUP_NAME }}
           path: build/installer/${{ env.SETUP_NAME }}.exe
           if-no-files-found: error
-          # 90 days for main and a version tag; 14 for a branch, a pull request, a rehearsal
+          # 90 days for main; 14 for a branch or a pull request
           retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && 90 || 14 }}
 
       - name: Keep the logs, the warnings file and the folder listing
+        id: keep-diagnostics
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: frozen-app-diagnostics
@@ -192,86 +103,41 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  wheel:
-    name: Python wheel, built and checked outside the checkout
-    # a version tag or "Run workflow" only; never on a pull request or a branch push
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    outputs:
-      wheel_name: ${{ steps.wheel.outputs.wheel_name }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-
-      - name: Release information
-        id: info
-        run: python packaging/release_info.py --github-output "$GITHUB_OUTPUT"
-
-      - name: Build the wheel from a copy of the checkout
-        id: wheel
+      - name: Say what could not be kept
+        if: always() && (steps.keep-installer.outcome == 'failure' || steps.keep-diagnostics.outcome == 'failure')
         env:
-          EXPECTED_WHEEL: ${{ steps.info.outputs.wheel }}
+          INSTALLER_OUTCOME: ${{ steps.keep-installer.outcome }}
+          DIAGNOSTICS_OUTCOME: ${{ steps.keep-diagnostics.outcome }}
+          JOB_STATUS: ${{ job.status }}
         run: |
-          set -euo pipefail
-          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
-          # builds it; nothing is fetched but the build backend (setuptools)
-          src="$RUNNER_TEMP/wheel-source"
-          out="$RUNNER_TEMP/wheelhouse"
-          rm -rf "$src" "$out"
-          mkdir -p "$src" "$out"
-          cp pyproject.toml LICENSE "$src/"
-          cp -r physicroll "$src/"
-          find "$src" -name __pycache__ -prune -exec rm -rf {} +
-          python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir "$out" "$src"
-          ls -l "$out"
-          found="$(cd "$out" && ls)"
-          if [ "$found" != "$EXPECTED_WHEEL" ]; then
-            echo "::error::the wheel is '$found'; expected $EXPECTED_WHEEL"
-            exit 1
-          fi
-          echo "wheel_name=$found" >> "$GITHUB_OUTPUT"
-          echo "WHEEL_PATH=$out/$found" >> "$GITHUB_ENV"
-
-      - name: Install the wheel in a new venv outside the checkout and check it
-        run: python scripts/check_installed_wheel.py --wheel "$WHEEL_PATH"
-
-      - name: Keep the wheel
-        uses: actions/upload-artifact@v7
-        with:
-          name: physicroll-wheel
-          path: ${{ env.WHEEL_PATH }}
-          if-no-files-found: error
-          # 90 days for main and a version tag; 14 for a branch, a pull request, a rehearsal
-          retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') && 90 || 14 }}
+          $what = @()
+          if ($env:INSTALLER_OUTCOME -eq 'failure') { $what += 'the installer' }
+          if ($env:DIAGNOSTICS_OUTCOME -eq 'failure') { $what += 'the diagnostics (frozen-app-diagnostics)' }
+          if ($env:JOB_STATUS -eq 'success') {
+            $result = 'The build and the smoke test themselves passed.'
+          } else {
+            $result = 'The build or the smoke test failed: see the failed step above.'
+          }
+          $text = "Not kept as a workflow artifact: $($what -join ' and ') (GitHub refused the upload, for example because the artifact storage quota is hit). $result"
+          Write-Host "::warning::$text"
+          "- $text" >> $env:GITHUB_STEP_SUMMARY
 
   release:
     name: GitHub release of the version tag
-    needs: [frozen-app, wheel]
     # a pushed version tag only; "Run workflow" on a tag runs the rehearsal, never this job
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: windows-latest
+    timeout-minutes: 90
+    # the only job whose token can write; GH_TOKEN is given only to the steps that call gh, so
+    # the build, the smoke test and the wheel check never have it in their environment
     permissions:
       contents: write
-      actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      REF_NAME: ${{ github.ref_name }}
-      SETUP_NAME: ${{ needs.frozen-app.outputs.setup_name }}
-      WHEEL_NAME: ${{ needs.wheel.outputs.wheel_name }}
+      PYTHONUTF8: '1'
+      BAND_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     defaults:
       run:
-        shell: bash
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
         with:
@@ -284,127 +150,218 @@ jobs:
 
       - name: Release information (the tag is v + the pyproject.toml version; the notes are written)
         id: rel
-        run: python packaging/release_info.py --tag "$REF_NAME" --check-notes --github-output "$GITHUB_OUTPUT"
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python packaging/release_info.py --tag "$env:REF_NAME" --check-notes --github-output "$env:GITHUB_OUTPUT"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: The tag's commit is on main
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-          commit="$(git rev-parse "$GITHUB_SHA^{commit}")"
-          tagged="$(git rev-parse "refs/tags/$REF_NAME^{commit}")"
-          if [ "$commit" != "$tagged" ]; then
-            echo "::error::the tag $REF_NAME names $tagged, the run $commit"
+          $commit = git rev-parse "$env:GITHUB_SHA^{commit}"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tagged = git rev-parse "refs/tags/$env:REF_NAME^{commit}"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($commit -cne $tagged) {
+            Write-Host "::error::the tag $env:REF_NAME names $tagged, the run $commit"
             exit 1
-          fi
+          }
           git rev-parse --verify origin/main
-          if ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "::error::the commit $commit of the tag $REF_NAME is not on main: no release from a branch"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git merge-base --is-ancestor $commit origin/main
+          if ($LASTEXITCODE -eq 1) {
+            Write-Host "::error::the commit $commit of the tag $env:REF_NAME is not on main: no release from a branch"
             exit 1
-          fi
-          echo "the commit $commit of the tag $REF_NAME is on main"
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host "the commit $commit of the tag $env:REF_NAME is on main"
 
       - name: No release exists for the tag (a draft included)
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.rel.outputs.tag }}
         run: |
-          set -euo pipefail
-          existing="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')"
-          if printf '%s\n' "$existing" | grep -Fxq -- "$TAG"; then
-            echo "::error::a release for $TAG exists already (perhaps a draft); it is left as it is"
+          # the first page (100 releases, drafts included for this token) is enough for this
+          # repository, which has far fewer releases
+          $existing = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($existing -ccontains $env:TAG) {
+            Write-Host "::error::a release for $env:TAG exists already (perhaps a draft); it is left as it is"
             exit 1
-          fi
-          echo "no release for $TAG yet"
+          }
+          Write-Host "no release for $env:TAG yet ($($existing.Count) releases listed)"
 
-      - name: Fetch the installer and the wheel of this run
+      - name: Build and smoke-test the installer (as the job frozen-app does)
+        id: installer
+        uses: ./.github/actions/windows-installer
+
+      - name: Build the wheel from a copy of the checkout
         env:
-          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
           EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
         run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/release"
-          rm -rf "$dir"
-          mkdir -p "$dir"
-          if [ "$SETUP_NAME" != "$EXPECTED_SETUP" ] || [ "$WHEEL_NAME" != "$EXPECTED_WHEEL" ]; then
-            echo "::error::the jobs made '$SETUP_NAME' and '$WHEEL_NAME'; expected $EXPECTED_SETUP and $EXPECTED_WHEEL"
+          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
+          # builds it; nothing is fetched but the build backend (setuptools)
+          $src = Join-Path $env:RUNNER_TEMP 'wheel-source'
+          $out = Join-Path $env:RUNNER_TEMP 'wheelhouse'
+          foreach ($d in $src, $out) {
+            if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+            New-Item -ItemType Directory -Path $d | Out-Null
+          }
+          Copy-Item -LiteralPath pyproject.toml, LICENSE -Destination $src
+          Copy-Item -LiteralPath physicroll -Destination $src -Recurse
+          Get-ChildItem -LiteralPath $src -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir $out $src
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $found = @(Get-ChildItem -LiteralPath $out -File | ForEach-Object Name)
+          Write-Host "wheelhouse: $($found -join ', ')"
+          if ($found.Count -ne 1 -or $found[0] -cne $env:EXPECTED_WHEEL) {
+            Write-Host "::error::the wheel is '$($found -join ', ')'; expected $env:EXPECTED_WHEEL"
             exit 1
-          fi
-          gh run download "$GITHUB_RUN_ID" -n "$SETUP_NAME" -D "$dir"
-          gh run download "$GITHUB_RUN_ID" -n physicroll-wheel -D "$dir"
-          found="$(cd "$dir" && ls | sort)"
-          want="$(printf '%s\n' "$SETUP_NAME.exe" "$WHEEL_NAME" | sort)"
-          if [ "$found" != "$want" ]; then
-            echo "::error::fetched: $found; expected: $want"
-            exit 1
-          fi
-          echo "RELEASE_DIR=$dir" >> "$GITHUB_ENV"
+          }
+          "WHEEL_NAME=$($found[0])" >> $env:GITHUB_ENV
+          "WHEEL_PATH=$(Join-Path $out $found[0])" >> $env:GITHUB_ENV
 
-      - name: Write SHA256SUMS.txt
+      - name: Install the wheel in a new venv outside the checkout and check it
         run: |
-          set -euo pipefail
-          cd "$RELEASE_DIR"
-          sha256sum -- "$SETUP_NAME.exe" "$WHEEL_NAME" > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          python scripts/check_installed_wheel.py --wheel $env:WHEEL_PATH
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Put the installer and the wheel in one folder
+        env:
+          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
+        run: |
+          # the release build: the installer is named without the commit
+          if ($env:SETUP_NAME -cne $env:EXPECTED_SETUP) {
+            Write-Host "::error::the installer is '$env:SETUP_NAME'; expected $env:EXPECTED_SETUP"
+            exit 1
+          }
+          if ((Split-Path -Leaf $env:INSTALLER_PATH) -cne "$env:SETUP_NAME.exe") {
+            Write-Host "::error::the installer is $env:INSTALLER_PATH; expected $env:SETUP_NAME.exe"
+            exit 1
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'release'
+          if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item -LiteralPath $env:INSTALLER_PATH, $env:WHEEL_PATH -Destination $dir
+          Get-ChildItem -LiteralPath $dir -File | ForEach-Object { Write-Host ("{0,12} {1}" -f $_.Length, $_.Name) }
+          "RELEASE_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: Write and verify SHA256SUMS.txt
+        run: |
+          $dir = $env:RELEASE_DIR
+          $names = @("$env:SETUP_NAME.exe", $env:WHEEL_NAME)
+          $present = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object Name | Sort-Object)
+          if (($present -join '|') -cne (@($names | Sort-Object) -join '|')) {
+            Write-Host "::error::the folder holds '$($present -join ', ')'; expected $($names -join ', ')"
+            exit 1
+          }
+          # the format sha256sum -c reads: lower-case hex, two spaces, the file name; LF line
+          # ends, UTF-8 without a byte-order mark
+          $lines = foreach ($name in $names) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dir $name)).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $sums = Join-Path $dir 'SHA256SUMS.txt'
+          [IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+          # verified by reading the file back and computing every checksum again
+          $bytes = [IO.File]::ReadAllBytes($sums)
+          if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            Write-Host "::error::SHA256SUMS.txt starts with a byte-order mark"
+            exit 1
+          }
+          $written = [Text.UTF8Encoding]::new($false).GetString($bytes)
+          if ($written.Contains("`r") -or -not $written.EndsWith("`n")) {
+            Write-Host "::error::SHA256SUMS.txt does not have LF line ends"
+            exit 1
+          }
+          $read = $written.Substring(0, $written.Length - 1).Split("`n")
+          if ($read.Count -ne $names.Count) {
+            Write-Host "::error::SHA256SUMS.txt has $($read.Count) lines; expected $($names.Count)"
+            exit 1
+          }
+          for ($i = 0; $i -lt $read.Count; $i++) {
+            if ($read[$i] -cnotmatch '^([0-9a-f]{64})  (\S.*)$' -or $Matches[2] -cne $names[$i]) {
+              Write-Host "::error::SHA256SUMS.txt line $($i + 1) is '$($read[$i])'; expected the checksum of $($names[$i])"
+              exit 1
+            }
+            $again = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dir $Matches[2])).Hash.ToLowerInvariant()
+            if ($again -cne $Matches[1]) {
+              Write-Host "::error::$($Matches[2]): SHA256SUMS.txt says $($Matches[1]), the file is $again"
+              exit 1
+            }
+            Write-Host "$($Matches[2]): OK"
+          }
+          Write-Host $written
 
       - name: Create the release as a draft
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.rel.outputs.tag }}
           TITLE: ${{ steps.rel.outputs.title }}
           NOTES: ${{ steps.rel.outputs.notes }}
           PRERELEASE: ${{ steps.rel.outputs.prerelease }}
         run: |
-          set -euo pipefail
-          args=(--draft --verify-tag --title "$TITLE" --notes-file "$NOTES")
-          if [ "$PRERELEASE" = true ]; then
-            args+=(--prerelease)
-          fi
-          gh release create "$TAG" "${args[@]}"
+          $flags = @('--draft', '--verify-tag', '--title', $env:TITLE, '--notes-file', $env:NOTES)
+          if ($env:PRERELEASE -eq 'true') { $flags += '--prerelease' }
+          gh release create $env:TAG @flags
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Attach the installer, the wheel and SHA256SUMS.txt
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.rel.outputs.tag }}
         run: |
-          set -euo pipefail
-          cd "$RELEASE_DIR"
-          gh release upload "$TAG" -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt
+          $files = @("$env:SETUP_NAME.exe", $env:WHEEL_NAME, 'SHA256SUMS.txt') | ForEach-Object { Join-Path $env:RELEASE_DIR $_ }
+          gh release upload $env:TAG @files
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Check the draft (still a draft, the three files, their sizes)
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.rel.outputs.tag }}
         run: |
-          set -euo pipefail
-          cd "$RELEASE_DIR"
-          draft="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
-          attached="$(gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"' | sort)"
-          local_files="$(stat -c '%n %s' -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt | sort)"
-          printf 'draft: %s\nattached:\n%s\n' "$draft" "$attached"
-          if [ "$draft" != true ] || [ "$attached" != "$local_files" ]; then
-            echo "::error::the draft differs from what was attached (expected: $local_files); it is not published"
+          $raw = gh release view $env:TAG --json 'isDraft,assets'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $view = ($raw -join "`n") | ConvertFrom-Json
+          $attached = @($view.assets | ForEach-Object { "$($_.name) $($_.size)" } | Sort-Object)
+          $local = @(Get-ChildItem -LiteralPath $env:RELEASE_DIR -File | ForEach-Object { "$($_.Name) $($_.Length)" } | Sort-Object)
+          Write-Host "draft: $($view.isDraft)"
+          Write-Host "attached:"
+          $attached | ForEach-Object { Write-Host "  $_" }
+          if ($view.isDraft -ne $true -or $local.Count -ne 3 -or ($attached -join "`n") -cne ($local -join "`n")) {
+            Write-Host "::error::the draft differs from what was attached (expected: $($local -join '; ')); it is not published"
             exit 1
-          fi
+          }
 
       - name: Publish the release (the last step)
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.rel.outputs.tag }}
-        run: gh release edit "$TAG" --draft=false
+        run: |
+          gh release edit $env:TAG --draft=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
   release-rehearsal:
     name: Release rehearsal (makes no release)
-    needs: [frozen-app, wheel]
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # read only: this job cannot create or change a release
+    runs-on: windows-latest
+    timeout-minutes: 90
+    # read only: this job cannot create or change a release, and it calls no gh command
     permissions:
       contents: read
-      actions: read
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      SETUP_NAME: ${{ needs.frozen-app.outputs.setup_name }}
-      WHEEL_NAME: ${{ needs.wheel.outputs.wheel_name }}
+      PYTHONUTF8: '1'
+      BAND_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     defaults:
       run:
-        shell: bash
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
         with:
@@ -417,52 +374,124 @@ jobs:
 
       - name: Release information (the notes of the pyproject.toml version are written)
         id: rel
-        run: python packaging/release_info.py --check-notes --github-output "$GITHUB_OUTPUT"
-
-      - name: Is this commit on main (recorded, not asserted)
         run: |
-          set -euo pipefail
-          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "the commit $GITHUB_SHA is on main: a version tag on it would be released"
-          else
-            echo "::warning::the commit $GITHUB_SHA is not on main: a version tag on it would be refused"
-          fi
+          python packaging/release_info.py --check-notes --github-output "$env:GITHUB_OUTPUT"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Fetch the installer and the wheel of this run
+      - name: Is this commit on main (reported, not asserted)
+        run: |
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          $code = $LASTEXITCODE
+          if ($code -eq 0) {
+            Write-Host "the commit $env:GITHUB_SHA is on main: a version tag on it would be released"
+          } elseif ($code -eq 1) {
+            Write-Host "::warning::the commit $env:GITHUB_SHA is not on main: a version tag on it would be refused"
+          } else {
+            Write-Host "::warning::could not tell whether the commit $env:GITHUB_SHA is on main (git exit code $code)"
+          }
+          exit 0
+
+      - name: Build and smoke-test the installer (as the job frozen-app does)
+        id: installer
+        uses: ./.github/actions/windows-installer
+
+      - name: Build the wheel from a copy of the checkout
         env:
-          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
           EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
         run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/release"
-          rm -rf "$dir"
-          mkdir -p "$dir"
-          # by hand on a branch the installer's name ends in the commit; on a tag it does not
-          case "$SETUP_NAME" in
-            "$EXPECTED_SETUP" | "$EXPECTED_SETUP"-*) ;;
-            *) echo "::error::the installer is '$SETUP_NAME'; expected $EXPECTED_SETUP"; exit 1 ;;
-          esac
-          if [ "$WHEEL_NAME" != "$EXPECTED_WHEEL" ]; then
-            echo "::error::the wheel is '$WHEEL_NAME'; expected $EXPECTED_WHEEL"
+          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
+          # builds it; nothing is fetched but the build backend (setuptools)
+          $src = Join-Path $env:RUNNER_TEMP 'wheel-source'
+          $out = Join-Path $env:RUNNER_TEMP 'wheelhouse'
+          foreach ($d in $src, $out) {
+            if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
+            New-Item -ItemType Directory -Path $d | Out-Null
+          }
+          Copy-Item -LiteralPath pyproject.toml, LICENSE -Destination $src
+          Copy-Item -LiteralPath physicroll -Destination $src -Recurse
+          Get-ChildItem -LiteralPath $src -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir $out $src
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $found = @(Get-ChildItem -LiteralPath $out -File | ForEach-Object Name)
+          Write-Host "wheelhouse: $($found -join ', ')"
+          if ($found.Count -ne 1 -or $found[0] -cne $env:EXPECTED_WHEEL) {
+            Write-Host "::error::the wheel is '$($found -join ', ')'; expected $env:EXPECTED_WHEEL"
             exit 1
-          fi
-          gh run download "$GITHUB_RUN_ID" -n "$SETUP_NAME" -D "$dir"
-          gh run download "$GITHUB_RUN_ID" -n physicroll-wheel -D "$dir"
-          found="$(cd "$dir" && ls | sort)"
-          want="$(printf '%s\n' "$SETUP_NAME.exe" "$WHEEL_NAME" | sort)"
-          if [ "$found" != "$want" ]; then
-            echo "::error::fetched: $found; expected: $want"
-            exit 1
-          fi
-          echo "RELEASE_DIR=$dir" >> "$GITHUB_ENV"
+          }
+          "WHEEL_NAME=$($found[0])" >> $env:GITHUB_ENV
+          "WHEEL_PATH=$(Join-Path $out $found[0])" >> $env:GITHUB_ENV
 
-      - name: Write SHA256SUMS.txt
+      - name: Install the wheel in a new venv outside the checkout and check it
         run: |
-          set -euo pipefail
-          cd "$RELEASE_DIR"
-          sha256sum -- "$SETUP_NAME.exe" "$WHEEL_NAME" > SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          python scripts/check_installed_wheel.py --wheel $env:WHEEL_PATH
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Put the installer and the wheel in one folder
+        env:
+          EXPECTED_SETUP: ${{ steps.rel.outputs.setup }}
+        run: |
+          # started on a branch the installer's name ends in the commit; on a tag it does not
+          if ($env:SETUP_NAME -cne $env:EXPECTED_SETUP -and -not $env:SETUP_NAME.StartsWith("$env:EXPECTED_SETUP-", [StringComparison]::Ordinal)) {
+            Write-Host "::error::the installer is '$env:SETUP_NAME'; expected $env:EXPECTED_SETUP"
+            exit 1
+          }
+          if ((Split-Path -Leaf $env:INSTALLER_PATH) -cne "$env:SETUP_NAME.exe") {
+            Write-Host "::error::the installer is $env:INSTALLER_PATH; expected $env:SETUP_NAME.exe"
+            exit 1
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'release'
+          if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item -LiteralPath $env:INSTALLER_PATH, $env:WHEEL_PATH -Destination $dir
+          Get-ChildItem -LiteralPath $dir -File | ForEach-Object { Write-Host ("{0,12} {1}" -f $_.Length, $_.Name) }
+          "RELEASE_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: Write and verify SHA256SUMS.txt
+        run: |
+          $dir = $env:RELEASE_DIR
+          $names = @("$env:SETUP_NAME.exe", $env:WHEEL_NAME)
+          $present = @(Get-ChildItem -LiteralPath $dir -File | ForEach-Object Name | Sort-Object)
+          if (($present -join '|') -cne (@($names | Sort-Object) -join '|')) {
+            Write-Host "::error::the folder holds '$($present -join ', ')'; expected $($names -join ', ')"
+            exit 1
+          }
+          # the format sha256sum -c reads: lower-case hex, two spaces, the file name; LF line
+          # ends, UTF-8 without a byte-order mark
+          $lines = foreach ($name in $names) {
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dir $name)).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $sums = Join-Path $dir 'SHA256SUMS.txt'
+          [IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+          # verified by reading the file back and computing every checksum again
+          $bytes = [IO.File]::ReadAllBytes($sums)
+          if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            Write-Host "::error::SHA256SUMS.txt starts with a byte-order mark"
+            exit 1
+          }
+          $written = [Text.UTF8Encoding]::new($false).GetString($bytes)
+          if ($written.Contains("`r") -or -not $written.EndsWith("`n")) {
+            Write-Host "::error::SHA256SUMS.txt does not have LF line ends"
+            exit 1
+          }
+          $read = $written.Substring(0, $written.Length - 1).Split("`n")
+          if ($read.Count -ne $names.Count) {
+            Write-Host "::error::SHA256SUMS.txt has $($read.Count) lines; expected $($names.Count)"
+            exit 1
+          }
+          for ($i = 0; $i -lt $read.Count; $i++) {
+            if ($read[$i] -cnotmatch '^([0-9a-f]{64})  (\S.*)$' -or $Matches[2] -cne $names[$i]) {
+              Write-Host "::error::SHA256SUMS.txt line $($i + 1) is '$($read[$i])'; expected the checksum of $($names[$i])"
+              exit 1
+            }
+            $again = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $dir $Matches[2])).Hash.ToLowerInvariant()
+            if ($again -cne $Matches[1]) {
+              Write-Host "::error::$($Matches[2]): SHA256SUMS.txt says $($Matches[1]), the file is $again"
+              exit 1
+            }
+            Write-Host "$($Matches[2]): OK"
+          }
+          Write-Host $written
 
       - name: What a release would be
         env:
@@ -471,22 +500,30 @@ jobs:
           NOTES: ${{ steps.rel.outputs.notes }}
           PRERELEASE: ${{ steps.rel.outputs.prerelease }}
         run: |
-          set -euo pipefail
-          {
-            echo "### Release rehearsal (no release made)"
-            echo
-            echo "- title: $TITLE"
-            echo "- tag: $TAG"
-            echo "- pre-release: $PRERELEASE"
-            echo "- notes: $NOTES"
-            echo "- files (bytes):"
-            (cd "$RELEASE_DIR" && stat -c '  - %n: %s' -- "$SETUP_NAME.exe" "$WHEEL_NAME" SHA256SUMS.txt)
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          $lines = @('### Release rehearsal (no release made)', '',
+                     "- title: $env:TITLE", "- tag: $env:TAG", "- pre-release: $env:PRERELEASE",
+                     "- notes: $env:NOTES", '- files (bytes):')
+          $lines += @(Get-ChildItem -LiteralPath $env:RELEASE_DIR -File | Sort-Object Name | ForEach-Object { "  - $($_.Name): $($_.Length)" })
+          $lines += @('- SHA256SUMS.txt:', '', '```')
+          $lines += @(Get-Content -LiteralPath (Join-Path $env:RELEASE_DIR 'SHA256SUMS.txt'))
+          $lines += '```'
+          $lines | ForEach-Object { Write-Host $_ }
+          $lines | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
+      # a refused upload (for example a full artifact store) does not fail the rehearsal
       - name: Keep the three files
+        id: keep-rehearsal
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: release-rehearsal
-          path: ${{ env.RELEASE_DIR }}/
+          path: ${{ env.RELEASE_DIR }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Say that the files could not be kept
+        if: steps.keep-rehearsal.outcome == 'failure'
+        run: |
+          $text = 'Not kept as a workflow artifact: the rehearsal files (GitHub refused the upload, for example because the artifact storage quota is hit). The rehearsal itself passed; the checksums are above.'
+          Write-Host "::warning::$text"
+          "- $text" >> $env:GITHUB_STEP_SUMMARY

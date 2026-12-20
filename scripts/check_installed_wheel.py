@@ -3,8 +3,9 @@
     python scripts/check_installed_wheel.py                   # builds the wheel from the checkout
     python scripts/check_installed_wheel.py --wheel FILE.whl  # checks a wheel built elsewhere
 
-With ``--wheel`` the given wheel is installed and checked instead of one built here (the wheel
-job of ``.github/workflows/windows-app.yml`` checks the wheel it releases this way).
+With ``--wheel`` the given wheel is installed and checked instead of one built here (the jobs
+``release`` and ``release-rehearsal`` of ``.github/workflows/windows-app.yml`` check the wheel
+they build this way).
 """
 
 import argparse
