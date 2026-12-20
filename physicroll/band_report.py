@@ -6767,6 +6767,11 @@ def _rc_tension(c):
     v = (c or {}).get('value') or {}
     if not isinstance(v, dict) or v.get('stress_pa') is None:
         return ''
+    if 'reel_force_n' not in v:
+        # issue 93: the record leaves the reel force out of a pass of your recipe whose reel
+        # tension row has no check value (its limit not entered, or not known whether the
+        # last pass is doubled): the stress alone
+        return rec._q(v['stress_pa'], 'Pa')
     return f'{rec._q(v["stress_pa"], "Pa")} ({rec._q(v["reel_force_n"], "N")})'
 
 

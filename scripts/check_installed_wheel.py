@@ -1,5 +1,14 @@
-"""Build, install, and run the offline package check outside the source tree."""
+"""Build, install, and run the offline package check outside the source tree.
 
+    python scripts/check_installed_wheel.py                   # builds the wheel from the checkout
+    python scripts/check_installed_wheel.py --wheel FILE.whl  # checks a wheel built elsewhere
+
+With ``--wheel`` the given wheel is installed and checked instead of one built here (the jobs
+``release`` and ``release-rehearsal`` of ``.github/workflows/windows-app.yml`` check the wheel
+they build this way).
+"""
+
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -27,23 +36,32 @@ VENDOR_CHECK = (
     "print('vendored files in the wheel:', len(names))")
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
+    parser.add_argument('--wheel', type=Path,
+                        help='check this wheel instead of building one from the checkout')
+    args = parser.parse_args(argv)
     with TemporaryDirectory(prefix='physicroll-wheel-') as temporary:
         target = Path(temporary)
-        source = target / 'source'
-        source.mkdir()
-        for name in ('pyproject.toml', 'LICENSE'):
-            shutil.copyfile(ROOT / name, source / name)
-        shutil.copytree(ROOT / 'physicroll', source / 'physicroll',
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-        wheelhouse = target / 'wheels'
-        wheelhouse.mkdir()
-        subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps',
-                        '--wheel-dir', str(wheelhouse), str(source)],
-                       cwd=target, check=True)
-        wheels = list(wheelhouse.glob('physicroll-*.whl'))
-        if len(wheels) != 1:
-            raise RuntimeError('expected exactly one PhysicRollModel wheel')
+        if args.wheel is not None:
+            wheels = [args.wheel.resolve()]
+            if not wheels[0].is_file() or not wheels[0].name.startswith('physicroll-'):
+                raise RuntimeError(f'not a physicroll wheel: {args.wheel}')
+        else:
+            source = target / 'source'
+            source.mkdir()
+            for name in ('pyproject.toml', 'LICENSE'):
+                shutil.copyfile(ROOT / name, source / name)
+            shutil.copytree(ROOT / 'physicroll', source / 'physicroll',
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+            wheelhouse = target / 'wheels'
+            wheelhouse.mkdir()
+            subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps',
+                            '--wheel-dir', str(wheelhouse), str(source)],
+                           cwd=target, check=True)
+            wheels = list(wheelhouse.glob('physicroll-*.whl'))
+            if len(wheels) != 1:
+                raise RuntimeError('expected exactly one PhysicRollModel wheel')
         environment = target / 'venv'
         venv.EnvBuilder(with_pip=True).create(environment)
         python = environment / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')

@@ -32,12 +32,17 @@ uses only the Python standard library and opens in the web browser you already h
 
 ### Installing on Windows
 
-**Where to get the installer.** No release of the app has been made yet. During the pilot the
-installer is built on GitHub by the workflow "Windows app" (its job "Windows frozen app,
-installer and smoke test") on every change to the app. Open a finished run of that workflow
-under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it is kept
-for 90 days. The download is a zip file with the installer in it. A release build (started by a version tag)
-makes the same installer, named `band-screening-setup-<version>.exe`, and keeps it the same way.
+**Where to get the installer.** Once a version is published, download
+`band-screening-setup-<version>.exe` from the repository's Releases page (GitHub, "Releases");
+`SHA256SUMS.txt` beside it holds its checksum. Until then, and for a build of a change not yet
+released, the installer is built on GitHub by the workflow "Windows app" (its job "Windows
+frozen app, installer and smoke test") on every change to the app. Open a finished run of that
+workflow under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it
+is kept for 90 days for a build of `main` and 14 days for a build of a branch or a pull request.
+The download is a zip file with the installer in it. The artifact is there only when GitHub
+could keep it: when GitHub refuses the upload (for example because the artifact storage is
+full), the run shows a warning "Not kept as a workflow artifact" and has no installer to
+download.
 
 **Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
 only and does not ask for an administrator. While the installer is not signed, Windows may show

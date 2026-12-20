@@ -256,6 +256,46 @@ class CausesPath(BrowserCase):
                                'a flow in the range accepted')
                 page.wait_for_load_state('networkidle')
 
+    def test_a_nozzle_spacing_of_zero_is_refused_in_plain_words(self):
+        """Issue 93: a distance between nozzles of 0 crashed the check (and a fraction of a
+        millimetre hung it); now the plain range is said under the question and the page stays
+        usable."""
+        q = '#f-q-nozzle_pitch'
+        inp = '#f-in-nozzle_pitch'
+        for vp in VIEWPORTS:
+            with self.subTest(viewport=vp):
+                self.allow_refusal(400, r'^/api/case/check$')     # the refused value: expected
+                page = self.open_page(vp)
+                self._example_at_first_step(page)
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="rolling"][aria-current="step"]')
+                page.click('.nextbtn')
+                page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+                page.wait_for_load_state('networkidle')
+                if not page.locator(inp).is_visible():
+                    page.click('details[data-more="mill:Spray header"] > summary')
+                page.wait_for_selector(inp)
+                page.fill(inp, '0')
+                page.locator(inp).blur()
+                want = 'Distance between nozzles must be at least 5 mm.'
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + " .err');"
+                               " return !!e && e.textContent.indexOf(" + json.dumps(want)
+                               + ") >= 0; }", 20_000, 'the plain message under the spacing')
+                text = page.inner_text(f'{q} .err')
+                for raw in ('nozzle_pitch', 'not accepted', 'division', 'Traceback'):
+                    self.assertNotIn(raw, text)
+                self.assertNotIn('Traceback', page.inner_text('#app'))
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator(f'{q} .err').evaluate("e => e.scrollIntoView({block: 'center'})")
+                self.screenshot(page, f'i93-nozzle-spacing-{vp}', full_page=False)
+                # the page stays usable: a real spacing is accepted again
+                page.fill(inp, '52')
+                page.locator(inp).blur()
+                self.expect_js(page, "() => { const e = document.querySelector('" + q + "');"
+                               " return !!e && !e.classList.contains('bad'); }", 20_000,
+                               'a real spacing accepted')
+                page.wait_for_load_state('networkidle')
+
 
 class OtherBackupRoll(BrowserCase):
     """SPEC30 package 10: the R16 case (marks once per turn of a 0.72 m backup roll, one

@@ -21,7 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def file_version(version):
-    """'0.3.0.dev1' -> '0.3.0.0': the leading release numbers, padded to four."""
+    """'0.3.0rc1' -> '0.3.0.0': the leading release numbers, padded to four.
+
+    A development release, a release candidate and the final release of one version share the
+    file version ('0.3.0.dev1', '0.3.0rc1' and '0.3.0' all give '0.3.0.0'): the installer
+    compares neither it nor AppVersion (every file is copied, ``ignoreversion``), and smoke
+    check S11 asks only that the AppVersion shown in the uninstall entry changes.
+    """
     m = re.match(r'(\d+(?:\.\d+)*)', version)
     nums = [int(x) for x in m.group(1).split('.')][:4] if m else []
     return '.'.join(str(n) for n in nums + [0] * (4 - len(nums)))

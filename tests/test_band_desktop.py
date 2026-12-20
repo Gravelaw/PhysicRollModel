@@ -903,21 +903,42 @@ class PackagingTests(unittest.TestCase):
 
     def test_release_on_a_version_tag_only(self):
         """SPEC28 7.10: the workflow runs on tags v<digit>... and fails when the tag is not "v" +
-        the pyproject.toml version; S11's installer is compiled and given to the smoke test."""
+        the pyproject.toml version; S11's installer is compiled and given to the smoke test
+        (both in the composite action .github/actions/windows-installer)."""
         wf = (ROOT / '.github' / 'workflows' / 'windows-app.yml').read_text(encoding='utf-8')
+        # the build and smoke-test steps all three jobs share
+        action = (ROOT / '.github' / 'actions' / 'windows-installer' / 'action.yml').read_text(
+            encoding='utf-8')
         self.assertIn("    tags:\n      - 'v[0-9]*'\n", wf)
         self.assertEqual(wf.count('tags:'), 1)
-        self.assertIn('if ($env:GITHUB_REF_NAME -ne "v$($info.version)")', wf)
-        self.assertIn('--update-installer', wf)
-        self.assertIn('retention-days: 90', wf)
-        self.assertNotIn('SIGN_WINDOWS', wf)      # 7.11: written up in packaging/README.md
+        self.assertIn('if ($env:GITHUB_REF_NAME -ne "v$($info.version)")', action)
+        self.assertIn('--update-installer', action)
+        self.assertEqual(wf.count('uses: ./.github/actions/windows-installer\n'), 3)
+        # the installer of an ordinary build is kept 90 days for main, 14 days otherwise, when
+        # GitHub can keep it: a refused upload (a full artifact store) is a warning, and the
+        # release uses no artifact at all
+        self.assertEqual(wf.count(
+            "retention-days: ${{ (github.ref == 'refs/heads/main' || github.ref_type == 'tag') "
+            "&& 90 || 14 }}"), 1)
+        self.assertEqual(wf.count('uses: actions/upload-artifact@v7'), 3)
+        self.assertEqual(wf.count('uses: actions/upload-artifact@v7'),
+                         wf.count('continue-on-error: true\n        uses: '
+                                  'actions/upload-artifact@v7'))
+        for text in (wf, action):
+            self.assertNotIn('SIGN_WINDOWS', text)      # 7.11: written up in packaging/README.md
         uses = sorted(set(re.findall(r'uses: (\S+)', wf)))
-        self.assertEqual(uses, ['actions/checkout@v7', 'actions/setup-python@v7',
-                                'actions/upload-artifact@v7'])
+        self.assertEqual(uses, ['./.github/actions/windows-installer', 'actions/checkout@v7',
+                                'actions/setup-python@v7', 'actions/upload-artifact@v7'])
+        self.assertEqual(re.findall(r'uses: (\S+)', action), [])
 
     def test_build_info_file_version(self):
         bi = load(ROOT / 'packaging' / 'build_info.py', 'build_info_under_test')
         self.assertEqual(bi.file_version('0.3.0.dev1'), '0.3.0.0')
+        # a release candidate and the final release: the same four numbers (the installer and
+        # smoke S11 compare neither; packaging/build_info.py says why)
+        self.assertEqual(bi.file_version('0.3.0rc1'), '0.3.0.0')
+        self.assertEqual(bi.file_version('0.3.0'), '0.3.0.0')
+        self.assertEqual(bi.file_version('0.3.1b2'), '0.3.1.0')
         self.assertEqual(bi.file_version('1.2'), '1.2.0.0')
         self.assertEqual(bi.file_version('1.2.3.4.5'), '1.2.3.4')
 

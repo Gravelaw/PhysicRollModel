@@ -3,7 +3,8 @@ name: Browser checks
 # SPEC28 package 2: the app's page driven in a real browser (Chromium, through Playwright for
 # Python, a test-only tool) at 1366x900 and 390x844, on runs built from the committed demo
 # results (no engine run: a stand-in engine answers with a committed result). Known defects are
-# pinned as expected failures. The screenshots are kept as a workflow artifact. A separate job,
+# pinned as expected failures. The screenshots of a failed run are kept as a workflow artifact for
+# a week (a passing run keeps none: they filled the artifact storage). A separate job,
 # so the source-check jobs do not get longer. tests_browser/__init__.py says how to run it locally.
 
 on:
@@ -64,14 +65,17 @@ jobs:
       - name: Browser tests
         run: python -m unittest discover -s tests_browser -t . -v
 
-      - name: Keep the screenshots
-        if: always()
+      # only when a test failed, and for a week: a set is about 95 MB, and kept for every run
+      # they filled the account's artifact storage (2.7 GB in 36 sets, December 2026), which
+      # then refused every upload, the installer's included
+      - name: Keep the screenshots of a failed run
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: browser-screenshots
           path: tests_browser/out/
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 7
 
       - name: Keep the Playwright traces of failed tests
         if: failure()
