@@ -306,7 +306,11 @@
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
-      S.check ? '<p class="small">No problems found.</p>' : '<p class="small soft">Checking the inputs…</p>';
+      // issue 100: an unanswered question the check needs is named here, not "no problems"
+      isSetup() && S.check && S.notices && S.notices.doubled ? '<p class="small"><button type="button" class="btn link errlink" data-goto="doubled">' + esc(S.notices.doubled.text) + '</button></p>' :
+      S.check ? '<p class="small">No problems found.</p>' :
+      // the check waits for the product: said above ("Choose the product"), nothing is running
+      checkHeld() ? '' : '<p class="small soft">Checking the inputs…</p>';
     // interface review A2: the summary is from before the answer that is not accepted
     box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;

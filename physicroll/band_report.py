@@ -19,6 +19,7 @@ import re
 from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_products as bprod
+from . import view_parts as vparts
 from .app_name import APP_NAME, APP_SUBTITLE
 
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
@@ -3042,7 +3043,7 @@ def _gauge_charts(rows, ref_peak=None):
 
 def _pass_labels(c, rows):
     """Short pass names (first word of the label) along the top of a gauge chart."""
-    items = [(c.x(x['exit_thickness_m'] * 1e3), str(x.get('label', '')).split(' ')[0][:8])
+    items = [(c.x(x['exit_thickness_m'] * 1e3), _sc_short_label(str(x.get('label', '')))[:8])
              for x in rows]
     for tx, ty, anc, text in _place_labels(items, (c.mt + 13,), char_w=6.4):
         c.inner.append(f'<text x="{tx:.1f}" y="{ty}" text-anchor="{anc}" class="small">'
@@ -3488,7 +3489,7 @@ def _mill_limits_block(r):
                f'Limits from: {_e(ml.get("provenance") or "")}. Empty limits are unknown, not '
                'unlimited; one steady speed per pass.</p>')
     passes = ml.get('passes') or []
-    heads = ['quantity'] + [x.get('label', '').split(' ')[0] for x in passes]
+    heads = ['quantity'] + [_sc_short_label(x.get('label')) for x in passes]
     rows = [['roll-gap model'] + [_txt(x.get('bite_model')) if x.get('bite_model')
                                   else 'none' for x in passes]]
     for key, unit in (('force_n', 'N'), ('torque_per_work_roll_nm', 'N m'),
@@ -4427,7 +4428,17 @@ SC_INPUT_WORDS = (('setup_check.product', 'the product entered for the set-up ch
 SC_DOUBLED_WORDS = {'no': 'the last pass is not doubled',
                     'yes': 'the last pass is doubled and is not checked',
                     'either': 'whether the last pass is doubled is not known',
-                    'inferred_yes': 'whether the last pass is doubled is not known'}
+                    'inferred_yes': 'whether the last pass is doubled is not known',
+                    'not_known': 'whether the last pass is doubled is not known'}
+SC_NOT_CHECKED = 'whether it is rolled doubled is not answered'
+
+
+def sc_unsaid(p):
+    """True when no row of a checked pass is compared because "rolled doubled?" is unanswered."""
+    return any(x.get('status') == 'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED'
+               for x in p.get('rows') or [])
+
+
 SC_FROM_WORDS = {'main_result': 'the main result (the pass under study)',
                  'setup_lean': 'this pass computed as the pass under study of its own case'}
 SC_LOOP_WORDS = {'CREDITED': 'the gauge loop credited for the once-per-revolution part only',
@@ -4911,7 +4922,11 @@ def _sc_counts(rows):
 
 
 def _sc_short_label(label):
-    return (label or '').split(' ')[0]
+    """The code of a pass label ('F2' of 'F2 finishing'); a numbered pass keeps its number
+    ('pass 2': issue 100, unnamed passes all read "pass")."""
+    words = (label or '').split(' ')
+    numbered = words[0].lower() == 'pass' and len(words) > 1 and words[1][:1].isdigit()
+    return ' '.join(words[:2 if numbered else 1])
 
 
 def _sc_takeaway(row, sc, label, names):
@@ -4951,6 +4966,11 @@ def _sc_summary(sc, r):
                         else '')
         row = next((x for x in p.get('rows') or [] if x.get('class_id') == w.get('class_id')),
                    None)
+        if row is None and sc_unsaid(p):
+            out.append(f'<li>{_sc_chip("no_comparison", "not checked")}<b>{who}</b>: '
+                       f'{SC_NOT_CHECKED}. Each row says what it would be if the pass is rolled '
+                       'single.</li>')
+            continue
         if row is None:
             out.append(f'<li>{_sc_chip("no_comparison", "no margin")}<b>{who}</b>: no row has '
                        'a margin against an entered or published limit.</li>')
@@ -5122,16 +5142,24 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
-    out.append(_break_part(sc.get('break_indicators'), names))      # issue 95 rank 5
-    out.append(_output_part(sc.get('output_energy'), names))         # issue 95 rank 7
-    out.append(_coating_part(sc.get('surface_for_coating')))         # issue 95 rank 9
-    out.append(_anneal_part(sc.get('final_anneal')))
-    out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
-    out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
-    out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
-    out.append(_along_coil_block(sc.get('along_coil')))
-    out.append(_doubled_pass_part(sc.get('doubled_pass')))
-    return ''.join(out) + '</section>' + _off_gauge_part(sc.get('off_gauge_length'))
+    # each part on its own: one that cannot be drawn says so in its place (issue 100)
+    out.append(_drawn('Strip break indicators',                     # issue 95 rank 5
+                      lambda: _break_part(sc.get('break_indicators'), names)))
+    out.append(_drawn('Output and drive energy',                    # issue 95 rank 7
+                      lambda: _output_part(sc.get('output_energy'), names)))
+    out.append(_drawn('Surface for coating',                        # issue 95 rank 9
+                      lambda: _coating_part(sc.get('surface_for_coating'))))
+    out.append(_drawn('After the mill: final anneal',
+                      lambda: _anneal_part(sc.get('final_anneal'))))
+    out.append(_drawn('Between the passes',                         # SPEC30 package 6
+                      lambda: _between_passes_part(sc.get('between_passes'))))
+    out.append(_drawn('Over the full length',                       # SPEC30 package 8
+                      lambda: _full_length_part(sc.get('full_length'))))
+    out.append(_drawn('What moves it', lambda: _sensitivity_block(sc.get('sensitivity'), sc, r)))
+    out.append(_drawn('Along the coil', lambda: _along_coil_block(sc.get('along_coil'))))
+    out.append(_drawn('The doubled last pass', lambda: _doubled_pass_part(sc.get('doubled_pass'))))
+    return ''.join(out) + '</section>' + _drawn(
+        'The strip outside the tolerance', lambda: _off_gauge_part(sc.get('off_gauge_length')))
 
 
 def _break_part(b, names):
@@ -5702,7 +5730,10 @@ def _ac_line_tail(tl):
             kind = _ac_kind(tol.get('margin_fraction'), 1.0)
         lim = sc.q(tol['limit_fraction'], 'fraction')
         for end in tl.get('ends') or []:
-            b = (tol.get('by_end') or {}).get(end) or {}
+            # an estimate without a second response has no gauge and no words: left out, as the
+            # engine's own sentence does (coil_tail._tolerance_sentence)
+            b = {k: v for k, v in ((tol.get('by_end') or {}).get(end) or {}).items()
+                 if v.get('status') != 'NOT_FORMED_NO_SECOND_RESPONSE'}
             w = tl['end_words'][end]
             if all(v.get('status') == 'NOT_FORMED_EVERY_STATE_REFUSED' for v in b.values()):
                 out.append(f'{w}: every state of the tail is refused')
@@ -8805,12 +8836,25 @@ def _lead_block(r, extra=''):
             f'Take the measurements below.</p>{extra}</div>')
 
 
+_CITED = re.compile(r'\b(?:PT-T|BF-S)\d+\b')
+
+
+def _read_as(text):
+    """Issue 100: the sources a check cites with their read level, as the rows of the other
+    tables give them ("PT-T1 EX"); '' for a check that cites none."""
+    known = bprod.sources()
+    ids = [i for i in dict.fromkeys(_CITED.findall(text)) if i in known]
+    return ('<br><span class="small">Sources (read as): '
+            + _e('; '.join(f'{i} {known[i].report_tag}' for i in ids)) + '</span>') if ids else ''
+
+
 def _next_blocks(r):
     # issue 95: the separating check of each change named under "What changed before it
     # started" follows the engine's list (never a repeat); nothing is added without one
     more = bhist.checks(((r.get('inputs') or {}).get('observation') or {}),
                         r['recommended_next_measurements'])
-    nm = ''.join(f'<li>{_e(x)}</li>' for x in list(r['recommended_next_measurements']) + more)
+    nm = ''.join(f'<li>{_e(x)}{_read_as(x)}</li>'
+                 for x in list(r['recommended_next_measurements']) + more)
     return [f'<h2>Next measurements</h2><ol>{nm}</ol>',
             f'<p>Flags: {_e(", ".join(r["flags"]) or "none")}</p>']
 
@@ -9103,6 +9147,12 @@ def _levers_blocks(r):
     return s
 
 
+def _drawn(title, make):
+    """One part of the report: where it cannot be drawn (in the app), a line says so."""
+    return vparts.part(title, make, '<section><p class="warn">'
+                       + _e(vparts.failed_text(title)) + '</p></section>')
+
+
 def _hyp_section(r, family=None):
     extra = ''
     if family is not None:
@@ -9165,20 +9215,31 @@ def render_band_report(result):
         fs = r.get('family_summary') or {}
         lengthwise = 'lengthwise' in (fs.get('observed_family'), fs.get('leading_family'))
         fam = fs.get('observed_family') or fs.get('leading_family')
-        s.append(_notes_block(r))
-        s.append(_family_block(r))
-        s.append(_lead_block(r, _runners_up(r, fam) if fam else ''))
+        s.append(_drawn('Case notes', lambda: _notes_block(r)))
+        s.append(_drawn('The family of the marks', lambda: _family_block(r)))
+        s.append(_drawn('The leading cause',
+                        lambda: _lead_block(r, _runners_up(r, fam) if fam else '')))
         s += _next_blocks(r)
-        hist = _history_block(r)              # issue 95: only when something was named
+        # issue 95: only when something was named
+        hist = _drawn('What changed before it started', lambda: _history_block(r))
         if hist:
             s.append(hist)
-        transverse = [_key_numbers(r), _strip_section(r), _chatter_section(r),
-                      _schedule_section(r), _freq_section(r), _forced_section(r)]
+        transverse = [_drawn('Key numbers', lambda: _key_numbers(r)),
+                      _drawn('The strip', lambda: _strip_section(r)),
+                      _drawn('Chatter', lambda: _chatter_section(r)),
+                      _drawn('The route', lambda: _schedule_section(r)),
+                      _drawn('Frequencies', lambda: _freq_section(r)),
+                      _drawn('Forced response', lambda: _forced_section(r))]
         transverse += _levers_blocks(r)
-        new = [_width_section(r), _measurement_section(r), _events_section(r),
-               _gauge_section(r)]
-        tail = [_process_section(r), _thermal_block(r), _recipe_block(r),
-                _setup_check_block(r), _dynamics_section(r)]
+        new = [_drawn('Across the width', lambda: _width_section(r)),
+               _drawn('Measurements', lambda: _measurement_section(r)),
+               _drawn('Events', lambda: _events_section(r)),
+               _drawn('Gauge', lambda: _gauge_section(r))]
+        tail = [_drawn('The process', lambda: _process_section(r)),
+                _drawn('Temperature', lambda: _thermal_block(r)),
+                _drawn('Recipe checks', lambda: _recipe_block(r)),
+                _drawn('Set-up check', lambda: _setup_check_block(r)),
+                _drawn('Mill dynamics', lambda: _dynamics_section(r))]
         if lengthwise:
             s += new
             s.append(_hyp_section(r, fam or ''))
@@ -9193,7 +9254,7 @@ def render_band_report(result):
             s += transverse
             s += new + tail
             s.append(_hyp_section(r, fam or ''))
-    s.append(_lim_section(r))
+    s.append(_drawn('Limitations and sources', lambda: _lim_section(r)))
     if any(x.startswith('<section class="sc">') for x in s):
         css += CSS4                      # SPEC24 package 9: only with the set-up part
     if any('<div class="acp">' in x for x in s):
@@ -9245,7 +9306,7 @@ def _fault_report(r):
              '<th>The check that separates it</th><th>Sources (read as)</th></tr></thead>'
              f'<tbody>{"".join(rows)}</tbody></table></section>')
     s += _next_blocks(r)
-    hist = _history_block(r)
+    hist = _drawn('What changed before it started', lambda: _history_block(r))
     if hist:
         s.append(hist)
     lim = ''.join(f'<li>{_e(x)}</li>' for x in r['limitations'])
@@ -9283,12 +9344,21 @@ def _setup_path_report(r):
     s.append(f'<div class="warn"><strong>A screening result on {_e(origin)} inputs.</strong> '
              f'{_e(SC_STATEMENT)} Nothing here has been compared with plant data.</div>')
     s.append(f'<p class="note">{_e(SETUP_PATH_LEFT_OUT)}</p>')
-    s.append(_setup_check_block(r))
-    s += [_foil_block(r), _product_block(r), _material_block(r)]
-    s.append(_notes_block(r))
-    s += [_key_numbers(r), _chatter_section(r), _schedule_section(r), _width_section(r),
-          _measurement_section(r), _process_section(r), _thermal_block(r), _recipe_block(r),
-          _dynamics_section(r), _lim_section(r)]
+    s.append(_drawn('Set-up check', lambda: _setup_check_block(r)))
+    s += [_drawn('Foil', lambda: _foil_block(r)),
+          _drawn('The product', lambda: _product_block(r)),
+          _drawn('The material', lambda: _material_block(r)),
+          _drawn('Case notes', lambda: _notes_block(r)),
+          _drawn('Key numbers', lambda: _key_numbers(r)),
+          _drawn('Chatter', lambda: _chatter_section(r)),
+          _drawn('The route', lambda: _schedule_section(r)),
+          _drawn('Across the width', lambda: _width_section(r)),
+          _drawn('Measurements', lambda: _measurement_section(r)),
+          _drawn('The process', lambda: _process_section(r)),
+          _drawn('Temperature', lambda: _thermal_block(r)),
+          _drawn('Recipe checks', lambda: _recipe_block(r)),
+          _drawn('Mill dynamics', lambda: _dynamics_section(r)),
+          _drawn('Limitations and sources', lambda: _lim_section(r))]
     s.append(f'<p class="small-p">Provenance: {_e(r.get("provenance") or "")}</p>')
     css = CSS + CSS2 + CSS3 + CSS4
     if any('<div class="acp">' in x for x in s if x):

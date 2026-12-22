@@ -1852,8 +1852,10 @@ def _tail_cells(ctx):
                                                      f'{e}.{k}.words',
                        'interval_fractions': x.get('interval_fractions')}
                    for k, x in d.items() if isinstance(x, dict) and x.get('words')}
+            # an estimate without a second response is no state refused (coil_tail's sentence)
             every_refused = all(str(x.get('status')) == 'NOT_FORMED_EVERY_STATE_REFUSED'
-                                for x in d.values() if isinstance(x, dict))
+                                for x in d.values() if isinstance(x, dict)
+                                and x.get('status') != 'NOT_FORMED_NO_SECOND_RESPONSE')
             by[e] = ({'status': 'REFUSED', 'reason': 'every state of the tail is refused at '
                                                      'this end'} if every_refused else
                      {'status': 'COMPUTED', 'by_response': rs_})

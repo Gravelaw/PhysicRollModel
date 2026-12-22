@@ -1321,6 +1321,12 @@ APP_JS = r''''use strict';
     reportError('part', err, {part: title});
     return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
   }
+  // issue 100: the parts the app itself could not form (named in the summary; the rest is drawn)
+  function failedParts(sum) {
+    return (Array.isArray(sum.failed_parts) ? sum.failed_parts : []).map(function (t) {
+      return '<section class="card partfail" role="note"><p>' + esc(t) + '</p></section>';
+    }).join('');
+  }
   function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
 
   // ------------------------------------------------------------------ helpers
@@ -1499,6 +1505,13 @@ APP_JS = r''''use strict';
   function ssSet(obj) { try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (err) { /* no storage */ } }
   function ssDel() { try { window.sessionStorage.removeItem(STORE_KEY); } catch (err) { /* no storage */ } }
   var persistTimer = null;
+  // issue 100: a run was started from these answers: they are the run's now, no longer unsent
+  function answersRan(rev) {
+    if (rev !== S.rev) { return; }        // changed since the start: still unsent
+    S.ranRev = rev;
+    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
+    ssDel();
+  }
   function schedulePersist() {
     if (S.restoring || !M) { return; }
     if (persistTimer) { clearTimeout(persistTimer); }
@@ -1520,7 +1533,8 @@ APP_JS = r''''use strict';
     // is (true, false or not set: each draws differently), are kept with them
     var pfe = S.answers.pass_flow_stress_estimated;
     var before = ssGet();                 // SPEC28 4.2: the mark of a reload made by a restart stays
-    ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+    // issue 100: answers unchanged since their run was started are not "not run yet"
+    ssSet({v: 1, ran: S.ranRev === S.rev ? true : undefined, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
       flow_estimated: pfe === true || pfe === false ? pfe : null,
@@ -1542,7 +1556,7 @@ APP_JS = r''''use strict';
   function restoreUnsent(saved) {
     if (!saved || saved.v !== 1 || typeof saved.values !== 'object' || !saved.values) { return Promise.resolve(null); }
     S.restoring = true;
-    var info = {restored: 0, dropped: [], lost_file: false};
+    var info = {restored: 0, dropped: [], lost_file: false, ran: !!saved.ran};
     var start;
     if (saved.preset === 'case_file') { info.lost_file = true; start = Promise.resolve(false); }
     else if (saved.preset_run && /^[0-9a-f]{32}$/.test(String(saved.preset_run))) {
@@ -1580,7 +1594,7 @@ APP_JS = r''''use strict';
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
-    }).then(function (res) { S.restoring = false; S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
+    }).then(function (res) { S.restoring = false; if (res && res.ran) { S.ranRev = S.rev; } S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
       function () { S.restoring = false; return null; });
   }
   function dropRefused(ids, info, n) {
@@ -1789,6 +1803,8 @@ APP_JS = r''''use strict';
   }
   function isFoil() { var g = val('exit_gauge'); return isNum(g) && g < 100; }
   function obsVisible(q, askFirstOnly) {
+    // issue 100: a question of another step the kind also asks here ("rolled doubled?" for holes)
+    if (q.also_kinds && q.also_kinds.indexOf(faultKind()) >= 0) { return askFirstOnly === undefined && visible(q); }
     if (q.step !== 'see' || q.id === 'orientation' || q.id === 'fault_kind') { return false; }
     // issue 95 (rank 2): only the questions of the kind of fault chosen; another kind than
     // bands has no direction of the marks, only its own questions (and "Before it started")
@@ -3268,7 +3284,11 @@ APP_JS = r''''use strict';
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
-      S.check ? '<p class="small">No problems found.</p>' : '<p class="small soft">Checking the inputs…</p>';
+      // issue 100: an unanswered question the check needs is named here, not "no problems"
+      isSetup() && S.check && S.notices && S.notices.doubled ? '<p class="small"><button type="button" class="btn link errlink" data-goto="doubled">' + esc(S.notices.doubled.text) + '</button></p>' :
+      S.check ? '<p class="small">No problems found.</p>' :
+      // the check waits for the product: said above ("Choose the product"), nothing is running
+      checkHeld() ? '' : '<p class="small soft">Checking the inputs…</p>';
     // interface review A2: the summary is from before the answer that is not accepted
     box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
@@ -3764,6 +3784,7 @@ APP_JS = r''''use strict';
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
     var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    h += failedParts(sum);
     part('The headline', function () {
       h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
@@ -3815,6 +3836,7 @@ APP_JS = r''''use strict';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    h += failedParts(sum);
     part('The headline', function () {
       h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
@@ -4652,6 +4674,7 @@ APP_JS = r''''use strict';
     h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
+        p.not_checked ? chip('no_comparison', 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -4826,7 +4849,10 @@ APP_JS = r''''use strict';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    if (!v.available) {
+    h += failedParts(sum);
+    if (!v.available && v.part_failed) {        // issue 100: the table alone could not be drawn
+      part('Along the coil', function () { h = h + alongCard(sum); });
+    } else if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
       part('Set-up check', function () { h += setupTop(sum, run); });
@@ -7996,7 +8022,7 @@ APP_JS = r''''use strict';
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
-        var det = node.closest('details'); if (det) { det.open = true; }
+        for (var det = node.closest('details'); det; det = det.parentElement && det.parentElement.closest('details')) { det.open = true; }
         node.scrollIntoView({block: 'center'}); node.classList.add('flash');
         var inp = node.querySelector('input,select,button'); if (inp) { inp.focus({preventScroll: true}); }
       }
@@ -8136,7 +8162,7 @@ APP_JS = r''''use strict';
     runButton(false);
     startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
-      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
+      if (r.status === 202) { answersRan(rev); if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
       runButton(true);
       if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
       if (!accept(rev)) { runCheck().catch(pageFailed); return; }          // refused for inputs no longer held
@@ -8266,7 +8292,7 @@ APP_JS = r''''use strict';
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
       var navU = S.nav, upId = S.run.id; t.disabled = true;
-      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
+      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.stored_name || S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
         if (navU !== S.nav) { return; }
         t.disabled = false;
         if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
@@ -8418,9 +8444,10 @@ APP_JS = r''''use strict';
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       if (ro.display && ['pass', 'route', 'both'].indexOf(ro.display.setup_view) >= 0) { S.setupView = ro.display.setup_view; }   // SPEC28 package 9
-      S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
+      S.banner = 'These are the answers of the run "' + (ro.name || a.name || '') + '". Change what you need and run again.';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
+      S.ranRev = S.rev;                 // issue 100: a run's own answers are not "not run yet"
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     }).catch(pageFailed);
   }
@@ -8842,7 +8869,7 @@ APP_JS = r''''use strict';
         qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
+    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.stored_name || S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status === 404) { goneOr(baseRun.id, function () { S.whatifError = (r.data.error || {}).text; rerenderResult(); }); return; }
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
@@ -9216,7 +9243,7 @@ APP_JS = r''''use strict';
   // finding 10: after a reload the screen of the address, with the answers not yet run
   function restoreWords(info) {
     var t = [];
-    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.restored) { t.push(info.ran ? 'Restored the answers of the run you started last.' : 'Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
     if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
     if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
     if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
@@ -9224,6 +9251,8 @@ APP_JS = r''''use strict';
   }
   function startFromStore() {
     var st = stateFromUrl(), saved = ssGet();
+    // issue 100: the app's own address after a run is a fresh start
+    if (st.screen === 'front' && saved && saved.ran) { ssDel(); saved = null; }
     if (st.screen === 'front' && !saved) { return false; }
     restoreUnsent(saved).then(function (info) {
       if (info) { S.banner = restoreWords(info); }

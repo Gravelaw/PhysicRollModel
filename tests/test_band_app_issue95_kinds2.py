@@ -239,6 +239,7 @@ class Repeat(unittest.TestCase):
         c.pop('foil_gauge_control', None)
         ratio = c['pass']['entry_thickness_m'] / c['pass']['exit_thickness_m']
         c['observation']['pitch_observations'][0]['pitch_m'] = math.pi * ratio
+        c['notes'] = []                 # issue 100: an entered diameter, not the typical mill's
         self.assertIn('the unwind coil (entered as 1000 mm across)',
                       bf.coil_pitch(c)['lines'][0])
         c['kinematics']['entry_coil_diameter_m'] = None

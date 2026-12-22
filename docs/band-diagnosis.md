@@ -1349,7 +1349,8 @@ bands or white streaks.
 
 **Logs worth taking** (added to `recommended_next_measurements` for foil gauge or a battery
 product): coil temperature before and after the final pass (<= 75 / <= 80 C), oil supply
-temperature against 38-45 C, dyne at 0 h and 24 h.
+temperature against 38-45 C (battery collector foil only, the product its sources are about;
+without a window for any other), dyne at 0 h and 24 h.
 
 **Softening of the coil (a recipe rule beside the coil limits, SPEC23 package 10).** With the
 optional case section `recipe_checks` (section 5.3) the result section

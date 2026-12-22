@@ -181,8 +181,16 @@ it, and nothing is sent anywhere) and are given back after a reload, with the li
 answers you had not run yet." They go through the same check as typing: an answer this version
 of the app no longer accepts is left out and named, not applied. A case file you had opened is
 not kept over a reload (the page says so; open it again). With session storage switched off the
-app works the same, without this. **New screening** (top right) asks before it clears answers
+app works the same, without this. Once a run is started from them they are the run's answers: the
+app's own address, opened again in the same tab, is then a fresh start, and "Change the answers"
+on the result brings them back (issue 100). **New screening** (top right) asks before it clears answers
 you gave ("Start a new screening? This clears 2 answers you gave.").
+
+**A value in the wrong unit (issue 100).** A thickness, width, roll or coil size, speed, tension,
+force or temperature far outside anything rolled is refused beside its field, with the likely
+unit: "0.018 µm is thinner than any foil. Did you mean 0.018 mm (18 µm)?" The data sheet's review
+and an opened case file meet the same rule. The bounds are wide and are this tool's own choice
+(`physicroll/plausible.py`, register L-APP-48).
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -252,11 +260,13 @@ bands the band questions of the step (the
 pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
 questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
 
-- **Holes**: if the holes repeat, how far apart they are along the strip and at what speed (the
-  mark spacing of the band questions, in the words of holes); did they disappear after a
+- **Holes**: if the holes repeat, at what speed the strip was rolled and how far apart they are
+  (the mark spacing of the band questions, in the words of holes); did they disappear after a
   work-roll change; are there more at thinner exit gauge; under a magnifier, is there a particle
-  or a dark rim at the hole; are they larger than 0.2 mm; and, when the thinnest pass is rolled
-  doubled (step 2), are they at the same place on both sheets.
+  or a dark rim at the hole; are they larger than 0.2 mm; is the thinnest pass rolled doubled (the
+  question of step 2, asked here too since issue 100: one answer); and, when it is, are they at
+  the same place on both sheets. "Matt-side valley meeting an oil pit" does not fit foil rolled
+  single: only doubled foil has a matt side.
 - **Edge faults**: which is it (cracks, burr, or a raised edge on the coil); on one edge or
   both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
   coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
@@ -267,7 +277,7 @@ questions, all yes / no / don't know or a short choice, and "Before it started" 
   mill speeds up; did it follow a stop or a strip break; is the damage near the core.
 - **Thickness that varies** (along the coil, not across the width): how does it vary (regular,
   only at the head and the tail, a slow drift); does the repeat length change through the coil at
-  steady speed (asked for regular); how long is one repeat and at what speed; is it already in
+  steady speed (asked for regular); at what speed and how long is one repeat; is it already in
   the entry gauge trace; did it start at a stop.
 - **Scratches or rub marks**: what do they look like (one continuous line, short dashes, a patch
   of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
@@ -294,7 +304,10 @@ mother coil). For thickness the spacing column is called "Repeat length". The da
 lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
 come last, each marked "only if" its kind; a sheet made with a kind
 chosen lists that kind's questions in its words. With these, step 1 asks 66 questions
-(53 before rank 8, 43 before rank 6, 35 before rank 2).
+(53 before rank 8, 43 before rank 6, 35 before rank 2). Only the answers to questions the form
+shows for the way in and the kind chosen enter the case and are stored with the run (issue 100):
+answers given for another kind stay on the page, and come back with that kind. A "Computed" line
+that rests on the typical mill's values says so.
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -1419,6 +1432,10 @@ says "Made from a run that was deleted since" where the button back to it was. A
 shows a deleted run (in another tab or window) says "This run is no longer here" when you next
 act on it. You can still delete a folder by hand while the app is stopped.
 
+A run made without a name is listed by what it is: "Causes: holes, 12 µm, 22 Dec 2026 13:42" or
+"Set-up check, household foil, 14 µm, 22 Dec 2026 13:42" (issue 100). The name is worked out when
+the list is shown; the stored files keep theirs, and a run you named keeps its name.
+
 ## 8. Safeguards
 
 - **Only this computer.** The app listens on 127.0.0.1 only and refuses any request whose address
@@ -1541,6 +1558,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
   "PhysicRoll" (`BandScreening.exe`) in the Task Manager and start it again (a run it was
   computing is then listed
   as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
+- **"This part could not be drawn: ... The reason is in the app's log."** One part of the result
+  could not be worked out (issue 100); the rest of the page and of the report is drawn as usual.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
   The app's address carries its port, so after the app was restarted on another port the earlier
@@ -1629,6 +1648,12 @@ closed), and the kind of run with "Run in detail". Passes are named by their gau
 roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
 go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
 the tool." is shown once, on the first card that needs it, and later cards point back to it.
+
+**The last pass and "rolled doubled?" (issue 100).** The figures of the last pass are
+worked out for one sheet, so none is compared with a limit until you say whether the pass is
+rolled doubled. While the question is unanswered the form says "Say
+whether the last pass is rolled doubled: without it the last pass is not checked.", a link to the
+question; a run made without the answer says first that the last pass is not checked.
 
 ### 11.3 How close each limit is: pass by pass, the whole route, or both
 
