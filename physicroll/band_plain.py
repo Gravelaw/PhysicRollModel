@@ -1273,7 +1273,8 @@ MILL_QUESTIONS = (
        'From your own tests only. One published base oil showed no limit up to 0.045.',
        unit='ratio', group='Rolling oil'),
     _m('roll_roughness', 'tribology.surface_finish.roll_roughness_rq_m', 'number',
-       'Work-roll roughness Rq', 'Measured on the roll.', unit='um', group='Rolling oil'),
+       'Work-roll roughness Rq', 'Measured on the roll, for the pass you are looking at. The tool '
+       'has one value for all passes.', unit='um', group='Rolling oil'),
     _m('strip_roughness', 'tribology.surface_finish.strip_roughness_rq_m', 'number',
        'Strip roughness Rq', 'Measured on the strip.', unit='um', group='Rolling oil'),
     _m('closure_mu_b', 'tribology.friction_closure.mu_b', 'number',
@@ -2114,12 +2115,17 @@ DISTURBANCE_HELP = ' In per cent of the value, plus or minus. "Don\'t know":'
 # issue 95 rank 9: questions asked only for some products; the page applies the same rules from
 # ``show_rule_data``
 SHOW_RULES = {'battery_foil': 'only for battery collector foil',
-              'annealed': 'only for a product annealed after rolling (temper O)'}
+              'annealed': 'only for a product annealed after the last pass (temper O, or an H2 '
+                          'temper such as H22 or H24)',
+              'battery_or_annealed': 'only for battery collector foil, or a product annealed after '
+                                     'the last pass'}
 
 
 def show_rule_holds(rule, vals, origins=None):
     """Whether a question with this ``show_rule`` applies to the product and temper answered; a
     temper that is still the starting point's is no answer (``after_mill`` reads the case so)."""
+    if rule == 'battery_or_annealed':
+        return any(show_rule_holds(x, vals, origins) for x in ('battery_foil', 'annealed'))
     if rule == 'battery_foil':
         return vals.get('product') in amill.BATTERY
     temper = None if (origins or {}).get('temper') == 'preset' else vals.get('temper')
@@ -2129,7 +2135,9 @@ def show_rule_holds(rule, vals, origins=None):
 def show_rule_data():
     """What the page needs for the same decision (``after_mill.annealed``)."""
     return {'battery': list(amill.BATTERY), 'always_annealed': list(amill.always_annealed()),
-            'soft_tempers': list(amill.SOFT_WORDS)}
+            'always_partly_annealed': list(amill.always_partly_annealed()),
+            'soft_tempers': list(amill.SOFT_WORDS), 'partial_tempers': list(amill.PARTIAL_WORDS),
+            'partial_pattern': amill.PARTIAL_PATTERN}
 
 
 def _target(id_, key, kind, wording, help_, **kw):
@@ -2241,7 +2249,15 @@ SETUP_QUESTIONS = (
             'coil is run" entered, leave out the threading, it is counted there. "Don\'t know": '
             'the output with handling is not shown.',
             unit='min', lo_si=0.0, hi_si=outen.HANDLING_MAX_S),
-    # issue 95 rank 9: battery foil before coating (3B); the final anneal of a soft product (3A)
+    # issue 95 rank 9: the last pass's rolls, for both parts; battery foil before coating (3B); the
+    # final anneal (3A)
+    _target('last_pass_roughness', 'setup_check.after_mill.last_pass_roll_roughness_rq_m', 'number',
+            'Work-roll roughness Rq in the last pass',
+            'Measured on the rolls that roll the final gauge. Read only by "Surface for coating" '
+            'and by the time range of the final anneal; friction and the oil film use the '
+            'roughness under "Rolling oil". "Don\'t know": that one is used here too, and the '
+            'result says so.', unit='um', lo_si=1e-9, hi_si=1.0e-4,
+            show_rule='battery_or_annealed'),
     _target('corona_treated', 'setup_check.after_mill.corona_at_slitter', 'yesno',
             'Corona treatment at the slitter?',
             'Chooses which published lines on the wetting value the result shows. The tool does '
@@ -2262,7 +2278,7 @@ SETUP_QUESTIONS = (
             'distillation.', unit='degc', lo_si=300.0, hi_si=900.0, show_rule='annealed'),
     _target('anneal_time', 'setup_check.after_mill.anneal_time_s', 'number', 'Anneal time',
             'How long the coil is held in the final anneal. The result sets it beside the time '
-            'range of one published rule.', unit='h', lo_si=1.0, hi_si=1.0e8,
+            'range of one published rule, for a soft temper only.', unit='h', lo_si=1.0, hi_si=1.0e8,
             show_rule='annealed'),
 )
 
@@ -2404,14 +2420,15 @@ SETUP_ADDON_GROUPS = (
       'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
       'disturbance_speed', 'disturbance_stock_gauge',
       'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness',
-      'handling_time', 'corona_treated', 'days_to_coating', 'oil_end_point', 'anneal_temperature',
-      'anneal_time')),
+      'handling_time', 'last_pass_roughness', 'corona_treated', 'days_to_coating', 'oil_end_point',
+      'anneal_temperature', 'anneal_time')),
 )
 SETUP_ADDON_SUBHEADINGS = {
     'product_targets': (('The stock and its edge trim',
                          ('stock_flatness', 'stock_crown', 'stock_trim',
                           'stock_trim_thickness')),
                         ('Between two coils', ('handling_time',)),
+                        ('The rolls of the last pass', ('last_pass_roughness',)),
                         ('Before coating', ('corona_treated', 'days_to_coating')),
                         ('Final anneal', ('oil_end_point', 'anneal_temperature',
                                           'anneal_time')))}
@@ -11748,7 +11765,8 @@ def _setup_line(vals, origins=None):
         bits.append('the handling time')
     for rule, words in (('battery_foil', 'before coating'), ('annealed', 'the final anneal')):
         if show_rule_holds(rule, vals, origins) and any(
-                not _empty(vals.get(q.id)) for q in SETUP_QUESTIONS if q.show_rule == rule):
+                not _empty(vals.get(q.id)) for q in SETUP_QUESTIONS
+                if q.show_rule in (rule, 'battery_or_annealed')):
             bits.append(words)
     return ', '.join(bits) or None
 
@@ -14230,15 +14248,17 @@ def coating_view(sc_):
             'answers': w['answers_sentence'], 'lead': w['lead'],
             'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read']}
                       for m in w['movers'] if m['applies']],
-            'notes': [w['note'], w['pens']],
-            'roughness': r['sentence'], 'roughness_notes': list(r['caveats']),
+            'notes': [w['note'], w['pens'], amill.COIL_HOLD_BASIS],
+            'roughness': r['sentence'], 'roughness_hint': r.get('hint'),
+            'roughness_notes': list(r['caveats']), 'roughness_reference': r.get('reference'),
             'source_line': _sources_line(b['sources'], 'patents for the most part')}
 
 
 def anneal_view(sc_):
     """``setup_check.final_anneal`` for the page (issue 95 rank 9): the rule as a time range, the
-    answers beside it, the stated facts and the line on what the rule is. No status and no mark of
-    the limits. None without the block (every hard product)."""
+    answers beside it, the stated facts and the line on what the rule is; in the short form (a
+    partly annealed temper) no rule, no range and nothing on the time. No status and no mark of the
+    limits. None without the block (every hard product)."""
     b = sc_.get('final_anneal')
     if not isinstance(b, dict):
         return None
@@ -14246,15 +14266,18 @@ def anneal_view(sc_):
         return {'available': False, 'title': amill.ANNEAL_TITLE,
                 'reason': 'This part could not be formed; nothing else in the result depends on '
                           'it.'}
-    rng = b['time_range']
-    return {'available': True, 'title': b['title'], 'caveat': b['caveat'],
+    rng, short = b['time_range'], b.get('form') == 'SHORT'
+    return {'available': True, 'title': b['title'], 'short': short, 'caveat': b['caveat'],
             'why': clean(b['annealed_sentence']), 'range': b['time_range_sentence'],
             'beside': [b[k]['sentence'] for k in ('temperature', 'time') if b[k]],
-            'rule': b['rule_sentence'],
+            'doubled': (rng or {}).get('doubled_sentence'), 'rule': b['rule_sentence'],
             'lines': [{'id': x['id'], 'text': x['text'], 'read': x['read']} for x in b['facts']],
-            'notes': ([rng['examples_sentence']] if rng else []) + b['basis'][1:],
-            'source_line': _sources_line(b['sources'], 'two patents, one producer\'s report and a '
-                                                       'training text')}
+            'notes': ([rng['examples_sentence']] if rng else []) + b['basis'][0 if short else 1:]
+            + [amill.BETWEEN_PASSES],
+            'source_line': _sources_line(b['sources'], 'patents for the most part, with standards, a '
+                                         'handbook, a producer\'s report and trade texts' if short
+                                         else 'two patents, one producer\'s report and a training '
+                                         'text')}
 
 
 def off_gauge_view(sc_):

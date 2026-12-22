@@ -488,7 +488,8 @@ def _may_apply(rule, product):
     temper may still be filled in on the sheet, so an annealed product's rows say their
     condition."""
     battery = product in bpl.amill.BATTERY
-    return product is None or battery == (rule == 'battery_foil')
+    return (product is None or rule == 'battery_or_annealed'
+            or battery == (rule == 'battery_foil'))
 
 
 def make(way_in, preset, product=None, groups=(), answers=None, tool_version='', made=None):

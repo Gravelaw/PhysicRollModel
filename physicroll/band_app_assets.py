@@ -1705,14 +1705,15 @@ APP_JS = r''''use strict';
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
   function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
-  // issue 95 rank 9: battery foil only, or an annealed product only (the engine's own lists; a
-  // temper that is still the starting point's is no answer)
+  // issue 95 rank 9: battery foil only, or a product annealed after the last pass only, soft or
+  // partly (the engine's own lists; a temper that is still the starting point's is no answer)
   function showRule(rule) {
     var R = M.setup_addon_groups[0].show_rules, p = val('product'), battery = R.battery.indexOf(p) >= 0;
     if (rule === 'battery_foil') { return battery; }
-    if (battery) { return false; }
+    if (battery) { return rule === 'battery_or_annealed'; }
     var t = S.answers.origins.temper === 'preset' ? '' : String(val('temper') || '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
-    return t ? R.soft_tempers.indexOf(t) >= 0 : R.always_annealed.indexOf(p) >= 0;
+    return t ? R.soft_tempers.indexOf(t) >= 0 || R.partial_tempers.indexOf(t) >= 0 || new RegExp(R.partial_pattern).test(t) :
+      R.always_annealed.indexOf(p) >= 0 || R.always_partly_annealed.indexOf(p) >= 0;
   }
   function shown(q) {
     if (q.unknown !== 'preset') { return true; }
@@ -7933,10 +7934,10 @@ APP_JS = r''''use strict';
       }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }
   // ------------------------------------------------------------------ after the mill
-  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (an
-  // annealed product), after output and drive energy. Published figures: no mark, no count, no
-  // filter, no sort, not in the copied rows or the CSV. Hidden while the table shows one kind of
-  // limit row only.
+  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (a
+  // product annealed after the last pass; the short form for a partly annealed temper), after
+  // output and drive energy. Published figures: no mark, no count, no filter, no sort, not in the
+  // copied rows or the CSV. Hidden while the table shows one kind of limit row only.
   function readLines(ls) {
     return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
   }
@@ -7952,15 +7953,18 @@ APP_JS = r''''use strict';
         (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
         b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
         '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.roughness_hint ? '<p data-line="hint"><b>' + esc(b.roughness_hint) + '</b></p>' : '') +
         (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        (b.roughness_reference ? '<p class="small soft" data-line="reference">' + esc(b.roughness_reference) + '</p>' : '') +
         '<p class="small soft">' + esc(b.source_line) + '</p>';
     });
   }
   function annealHtml(b) {
     return afterMillPart('anneal', b, function () {
       return '<p class="fkey"><b>' + esc(b.caveat) + '</b></p><p class="small soft">' + esc(b.why) + '</p><p data-line="range">' + esc(b.range) + '</p>' +
+        (b.doubled ? '<p data-line="doubled">' + esc(b.doubled) + '</p>' : '') +
         (b.beside.length ? '<ul data-line="beside">' + b.beside.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-        '<p>' + esc(b.rule) + '</p><p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
+        (b.rule ? '<p data-line="rule">' + esc(b.rule) + '</p>' : '') + '<p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
     });
   }
   function afterMillHtml(v) {

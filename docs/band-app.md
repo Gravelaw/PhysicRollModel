@@ -1580,12 +1580,15 @@ The set-up path has two steps, the existing ones with the same questions:
   its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
   edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
   strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
-  coils (min), read only by the output (section 11.3). For battery collector foil "Before coating"
-  follows: "Corona treatment at the slitter?" (yes / no) and "Days between rolling and coating". For
-  a product annealed after rolling (temper O entered, or, with no temper entered, a product the
-  catalogue lists in the soft temper only) "Final anneal" follows: the oil's end of distillation
-  (°C), the anneal temperature (°C) and the anneal time (h). Any other product is asked neither; an
-  answer given before the product or temper was changed is kept and not used.
+  coils (min), read only by the output (section 11.3). For the products of the next two parts
+  "Work-roll roughness Rq in the last pass" (µm) follows, read only by those parts and never filled
+  in from a starting point. For battery collector foil "Before coating" follows: "Corona treatment
+  at the slitter?" (yes / no) and "Days between rolling and coating". For a product annealed after
+  the last pass (temper O or an H2 temper such as H22 or H24 entered, or, with no temper entered, a
+  product whose every temper in the catalogue is one of these) "Final anneal" follows: the oil's end
+  of distillation (°C), the anneal temperature (°C) and the anneal time (h, read for a soft temper
+  only). Any other product is asked none of them; an answer given before the product or temper was
+  changed is kept and not used.
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1708,16 +1711,29 @@ limit, kept out of every count, headline, closest margin, sort, copied row and C
 
 - **Surface for coating**, battery collector foil only: the wetting tension the product must have,
   the line that the tool does not predict it, and what is published to move it with the size (the
-  additive level, the first day, 100 days in store, corona, a hold under vacuum, less oil carried
-  over), each with how it was read; the two answers choose which lines are shown. Then the
-  roughness: the foil comes out about as rough as the work roll you entered, and where that lies
-  against the window one patent claims for coating (Ra 0.15 to 2.0 µm), with three notes. Without
-  an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
-- **After the mill: final anneal**, annealed products only: the time range of one published rule for
-  your coil width and roughness, the anneal temperature beside the oil's end of distillation and
-  the anneal time beside the range when you gave them, in words without a mark, and what is
-  published on sticking and stains. Its first line says that it is one patent, read through a
-  translation with its tables missing, and not a furnace recipe (register L-SET-22, L-SET-23).
+  additive level, the first day, 100 days in store, corona, a hold under vacuum, a hold of the hard
+  coil at 80 to 160 °C, lamps at the slitter, less oil carried over), each with how it was read; the
+  answers on corona and days choose which lines are shown. Then the roughness: across the rolling
+  direction the foil comes out about as rough as the work roll of the last pass, and where that lies
+  against the window one patent claims for coating (Ra 0.15 to 2.0 µm along and across rolling).
+  Along the rolling direction foil is smoother, so a roll roughness does not place it in the window
+  there, and the sentence says so. Without a value for the last pass the mill's one "Work-roll
+  roughness Rq" stands in, which the sentence says too, with a hint when it is above the published
+  finishing rolls. Published finishing rolls and foils stand beside it for reference, never in its
+  place. Without an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
+- **After the mill: final anneal**, products annealed after the last pass only. For a soft temper
+  (O, soft, dead soft, annealed): the time range of one published rule for your coil width and
+  roughness (the strip roughness entered, else the last pass's roll, else the mill's roll, named in
+  the sentence; for a doubled last pass it adds that a roll gives the bright faces only and the
+  times read long), the anneal temperature beside the oil's end of distillation and the anneal time
+  beside the range when you gave them, in words without a mark, and what is published on sticking
+  and stains. Its first line says that it is one patent, read through a translation with its tables
+  missing, and not a furnace recipe. For a partly annealed temper (H21 to H28, "partly annealed") a
+  short form: the temperature beside the oil's end of distillation and the published facts, with
+  what is published on partial anneals, and a line in place of the time range that the rule is
+  published for foil annealed soft and not worked out here. H1, H3 and H4 tempers, "hard" and words
+  such as "semi-hard" do not show the part. Anneals between passes are not looked at (register
+  L-SET-22 to L-SET-24).
 
 Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll

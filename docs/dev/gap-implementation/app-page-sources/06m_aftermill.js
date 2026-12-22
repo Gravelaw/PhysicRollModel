@@ -1,8 +1,8 @@
   // ------------------------------------------------------------------ after the mill
-  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (an
-  // annealed product), after output and drive energy. Published figures: no mark, no count, no
-  // filter, no sort, not in the copied rows or the CSV. Hidden while the table shows one kind of
-  // limit row only.
+  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (a
+  // product annealed after the last pass; the short form for a partly annealed temper), after
+  // output and drive energy. Published figures: no mark, no count, no filter, no sort, not in the
+  // copied rows or the CSV. Hidden while the table shows one kind of limit row only.
   function readLines(ls) {
     return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
   }
@@ -18,15 +18,18 @@
         (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
         b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
         '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.roughness_hint ? '<p data-line="hint"><b>' + esc(b.roughness_hint) + '</b></p>' : '') +
         (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        (b.roughness_reference ? '<p class="small soft" data-line="reference">' + esc(b.roughness_reference) + '</p>' : '') +
         '<p class="small soft">' + esc(b.source_line) + '</p>';
     });
   }
   function annealHtml(b) {
     return afterMillPart('anneal', b, function () {
       return '<p class="fkey"><b>' + esc(b.caveat) + '</b></p><p class="small soft">' + esc(b.why) + '</p><p data-line="range">' + esc(b.range) + '</p>' +
+        (b.doubled ? '<p data-line="doubled">' + esc(b.doubled) + '</p>' : '') +
         (b.beside.length ? '<ul data-line="beside">' + b.beside.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
-        '<p>' + esc(b.rule) + '</p><p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
+        (b.rule ? '<p data-line="rule">' + esc(b.rule) + '</p>' : '') + '<p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
     });
   }
   function afterMillHtml(v) {

@@ -14,6 +14,7 @@ OUT = '[data-figs="output"]'
 FOLD = 'details[data-more="setup_targets"]'
 BATTERY_Q = ('corona_treated', 'days_to_coating')
 ANNEAL_Q = ('oil_end_point', 'anneal_temperature', 'anneal_time')
+ROUGH = 'last_pass_roughness'                         # for both parts
 
 
 class _WithAfterMill:
@@ -60,6 +61,37 @@ class AfterTheMill(BrowserCase):
         return [q for q in BATTERY_Q + ANNEAL_Q
                 if page.locator(f'[data-aftermill] [data-q="{q}"]').count()]
 
+    def not_preset(self, page):
+        box = page.locator(f'[data-aftermill] [data-q="{ROUGH}"]')
+        self.assertEqual(box.count(), 1)
+        self.assertIn('Work-roll roughness Rq in the last pass', box.inner_text())
+        self.assertEqual(page.input_value(f'#f-in-{ROUGH}'), '')
+        self.assertNotIn('typical', box.inner_text().casefold())
+
+    def run_with(self, page, product=None, temper=None, step2=None, oil=None):
+        """The example with a product, a temper and answers of the two steps, run."""
+        self.step_two(page)
+        if product:
+            page.select_option('#f-in-product', f'"{product}"')
+            page.fill('#f-in-temper', temper)
+            page.press('#f-in-temper', 'Tab')
+            page.wait_for_selector(f'[data-aftermill] #f-in-{ANNEAL_Q[0]}')
+        for q, x in (step2 or {}).items():
+            page.fill(f'#f-in-{q}', x)
+            page.press(f'#f-in-{q}', 'Tab')
+        page.click('.nextbtn')
+        page.wait_for_selector('.progress [data-step="mill"][aria-current="step"]')
+        if oil:
+            page.click('details[data-more="mill:Rolling oil"] > summary')
+            for q, x in oil.items():
+                page.fill(f'#f-in-{q}', x)
+                page.press(f'#f-in-{q}', 'Tab')
+        page.click('#runbtn')
+        part = f'{OUT} + {ANNEAL if product else COATING}'
+        page.wait_for_selector(f'.result {part}')
+        page.wait_for_load_state('networkidle')
+        return part
+
     def no_marks_and_fits(self, page, part):
         self.assertEqual(page.locator(f'{part} .mk, {part} .st, {part} svg').count(), 0)
         self.assertEqual(self.sideways_overflow(page), 0)
@@ -70,7 +102,8 @@ class AfterTheMill(BrowserCase):
 
     def shoot(self, page, selector, name, block='center'):
         page.locator(selector).first.evaluate(
-            "(e, b) => e.scrollIntoView({block: b})", block)
+            "(e, b) => { e.scrollIntoView({block: b});"
+            " if (b === 'start') { window.scrollBy(0, -90); } }", block)      # below the bar
         self.screenshot(page, f'i95-battery-{name}', full_page=False)
 
     def test_battery_foil(self):
@@ -116,6 +149,7 @@ class AfterTheMill(BrowserCase):
                 page = self.open_page(vp)
                 self.step_two(page)
                 self.assertEqual(self.asked(page), list(BATTERY_Q))
+                self.not_preset(page)
                 self.assertIn('Before coating', page.eval_on_selector_all(
                     f'{FOLD} .subhead', 'els => els.map(e => e.textContent)'))
                 page.locator('[data-q="corona_treated"] label', has_text='No').first.click()
@@ -133,7 +167,7 @@ class AfterTheMill(BrowserCase):
                 self.assertEqual(
                     page.eval_on_selector_all(f'{part} li[data-line]',
                                               'els => els.map(e => e.dataset.line)'),
-                    ['additive', 'vacuum', 'carry_over'])
+                    ['additive', 'vacuum', 'coil_hold', 'lamps', 'carry_over'])
                 self.assertIn('no corona treatment', page.inner_text(part))
                 self.shoot(page, part, f'coating-answers-{name}')
 
@@ -153,8 +187,9 @@ class AfterTheMill(BrowserCase):
                 page.fill('#f-in-temper', 'O')
                 page.press('#f-in-temper', 'Tab')
                 self.expect_js(page, "document.querySelectorAll('[data-aftermill] [data-q]')"
-                                     ".length === 3", 20000, 'temper O asks for the anneal')
+                                     ".length === 4", 20000, 'temper O asks for the anneal')
                 self.assertEqual(self.asked(page), list(ANNEAL_Q))
+                self.not_preset(page)
                 for q, x in zip(ANNEAL_Q, ('260', '250', '12')):
                     page.fill(f'#f-in-{q}', x)
                 page.press('#f-in-anneal_time', 'Tab')
@@ -179,3 +214,72 @@ class AfterTheMill(BrowserCase):
                     self.assertIn(words, text)
                 self.no_marks_and_fits(page, part)
                 self.shoot(page, part, f'anneal-{name}')
+
+    def test_a_partly_annealed_product(self):
+        """Temper H24: the questions are asked, and the part comes in its short form."""
+        for name, vp in SIZES:
+            with self.subTest(viewport=name):
+                page = self.open_page(vp)
+                part = self.run_with(page, 'hvac_fin_stock', 'H24', {
+                    'oil_end_point': '260', 'anneal_temperature': '250', 'anneal_time': '8'})
+                self.assertEqual(page.locator(COATING).count(), 0)
+                text = page.inner_text(part)
+                for words in (am.SHORT_CAVEAT, 'Shown in short form because the temper entered is '
+                              'H24', am.NO_RANGE_SHORT, '250 °C is below the 260 °C',
+                              'water-brush class A or B for temper O'):
+                    self.assertIn(words, text)
+                for words in ('at least', 'Your anneal time', 'the patent asks', 'The rule:'):
+                    self.assertNotIn(words, text)
+                self.assertEqual(page.locator(f'{part} li[data-line]').count(),
+                                 len(am.SHORT_FACTS))
+                self.no_marks_and_fits(page, part)
+                self.shoot(page, part, f'short-h24-{name}', 'start')
+                page.click(f'{part} details.rdet > summary')
+                self.assertIn(am.BETWEEN_PASSES, page.inner_text(part))
+                self.no_marks_and_fits(page, part)
+
+    def test_which_roughness_the_anneal_uses(self):
+        """The strip roughness, the last pass's roll, the mill's roll; the last two of a foil
+        rolled doubled with the sentence on the bright faces."""
+        oil = {'strip': {'strip_roughness': '0.25', 'roll_roughness': '0.3'},
+               'last-pass': {'roll_roughness': '0.3'}, 'mill': {'roll_roughness': '0.3'}}
+        words = {'strip': 'the strip roughness you entered (0.25 µm)',
+                 'last-pass': 'the roughness of the last pass\'s work roll (0.1 µm',
+                 'mill': 'the work-roll roughness entered for the mill (0.3 µm; no value was '
+                         'entered for the last pass\'s rolls)'}
+        for name, vp in SIZES:
+            for case in words:
+                with self.subTest(viewport=name, roughness=case):
+                    page = self.open_page(vp)
+                    part = self.run_with(page, 'household_foil', 'O', {
+                        'oil_end_point': '260', 'anneal_temperature': '300', 'anneal_time': '24',
+                        **({} if case == 'mill' else {ROUGH: '0.1'})}, oil[case])
+                    self.assertIn(words[case], page.inner_text(f'{part} [data-line="range"]'))
+                    self.assertEqual(page.locator(f'{part} [data-line="doubled"]').count(),
+                                     int(case != 'strip'))
+                    if case != 'strip':
+                        self.assertIn('sets the bright faces only', page.inner_text(part))
+                    self.no_marks_and_fits(page, part)
+                    self.shoot(page, part, f'anneal-{case}-{name}', 'start')
+                    page.close()
+
+    def test_which_roll_the_coating_line_uses(self):
+        for name, vp in SIZES:
+            for case, step2, words in (
+                    ('last-pass', {ROUGH: '0.1'}, 'the work roll of the last pass has Rq 0.1 µm'),
+                    ('mill', {}, 'no value was entered for the rolls of the last pass')):
+                with self.subTest(viewport=name, roll=case):
+                    page = self.open_page(vp)
+                    part = self.run_with(page, step2=step2, oil={'roll_roughness': '0.3'})
+                    line = page.inner_text(f'{part} [data-line="roughness"]')
+                    self.assertIn(words, line)
+                    self.assertIn(am.ALONG_WORDS, line)
+                    self.assertIn(am.ROUGHNESS_DIRECTION, page.inner_text(part))
+                    self.assertIn(am.ROUGHNESS_REFERENCE,
+                                  page.inner_text(f'{part} [data-line="reference"]'))
+                    self.assertEqual(page.locator(f'{part} [data-line="hint"]').count(),
+                                     int(case == 'mill'))
+                    self.no_marks_and_fits(page, part)
+                    self.shoot(page, part, f'coating-{case}-top-{name}', 'start')
+                    self.shoot(page, f'{part} [data-line="roughness"]', f'coating-{case}-{name}')
+                    page.close()

@@ -5221,14 +5221,17 @@ def _coating_part(b):
             + f'<p>{_e(w["lead"])}</p>' + _ul(lines)
             + f'<p class="small">{_e(w["note"])} {_e(w["pens"])}</p>'
             + f'<p>{_e(r["sentence"])}</p>'
+            + (f'<p><b>{_e(r["hint"])}</b></p>' if r.get('hint') else '')
             + (_ul([_e(x) for x in r['caveats']]) if r['caveats'] else '')
+            + (f'<p class="small">{_e(r["reference"])}</p>' if r.get('reference') else '')
             + _figures_how('How these lines are chosen, their limits and their sources', b))
 
 
 def _anneal_part(b):
     """Issue 95 rank 9: "After the mill: final anneal" ('' without the block, so for every hard
-    product): the published rule as a time range, the answers beside it and the stated facts. No
-    status or mark of the limits."""
+    product): the published rule as a time range, the answers beside it and the stated facts; in
+    the short form of a partly annealed temper no rule and no range. No status or mark of the
+    limits."""
     if not isinstance(b, dict):
         return ''
     from . import after_mill as am
@@ -5239,13 +5242,18 @@ def _anneal_part(b):
     beside = [b[k]['sentence'] for k in ('temperature', 'time') if b[k]]
     return (head + f'<p><b>{_e(b["caveat"])}</b></p>'
             + f'<p class="small">{_e(b["annealed_sentence"])}</p>'
-            + f'<p>{_e(b["rule_sentence"])}</p><p>{_e(b["time_range_sentence"])}</p>'
+            + (f'<p>{_e(b["rule_sentence"])}</p>' if b['rule_sentence'] else '')
+            + f'<p>{_e(b["time_range_sentence"])}</p>'
+            + (f'<p>{_e(rng["doubled_sentence"])}</p>' if (rng or {}).get('doubled_sentence')
+               else '')
             + (f'<p class="small">{_e(rng["examples_sentence"])}</p>' if rng else '')
             + (_ul([_e(x) for x in beside]) if beside else '')
             + '<p>Published beside it:</p>'
             + _ul([f'{_e(x["text"])} ({_e(x["read"])}: {_e(", ".join(x["sources"]))})'
                    for x in b['facts']])
-            + _figures_how('How the time range is formed, its limits and its sources', b))
+            + _figures_how('Why no time range is given, the limits and the sources'
+                           if b.get('form') == 'SHORT' else
+                           'How the time range is formed, its limits and its sources', b))
 
 
 def _off_gauge_part(b):

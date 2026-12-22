@@ -42509,25 +42509,30 @@
       "basis": [
         "Wetting: the published lines are listed as they stand. The answers \"Corona treatment at the slitter?\" and \"Days between rolling and coating\" only choose which lines are shown; no value is read between the published points.",
         "The 100 \u00b0C of the vacuum hold is a short hold after rolling, below the temperature at which that patent finds the foil softening (100 to 130 \u00b0C). It is not the coil temperature limit of this check.",
-        "Roughness: the foil is taken to have the roughness of the final-pass work roll (about equal after one pass), and that figure is set beside the patent's window. In the patent, two foils with Ra 0.06 and 0.11 \u00b5m along the rolling direction missed its peel strength of 2.0 N per 25 mm (1.93 and 1.98)."
+        "The 80 to 160 \u00b0C of the coil hold is one patent's window; its own table shows the strength falling as the hold gets hotter. It is not the coil temperature limit of this check.",
+        "Roughness: across the rolling direction the foil is taken to have the roughness of the last pass's work roll (about equal after one pass), and that figure is set beside the patent's window. The two foils that missed the patent's peel strength were inside the window across (Ra 0.24 and 0.30 \u00b5m) and below it along (0.06 and 0.11 \u00b5m)."
       ],
       "counted_in_the_table": false,
       "limitations": [
         "No model of wetting: no source gives the residual oil against the wetting value of battery foil as numbers, and none links the wetting value to temperature, oil grade or winding tension.",
-        "One roughness is entered for the mill; whether it is that of the final pass's rolls is yours to say."
+        "The foil takes its roughness from the rolls of the last pass. Without a value for them the mill's one roughness stands in; published roll sets differ between the first and the last pass by a factor of about 2 to 10."
       ],
       "not_supplied": false,
       "roughness": {
         "caveats": [
-          "You enter Rq and the window is in Ra. Rq is never the smaller of the two, so the foil's Ra lies at or below the figure here.",
-          "The patent asks for the window both along and across the rolling direction; the tool has one roughness, without a direction.",
-          "A patent's claim is not a requirement on your foil. The patent roughens the foil separately: published finishing rolls for battery foil have Ra 0.04 to 0.135 \u00b5m, below its window. One producer's patent gives its foil Ra 0.07 to 0.22 \u00b5m."
+          "You enter Rq and the window is in Ra. Rq is never the smaller of the two, for ground surfaces usually about a quarter larger, so the foil's Ra lies at or below the figure here.",
+          "The patent asks for the window both along and across the rolling direction. Two of its own foils had Ra 0.24 and 0.30 \u00b5m across but 0.06 and 0.11 \u00b5m along, and missed its peel strength of 2.0 N per 25 mm (1.93 and 1.98). A roll roughness speaks for the across direction only.",
+          "A patent's claim is not a requirement on your foil. The patent roughens the foil separately: published finishing rolls for battery foil lie below its window.",
+          "Published roll sets get smoother pass by pass: roughing Ra 0.15 to 0.32 \u00b5m, intermediate 0.09 to 0.25 \u00b5m, finishing 0.03 to 0.135 \u00b5m. If you entered the roll of an earlier pass, the foil is smoother than the figure here.",
+          "A roll gets smoother as it runs, so the ground value is its roughest. No figure is published for aluminium foil rolls; one comparison on 6.3 \u00b5m foil found the same foil roughness from new and from worn rolls."
         ],
         "foil_roughness_m": 1.5e-07,
+        "hint": null,
+        "reference": "For reference, published for battery collector foil: finishing rolls Ra 0.04 to 0.135 \u00b5m; foil Ra 0.07 to 0.22 \u00b5m on both sides (one producer's patent), 0.094 \u00b5m measured on 13 \u00b5m 1070 foil.",
         "relation": "INSIDE",
         "roll_roughness_rq_m": 1.5e-07,
-        "sentence": "Roughness: the work roll you entered has Rq 0.15 \u00b5m. Foil comes out about as rough as the roll, so about 0.15 \u00b5m too: inside the window one patent claims for coating, Ra 0.15 to 2.0 \u00b5m.",
-        "status": "DERIVED",
+        "sentence": "Roughness: no value was entered for the rolls of the last pass, so the one entered for the mill is used, Rq 0.15 \u00b5m. If the last pass runs on these rolls, foil comes out about as rough across the rolling direction, about 0.15 \u00b5m. In that direction it lies inside the window one patent claims for coating, Ra 0.15 to 2.0 \u00b5m along and across rolling. Along the rolling direction foil is smoother, and a roll roughness does not say by how much.",
+        "status": "MILL_ROLL",
         "window_ra_m": [
           1.5e-07,
           2e-06
@@ -42576,11 +42581,59 @@
         },
         {
           "id": "P4-US974",
-          "use": "the window Ra 0.15 to 2.0 \u00b5m in both directions"
+          "use": "the window Ra 0.15 to 2.0 \u00b5m in both directions; two foils along and across"
         },
         {
           "id": "BF-S9",
-          "use": "a producer's foil, Ra 0.07 to 0.22 \u00b5m"
+          "use": "a producer's foil, Ra 0.07 to 0.22 \u00b5m on both sides"
+        },
+        {
+          "id": "BF-S51",
+          "use": "Ra 0.094 \u00b5m measured on 13 \u00b5m 1070 foil"
+        },
+        {
+          "id": "JA-11",
+          "use": "a hold of the hard coil at 80 to 160 \u00b0C: contact angles and strengths"
+        },
+        {
+          "id": "JA-12",
+          "use": "lamps at the slitter, a coil hold at 60 to 80 \u00b0C and corona; finishing-roll Ra 0.07 to 0.09 \u00b5m"
+        },
+        {
+          "id": "RG1",
+          "use": "roll roughness by pass, down to 0.03 \u00b5m at the last one"
+        },
+        {
+          "id": "RG5",
+          "use": "roll roughness by pass, up to 0.32 \u00b5m at the first one"
+        },
+        {
+          "id": "BF-S13",
+          "use": "roll roughness by pass for battery foil: 0.25, 0.10 and 0.07 \u00b5m"
+        },
+        {
+          "id": "JA-15",
+          "use": "the foil takes on the finish of the work roll"
+        },
+        {
+          "id": "JA-17",
+          "use": "the same foil roughness from new and from worn rolls, 6.3 \u00b5m foil"
+        },
+        {
+          "id": "JA-18",
+          "use": "Rq about 1.25 times Ra for a random surface"
+        },
+        {
+          "id": "JA-21",
+          "use": "Rq over Ra by process, ground surfaces about 1.25"
+        },
+        {
+          "id": "GP-D2",
+          "use": "bright and matt face, Ra 0.13 and 0.35 \u00b5m"
+        },
+        {
+          "id": "P3-US0488",
+          "use": "bright and matt face, Ra 0.24 and 0.45 to 0.62 \u00b5m"
         }
       ],
       "statement": "Published figures beside the product's requirements: no limit, and not counted in the marks above.",
@@ -42637,6 +42690,25 @@
               "GP-D6"
             ],
             "text": "Cleaning with a light oil, then 2 to 10 hours at 100 \u00b0C under vacuum: above 36 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "coil_hold",
+            "read": "a patent, read in full; the judgement from an excerpt of the later one",
+            "sources": [
+              "JA-11",
+              "GP-D6"
+            ],
+            "text": "A hold of the hard coil at 80 to 160 \u00b0C for 1 hour or more after rolling: on 15 \u00b5m 1085 foil the contact angle of the coating solvent (lower wets better) went from 47\u00b0 to 43\u00b0 (100 \u00b0C, 30 hours), 35\u00b0 (120 \u00b0C, 30 hours) and 32\u00b0 (160 \u00b0C, 1 hour), with the strength at 180, 175 and 160 MPa against 181. A later patent calls it an early method that improves the wetting but cannot cure it."
+          },
+          {
+            "applies": true,
+            "id": "lamps",
+            "read": "a patent application, read in full",
+            "sources": [
+              "JA-12"
+            ],
+            "text": "Lamps of 300 to 400 \u00b0C on the foil at the slitter, with the coil kept at 60 to 80 \u00b0C before and corona repeated: 34 to 35 mN/m off the slitter. No size is given for each step alone."
           },
           {
             "applies": true,
