@@ -62,7 +62,7 @@ EDGE_TYPES = (('cracks', 'Cracks'), ('burr', 'Burr'), ('raised_edge', 'A raised 
 EDGE_SIDES = (('one', 'One edge'), ('both', 'Both edges'))
 COIL_LOOKS = (('steps', 'Steps at the coil end, both ways'),
               ('tower', 'A tower at the coil end, one way'),
-              ('soft', 'Even at the end, but soft or loose'),
+              ('soft_loose', 'Even at the end, but soft or loose'),
               ('v_or_bulge', 'A V or a bulge over some laps at the coil end'),
               ('out_of_round', 'Out of round or collapsed'))
 COIL_WHEN = (('winding', 'While winding'),
@@ -141,7 +141,7 @@ ANSWER_WORDS = {
     ('visible_only_after_tension_release', False): 'seen in the mill',
     ('coil_look', 'steps'): 'steps at the coil end, both ways',
     ('coil_look', 'tower'): 'a tower at the coil end, one way',
-    ('coil_look', 'soft'): 'even at the end, but soft or loose',
+    ('coil_look', 'soft_loose'): 'even at the end, but soft or loose',
     ('coil_look', 'v_or_bulge'): 'a V or a bulge over some laps at the coil end',
     ('coil_look', 'out_of_round'): 'out of round or collapsed',
     ('coil_fault_when', 'later'): 'it came later, in handling, storage or annealing',
@@ -337,7 +337,7 @@ _IRONING = ('changes_with_ironing_roll_pressure', True)
 _FILM = 'From web handling of plastic film and paper, not aluminium foil.'
 COIL = (
     Rule('coil', 'air_wound_in', 'Air wound in with the strip',
-         _look('soft') + (('worse_at_higher_speed', True), _IRONING),
+         _look('soft_loose') + (('worse_at_higher_speed', True), _IRONING),
          (),
          'Step the ironing-roll load, then the speed, one at a time, and feel the coil.',
          'The strip carries air into the coil; the ironing roll is there to press it out. Air '
@@ -346,7 +346,7 @@ COIL = (
          'The part of the air is from a patent; the catalogue names speed too high and '
          'ironing-roll pressure too low for a loose coil.', computed='coil_air'),
     Rule('coil', 'low_tension', 'Winding tension too low or uneven',
-         _look('soft'),
+         _look('soft_loose'),
          (),
          'Log the rewind tension over the whole coil; look for dips.',
          'Low or uneven tension leaves small gaps between the laps; the laps shift when the coil '

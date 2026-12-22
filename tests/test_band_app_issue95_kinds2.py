@@ -148,8 +148,8 @@ class Standings(unittest.TestCase):
 
     def test_examples(self):
         for kind, given, best in (
-                ('coil', dict(coil_look='soft', worse_at_higher_speed=True), 'air_wound_in'),
-                ('coil', dict(coil_look='soft'), None),
+                ('coil', dict(coil_look='soft_loose', worse_at_higher_speed=True), 'air_wound_in'),
+                ('coil', dict(coil_look='soft_loose'), None),
                 ('coil', dict(coil_look='tower'), None),
                 ('coil', dict(coil_look='steps', ironing_roll=True), 'ironing_roll'),
                 ('coil', dict(coil_look='v_or_bulge', followed_stop=True), 'hoop_compression'),
@@ -383,7 +383,7 @@ class Case(unittest.TestCase):
 
 
 class SummaryAndReport(unittest.TestCase):
-    CASES = (dict(fault_kind='coil', coil_look='soft', worse_at_higher_speed=True,
+    CASES = (dict(fault_kind='coil', coil_look='soft_loose', worse_at_higher_speed=True,
                   stack_law_kind='published_law', changed_before=['work_rolls_changed']),
              dict(fault_kind='thickness', thickness_pattern='regular', repeat_changes=False,
                   pitch_observations=[{'exit_speed_m_s': 600.0, 'pitch_m': 785.0}]),

@@ -217,7 +217,7 @@ class FaultKinds(BrowserCase):
         page, s = self._new_kind(
             'coil', ('coil_look', 'coil_when', 'ironing_roll', 'worse_at_higher_speed',
                      'followed_stop', 'near_core'),
-            (('coil_look', '"soft"'), ('worse_at_higher_speed', 'true')), 'air_wound_in')
+            (('coil_look', '"soft_loose"'), ('worse_at_higher_speed', 'true')), 'air_wound_in')
         # the typical foil mill has the coil's radii, tension and speed: the two bounds of the air
         line = s['fault_view']['rows'][0]['computed_lines'][0]
         self.assertIn('Air per lap', line)
