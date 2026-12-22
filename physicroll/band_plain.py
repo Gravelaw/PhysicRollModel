@@ -1365,6 +1365,7 @@ PARALLEL_LISTS = {
 ZONE_SIZE_KEY = 'nozzles_per_valve'     # app-only key, turned into control_zone_nozzles
 VALVE_LEVELS = {'on_off': [0.0, 1.0], 'three': [0.0, 0.5, 1.0],
                 'five_percent': [round(i * 0.05, 2) for i in range(21)]}
+IRONING_COVER_WORDS = {'steel': 'Steel', 'rubber': 'Rubber-covered'}       # issue 95
 STACK_LAW_WORDS = {'constant': 'One stiffness at every pressure (from a press test)',
                    'ratio_of_hoop_modulus': 'A fraction of the foil\'s own stiffness',
                    'pfeiffer': 'Stiffening with pressure (two numbers from a press test)',
@@ -1473,9 +1474,21 @@ PHASE2_QUESTIONS = (
     _meas('ironing_roll_load', 'width_model.coil_winding.ironing_roll.load_per_width_n_m',
           'number', 'Load of the ironing roll on the coil', 'From the winder settings: the '
           'force per metre of roll width.', unit='kn_per_m'),
+    # issue 95: the published rule takes the friction between laps, not roll and foil
     _meas('ironing_roll_traction', 'width_model.coil_winding.ironing_roll.traction_coefficient',
-          'number', 'Friction between the ironing roll and the foil',
-          'Not published for foil; 0.1 is a common first guess.', unit='ratio'),
+          'number', 'Friction between one lap of foil and the next, under the ironing roll',
+          'Not published for oily foil; 0.1 is a common first guess.', unit='ratio'),
+    _meas('ironing_roll_diameter', 'width_model.coil_winding.ironing_roll.diameter_m', 'number',
+          'Diameter of the ironing roll',
+          'From the roll drawing. With it the tool estimates the air the roll lets into the '
+          'coil, and checks the roll as a source of a repeating mark.', unit='mm'),
+    _meas('ironing_roll_cover', 'width_model.coil_winding.ironing_roll.cover', 'choice',
+          'Surface of the ironing roll', 'Steel, or covered with rubber.',
+          choices=_choices(('steel', 'rubber'), IRONING_COVER_WORDS)),
+    _meas('ironing_roll_cover_modulus', 'width_model.coil_winding.ironing_roll.cover_modulus_pa',
+          'number', 'Stiffness (modulus) of the roll cover',
+          'From the roll maker.', unit='mpa',
+          show_if=('ironing_roll_cover', ('rubber',))),
     _meas('coil_surface_htc', 'width_model.coil_thermal.surface_htc_w_m2k', 'number',
           'How fast the coil surface gives off heat',
           'About 5 to 15 for a coil standing in still air (a textbook range).', unit='w_m2k'),
@@ -1983,6 +1996,7 @@ ADDON_GROUPS = (
      'published limits.',
      ('stack_law_kind', 'stack_modulus', 'stack_ratio', 'stack_k1', 'stack_k2',
       'core_stiffness', 'winding_taper', 'ironing_roll_load', 'ironing_roll_traction',
+      'ironing_roll_diameter', 'ironing_roll_cover', 'ironing_roll_cover_modulus',
       'coil_surface_htc', 'coil_ambient', 'strip_conductivity', 'coil_gap_medium', 'coil_gap',
       'coil_hold_temperature', 'coil_hold_time', 'pinhole_standard', 'pinhole_grade')),
     ('alignment', 'A roller alignment survey',
@@ -4442,6 +4456,15 @@ def _phase2_tidy(case):
         if law.get('kind') in STACK_LAW_APP_KIND:   # SPEC29 package 19: the one published law
             law['kind'] = STACK_LAW_APP_KIND[law['kind']]
             law['name'] = wr.OND20_LAW
+    ir = ((case.get('width_model') or {}).get('coil_winding') or {}).get('ironing_roll')
+    if isinstance(ir, dict):
+        # issue 95: the roll's size and surface are optional; the cover's modulus belongs to a
+        # rubber-covered roll only (the page sends hidden answers too)
+        if ir.get('cover') != 'rubber':
+            ir.pop('cover_modulus_pa', None)
+        for k in ('diameter_m', 'cover', 'cover_modulus_pa'):
+            if k in ir and ir[k] is None:
+                del ir[k]
     sa = (case.get('width_model') or {}).get('span_alignment')
     for side in ('entry_span', 'exit_span'):
         sp = sa.get(side) if isinstance(sa, dict) else None
@@ -6454,7 +6477,8 @@ FLAGS = {
         'Read the yield answer for that lane as open.'),
     'WOUND_IN_TENSION_CAPPED_AT_YIELD': (
         'With the ironing roll the tension wound into the coil would reach the yield stress; it '
-        'was capped there.', 'Check the ironing roll load and its traction.'),
+        'was capped there. The rule behind it is an upper limit, published for low nip loads.',
+        'Check the ironing roll load and the friction between laps.'),
     'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS': (
         'The air film the strip can carry into the coil (an upper estimate) is thicker than the '
         'strip itself at the outer wraps.', 'An ironing roll or a lower speed reduces it.'),
@@ -6462,6 +6486,15 @@ FLAGS = {
         'How much air the ironing roll squeezes out is not known; the page shows the coil with '
         'no air and with the full air film as the two limits.',
         'A coil diameter profile across the width would narrow them.'),
+    'NIP_AIR_FILM_FROM_PUBLISHED_FORMULA': (
+        'The air the ironing roll lets into the coil is an upper estimate from a published '
+        'formula for smooth surfaces with no side leakage, not checked on aluminium foil; the '
+        'page shows the coil with no air and with that air as the two limits.',
+        'A measured air content of the wound coil would check it.'),
+    'NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE': (
+        'The coil size, ironing roll size, speed or roll load lie outside what the published '
+        'nip formula was worked out for.',
+        'Read the air past the ironing roll as a rough guide.'),
     'COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND': (
         'The coil temperature starts from the modelled strip temperature leaving the roll gap, '
         'which is an upper bound: the strip cools a little before it reaches the coil.',
@@ -7564,6 +7597,8 @@ def words(text, question_ids=()):
                lambda m: (f'bearing {m.group(1)} {m.group(2)} '
                           f'{TOKEN_WORDS.get(m.group(3), m.group(3))}'), t)
     t = re.sub(r'deflector_roll:(\d+)', lambda m: f'deflector roll {int(m.group(1)) + 1}', t)
+    # issue 95: a roll the strip touches before the roll gap (from "Rolls the strip turns")
+    t = re.sub(r'entry_roll:(\d+)', lambda m: f'entry-side roll {int(m.group(1)) + 1}', t)
     # the critical speed with and without the roll-gap damping heuristic ('u_crit(beta=0.5)',
     # 'u_crit(beta)', 'u_crit(0)'): plain words, never the raw '(beta)' token
     t = re.sub(r'\bu_crit\(beta=([^)]+)\)',
@@ -8980,6 +9015,24 @@ def _winding_words(lo, hi):
     return f'A thicker lane builds up on the coil by {_f3(lo)} of its extra thickness.' + std
 
 
+def _nip_film_words(nf):
+    """Issue 95: the air past the ironing roll in one short paragraph, or None without a roll
+    diameter."""
+    if not isinstance(nf, dict):
+        return None
+    if not nf.get('used'):
+        return (f'Air past the ironing roll: not estimated ({nf.get("reason")}).'
+                if nf.get('reason') else None)
+    out = (f'Air past the ironing roll: {_f3(nf["film_at_core_m"] * 1e6)} µm at the core, '
+           f'{_f3(nf["film_at_outer_radius_m"] * 1e6)} µm at the full coil. An upper estimate '
+           'from a published formula for smooth surfaces with no side leakage; not checked on '
+           'aluminium foil.')
+    if nf.get('outside_source_range'):
+        out += ' Outside what the formula was worked out for: ' + '; '.join(
+            nf['outside_source_range']) + '.'
+    return out
+
+
 def _coil_view(result):
     w = result.get('width') or {}
     cw, ct = w.get('coil_winding'), w.get('coil_temperature')
@@ -9018,7 +9071,8 @@ def _coil_view(result):
                    nip_text=(f'With the ironing roll the wound-in tension is '
                              f'{_f3(cw["nip"]["wound_in_tension_pa"] / 1e6)} MPa.'
                              if isinstance(cw.get('nip'), dict) and
-                             cw['nip'].get('wound_in_tension_pa') is not None else None))
+                             cw['nip'].get('wound_in_tension_pa') is not None else None),
+                   nip_film_text=_nip_film_words(cw.get('nip_film')))
     if _good(ct) and ct.get('winding_temperature_k') is not None:
         cool = ct.get('cooling') or []
         regime = ct.get('regime') or 'cooling'
@@ -10961,7 +11015,7 @@ def _phase2_cards(views):
                  [_ref_at('zero', 'no build-up', 0.0)],
                  meaning='how much of its extra thickness a thicker lane builds up'),
             [x for x in (v['verdicts_text'], v['hardest_text'], v['agree_text'],
-                         v['nip_text'], v['stack_text']) if x],
+                         v['nip_text'], v.get('nip_film_text'), v['stack_text']) if x],
             [f'{x["label"]}: {_f3(x["value"])}, {x["verdict"]}' for x in v['lanes']],
             caveat='The answer turns on the stack stiffness used; one measured law for oily '
                    'aluminium foil is published (13 µm, 0.4 to 3.8 MPa, one measurement).'))

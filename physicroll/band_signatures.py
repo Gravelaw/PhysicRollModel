@@ -99,7 +99,12 @@ SOURCES = {
     'lloyd_2010': 'Lloyd (Lechler, 2010) "Fundamentals of roll cooling and control of flatness '
                   'at primary cold reduction"',
     'tucker_2006': 'Tucker (Lechler, 2006) "Flatness and profile ... spray actuators"',
+    # issue 95: impressions whose repeat equals a guide roll's or sleeve's circumference
+    'gbt_26492': 'GB/T 26492.4-2011 and 26492.3-2011, defects of aluminium foil and strip '
+                 '(impression, dent, scratch from rolls outside the roll gap; OD-GB4, OD-GB3)',
 }
+OUTSIDE_ROLL_PLACES = ('ironing', 'entry')
+OUTSIDE_ROLL_GROUPS = ('ironing_roll', 'entry_roll')
 
 KIND_ORDER_LOCKED = 'order_locked'
 KIND_FIXED_FREQUENCY = 'fixed_frequency'
@@ -410,6 +415,11 @@ class MillKinematics:
     # SPEC30 package 9: (top, bottom) when a roll set enters two backup rolls that differ; empty
     # otherwise (one backup roll of backup_roll_diameter_m, today's catalogue)
     backup_roll_diameters_m: tuple = ()
+    # issue 95: rolls outside the roll gap that touch the strip or the coil, as dicts
+    # {'place': 'ironing' | 'entry', 'name': text, 'diameter_m': D}. 'ironing': the ironing roll
+    # on the wound strip (pitch pi*D, no forward slip); 'entry': a roll the strip turns before
+    # the roll gap (pitch pi*D stretched by h_in/h_out onto the exit strip)
+    outside_rolls: tuple = ()
 
     def validate(self):
         dw = _diameter('work_roll_diameter_m', self.work_roll_diameter_m)
@@ -447,6 +457,12 @@ class MillKinematics:
             validate_grinder_mark(g, i)
         for i, d in enumerate(_seq('deflector_roll_diameters_m', self.deflector_roll_diameters_m)):
             _diameter(f'deflector_roll_diameters_m[{i}]', d)
+        for i, r in enumerate(_seq('outside_rolls', self.outside_rolls)):
+            _keys('outside_rolls', r, ('place', 'name', 'diameter_m'))
+            if r['place'] not in OUTSIDE_ROLL_PLACES:
+                raise ValueError(f'outside_rolls[{i}].place must be one of {OUTSIDE_ROLL_PLACES}')
+            _name(f'outside_rolls[{i}].name', r['name'])
+            _diameter(f'outside_rolls[{i}].diameter_m', r['diameter_m'])
         for label in ('entry_coil_diameter_m', 'exit_coil_diameter_m'):
             if getattr(self, label) is not None:
                 _diameter(label, getattr(self, label))
@@ -544,6 +560,24 @@ def source_catalogue(mill, exit_speed_m_s, forward_slip_fraction, *,
                           f'Exit-side deflector roll {i} 1x rotation (D = {d:g} m)',
                           KIND_ORDER_LOCKED, freq, math.pi * d, LAW_INDEPENDENT,
                           freq / fwr, 'deflector_roll', order_src))
+    k_entry = 0
+    for r in mill.outside_rolls:                # issue 95: rolls outside the roll gap
+        d = float(r['diameter_m'])
+        if r['place'] == 'ironing':
+            freq = ux / (math.pi * d)
+            out.append(_entry('ironing_roll', f'Ironing roll 1x rotation on the wound strip '
+                              f'(D = {d:g} m)', KIND_ORDER_LOCKED, freq, math.pi * d,
+                              LAW_INDEPENDENT, freq / fwr, 'ironing_roll',
+                              [SOURCES['kim_2012'], SOURCES['gbt_26492']]))
+            continue
+        pitch = None if ratio is None else math.pi * d * ratio
+        out.append(_entry(f'entry_roll:{k_entry}',
+                          f'Entry-side roll {r["name"].strip()} 1x rotation (D = {d:g} m), pitch '
+                          'stretched by h_in/h_out onto the exit strip', KIND_ORDER_LOCKED,
+                          None if pitch is None else ux / pitch, pitch, LAW_INDEPENDENT,
+                          None if pitch is None else (ux / pitch) / fwr, 'entry_roll',
+                          [SOURCES['kim_2012'], SOURCES['gbt_26492']]))
+        k_entry += 1
     if mill.exit_coil_diameter_m is not None:
         d = float(mill.exit_coil_diameter_m)
         out.append(_entry('exit_coil', 'Exit coil / mandrel 1x rotation at the current coil '
@@ -601,7 +635,8 @@ def resonance_speeds(mill, forward_slip, mode_frequency_hz):
     fmode = _num('mode_frequency_hz', mode_frequency_hz, positive=True, hi=1e5)
     out = []
     for e in source_catalogue(mill, 1.0, forward_slip):
-        if e['kind'] != KIND_ORDER_LOCKED:
+        # issue 95: a roll outside the roll gap marks the strip; it does not drive the stand
+        if e['kind'] != KIND_ORDER_LOCKED or e['source_group'] in OUTSIDE_ROLL_GROUPS:
             continue
         speed = fmode * e['strip_pitch_m']
         out.append({'id': e['id'], 'description': e['description'],

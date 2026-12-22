@@ -184,15 +184,16 @@ class Questions(unittest.TestCase):
                          {'value': 'work_rolls_changed', 'label': LABELS[0]})
 
     def test_counts_old_and_new(self):
-        """35 / 44 / 227 (31 in step 1 before issue 95), 29 ask-first, 14 groups, 142 group
-        questions: the four questions are in step 1, not asked first, in no add-on group."""
+        """35 / 44 / 230 (31 in step 1 before issue 95; 227 in step 3 before its three
+        ironing-roll questions), 29 ask-first, 14 groups, 145 group questions: the four history
+        questions are in step 1, not asked first, in no add-on group."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
         self.assertEqual(len(bpl.WAYS_IN), 2)
         for qid in bpl.HISTORY_IDS:
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)

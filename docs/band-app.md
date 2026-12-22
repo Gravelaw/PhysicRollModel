@@ -311,7 +311,8 @@ questions (31 before).
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (142 questions; 140 before SPEC30 package 12 added the header's feed):
+  The fourteen groups (145 questions; 140 before SPEC30 package 12 added the header's feed, 142
+  before issue 95 added the ironing roll's diameter, surface and cover stiffness to "The coil"):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -1566,8 +1567,9 @@ with one line saying whether it is filled in ("Between the passes", the second, 
 11.10). They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
-roll, and two more since SPEC30 package 12, the header's feed; 35 in step 1 since issue 95, the
-four history questions; 29 asked first; 14 groups with 142 questions).
+roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
+the four history questions and 230 in step 3 with the three ironing-roll questions; 29 asked
+first; 14 groups with 145 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

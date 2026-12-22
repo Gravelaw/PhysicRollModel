@@ -435,9 +435,9 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 35)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
-                              and q.id not in bpl.SETUP_ONLY_IDS]), 227)
+                              and q.id not in bpl.SETUP_ONLY_IDS]), 230)    # issue 95: +3
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
 
 
 if __name__ == '__main__':

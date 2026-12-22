@@ -583,8 +583,157 @@ def wind_lanes(*, core_radius_m, outer_radius_m, thicknesses_m, widths_m, length
 
 # ------------------------------------------------ nip and coil temperature (SPEC19 package 11)
 AIR_CONDUCTIVITY_W_MK = 0.026          # [M: textbook value, not in the reports]
+# issue 95: mu_n is the friction between one lap and the next under the nip ("effective friction
+# coefficient between web layers", SS-S49 EX; the kinetic friction between layers mu_k of
+# OD-GOOD01 EX and OD-REN13 EX); the rule is an upper limit that holds at low nip load
+# (OD-GOOD01 EX, OD-JOR01 EX). No value for oily aluminium foil is published.
 NIP_BASIS = ('wound-in tension T_w + mu_n*N/h with an ironing roll [gap row G10, from SS-S49 EX; '
-             'no formula for mu_n: it is an input]; no nip film formula is in the reports')
+             'mu_n is the friction between one lap and the next under the nip, an input (no '
+             'value for oily foil is published)]; an upper limit that holds at low nip load '
+             '[OD-GOOD01 EX, OD-JOR01 EX]')
+
+# ------------------------------------------------ the air film past the nip (issue 95)
+# Two published forms of the air that passes the nip of the ironing roll and the coil, each for
+# smooth surfaces with no side leakage (other-defects-and-nip.md, Part B (1)). Speed: both
+# formulas use the MEAN surface speed of the two rolls (OD-LEE01: the web speed u of the
+# Reynolds equation 12*mu*u*d(ph)/ds, both rolls rolling at u; OD-TG97 eq. 7:
+# V = (V_nip + V_roll)/2). The functions below take the tool's surface_speed_sum_m_s (the sum
+# of the two surface speeds, as entrained_air_film_m) and use half of it.
+NIP_RIGID_SOURCE = ('Lee, Shelton, Chang (2001) eq. 9-10, after Chang, Chambers, Shelton '
+                    '(1994) [OD-LEE01 FT, equation seen as page image]')
+NIP_ELASTIC_SOURCE = ('Chang, Chambers, Shelton (1996) as printed in Taylor and Good (1997) '
+                      'eq. 11, 13-17 [OD-TG97, page images]')
+# the cases computed in OD-LEE01 (its Table 1): roll radii, web speed, nip force per width
+NIP_RIGID_RADIUS_RANGE_M = (0.051, 0.203)
+NIP_RIGID_SPEED_RANGE_M_S = (7.62, 12.7)
+NIP_RIGID_FORCE_MAX_N_M = 370.0
+# the fits of OD-TG97 eq. 10-13 by combined modulus E*, and the U', W' they were fitted on
+NIP_ELASTIC_MODULUS_RANGES_PA = ((0.69e6, 4.8e6), (4.8e6, 34.47e6))
+NIP_ELASTIC_U_RANGE = (5.9e-9, 7.36e-8)
+NIP_ELASTIC_W_RANGE = (3.0e-3, 1.42e-1)
+# h_c of the two fits: (lower modulus, upper modulus, coefficient, exponents of U', W', G)
+NIP_ELASTIC_FITS = ((0.69e6, 4.8e6, 7.4, 0.66, -0.21, -0.33),      # OD-TG97 eq. 13
+                    (4.8e6, 34.47e6, 12.5, 0.71, -0.2, -0.23))      # OD-TG97 eq. 11
+# a rubber cover is close to incompressible [M: textbook value, not in the reports]
+RUBBER_POISSON_RATIO = 0.5
+NIP_FILM_NOTE = ('an upper estimate from a published formula for smooth surfaces with no side '
+                 'leakage; not verified on aluminium foil')
+
+
+def nip_effective_radius_m(coil_radius_m, nip_roll_radius_m):
+    """``r_e = R1*R2/(R1 + R2)`` (OD-TG97 eq. 6; OD-LEE01 eq. 9 ``R = 2*r_e``)."""
+    r1 = _num('coil_radius_m', coil_radius_m, positive=True, hi=5.0)
+    r2 = _num('nip_roll_radius_m', nip_roll_radius_m, positive=True, hi=5.0)
+    return r1 * r2 / (r1 + r2)
+
+
+def nip_air_film_rigid_m(coil_radius_m, nip_roll_radius_m, surface_speed_sum_m_s,
+                         nip_force_per_width_n_m, viscosity_pa_s=AIR_VISCOSITY_PA_S,
+                         ambient_pressure_pa=AMBIENT_PRESSURE_PA) -> float:
+    """Air past the nip of two rigid rolls, compressible air (OD-LEE01 eq. 10):
+    ``h_c/R = 2.4*mu*u/F + 2.408*(mu*u/(p_a*R))^(2/3) - 1.8e-6``, ``R = 2*R1*R2/(R1 + R2)``,
+    ``u`` the mean surface speed (half of ``surface_speed_sum_m_s``). A negative value (outside
+    the computed cases, at low speed) is returned as 0."""
+    R = 2.0 * nip_effective_radius_m(coil_radius_m, nip_roll_radius_m)
+    u = 0.5 * _num('surface_speed_sum_m_s', surface_speed_sum_m_s, positive=True, hi=200.0)
+    F = _num('nip_force_per_width_n_m', nip_force_per_width_n_m, positive=True, hi=1e6)
+    mu = _num('viscosity_pa_s', viscosity_pa_s, positive=True, hi=1.0)
+    pa = _num('ambient_pressure_pa', ambient_pressure_pa, positive=True, hi=1e7)
+    h = R * (2.4 * mu * u / F + 2.408 * (mu * u / (pa * R)) ** (2.0 / 3.0) - 1.8e-6)
+    return max(0.0, h)
+
+
+def nip_combined_modulus_pa(coil_radial_modulus_pa, coil_poisson_ratio, cover_modulus_pa,
+                            cover_poisson_ratio=RUBBER_POISSON_RATIO) -> float:
+    """``E* = 1/((1 - nu_r^2)/E_r + (1 - nu_nip^2)/E_nip)`` (OD-TG97 eq. 17)."""
+    er = _num('coil_radial_modulus_pa', coil_radial_modulus_pa, positive=True, hi=1e13)
+    en = _num('cover_modulus_pa', cover_modulus_pa, positive=True, hi=1e13)
+    nr = _num('coil_poisson_ratio', coil_poisson_ratio, lo=0.0, hi=0.5)
+    nn = _num('cover_poisson_ratio', cover_poisson_ratio, lo=0.0, hi=0.5)
+    return 1.0 / ((1 - nr * nr) / er + (1 - nn * nn) / en)
+
+
+def nip_elastic_fit(combined_modulus_pa):
+    """The fit of OD-TG97 for this ``E*`` (a row of ``NIP_ELASTIC_FITS``), or None outside
+    0.69 to 34.47 MPa. At 4.8 MPa, where the two ranges meet, the upper fit."""
+    e = float(combined_modulus_pa)
+    for row in reversed(NIP_ELASTIC_FITS):
+        if row[0] <= e <= row[1]:
+            return row
+    return None
+
+
+def nip_air_film_elastic_m(coil_radius_m, nip_roll_radius_m, surface_speed_sum_m_s,
+                           nip_force_per_width_n_m, combined_modulus_pa,
+                           viscosity_pa_s=AIR_VISCOSITY_PA_S,
+                           ambient_pressure_pa=AMBIENT_PRESSURE_PA) -> float:
+    """Air past the nip of elastic rolls after expansion to atmospheric pressure (OD-TG97
+    eq. 11 and 13): ``h_c = r_e*C*U'^a*W'^b*G^c`` with ``U' = eta*V/(p_a*r_e)``,
+    ``W' = F/(p_a*r_e)``, ``G = E*/p_a``, ``V`` the mean surface speed (half of
+    ``surface_speed_sum_m_s``). ``ValueError`` when ``E*`` lies outside 0.69 to 34.47 MPa."""
+    re_ = nip_effective_radius_m(coil_radius_m, nip_roll_radius_m)
+    v = 0.5 * _num('surface_speed_sum_m_s', surface_speed_sum_m_s, positive=True, hi=200.0)
+    F = _num('nip_force_per_width_n_m', nip_force_per_width_n_m, positive=True, hi=1e6)
+    eta = _num('viscosity_pa_s', viscosity_pa_s, positive=True, hi=1.0)
+    pa = _num('ambient_pressure_pa', ambient_pressure_pa, positive=True, hi=1e7)
+    es = _num('combined_modulus_pa', combined_modulus_pa, positive=True, hi=1e13)
+    fit = nip_elastic_fit(es)
+    if fit is None:
+        raise ValueError('combined_modulus_pa lies outside the fits of 0.69 to 34.47 MPa')
+    _, _, c, a, b, g = fit
+    return re_ * c * (eta * v / (pa * re_)) ** a * (F / (pa * re_)) ** b * (es / pa) ** g
+
+
+def nip_elastic_parameters(coil_radius_m, nip_roll_radius_m, surface_speed_sum_m_s,
+                           nip_force_per_width_n_m, viscosity_pa_s=AIR_VISCOSITY_PA_S,
+                           ambient_pressure_pa=AMBIENT_PRESSURE_PA):
+    """(U', W') of OD-TG97 eq. 14-15 at these inputs."""
+    re_ = nip_effective_radius_m(coil_radius_m, nip_roll_radius_m)
+    v = 0.5 * float(surface_speed_sum_m_s)
+    return (viscosity_pa_s * v / (ambient_pressure_pa * re_),
+            float(nip_force_per_width_n_m) / (ambient_pressure_pa * re_))
+
+
+def nip_film_outside(form, coil_radii_m, nip_roll_radius_m, surface_speed_sum_m_s,
+                     nip_force_per_width_n_m, viscosity_pa_s=AIR_VISCOSITY_PA_S,
+                     ambient_pressure_pa=AMBIENT_PRESSURE_PA):
+    """What lies outside what the source computed, as short phrases (empty: inside). ``form``
+    'rigid': the radii, speed and nip force of the cases of OD-LEE01; 'elastic': the U' and W'
+    of the fit of OD-TG97, at each of ``coil_radii_m`` (the core and the full coil)."""
+    out = []
+    if form == 'rigid':
+        lo, hi = NIP_RIGID_RADIUS_RANGE_M
+        rs = [r for r in coil_radii_m if not lo <= r <= hi]
+        if rs:
+            out.append(f'coil radius {_rng_mm(rs)} (the source covers {lo * 1e3:.0f} to '
+                       f'{hi * 1e3:.0f} mm)')
+        if not lo <= nip_roll_radius_m <= hi:
+            out.append(f'ironing roll radius {nip_roll_radius_m * 1e3:.4g} mm (the source covers '
+                       f'{lo * 1e3:.0f} to {hi * 1e3:.0f} mm)')
+        u = 0.5 * surface_speed_sum_m_s
+        slo, shi = NIP_RIGID_SPEED_RANGE_M_S
+        if not slo <= u <= shi:
+            out.append(f'speed {u:.3g} m/s (the source covers 7.6 to 12.7 m/s)')
+        if nip_force_per_width_n_m > NIP_RIGID_FORCE_MAX_N_M:
+            out.append(f'nip load {nip_force_per_width_n_m:.4g} N/m (the source covers up to '
+                       f'{NIP_RIGID_FORCE_MAX_N_M:.0f} N/m)')
+        return out
+    us, ws = zip(*(nip_elastic_parameters(r, nip_roll_radius_m, surface_speed_sum_m_s,
+                                          nip_force_per_width_n_m, viscosity_pa_s,
+                                          ambient_pressure_pa) for r in coil_radii_m))
+    for name, vals, (lo, hi), what in (("U'", us, NIP_ELASTIC_U_RANGE, 'speed'),
+                                       ("W'", ws, NIP_ELASTIC_W_RANGE, 'load')):
+        bad = [v for v in vals if not lo <= v <= hi]
+        if bad:
+            out.append(f'the {what} parameter {name} {min(bad):.3g}'
+                       + (f' to {max(bad):.3g}' if len(bad) > 1 and max(bad) != min(bad) else '')
+                       + f' (fitted: {lo:.3g} to {hi:.3g})')
+    return out
+
+
+def _rng_mm(rs):
+    lo, hi = min(rs) * 1e3, max(rs) * 1e3
+    return f'{lo:.4g} mm' if abs(hi - lo) < 1e-9 else f'{lo:.4g} to {hi:.4g} mm'
 COOLING_CELLS = 40
 COOLING_STEPS = 400
 

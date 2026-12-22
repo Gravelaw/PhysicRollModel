@@ -38,11 +38,13 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # mill questions and 140 -> 142 group questions; issue 95 added the four history questions to
 # "What do you see?" ("Before it started", under More details; not ask-first, no add-on group):
 # 31 -> 35
+# and the ironing roll's diameter, surface and cover modulus to the add-on group "The coil":
+# 227 -> 230 mill questions and 142 -> 145 group questions
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 35, 'rolling': 44, 'mill': 227}
+CAUSES_COUNTS = {'see': 35, 'rolling': 44, 'mill': 230}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 142
+CAUSES_GROUP_QUESTIONS = 145
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',

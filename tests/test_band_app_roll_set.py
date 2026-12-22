@@ -71,15 +71,17 @@ class CountsTest(unittest.TestCase):
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
         # SPEC30 package 12; issue 95 added the four history questions to step 1 (31 -> 35)
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(len(bs.group_choices('causes')), 14)
-        # SPEC30 package 12: the header's feed in "The spray nozzles" (140 -> 142)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
-        self.assertEqual(CAUSES_GROUP_QUESTIONS, 142)
+        # SPEC30 package 12: the header's feed in "The spray nozzles" (140 -> 142); issue 95:
+        # the ironing roll's diameter, surface and cover modulus in "The coil" (142 -> 145)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
+        self.assertEqual(CAUSES_GROUP_QUESTIONS, 145)
         self.assertEqual(len(bpl.WAYS_IN), 2)
 
     def test_the_question(self):

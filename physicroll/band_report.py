@@ -1509,6 +1509,11 @@ def _cw_extra(cw):
         out.append(f'Ironing roll: wound-in tension {_mpa(n["wound_in_tension_pa"])} against '
                    f'{_mpa(n["winding_tension_pa"])} winding tension'
                    + (' (capped at yield)' if n.get('capped_at_yield') else '') + '.')
+    nf = cw.get('nip_film')                  # issue 95: written only with a roll diameter
+    if isinstance(nf, dict):
+        out.append(nf['sentence'] if nf.get('used') else
+                   'Air past the ironing roll: no published formula used: '
+                   + str(nf.get('reason')) + '.')
     if cw.get('air_cases'):
         a = cw['air_cases']
         out.append('Two bounds of the nip effect: ' + a['none']['words'] + ' (the table above) and '

@@ -85,10 +85,11 @@ class Counts(unittest.TestCase):
         # SPEC30 package 12 added the header's feed to "The spray nozzles" (both ways in):
         # 225 -> 227 and 140 -> 142; this package's questions are still not among them
         # issue 95 then added the four history questions to step 1: 31 -> 35
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
 
     def test_folds_and_sub_heading(self):
         ids = [g[0] for g in bpl.SETUP_MILL_FOLDS]

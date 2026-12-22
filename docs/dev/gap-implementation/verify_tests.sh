@@ -11,7 +11,7 @@ python -m unittest tests.test_band_v2_sections tests.test_band_v2_process_sectio
   tests.test_roll_thermal tests.test_flatness_control tests.test_strip_buckling \
   tests.test_band_buckling_fe tests.test_band_width_coupling \
   tests.test_spray_header_options tests.test_wound_roll \
-  tests.test_band_coil_winding tests.test_band_coil_temperature tests.test_foil_gauge \
+  tests.test_band_coil_winding tests.test_band_coil_temperature tests.test_nip_air_film tests.test_foil_gauge \
   tests.test_band_strip_coupling tests.test_coil_course tests.test_coil_states tests.test_reel_budget tests.test_coil_tail tests.test_band_friction_identification_scan > "$S/a.txt" 2>&1 &
 python -m unittest tests.test_band_foil tests.test_band_plain tests.test_band_plain_partial tests.test_benchmarks_boe20 \
   tests.test_band_thermal_check tests.test_band_process_temperatures \

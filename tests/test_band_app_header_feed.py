@@ -102,10 +102,11 @@ class Questions(unittest.TestCase):
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
         # issue 95 then added the four history questions to step 1: 31 -> 35
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
         self.assertEqual(len(bpl.WAYS_IN), 2)
         group = dict((g[0], g) for g in bpl.ADDON_GROUPS)['sprays']
         self.assertEqual(group[3][3:5], NEW_IDS)

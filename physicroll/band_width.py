@@ -5319,7 +5319,8 @@ CW_FLAG_STACK = 'RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND'
 CW_TOP_FLAGS = (CW_FLAG_BESIDE, CW_FLAG_YIELDS, CW_FLAG_SLACK, CW_FLAG_DISAGREES, CW_FLAG_HOOP,
                 CW_FLAG_STACK, 'WINDING_YIELD_VERDICT_DEPENDS_ON_ALLOCATION_POINT',
                 'WOUND_IN_TENSION_CAPPED_AT_YIELD', 'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS',
-                'AIR_CASES_BRACKET_THE_NIP_EFFECT')
+                'AIR_CASES_BRACKET_THE_NIP_EFFECT', 'NIP_AIR_FILM_FROM_PUBLISHED_FORMULA',
+                'NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE')
 CW_KEYS = ('radial_law', 'core_stiffness_pa', 'lane_width_m', 'layers', 'tension_taper',
            'thickness_profile', 'include_length_profile', 'air_gap_m', 'provenance',
            'allocation_radius', 'ironing_roll', 'air')
@@ -5334,6 +5335,19 @@ CW_BOUND_WORDS = {'none': 'the nip removes all the air (bound: no air in the coi
                                     'film in every lap)'}
 CW_NARROW = ('a coil diameter profile across the width, or a measured air content of the wound '
              'coil, would narrow the two bounds; no nip film formula is in the reports')
+# issue 95: the air past the nip from a published formula, in place of the upper bound, when the
+# ironing roll's diameter and surface are given (wound_roll.nip_air_film_*)
+CW_FLAG_NIP_FILM = 'NIP_AIR_FILM_FROM_PUBLISHED_FORMULA'
+CW_FLAG_NIP_OUTSIDE = 'NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE'
+IRONING_ROLL_COVERS = ('steel', 'rubber')
+CW_NIP_WORDS = ('the air a published nip formula lets past (an upper estimate: that film in '
+                'every lap)')
+CW_NIP_NARROW = ('the upper case is the air past the nip from a published formula: an upper '
+                 'estimate for smooth surfaces with no side leakage, not verified on aluminium '
+                 'foil')
+CW_NARROW_NOT_USED = ('a coil diameter profile across the width, or a measured air content of '
+                      'the wound coil, would narrow the two bounds; the published nip formula '
+                      'is not used here: ')
 CW_DEFAULT_LANE_WIDTH_M = 0.05
 CW_CLOSE_TO_YIELD_FRACTION = 0.05   # [D, analyst choice] peak within 5 % of yield: not decided
 CW_FLAG_ALLOCATION = 'WINDING_YIELD_VERDICT_DEPENDS_ON_ALLOCATION_POINT'
@@ -5502,11 +5516,27 @@ def validate_coil_winding(cw, coil, exit_thickness_m=None):
     out['allocation_radius'] = ar
     ir = cw.get('ironing_roll')
     if ir is not None:
-        keys(f'{where}.ironing_roll', ir, ('load_per_width_n_m', 'traction_coefficient'))
+        keys(f'{where}.ironing_roll', ir, ('load_per_width_n_m', 'traction_coefficient'),
+             ('diameter_m', 'cover', 'cover_modulus_pa'))
+        raw = ir
         ir = {'load_per_width_n_m': num(f'{where}.ironing_roll.load_per_width_n_m',
                                         ir['load_per_width_n_m'], positive=True, hi=1e5),
               'traction_coefficient': num(f'{where}.ironing_roll.traction_coefficient',
                                           ir['traction_coefficient'], positive=True, hi=1.0)}
+        # issue 95: the roll's size and surface (optional; written only when given)
+        if raw.get('diameter_m') is not None:
+            ir['diameter_m'] = num(f'{where}.ironing_roll.diameter_m', raw['diameter_m'],
+                                   positive=True, hi=2.0)
+        if raw.get('cover') is not None:
+            if raw['cover'] not in IRONING_ROLL_COVERS:
+                raise ValueError(f'{where}.ironing_roll.cover must be one of '
+                                 f'{IRONING_ROLL_COVERS}')
+            ir['cover'] = raw['cover']
+        if raw.get('cover_modulus_pa') is not None:
+            if ir.get('cover') != 'rubber':
+                raise ValueError(f'{where}.ironing_roll.cover_modulus_pa needs cover "rubber"')
+            ir['cover_modulus_pa'] = num(f'{where}.ironing_roll.cover_modulus_pa',
+                                         raw['cover_modulus_pa'], positive=True, hi=1e10)
     out['ironing_roll'] = ir
     air = cw.get('air')
     if air is not None:
@@ -5549,6 +5579,67 @@ def _cw_air_mode(cw):
     return mode or 'none'
 
 
+def _cw_nip_film(cw, coil, law, hoop_modulus_pa, u_exit, visc):
+    """Issue 95: the air past the nip of the ironing roll and the coil from a published formula,
+    or why it is not used. None without an ironing roll diameter (nothing changes then). A steel
+    roll takes the rigid form (OD-LEE01 eq. 10); a rubber-covered roll the elastic form of
+    OD-TG97 when the cover's modulus is given and the combined modulus E* lies in its fits
+    (0.69 to 34.47 MPa). E* combines the cover (Poisson ratio 0.5) with the coil's radial stack
+    modulus at zero pressure (the softest value, so the larger film) [D, analyst choice]."""
+    from . import wound_roll as wr
+    ir = cw.get('ironing_roll')
+    if not isinstance(ir, dict) or ir.get('diameter_m') is None:
+        return None
+    rn = ir['diameter_m'] / 2
+    load = ir['load_per_width_n_m']
+    radii = (coil['inner_radius_m'], coil['outer_radius_m'])
+    ssum = 2 * u_exit
+    block = {'diameter_m': ir['diameter_m'], 'cover': ir.get('cover'),
+             'nip_load_per_width_n_m': load, 'surface_speed_m_s': u_exit,
+             'speed_basis': ('the mean surface speed of the coil and the ironing roll, both at '
+                             'the strip speed (the formulas take the mean of the two)'),
+             'viscosity_pa_s': visc, 'used': False, 'note': wr.NIP_FILM_NOTE}
+    cover = ir.get('cover')
+    if cover is None:
+        return dict(block, form=None, reason='whether the ironing roll is steel or '
+                    'rubber-covered is not given, so the two bounds are kept')
+    if cover == 'steel':
+        form, src = 'rigid', wr.NIP_RIGID_SOURCE
+
+        def film(r):
+            return wr.nip_air_film_rigid_m(r, rn, ssum, load, visc)
+    else:
+        if ir.get('cover_modulus_pa') is None:
+            return dict(block, form=None, reason='the modulus of the roll cover is not given, '
+                        'so the two bounds are kept')
+        er = wr.radial_modulus_pa(law, 0.0, hoop_modulus_pa=hoop_modulus_pa)
+        es = wr.nip_combined_modulus_pa(er, wr_poisson(), ir['cover_modulus_pa'])
+        block.update(cover_modulus_pa=ir['cover_modulus_pa'], coil_radial_modulus_pa=er,
+                     combined_modulus_pa=es,
+                     modulus_basis='E* = 1/((1 - nu_r^2)/E_r + (1 - 0.5^2)/E_cover) with the '
+                                   'coil\'s stack modulus at zero pressure [D, analyst choice]')
+        if wr.nip_elastic_fit(es) is None:
+            return dict(block, form=None, reason=(
+                f'the combined modulus of cover and coil, {es / 1e6:.3g} MPa, lies outside the '
+                'published fits (0.69 to 34.47 MPa), so the two bounds are kept'))
+        form, src = 'elastic', wr.NIP_ELASTIC_SOURCE
+
+        def film(r):
+            return wr.nip_air_film_elastic_m(r, rn, ssum, load, es, visc)
+    f0, f1 = film(radii[0]), film(radii[1])
+    outside = wr.nip_film_outside(form, radii, rn, ssum, load, visc)
+    words = (f'Air past the ironing roll: {f0 * 1e6:.3g} µm at the core and {f1 * 1e6:.3g} µm '
+             f'at the full coil, {wr.NIP_FILM_NOTE}.')
+    if outside:
+        words += ' Outside what the source computed: ' + '; '.join(outside) + '.'
+    block.update(form=form, used=True, source=src, film_at_core_m=f0,
+                 film_at_outer_radius_m=f1, outside_source_range=outside, sentence=words,
+                 basis=('the film past the nip in every lap in place of the full entrained film '
+                        '(the upper case); the lower case stays "no air"'))
+    block['_film'] = film
+    return block
+
+
 def _cw_summary(sec):
     return {'flags': list(sec.get('flags') or []), 'per_lane': [
         {k: p.get(k) for k in ('centre_m', 'verdict', 'effective_compaction_factor',
@@ -5577,18 +5668,25 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         if lo.get('status') != CW_STATUS:
             return lo
         hi = coil_winding_section(case, w, shape, centre, width, _air='entrained_film')
+        nipf = lo.get('nip_film') if isinstance(lo.get('nip_film'), dict) else {}
+        upper = CW_NIP_WORDS if nipf.get('used') else CW_BOUND_WORDS['entrained_film']
         lo['air_cases'] = {'none': dict(_cw_summary(lo), words=CW_BOUND_WORDS['none']),
-                           'entrained_film': dict(_cw_summary(hi),
-                                                  words=CW_BOUND_WORDS['entrained_film'])}
+                           'entrained_film': dict(_cw_summary(hi), words=upper)}
         if hi.get('status') != CW_STATUS:       # SPEC29 package 5: e.g. the default law withdrawn
             lo['air_cases']['entrained_film'].update(status=hi.get('status'),
                                                      reason=hi.get('reason'))
-        lo['air_cases_note'] = ('the main result above is the bound "' + CW_BOUND_WORDS['none']
-                                + '"; ' + CW_NARROW)
+        if nipf.get('used'):                    # issue 95: the published nip film
+            lo['air_cases_note'] = ('the main result above is the bound "'
+                                    + CW_BOUND_WORDS['none'] + '"; ' + CW_NIP_NARROW)
+        else:
+            lo['air_cases_note'] = ('the main result above is the bound "'
+                                    + CW_BOUND_WORDS['none'] + '"; '
+                                    + (CW_NARROW_NOT_USED + nipf['reason'] if nipf.get('reason')
+                                       else CW_NARROW))
         for f in hi.get('flags') or []:
             if f not in lo['flags']:
                 lo['flags'].append(f)
-        if CW_FLAG_BRACKET not in lo['flags']:
+        if not nipf.get('used') and CW_FLAG_BRACKET not in lo['flags']:
             lo['flags'].append(CW_FLAG_BRACKET)
         return lo
     run_mode = _air or mode
@@ -5653,8 +5751,13 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
                'capped_at_yield': capped, 'basis': wr.NIP_BASIS}
     u_exit = case['pass']['exit_speed_m_s']
     visc = (cw.get('air') or {}).get('viscosity_pa_s') or wr.AIR_VISCOSITY_PA_S
+    nip_film = _cw_nip_film(cw, coil, law, E, u_exit, visc)       # issue 95
+    nip_fn = None if nip_film is None else nip_film.pop('_film', None)
     gap_of = None
-    if run_mode == 'entrained_film':
+    if run_mode == 'entrained_film' and nip_fn is not None:
+        def gap_of(radius, tension):
+            return min(1e-3, nip_fn(radius))
+    elif run_mode == 'entrained_film':
         def gap_of(radius, tension):
             return min(1e-3, wr.entrained_air_film_m(radius, 2 * u_exit, max(tension, 1.0) * h0,
                                                      visc))
@@ -5869,6 +5972,14 @@ def coil_winding_section(case, w, shape, centre, width, _air=None):
         flags.append(CW_FLAG_CAPPED)
     if nip is not None:
         extra['nip'] = nip
+    if nip_film is not None:                    # issue 95: written only with a roll diameter
+        extra['nip_film'] = nip_film
+        if run_mode == 'entrained_film' and nip_film.get('used'):
+            extra['air_film_source'] = 'nip_formula'
+            for f in [CW_FLAG_NIP_FILM] + ([CW_FLAG_NIP_OUTSIDE]
+                                           if nip_film['outside_source_range'] else []):
+                if f not in flags:
+                    flags.append(f)
     # supplementary estimates: each one's failure is its own block's status, never the
     # winding result's
     if cw.get('air') is not None or cw.get('ironing_roll') is not None:
@@ -6115,9 +6226,11 @@ def coil_temperature_section(case, result):
         gap = cws.get('mean_air_gap_under_pressure_m') or (
             ((cws.get('air_cases') or {}).get('entrained_film') or {}).get(
                 'mean_air_gap_under_pressure_m'))
+        nip_used = bool((cws.get('nip_film') or {}).get('used'))      # issue 95
         gap_basis = ('the mean air gap under pressure of width.coil_winding'
                      + ('' if cws.get('mean_air_gap_under_pressure_m') else
-                        ' (its entrained-film bound)'))
+                        ' (its upper air case: the air past the nip from a published formula)'
+                        if nip_used else ' (its entrained-film bound)'))
         if not gap:
             return not_assessable('no interlayer gap: width.coil_winding did not run with air')
     cf = coil_cooling_fractions(case, h, ct['hold_times_s'], gap)

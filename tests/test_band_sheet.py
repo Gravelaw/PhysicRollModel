@@ -195,8 +195,9 @@ class RoundTrip(unittest.TestCase):
         # package 10 the other backup roll's diameter (223 -> 224); SPEC30 package 12 where the
         # spray header is fed and its pressure drop (224 -> 226); issue 95 the four history
         # questions of step 1 (31 -> 35)
+        # and the ironing roll's diameter, surface and cover modulus (226 -> 229)
         self.assertEqual(by, {'What do you see': 35, 'What are you rolling': 44,
-                              'Your mill': 226})
+                              'Your mill': 229})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)
         # SPEC30 package 11: the set-up fold "Between the passes" (18 -> 19)
