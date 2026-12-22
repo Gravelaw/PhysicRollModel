@@ -72,6 +72,7 @@ import datetime
 import math
 
 from . import band_process as bp
+from . import band_history
 from . import band_products
 from . import band_signatures as bs
 from . import band_thermal
@@ -583,8 +584,9 @@ def validate_case(case):
         out['model_options']['shear_cap_factor'] = float(cap)
 
     ob = case['observation']
+    # issue 95: the history answers are optional v2 fields, kept only when given
     _keys('observation', ob, OBS_KEYS + (bw.OBS_V2_KEYS if v2 else ()),
-          bw.OBS_V2_OPTIONAL if v2 else ())
+          bw.OBS_V2_OPTIONAL + band_history.OBS_KEYS if v2 else ())
     if ob['orientation'] is not None and ob['orientation'] not in ORIENTATIONS:
         raise ValueError(f'observation.orientation must be one of {ORIENTATIONS} or null')
     if ob['faces'] is not None and ob['faces'] not in ('both', 'one'):
@@ -625,6 +627,8 @@ def validate_case(case):
                                           ob['measured_vibration_hz'], positive=True)}
     if v2:
         out['observation'].update(bw.validate_observation_v2(ob))
+        # issue 95: what changed before it started, recorded only (no score reads it)
+        out['observation'].update(band_history.validate_observation(ob))
     else:
         out['observation'].update({k: None for k in bw.OBS_V2_ALL})
 

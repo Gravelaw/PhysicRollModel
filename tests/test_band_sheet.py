@@ -193,8 +193,9 @@ class RoundTrip(unittest.TestCase):
         # the pinned counts (31 / 44 / 227) less the one question the form shows as a view;
         # issue 65 added the mill stiffness of the gap-mode choice (222 -> 223); SPEC30
         # package 10 the other backup roll's diameter (223 -> 224); SPEC30 package 12 where the
-        # spray header is fed and its pressure drop (224 -> 226)
-        self.assertEqual(by, {'What do you see': 31, 'What are you rolling': 44,
+        # spray header is fed and its pressure drop (224 -> 226); issue 95 the four history
+        # questions of step 1 (31 -> 35)
+        self.assertEqual(by, {'What do you see': 35, 'What are you rolling': 44,
                               'Your mill': 226})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)

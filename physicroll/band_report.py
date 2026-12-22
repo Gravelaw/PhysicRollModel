@@ -16,6 +16,8 @@ from html import escape
 import math
 import re
 
+from . import band_history as bhist
+
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
 DASHES = ('', '7 4', '2 3', '9 3 2 3', '4 2', '1 2', '12 4')
 W, H = 760, 340
@@ -8617,9 +8619,31 @@ def _lead_block(r, extra=''):
 
 
 def _next_blocks(r):
-    nm = ''.join(f'<li>{_e(x)}</li>' for x in r['recommended_next_measurements'])
+    # issue 95: the separating check of each change named under "What changed before it
+    # started" follows the engine's list (never a repeat); nothing is added without one
+    more = bhist.checks(((r.get('inputs') or {}).get('observation') or {}),
+                        r['recommended_next_measurements'])
+    nm = ''.join(f'<li>{_e(x)}</li>' for x in list(r['recommended_next_measurements']) + more)
     return [f'<h2>Next measurements</h2><ol>{nm}</ol>',
             f'<p>Flags: {_e(", ".join(r["flags"]) or "none")}</p>']
+
+
+def _history_block(r):
+    """Issue 95: "What changed before it started" (published cases, not a model): one row per
+    change ticked or history question answered yes, with its mechanism and sources; '' when
+    nothing was named (every committed report)."""
+    v = bhist.view((r.get('inputs') or {}).get('observation') or {})
+    if v is None:
+        return ''
+    rows = ''.join(
+        f'<tr><td>{_e(x["label"])}</td><td>{_e(x["defects"])}</td><td>{_e(x["mechanism"])}</td>'
+        f'<td>{_e(x["check"])}</td><td>'
+        + _e('; '.join(f'{s["id"]} {s["read"]}' for s in x['sources']))
+        + (f'<br>{_e(x["note"])}' if x['note'] else '') + '</td></tr>' for x in v['rows'])
+    return (f'<section><h2>{_e(v["title"])}</h2><p>{_e(v["lead"])}</p>'
+            '<table><thead><tr><th>Named</th><th>Defects published for it</th>'
+            '<th>Mechanism as published</th><th>The check that separates it</th>'
+            f'<th>Sources (read as)</th></tr></thead><tbody>{rows}</tbody></table></section>')
 
 
 def _key_numbers(r):
@@ -8956,6 +8980,9 @@ def render_band_report(result):
         s.append(_family_block(r))
         s.append(_lead_block(r, _runners_up(r, fam) if fam else ''))
         s += _next_blocks(r)
+        hist = _history_block(r)              # issue 95: only when something was named
+        if hist:
+            s.append(hist)
         transverse = [_key_numbers(r), _strip_section(r), _chatter_section(r),
                       _schedule_section(r), _freq_section(r), _forced_section(r)]
         transverse += _levers_blocks(r)

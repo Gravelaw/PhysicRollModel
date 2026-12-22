@@ -467,9 +467,26 @@
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
+  // issue 95: a tick of a question with several answers; the answer is the ticked values in the
+  // listed order, null when nothing is ticked; "Nothing I know of" stands alone (ticking it
+  // clears the others, ticking another clears it)
+  var TICK_ALONE = 'nothing_known';
+  function tickChanged(t, d) {
+    var box = t.closest('fieldset');
+    if (t.checked) {
+      box.querySelectorAll('input[data-tick]').forEach(function (b) {
+        if (b !== t && (d.v === TICK_ALONE || b.getAttribute('data-v') === TICK_ALONE)) { b.checked = false; }
+      });
+    }
+    var v = Array.prototype.filter.call(box.querySelectorAll('input[data-tick]'), function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-v'); });
+    store(d.tick, v.length ? v : null, t);
+    if (ctxOf(t) === 'f') { S.focusSel = 'input[data-tick="' + d.tick + '"][data-v="' + d.v + '"]'; render(); }
+  }
+
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) {
+    if (d.tick) { tickChanged(t, d); }
+    else if (d.chip) {
       var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
       // the step is drawn again: focus goes back to the choice just made, not to the page start
       if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }

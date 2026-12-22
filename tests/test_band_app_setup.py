@@ -35,10 +35,12 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # the other backup roll's diameter to "Rolls and stand" (not ask-first, no add-on group):
 # 224 -> 225 mill questions, the group questions unchanged; SPEC30 package 12 added where the
 # spray header is fed and its pressure drop to the add-on group "The spray nozzles": 225 -> 227
-# mill questions and 140 -> 142 group questions
+# mill questions and 140 -> 142 group questions; issue 95 added the four history questions to
+# "What do you see?" ("Before it started", under More details; not ask-first, no add-on group):
+# 31 -> 35
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 227}
+CAUSES_COUNTS = {'see': 35, 'rolling': 44, 'mill': 227}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 142
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',

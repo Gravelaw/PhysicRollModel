@@ -95,12 +95,14 @@ def plain(test, t):
 
 class Questions(unittest.TestCase):
     def test_counts_move_by_the_two_questions(self):
-        """31 / 44 / 227, 29 ask-first, 14 groups, 142 group questions (225 and 140 before);
+        """31 / 44 / 227 (35 in step 1 since issue 95), 29 ask-first, 14 groups, 142 group
+        questions (225 and 140 before);
         the two questions are asked on both ways in, in "The spray nozzles"."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 227})
+        # issue 95 then added the four history questions to step 1: 31 -> 35
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
@@ -399,14 +401,15 @@ class ResultLine(unittest.TestCase):
 
     def test_summary_revision_and_page(self):
         _, s = fixture('one-sided-header')
-        self.assertEqual(bpl.SCHEMA_REVISION, 8)
-        self.assertEqual(s['schema_revision'], 8)
-        self.assertIn("'physicroll.band_plain.v1': 8", assets.APP_JS)
+        # revision 8 here; issue 95 raised it to 9 (what changed before it started)
+        self.assertEqual(bpl.SCHEMA_REVISION, 9)
+        self.assertEqual(s['schema_revision'], 9)
+        self.assertIn("'physicroll.band_plain.v1': 9", assets.APP_JS)
         self.assertIn('function oneSidedHtml(v, p)', assets.APP_JS)
         self.assertIn('function offCentreTag(r)', assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 8)
+        self.assertEqual(schema['x-schema-revision'], 9)                 # issue 95
         self.assertIn('Revision 8 (SPEC30 package 12)', schema['description'])
         check = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                             / 'band-app-check-v1.schema.json').read_text(encoding='utf-8'))

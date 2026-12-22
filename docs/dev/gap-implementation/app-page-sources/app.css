@@ -1104,3 +1104,11 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .listedit.waitsedit td[data-label]::before{content:none}
 .listedit.waitsedit td.wpass{width:4rem}
 }
+/* issue 95: what changed before it started */
+.histrows{list-style:none;margin:.4rem 0 0;padding:0}
+.histrows li{border-top:1px solid var(--line);padding:.55rem 0}
+.histrows li:first-child{border-top:0}
+.histrows p{margin:.15rem 0}
+.histrows .hlab{font-weight:600}
+.histrows .hsrc{overflow-wrap:anywhere}
+.ticks + .tickhint{margin:.3rem 0 0}

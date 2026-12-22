@@ -1136,6 +1136,14 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .listedit.waitsedit td[data-label]::before{content:none}
 .listedit.waitsedit td.wpass{width:4rem}
 }
+/* issue 95: what changed before it started */
+.histrows{list-style:none;margin:.4rem 0 0;padding:0}
+.histrows li{border-top:1px solid var(--line);padding:.55rem 0}
+.histrows li:first-child{border-top:0}
+.histrows p{margin:.15rem 0}
+.histrows .hlab{font-weight:600}
+.histrows .hsrc{overflow-wrap:anywhere}
+.ticks + .tickhint{margin:.3rem 0 0}
 '''
 
 APP_JS = r''''use strict';
@@ -1262,7 +1270,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 8};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 9};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -1934,6 +1942,9 @@ APP_JS = r''''use strict';
   function fmtVal(q, v) {
     if (v === null || v === undefined) { return 'not set'; }
     if (q.kind === 'yesno') { return v ? 'yes' : 'no'; }
+    if (q.kind === 'ticks' && Array.isArray(v)) {
+      return q.choices.filter(function (c) { return v.indexOf(c.value) >= 0; }).map(function (c) { return c.label; }).join('; ');
+    }
     if (q.kind === 'choice') {
       for (var i = 0; i < q.choices.length; i++) { if (q.choices[i].value === v) { return q.choices[i].label; } }
     }
@@ -2088,6 +2099,16 @@ APP_JS = r''''use strict';
     return h + '</fieldset>';
   }
 
+  // issue 95: a question where several answers may be ticked (one checkbox each; nothing
+  // ticked is "Don't know"); "Nothing I know of" stands alone (07_events.js)
+  function tickGroup(q, ctx, current) {
+    var name = ctx.prefix + '-' + q.id, cur = Array.isArray(current) ? current : [];
+    return '<fieldset class="chips ticks"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
+      return '<label class="chip"><input type="checkbox" name="' + name + '" id="' + name + '-' + i + '" data-tick="' + q.id + '" data-v="' + esc(c.value) + '"' +
+        (cur.indexOf(c.value) >= 0 ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+    }).join('') + '</fieldset><p class="small soft tickhint">Tick all that apply. Nothing ticked counts as "Don\'t know".</p>';
+  }
+
   function widget(q, ctx) {
     var v = ctx.get(q.id), id = ctx.prefix + '-in-' + q.id;
     var unk = q.unknown === 'preset' ? null : "Don't know / not checked";
@@ -2099,6 +2120,7 @@ APP_JS = r''''use strict';
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }
     if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {
@@ -2924,8 +2946,14 @@ APP_JS = r''''use strict';
     h += first.map(function (q) { return renderQ(q); }).join('');
     var rest = M.questions.filter(function (q) { return obsVisible(q, false); });
     if (rest.length) {
+      // issue 95: a group of its own ("Before it started", at the end) under its sub-heading
+      var grp = 'More details';
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>More details (' + rest.length + ' more observations)</summary>' +
-        rest.map(function (q) { return renderQ(q); }).join('') + '</details>';
+        rest.map(function (q) {
+          var head = q.group !== grp && q.group !== 'More details' ? '<p class="subhead">' + esc(q.group) + '</p>' : '';
+          grp = q.group;
+          return head + renderQ(q);
+        }).join('') + '</details>';
     }
     return h;
   }
@@ -3440,6 +3468,23 @@ APP_JS = r''''use strict';
     return h;
   }
 
+  // issue 95: "What changed before it started": one short row per change ticked or history
+  // question answered yes (the published defects, the one check that separates it, how many
+  // sources and the row's note; the source ids are in the report); nothing when nothing was named
+  function historyCard(v) {
+    if (!v || !v.rows || !v.rows.length) { return ''; }
+    return '<section class="card" id="history"><h2>' + esc(v.title) + '</h2><p class="howto">' + esc(v.lead) + '</p><ul class="histrows">' +
+      v.rows.map(function (r) {
+        // no source ids on the page (the report names them): how many sources, and the row's note
+        var n = r.sources.length;
+        var src = 'From ' + n + ' published source' + (n === 1 ? '' : 's') + ', named in the report';
+        return '<li data-hist="' + esc(r.id) + '"><p class="hname"><strong>' + esc(r.label) + '</strong></p>' +
+          '<p><span class="hlab">Published:</span> ' + esc(r.defects) + '</p>' +
+          '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+          '<p class="small soft hsrc">' + esc(src) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+      }).join('') + '</ul></section>';
+  }
+
   function whatIfCard() {
     var a = S.runAnswers ? S.runAnswers.values : {};
     var w = S.whatif || {};
@@ -3571,6 +3616,7 @@ APP_JS = r''''use strict';
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
@@ -7993,9 +8039,26 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
+  // issue 95: a tick of a question with several answers; the answer is the ticked values in the
+  // listed order, null when nothing is ticked; "Nothing I know of" stands alone (ticking it
+  // clears the others, ticking another clears it)
+  var TICK_ALONE = 'nothing_known';
+  function tickChanged(t, d) {
+    var box = t.closest('fieldset');
+    if (t.checked) {
+      box.querySelectorAll('input[data-tick]').forEach(function (b) {
+        if (b !== t && (d.v === TICK_ALONE || b.getAttribute('data-v') === TICK_ALONE)) { b.checked = false; }
+      });
+    }
+    var v = Array.prototype.filter.call(box.querySelectorAll('input[data-tick]'), function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-v'); });
+    store(d.tick, v.length ? v : null, t);
+    if (ctxOf(t) === 'f') { S.focusSel = 'input[data-tick="' + d.tick + '"][data-v="' + d.v + '"]'; render(); }
+  }
+
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) {
+    if (d.tick) { tickChanged(t, d); }
+    else if (d.chip) {
       var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
       // the step is drawn again: focus goes back to the choice just made, not to the page start
       if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }

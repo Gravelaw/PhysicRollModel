@@ -243,6 +243,24 @@ For marks across the strip it asks, first: the mark spacing along the strip at t
 20 % apart; whether the exit thickness gauge shows a repeating thickness change; what a work-roll
 and a backup-roll change did; and whether the marks are on one face or both.
 
+**Before it started** (issue 95; register L-APP-35). At the end of "More details", for both kinds
+of mark: "What changed before it started?", a list where you tick every change you know of (work
+rolls changed or reground; backup rolls changed; rolling oil changed, topped up or additive
+added; oil filter changed; stock from another supplier, cast or route; work on sprays or nozzles;
+work on bearings, chocks, drives, hydraulics or reels; speed, reduction or tension changed; wider
+strip after narrower; cold or damp weather, or a coil stored or shipped cold; nothing I know of),
+and three yes / no / don't know questions: did it start after a strip break, a wrap on the roll
+or a pick-up; does it get worse the longer the rolls are in; did a thickness swing appear after a
+roll change or a stop and fade over a few coils. Nothing ticked is "Don't know". These answers
+never move the shortlist, its order or the trust level. When something is ticked or answered
+yes, the result shows a block "What changed before it started" before "What to check next": one
+short row each with the defects published for it, the one check that separates it, and its
+sources with how each was read. They are published cases from other plants, often one plant or a
+steel mill, not a model, and a change that came first is not proof. Each row's check is added to
+"What to check next" (under "Other checks"), once. The data sheet lists the four questions under
+"Before it started" (several ticks in one cell, separated by ";"). With these, step 1 asks 35
+questions (31 before).
+
 ### 2.2 What are you rolling?
 
 - **Product**: the thin-gauge catalogue, grouped by family and searchable by typing. "Fill in
@@ -1548,8 +1566,8 @@ with one line saying whether it is filled in ("Between the passes", the second, 
 11.10). They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
-roll, and two more since SPEC30 package 12, the header's feed; 29 asked first; 14 groups with 142
-questions).
+roll, and two more since SPEC30 package 12, the header's feed; 35 in step 1 since issue 95, the
+four history questions; 29 asked first; 14 groups with 142 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

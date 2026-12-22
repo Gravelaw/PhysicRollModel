@@ -28,6 +28,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 
+from . import band_history as bhist
 from . import band_plain as bpl
 from . import band_products as bprod
 
@@ -168,6 +169,10 @@ def value_text(q, v):
                                             else str(v))
     if kind == 'yesno':
         return 'yes' if v else 'no'
+    if kind == 'ticks':                              # issue 95: the labels ticked, with ";"
+        if not isinstance(v, list):
+            return str(v)
+        return '; '.join(_choice_label(q.choices, x) or str(x) for x in v)
     if kind in ('numbers', 'positions', 'nozzles'):
         return '; '.join(num_text(x) for x in v) if isinstance(v, list) else str(v)
     if kind == 'list':
@@ -201,6 +206,8 @@ def _range_text(q):
         return 'a whole number' if unit in bpl.INTEGER_UNITS else 'a number'
     if q.kind == 'choice':
         return 'one of the choices'
+    if q.kind == 'ticks':
+        return 'one or more of the choices, separated by ;'
     if q.kind == 'yesno':
         return 'yes or no'
     if q.kind == 'nozzles':
@@ -333,7 +340,10 @@ def _plan(way, values, pre_values, groups):
         obs = [q for q in bpl.QUESTIONS if q.step == 'see' and q.id != 'orientation']
         add('see', 'Ask first', [Q['orientation']] + [q for q in obs if q.ask_first
                                                        and _obs_ok(q, values)])
-        add('see', 'More details', [q for q in obs if not q.ask_first and _obs_ok(q, values)])
+        more = [q for q in obs if not q.ask_first and _obs_ok(q, values)]
+        add('see', 'More details', [q for q in more if q.group != bpl.HISTORY_GROUP])
+        # issue 95: what changed before it started, the form's last sub-group of "More details"
+        add('see', bpl.HISTORY_GROUP, [q for q in more if q.group == bpl.HISTORY_GROUP])
     pass_qs = [Q[i] for i in ('entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed')
                if _shown(Q[i], pre_values)]
     add('rolling', 'The product', [Q['product']])
@@ -464,8 +474,8 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
             row = {'id': q.id, 'step': STEP_TITLES[step], 'sheet': SHEET_NAMES[step],
                    'group': group, 'kind': q.kind, 'wording': _wording(q, way_in),
                    'help': _help(q, way_in), 'unit': _unit(q), 'range': _range_text(q),
-                   'choices': [lab for _, lab in q.choices] if q.kind == 'choice' else
-                   (['yes', 'no'] if q.kind == 'yesno' else []),
+                   'choices': [lab for _, lab in q.choices] if q.kind in ('choice', 'ticks')
+                   else (['yes', 'no'] if q.kind == 'yesno' else []),
                    'only_if': _condition(q, way_in, values), 'default': d,
                    'default_source': src, 'value': None, 'origin': None,
                    'origin_asked': q.origin_tracked}
@@ -519,7 +529,7 @@ def to_json(sheet):
                                  'value': item.get(f['name']), 'origin': None})
             continue
         v = r.get('value')
-        if r['kind'] == 'choice' and v is not None:
+        if r['kind'] in ('choice', 'ticks') and v is not None:
             v = value_text(QALL[r['id']], v)
         base['value'] = v
         base['origin'] = r.get('origin') if r['origin_asked'] else None
@@ -723,7 +733,8 @@ def to_xlsx(sheet):
                    (len(STEP_COLS) - 2), 20)
         word = r['wording'] + (f'\n({r["only_if"]})' if r['only_if'] else '')
         rng = r['range'] + ((': ' + '; '.join(r['choices']) if len(r['choices']) <= 8 else
-                             ' (the drop-down lists them)') if r['kind'] == 'choice' else '')
+                             ' (the drop-down lists them)') if r['kind'] == 'choice' else
+                            (': ' + '; '.join(r['choices']) if r['kind'] == 'ticks' else ''))
         cells = {'id': (r['id'], S_ID), 'wording': (word, S_SHADE), 'unit': (r['unit'], S_SHADE),
                  'default': (r['default'], S_SHADE), 'range': (rng, S_SHADE),
                  'help': (r['help'], S_SHADE),
@@ -937,7 +948,7 @@ def to_html(sheet):
         else:
             out.append('<div class="fill">')
             many = r['kind'] == 'choice' and len(r['choices']) > 8
-            if r['kind'] in ('choice', 'yesno') and not many:
+            if r['kind'] in ('choice', 'yesno', 'ticks') and not many:
                 out.append(''.join(f'<span class="tick">{e(c)}</span>' for c in r['choices']))
             else:
                 wide = ' wide' if many or r['kind'] in ('numbers', 'positions', 'nozzles',
@@ -951,8 +962,10 @@ def to_html(sheet):
             if many:
                 out.append('<div class="small choices">Write one of: '
                            + '; '.join(e(c) for c in r['choices']) + '</div>')
-        if r['kind'] not in ('choice', 'yesno', 'list'):
+        if r['kind'] not in ('choice', 'yesno', 'list', 'ticks'):
             out.append(f'<div class="small soft">Allowed: {e(r["range"])}</div>')
+        elif r['kind'] == 'ticks':
+            out.append('<div class="small soft">Tick all that apply.</div>')
         out.append(f'<div class="small def">If left empty: <strong>{e(r["default"])}</strong>'
                    f' <span class="soft">({e(r["default_source"])})</span></div></div>')
     out.append('</main></body></html>\n')
@@ -1460,6 +1473,12 @@ def parse_value(q, text):
             raise
     if q.kind == 'text':
         return text.strip()
+    if q.kind == 'ticks':                       # issue 95: labels (or ids) separated by ";"
+        parts = [p for p in (x.strip() for x in text.split(';')) if p]
+        got = [_choice(q.choices, p) for p in parts]
+        if bhist.NOTHING in got and len(set(got)) > 1:
+            raise _Bad('not_understood', bhist.NOTHING_ALONE)
+        return [v for v, _ in q.choices if v in got] or None
     raise _Bad('not_understood', 'not a value of this question')
 
 

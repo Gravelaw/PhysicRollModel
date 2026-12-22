@@ -431,7 +431,8 @@ class SweepTest(unittest.TestCase):
         self.assertNotIn('list', out['text'])
 
     def test_counts_are_unchanged(self):
-        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 31)
+        # issue 95 added the four history questions to step 1 (31 -> 35)
+        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 35)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
                               and q.id not in bpl.SETUP_ONLY_IDS]), 227)

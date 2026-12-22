@@ -84,7 +84,8 @@ class Counts(unittest.TestCase):
                   for s, _ in bpl.STEPS}
         # SPEC30 package 12 added the header's feed to "The spray nozzles" (both ways in):
         # 225 -> 227 and 140 -> 142; this package's questions are still not among them
-        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 227})
+        # issue 95 then added the four history questions to step 1: 31 -> 35
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
@@ -459,10 +460,11 @@ class ResultPart(unittest.TestCase):
 
     def test_summary_revision_and_schema(self):
         _, s = fixture()
-        # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part)
-        self.assertEqual(bpl.SCHEMA_REVISION, 8)
-        self.assertEqual(s['schema_revision'], 8)
-        self.assertIn("'physicroll.band_plain.v1': 8", assets.APP_JS)
+        # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part), issue 95 to 9
+        # (what changed before it started)
+        self.assertEqual(bpl.SCHEMA_REVISION, 9)
+        self.assertEqual(s['schema_revision'], 9)
+        self.assertIn("'physicroll.band_plain.v1': 9", assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         self.assertIn('between_passes_view', schema['properties'])

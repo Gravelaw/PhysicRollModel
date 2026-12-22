@@ -8,7 +8,7 @@ This is a literature survey of thin-gauge aluminium products: gauges, alloys, te
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 271 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 294 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3217,3 +3217,26 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | TF-EP340 | EP 3409462 B1, Laminated packaging material, packaging containers manufactured therefrom | excerpt | EX | <https://patents.google.com/patent/EP3409462B1/en> | background, paragraphs 0085 to 0088, 0124 |
 | TF-STD25 | "8 µm double-side bright battery foil reaches volume production" (2025-02-24), a national science daily, on a government portal (in Chinese) | vendor_or_trade_page | VP | <https://www.ncsti.gov.cn/kjdt/kjrd/qtrd_kjrd/202502/t20250224_196577.html> | news; read in full |
 | TF-CBEA23 | Report of a talk on the state and trend of battery foil production (2023-11-30; in Chinese), a battery industry site | vendor_or_trade_page | VP | <http://www.cbea.com/cbis2307/202311/612789.html> | long extract |
+| PG-BUF | A grinding-wheel maker's roll grinding manual (fault tables) | vendor_or_trade_page | VP | <https://www.buffaloabrasives.com/pdf/Roll%20Grinding%20Manual.pdf> | — |
+| PG-VIB | A vibration consultancy's three-part case on chatter marks of an aluminium cold mill (2025) | vendor_or_trade_page | VP | <https://www.vibremo.com/post/chatter-marks-solution-confirmed> | — |
+| PG-YI | Yi, Meng, Tian, "Analysis of the causes of aluminium foil strip breaks by scanning electron microscopy" (in Chinese; venue not established) | excerpt | EX | <https://www.renrendoc.com:8443/paper/239106225.html> | read on a document-sharing site |
+| PG-LIY15 | Li, Yan (2015), "Rolling process for double-zero aluminium foil in four passes" (conference paper, in Chinese) | excerpt | EX | <https://faveira.com/doc/ZVKvKfag3Wk> | read on a document mirror; one plant |
+| PG-MAK | Makhanya, "Optimisation of cold rolling process parameters to improve surface quality of the AA 3003-H22 treadbright coils", master's treatise, Nelson Mandela University | excerpt | EX | <https://hdl.handle.net/10948/2015443> | one sheet mill |
+| PG-YAL10 | Yalçın, Ergün, İnanç Uçar, Özdemir (2010), "Determination of aluminum rolling oil additives and contaminants using infrared spectroscopy", Vibrational Spectroscopy | excerpt | EX | <https://doi.org/10.1016/j.vibspec.2010.05.002> | — |
+| PG-ALC26 | Trade article on white stain on aluminium coil (April 2026) | vendor_or_trade_page | VP | <https://www.alcircle.com/blog/aluminium-coil-surface-defects-investigating-white-stain-formation-causes> | one case; mechanism as the authors state it |
+| PG-US423 | US 6,358,423, "Method of treating and conditioning circulated rolling oil" (patent) | excerpt | EX | <https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6358423> | — |
+| PG-ADK95 | Adkins (1995), "Using automatic particle counting to monitor aluminum cold mill coolant", Lubrication Engineering | abstract_or_snippet | AB | <https://osti.gov/scitech/biblio/111276> | — |
+| PG-YANG25 | Yang, Li (2025), "Control of edge cracks in 1060 twin-roll cast stock" (in Chinese) | excerpt | EX | <https://doi.org/10.33142/aem.v7i1.15243> | — |
+| PG-LI19 | Li (2019), "Causes of edge build-up on cold-rolled double-zero foil stock and measures" (in Chinese) | excerpt | EX | <https://doi.org/10.33142/aem.v1i5.1151> | — |
+| PG-PIM22 | Pimenov (2022), "Analysis of the influence of technological modes and the state of equipment on the occurrence of vibrations during continuous cold rolling", Chernye Metally | abstract_or_snippet | AB | <https://doi.org/10.17580/chm.2022.05.08> | steel |
+| PG-KROT | Paper on chatter in tandem cold mills (drive couplings, chock backlash, bending); author not shown in the part read | excerpt | EX | <https://metaltehnomash.com.ua/PDFiles/article_05.pdf> | steel; the same document as GP-R23 of the equipment note |
+| PG-CHE19 | Chen, Liu, Valera-Medina, Robinson (2019), "Characterizing strip snap in cold rolling process using advanced data analytics", Procedia CIRP | excerpt | EX | <https://doi.org/10.1016/j.procir.2019.03.078> | steel |
+| PG-SENDZ | "The Sendzimir Manual" (2000), chapters 10 and 13 (tension) | excerpt | EX | <https://pdfcoffee.com/the-sendzimir-manual-5-pdf-free.html> | read on a document-sharing copy; cluster mills on steel and stainless |
+| PG-DEF | Table of common foil rolling defects, causes and measures (in Chinese; author and venue not established) | excerpt | EX | <https://www.renrendoc.com/paper/526943083.html> | — |
+| PG-AAWS | "Guidelines for minimizing water staining of aluminum" (a trade association) | excerpt | FT of the part read | <https://www.aluminum.org/sites/default/files/2021-11/WaterStainingGuidelines.pdf> | recorded at the weaker excerpt: only a part was read |
+| PG-AATR7 | "Guidelines for in-plant handling of aluminum plate, flat sheet and coil" (a trade association) | excerpt | EX | <https://www.aluminum.org/sites/default/files/2021-10/Guidelines_for_in_plant_handling_of_aluminum_plate_flat_sheet_and_coil.pdf> | — |
+| GP-R2 | CN application 201910315357 (2019), production method for can body stock in aluminium cold rolling | excerpt | EX | <https://www.xjishu.com/zhuanli/23/201910315357.html> | — |
+| GP-R12 | Li Binbin, Li Na, "Analysis and treatment of aluminium pick-up on cold-mill work rolls" (repost; journal not shown) | vendor_or_trade_page | VP | <http://www.knowcat.cn/p/20240522/1138567.html> | one aluminium mill |
+| GP-R13 | CNFA (2018), "Twelve defects of aluminium foil rolling" | vendor_or_trade_page | VP | <https://www.cnfa.net.cn/research/show-1521.aspx> | unreferenced |
+| RG5 | CN114632820A (2022), "Work roll contour design method for cold rolling and shape control method for ultra-thin aluminium foil cold rolling" | excerpt | EX | <https://patents.google.com/patent/CN114632820A/zh> | description read; formula images not delivered |
+| WE-HB12 | A producer's technical report (2012, in Japanese) on suppressing herringbone in foil rolling | vendor_or_trade_page | VP | <https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/tr_hkm2012_020-ja.pdf> | — |

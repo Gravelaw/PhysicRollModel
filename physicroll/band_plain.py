@@ -13,7 +13,8 @@ Status: the summaries describe a SCREENING result that has not been compared wit
 candidate fits what was entered; it never names a single cause.
 
 Questions (``QUESTIONS``). One frozen ``Question`` per case-file key the form can set: every
-one of the 31 ``observation`` keys of ``scenarios/band_diagnosis_template.json`` and the
+one of the 31 ``observation`` keys of ``scenarios/band_diagnosis_template.json``, the four
+optional history fields of issue 95 (``band_history.OBS_KEYS``, recorded only) and the
 machine, pass and material keys of section 5.3 of the guide (``model_options.
 bite_response_override`` excepted: it is a plant-model bite, not a value a person types).
 Each question carries its plain wording, help text, answer kind, the dotted case key, the unit
@@ -69,6 +70,7 @@ import re
 import types
 
 from . import band_diagnosis as bd
+from . import band_history as bhist
 from . import benchmarks as bbench
 from . import bite_tribology as bt
 from . import band_process as bproc
@@ -128,12 +130,17 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 8 (SPEC30 package 12): in the set-up view ``one_sided`` (the one-sided part under the
 # table: per pass a line and its tooltip, or one line for a symmetric entered header; null
 # otherwise) and ``off_centre`` on a thickness row of a strip off the barrel centre.
-SCHEMA_REVISION = 8
+# Revision 9 (issue 95): ``history_view`` (top level, the cause-finding path; null when nothing
+# was ticked or answered yes under "What changed before it started") and ``from_history`` on an
+# item of ``next_checks`` that is the separating check of a change named there.
+SCHEMA_REVISION = 9
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
          ('mill', 'Your mill'))
-KINDS = ('choice', 'yesno', 'number', 'positions', 'list', 'numbers', 'text', 'nozzles')
+# 'ticks' (issue 95): several of the listed answers may be ticked; the answer is the list of
+# the ticked values in the listed order (None, never [], when nothing is ticked)
+KINDS = ('choice', 'yesno', 'number', 'positions', 'list', 'numbers', 'text', 'nozzles', 'ticks')
 UNKNOWN_RULES = ('null', 'empty', 'preset')
 FAMILIES = ('lengthwise', 'transverse', 'foil', 'both')
 WEAK_NOZZLE_LEVEL = 0.5     # analyst choice for the page's "weak" nozzle (demos use 0.45)
@@ -280,7 +287,7 @@ class Question:
             raise ValueError(f'{self.id}: bad unknown rule or family')
         if self.kind in ('number', 'positions', 'numbers') and self.unit not in UNITS:
             raise ValueError(f'{self.id}: unknown unit {self.unit!r}')
-        if self.kind == 'choice' and not self.choices:
+        if self.kind in ('choice', 'ticks') and not self.choices:
             raise ValueError(f'{self.id}: a choice needs choices')
         if self.kind == 'list':
             if not self.fields:
@@ -401,6 +408,7 @@ EDGE_HELP = ('Measure across the strip, in millimetres, from the strip edge near
              'coolant nozzle (nozzle 1). If the strip does not run in the middle of the roll, set '
              '"Strip centre on the barrel" under Your mill.')
 
+HISTORY_GROUP = 'Before it started'     # issue 95: the last sub-group of "More details"
 OBSERVATION_QUESTIONS = (
     _obs('orientation', 'orientation', 'choice', 'Which way do the marks run?',
          'Look at a sample under raking light. Lengthwise stripes run along the rolling '
@@ -523,7 +531,23 @@ OBSERVATION_QUESTIONS = (
     _obs('gauge_variation_size', 'gauge_variation_amplitude_m', 'number',
          'Size of the thickness variation (peak to peak), if known',
          'Recorded only; it does not change the shortlist.', unit='um', family='transverse'),
+    # ---- issue 95 (rank 1): what changed before it started, at the end of "More details";
+    # recorded only: the result lists the published cases of each answer, no score moves
+    _obs('changed_before', bhist.CHANGES_KEY, 'ticks', 'What changed before it started?',
+         'Tick every change you know of from before the problem began. It does not change the '
+         'shortlist; the result lists what is published for each change.',
+         choices=bhist.CHANGE_CHOICES, group=HISTORY_GROUP),
+    _obs('after_break', 'started_after_break_or_pickup', 'yesno',
+         'Did it start after a strip break, a wrap on the roll or a pick-up?',
+         'Recorded only; it does not change the shortlist.', group=HISTORY_GROUP),
+    _obs('worse_with_roll_hours', 'worse_the_longer_rolls_in', 'yesno',
+         'Does it get worse the longer the rolls are in?',
+         'Recorded only; it does not change the shortlist.', group=HISTORY_GROUP),
+    _obs('swing_after_stop', 'thickness_swing_after_change_or_stop', 'yesno',
+         'Did a thickness swing appear after a roll change or a stop, and fade over a few coils?',
+         'Recorded only; it does not change the shortlist.', group=HISTORY_GROUP),
 )
+HISTORY_IDS = ('changed_before', 'after_break', 'worse_with_roll_hours', 'swing_after_stop')
 
 
 def _m(id_, key, kind, wording, help_, **kw):
@@ -2929,6 +2953,13 @@ def answer_to_si(q, value, origin_m=0.0):
         if value not in [c[0] for c in q.choices]:
             raise AnswerError(f'"{q.wording}": choose one of the listed answers.', q.id)
         return value
+    if q.kind == 'ticks':                       # issue 95: several answers, in listed order
+        ok = [c[0] for c in q.choices]
+        if not isinstance(value, list) or any(v not in ok for v in value):
+            raise AnswerError(f'"{q.wording}": tick the listed answers only.', q.id)
+        if bhist.NOTHING in value and len(set(value)) > 1:
+            raise AnswerError(bhist.NOTHING_ALONE, q.id)
+        return [v for v in ok if v in value] or None
     # list of records
     if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
         raise AnswerError(f'{_head(q)} must be a list of entries.', q.id)
@@ -2988,6 +3019,8 @@ def answer_from_si(q, value, origin_m=0.0):
         return _num_display(value, q.unit, origin_m)
     if q.kind in ('positions', 'numbers', 'nozzles'):
         return [_num_display(v, q.unit, origin_m) for v in value]
+    if q.kind == 'ticks':
+        return list(value) or None
     if q.id == 'idle_rolls':                    # SPEC30 package 11: {rolls, provenance}
         return [{f.name: _field_display(f, r.get(f.name), origin_m) for f in q.fields}
                 for r in value.get('rolls') or []] or None
@@ -3661,6 +3694,12 @@ def case_from_answers(answers, preset):
         for key in bw.HEADER_OPTIONAL:
             if key in sh and sh[key] is None:
                 del sh[key]
+    # issue 95: the history answers are written only when given (the case of before otherwise)
+    ob = case.get('observation')
+    if isinstance(ob, dict):
+        for key in bhist.OBS_KEYS:
+            if key in ob and ob[key] in (None, []):
+                del ob[key]
     case = json.loads(json.dumps(case, allow_nan=False))
     check_spray_bounds(case)                     # issue 93: before the engine lays out nozzles
     bd.validate_case(case)
@@ -16310,6 +16349,11 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                 qs += [q for q in ids if q not in qs]
         checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
                        'answered': check_answered(case, origins, qs)})
+    # issue 95: the separating check of each change named under "What changed before it
+    # started" joins the list (no question in the form; never a repeat); no score moves
+    for text in bhist.checks(obs, [c['text'] for c in checks]):
+        checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
+                       'from_history': True})
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
@@ -16325,6 +16369,9 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                                 'against (an ordinal tally of fit, not a measure of how likely '
                                 'a cause is).'},
         'next_checks': checks,
+        # issue 95 (revision 9): "What changed before it started", published cases of each
+        # change named; None when nothing was ticked or answered yes
+        'history_view': bhist.view(obs),
         'trust': _trust(result, causes, origins, own, asked, answered),
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),

@@ -313,6 +313,23 @@
     return h;
   }
 
+  // issue 95: "What changed before it started": one short row per change ticked or history
+  // question answered yes (the published defects, the one check that separates it, how many
+  // sources and the row's note; the source ids are in the report); nothing when nothing was named
+  function historyCard(v) {
+    if (!v || !v.rows || !v.rows.length) { return ''; }
+    return '<section class="card" id="history"><h2>' + esc(v.title) + '</h2><p class="howto">' + esc(v.lead) + '</p><ul class="histrows">' +
+      v.rows.map(function (r) {
+        // no source ids on the page (the report names them): how many sources, and the row's note
+        var n = r.sources.length;
+        var src = 'From ' + n + ' published source' + (n === 1 ? '' : 's') + ', named in the report';
+        return '<li data-hist="' + esc(r.id) + '"><p class="hname"><strong>' + esc(r.label) + '</strong></p>' +
+          '<p><span class="hlab">Published:</span> ' + esc(r.defects) + '</p>' +
+          '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+          '<p class="small soft hsrc">' + esc(src) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+      }).join('') + '</ul></section>';
+  }
+
   function whatIfCard() {
     var a = S.runAnswers ? S.runAnswers.values : {};
     var w = S.whatif || {};
@@ -444,6 +461,7 @@
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });

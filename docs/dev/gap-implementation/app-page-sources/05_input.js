@@ -106,8 +106,14 @@
     h += first.map(function (q) { return renderQ(q); }).join('');
     var rest = M.questions.filter(function (q) { return obsVisible(q, false); });
     if (rest.length) {
+      // issue 95: a group of its own ("Before it started", at the end) under its sub-heading
+      var grp = 'More details';
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>More details (' + rest.length + ' more observations)</summary>' +
-        rest.map(function (q) { return renderQ(q); }).join('') + '</details>';
+        rest.map(function (q) {
+          var head = q.group !== grp && q.group !== 'More details' ? '<p class="subhead">' + esc(q.group) + '</p>' : '';
+          grp = q.group;
+          return head + renderQ(q);
+        }).join('') + '</details>';
     }
     return h;
   }

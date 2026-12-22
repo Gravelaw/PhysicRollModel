@@ -9,6 +9,9 @@
   function fmtVal(q, v) {
     if (v === null || v === undefined) { return 'not set'; }
     if (q.kind === 'yesno') { return v ? 'yes' : 'no'; }
+    if (q.kind === 'ticks' && Array.isArray(v)) {
+      return q.choices.filter(function (c) { return v.indexOf(c.value) >= 0; }).map(function (c) { return c.label; }).join('; ');
+    }
     if (q.kind === 'choice') {
       for (var i = 0; i < q.choices.length; i++) { if (q.choices[i].value === v) { return q.choices[i].label; } }
     }
@@ -163,6 +166,16 @@
     return h + '</fieldset>';
   }
 
+  // issue 95: a question where several answers may be ticked (one checkbox each; nothing
+  // ticked is "Don't know"); "Nothing I know of" stands alone (07_events.js)
+  function tickGroup(q, ctx, current) {
+    var name = ctx.prefix + '-' + q.id, cur = Array.isArray(current) ? current : [];
+    return '<fieldset class="chips ticks"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
+      return '<label class="chip"><input type="checkbox" name="' + name + '" id="' + name + '-' + i + '" data-tick="' + q.id + '" data-v="' + esc(c.value) + '"' +
+        (cur.indexOf(c.value) >= 0 ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+    }).join('') + '</fieldset><p class="small soft tickhint">Tick all that apply. Nothing ticked counts as "Don\'t know".</p>';
+  }
+
   function widget(q, ctx) {
     var v = ctx.get(q.id), id = ctx.prefix + '-in-' + q.id;
     var unk = q.unknown === 'preset' ? null : "Don't know / not checked";
@@ -174,6 +187,7 @@
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }
     if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {

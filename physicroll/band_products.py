@@ -13,7 +13,9 @@ across the reports: ``BF-`` battery, ``PK-`` packaging, ``HX-`` heat exchanger a
 product-requirements reports add ``PQF-`` (foil families) and ``PQS-`` (strip families), and
 cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, material and
 dynamics adds ``TM-LC18``; the two thin-foil notes add ``LG-`` and ``TF-`` (SPEC29 package 8:
-the two vendor-level products and the battery entry's one-side-bright note). Their tags map FT -> full_text, EX -> excerpt, AB ->
+the two vendor-level products and the battery entry's one-side-bright note); issue 95 adds
+``PG-``, ``GP-``, ``RG`` and ``WE-`` for the history rows of "Find causes" (``band_history``).
+Their tags map FT -> full_text, EX -> excerpt, AB ->
 abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
 citation); a source printed with two tags takes the weaker. Each
 source carries the report's own read tag (``report_tag``) mapped onto one ``read_status``:
@@ -117,7 +119,8 @@ EVIDENCE_RATINGS = ('strong', 'medium', 'weak', 'vendor_level', 'not_rated')
 GRADES = ('standard', 'high_strength')
 BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
-SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-')
+SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
+                   'PG-', 'GP-', 'RG', 'WE-')    # issue 95: the history rows (band_history)
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1832,6 +1835,78 @@ _SOURCE_LIST = (
     _S('TF-CBEA23', 'Report of a talk on the state and trend of battery foil production '
        '(2023-11-30; in Chinese), a battery industry site',
        'http://www.cbea.com/cbis2307/202311/612789.html', _VP, 'VP', 'long extract'),
+    # ---- issue 95 (rank 1): the history rows of "Find causes" (``band_history``), from the two
+    # plant-gap notes (PG- plant-gaps-changes-breaks-yield.md, GP- plant-gaps-equipment-
+    # automation-downstream.md) and two earlier notes they cite (RG roll-grinding.md, WE-
+    # what-else-to-simulate.md); each tag as the note prints it, never upgraded
+    _S('PG-BUF', 'A grinding-wheel maker\'s roll grinding manual (fault tables)',
+       'https://www.buffaloabrasives.com/pdf/Roll%20Grinding%20Manual.pdf', _VP, 'VP'),
+    _S('PG-VIB', 'A vibration consultancy\'s three-part case on chatter marks of an aluminium '
+       'cold mill (2025)', 'https://www.vibremo.com/post/chatter-marks-solution-confirmed', _VP,
+       'VP'),
+    _S('PG-YI', 'Yi, Meng, Tian, "Analysis of the causes of aluminium foil strip breaks by '
+       'scanning electron microscopy" (in Chinese; venue not established)',
+       'https://www.renrendoc.com:8443/paper/239106225.html', _EX, 'EX',
+       'read on a document-sharing site'),
+    _S('PG-LIY15', 'Li, Yan (2015), "Rolling process for double-zero aluminium foil in four '
+       'passes" (conference paper, in Chinese)', 'https://faveira.com/doc/ZVKvKfag3Wk', _EX,
+       'EX', 'read on a document mirror; one plant'),
+    _S('PG-MAK', 'Makhanya, "Optimisation of cold rolling process parameters to improve surface '
+       'quality of the AA 3003-H22 treadbright coils", master\'s treatise, Nelson Mandela '
+       'University', 'https://hdl.handle.net/10948/2015443', _EX, 'EX', 'one sheet mill'),
+    _S('PG-YAL10', 'Yalçın, Ergün, İnanç Uçar, Özdemir (2010), "Determination of aluminum '
+       'rolling oil additives and contaminants using infrared spectroscopy", Vibrational '
+       'Spectroscopy', 'https://doi.org/10.1016/j.vibspec.2010.05.002', _EX, 'EX'),
+    _S('PG-ALC26', 'Trade article on white stain on aluminium coil (April 2026)',
+       'https://www.alcircle.com/blog/aluminium-coil-surface-defects-investigating-white-stain-'
+       'formation-causes', _VP, 'VP', 'one case; mechanism as the authors state it'),
+    _S('PG-US423', 'US 6,358,423, "Method of treating and conditioning circulated rolling oil" '
+       '(patent)', 'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6358423',
+       _EX, 'EX'),
+    _S('PG-ADK95', 'Adkins (1995), "Using automatic particle counting to monitor aluminum cold '
+       'mill coolant", Lubrication Engineering', 'https://osti.gov/scitech/biblio/111276', _AB,
+       'AB'),
+    _S('PG-YANG25', 'Yang, Li (2025), "Control of edge cracks in 1060 twin-roll cast stock" (in '
+       'Chinese)', 'https://doi.org/10.33142/aem.v7i1.15243', _EX, 'EX'),
+    _S('PG-LI19', 'Li (2019), "Causes of edge build-up on cold-rolled double-zero foil stock and '
+       'measures" (in Chinese)', 'https://doi.org/10.33142/aem.v1i5.1151', _EX, 'EX'),
+    _S('PG-PIM22', 'Pimenov (2022), "Analysis of the influence of technological modes and the '
+       'state of equipment on the occurrence of vibrations during continuous cold rolling", '
+       'Chernye Metally', 'https://doi.org/10.17580/chm.2022.05.08', _AB, 'AB', 'steel'),
+    _S('PG-KROT', 'Paper on chatter in tandem cold mills (drive couplings, chock backlash, '
+       'bending); author not shown in the part read',
+       'https://metaltehnomash.com.ua/PDFiles/article_05.pdf', _EX, 'EX',
+       'steel; the same document as GP-R23 of the equipment note'),
+    _S('PG-CHE19', 'Chen, Liu, Valera-Medina, Robinson (2019), "Characterizing strip snap in cold '
+       'rolling process using advanced data analytics", Procedia CIRP',
+       'https://doi.org/10.1016/j.procir.2019.03.078', _EX, 'EX', 'steel'),
+    _S('PG-SENDZ', '"The Sendzimir Manual" (2000), chapters 10 and 13 (tension)',
+       'https://pdfcoffee.com/the-sendzimir-manual-5-pdf-free.html', _EX, 'EX',
+       'read on a document-sharing copy; cluster mills on steel and stainless'),
+    _S('PG-DEF', 'Table of common foil rolling defects, causes and measures (in Chinese; author '
+       'and venue not established)', 'https://www.renrendoc.com/paper/526943083.html', _EX,
+       'EX'),
+    _S('PG-AAWS', '"Guidelines for minimizing water staining of aluminum" (a trade association)',
+       'https://www.aluminum.org/sites/default/files/2021-11/WaterStainingGuidelines.pdf', _EX,
+       'FT of the part read', 'recorded at the weaker excerpt: only a part was read'),
+    _S('PG-AATR7', '"Guidelines for in-plant handling of aluminum plate, flat sheet and coil" (a '
+       'trade association)', 'https://www.aluminum.org/sites/default/files/2021-10/Guidelines_'
+       'for_in_plant_handling_of_aluminum_plate_flat_sheet_and_coil.pdf', _EX, 'EX'),
+    _S('GP-R2', 'CN application 201910315357 (2019), production method for can body stock in '
+       'aluminium cold rolling', 'https://www.xjishu.com/zhuanli/23/201910315357.html', _EX,
+       'EX'),
+    _S('GP-R12', 'Li Binbin, Li Na, "Analysis and treatment of aluminium pick-up on cold-mill '
+       'work rolls" (repost; journal not shown)',
+       'http://www.knowcat.cn/p/20240522/1138567.html', _VP, 'VP', 'one aluminium mill'),
+    _S('GP-R13', 'CNFA (2018), "Twelve defects of aluminium foil rolling"',
+       'https://www.cnfa.net.cn/research/show-1521.aspx', _VP, 'VP', 'unreferenced'),
+    _S('RG5', 'CN114632820A (2022), "Work roll contour design method for cold rolling and shape '
+       'control method for ultra-thin aluminium foil cold rolling"',
+       'https://patents.google.com/patent/CN114632820A/zh', _EX, 'EX',
+       'description read; formula images not delivered'),
+    _S('WE-HB12', 'A producer\'s technical report (2012, in Japanese) on suppressing herringbone '
+       'in foil rolling', 'https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/'
+       'tr_hkm2012_020-ja.pdf', _VP, 'VP'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8638,7 +8713,10 @@ def render_reference_markdown():
          'gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` '
          'heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, '
          '`PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the '
-         'literature report on set-up quantities. A citation such as [PK-S20] shows the '
+         'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
+         '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
+         '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
+         '(`band_history`). A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

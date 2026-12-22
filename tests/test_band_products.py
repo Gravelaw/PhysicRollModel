@@ -62,9 +62,11 @@ class IntegrityTests(unittest.TestCase):
         for sid, s in sources().items():
             self.assertEqual(sid, s.id)
             # TM-: SPEC17; PQF-, PQS-, P4-, TM-LC: the product-requirements reports (SPEC24);
-            # LG-, TF-: the two thin-foil notes (SPEC29 package 8)
+            # LG-, TF-: the two thin-foil notes (SPEC29 package 8); PG-, GP-R, RG, WE-: the
+            # history rows of issue 95 (band_history)
             self.assertRegex(sid, r'^((BF|PK|HX)-S\d+b?|BG-G\d+|PT-T\d+|TM-L[BC]\d+|'
-                                  r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+|(LG|TF)-[A-Z0-9]+)$')
+                                  r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+|(LG|TF)-[A-Z0-9]+|'
+                                  r'PG-[A-Z0-9]+|GP-R\d+|RG\d+|WE-[A-Z0-9]+)$')
             self.assertTrue(s.urls)
             for u in s.urls:
                 self.assertRegex(u, r'^https?://\S+$')

@@ -70,7 +70,8 @@ class CountsTest(unittest.TestCase):
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 227})   # SPEC30 package 12
+        # SPEC30 package 12; issue 95 added the four history questions to step 1 (31 -> 35)
+        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 227})
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)
