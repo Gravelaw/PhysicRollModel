@@ -73,7 +73,8 @@ STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
         'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
-        'between_passes')       # SPEC30 package 6 (kept only when entered, R3)
+        'between_passes',       # SPEC30 package 6 (kept only when entered, R3)
+        'stock')                # issue 95 rank 5 (kept only when a value is entered)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -235,6 +236,12 @@ def validate(section, case):
         out['between_passes'] = between_passes.validate(
             section['between_passes'], _route_label_list(out['route_labels'],
                                                          case.get('schedule') or []))
+    # issue 95 rank 5: the stock and its edge trim, kept only when a value is entered (R3)
+    if section.get('stock') is not None:
+        from . import break_indicators
+        stock = break_indicators.validate_stock(section['stock'])
+        if stock is not None:
+            out['stock'] = stock
     return out
 
 
@@ -4054,6 +4061,9 @@ def section(case, result, gauge_forces=None, back_out=None):
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
         out['doubled_pass'] = doubled_pass_block(case, passes[-1], doubled_from)
+    # issue 95 rank 5 (added key): the strip break indicators, last; never the headline, never in
+    # the counts
+    out['break_indicators'] = break_block(ctx, sc, out_passes, along_coil)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -4227,6 +4237,17 @@ def along_coil_block(case, checked=None, ctx=None):
         for ent in (block.get('passes') or {}).values():
             ent['tail'] = dict(err, sentences=[], sentence='')
     return block
+
+
+def break_block(ctx, sc, out_passes, along_coil):
+    """``setup_check.break_indicators`` (issue 95 rank 5): rules of thumb beside the table, from
+    the finished rows and the along-coil block, in its own guard (L6). It is formed last and
+    nothing reads it: no tally, flag, weakest margin or sentence of the section."""
+    from . import break_indicators
+    try:
+        return break_indicators.section(ctx, sc, out_passes, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.break_indicators', exc)
 
 
 def _sensitivity(ctx, sc):

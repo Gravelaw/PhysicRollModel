@@ -1909,6 +1909,11 @@ _SOURCE_LIST = (
     _S('WE-HB12', 'A producer\'s technical report (2012, in Japanese) on suppressing herringbone '
        'in foil rolling', 'https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/'
        'tr_hkm2012_020-ja.pdf', _VP, 'VP'),
+    # ---- issue 95 (rank 5): the strip break indicators of "Check a set-up"
+    # (``break_indicators``): the one source not registered above
+    _S('PG-WANG20', 'Wang (2019/2020), "Causes of strip breaks of aluminium foil in production '
+       'and use" (in Chinese), a general engineering journal',
+       'http://www.chinaqking.com/yc/2020/2174901.html', _EX, 'EX', 'a low-tier journal'),
     # ---- issue 95 (rank 2): the rule rows of holes and edge faults in "Find causes"
     # (``band_faults``), from other-defects-and-nip.md (OD-) and two earlier ids its rows cite
     # (PQF-SHEN18 of the foil product-requirements report, WE-LU07 of what-else-to-simulate.md);
@@ -8758,7 +8763,7 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`); `OD-` the note on other defects of issue 95, for the rules of holes '
+         '(`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes '
          'and edge faults (`band_faults`). A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '

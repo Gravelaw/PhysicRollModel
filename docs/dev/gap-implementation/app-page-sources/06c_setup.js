@@ -49,9 +49,14 @@
     var g = M.setup_addon_groups[0];
     var open = S.openMore && S.openMore.setup_targets;
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    var sub = {};
+    (g.subheadings || []).forEach(function (sh) {
+      var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+      if (first) { sub[first.id] = sh.title; }
+    });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qsHtml(qs) + '</details>';
+      qsHtml(qs, sub) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
@@ -252,6 +257,7 @@
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
+    body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
     return body;
   }
 

@@ -8,7 +8,7 @@ This is a literature survey of thin-gauge aluminium products: gauges, alloys, te
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`); `OD-` the note on other defects of issue 95, for the rules of holes and edge faults (`band_faults`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes and edge faults (`band_faults`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 303 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 304 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3240,6 +3240,7 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | GP-R13 | CNFA (2018), "Twelve defects of aluminium foil rolling" | vendor_or_trade_page | VP | <https://www.cnfa.net.cn/research/show-1521.aspx> | unreferenced |
 | RG5 | CN114632820A (2022), "Work roll contour design method for cold rolling and shape control method for ultra-thin aluminium foil cold rolling" | excerpt | EX | <https://patents.google.com/patent/CN114632820A/zh> | description read; formula images not delivered |
 | WE-HB12 | A producer's technical report (2012, in Japanese) on suppressing herringbone in foil rolling | vendor_or_trade_page | VP | <https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/tr_hkm2012_020-ja.pdf> | — |
+| PG-WANG20 | Wang (2019/2020), "Causes of strip breaks of aluminium foil in production and use" (in Chinese), a general engineering journal | excerpt | EX | <http://www.chinaqking.com/yc/2020/2174901.html> | a low-tier journal |
 | OD-AA | Aluminum Association (2002), "Visual Quality Characteristics of Aluminum Sheet and Plate", QCA-1, 4th ed. | full_text | FT | <https://www.aluminum.org/sites/default/files/2021-10/VisualQualityCharacteristicsSheet%26Plate.pdf> | all definitions read; photographs not examined |
 | OD-GB4 | GB/T 26492.4-2011, "Defects for wrought aluminium and aluminium alloys ingots and products, Part 4: Defects for foils" (in Chinese) | full_text | FT | <http://m.mydoc123.com/d-257354.html> | read through a third-party OCR copy; figures not seen; translation by the note's author |
 | OD-GB3 | GB/T 26492.3-2011, "Defects for wrought aluminium and aluminium alloys ingots and products, Part 3: Defects for plates, sheets and strips" (in Chinese) | full_text | FT | <http://m.mydoc123.com/p-257353.html> | read through a third-party OCR copy; figures not seen; translation by the note's author |

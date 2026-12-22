@@ -5121,12 +5121,41 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
+    out.append(_break_part(sc.get('break_indicators'), names))      # issue 95 rank 5
     out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
     out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
     return ''.join(out) + '</section>'
+
+
+def _break_part(b, names):
+    """Issue 95 rank 5: "Strip break indicators" ('' without the block): per checked pass each
+    row's sentence and what it is compared with, the stock against the producers' printed
+    requirements, how it is read and its limits, and every source by its id, with how it was
+    read. Read from the result; no status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    head = '<h3>Strip break indicators</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+
+    def t(x):
+        return _e(sc_plain(x or '', names))
+    rows = [[_e(p['pass_name']), t(x['sentence']), t(' '.join(x['details']))]
+            for p in b['passes'] for x in p['rows']]
+    st = b['stock']
+    src = bprod.sources()
+    cited = [f'{_e(x["id"])} ({_e(src[x["id"]].title)}; {_e(src[x["id"]].report_tag)}): '
+             f'{_e(x["use"])}' for x in list(b['sources']) + list(st['sources'])]
+    return (head + f'<p class="small">{_e(b["statement"])}</p>'
+            + _table(('pass', 'indicator', 'how it is formed'), rows, 'wrapall')
+            + f'<p><b>The stock.</b> {_e(st["sentence"])}</p>'
+            + (_ul([t(x['sentence']) for x in st['rows']]) if st['rows'] else '')
+            + '<details class="how"><summary>How the indicators are read, their limits and their '
+              'sources</summary>' + _ul([_e(x) for x in b['basis'] + b['limitations']])
+            + '<p>Sources:</p>' + _ul(cited) + '</details>')
 
 
 def _full_length_part(b):

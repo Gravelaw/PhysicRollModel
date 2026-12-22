@@ -995,6 +995,17 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
 .cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
 .routepass{margin:.4rem 0}
+/* issue 95: the strip break indicators, in plain ink (never the colours of the limit marks) */
+.lvl{flex:none;vertical-align:-1px}.lvl .on{fill:var(--ink)}.lvl .off{fill:none;stroke:var(--strip-edge);stroke-width:.8}
+.rmat tr.bh th{border-top:2px solid var(--ink);padding-top:.6rem}
+.bcell{display:inline-flex;align-items:center;gap:.35rem;min-height:26px;font-size:.82rem;outline-offset:1px}
+.bblocks{list-style:none;padding:0;margin:.2rem 0}.bblocks li{border-top:1px solid var(--line);padding:.4rem 0}
+.bblocks .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.bcells{display:flex;flex-wrap:wrap;gap:.2rem .9rem}.bcells .bcell{min-height:34px}
+.bbands{display:flex;flex-wrap:wrap;gap:.1rem 1rem}.bfoot p{margin:.25rem 0}.bfoot ul{margin:.2rem 0;padding-left:1.1rem}
+.breaks{border-top:2px solid var(--ink);margin-top:.9rem}
+.blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
+.blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}

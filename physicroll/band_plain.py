@@ -82,6 +82,7 @@ from . import band_survey as bsurvey
 from . import band_thermal as bthermal
 from . import band_width as bw
 from . import between_passes as bpw
+from . import break_indicators as brk
 from . import coil_course as ccourse
 from . import mill_limits as mlim
 from . import band_roll_stack as brs
@@ -2026,6 +2027,26 @@ SETUP_QUESTIONS = (
     _dist('disturbance_stock_gauge', 'stock_thickness_fraction', 'Stock gauge variation',
           'How much the gauge of the stock varies along its length at the entry of the first '
           'pass.'),
+    # issue 95 rank 5 (package B2): the stock beside the producers' printed requirements, and its
+    # edge trim, for the strip break indicators (the thickness tolerance is the question above)
+    _target('stock_flatness', 'setup_check.stock.flatness_i_units', 'number',
+            'Flatness of the stock',
+            'The largest flatness error of the coil you start from, in I-units. "Don\'t know": '
+            'it is not set beside what foil producers ask of their stock.',
+            unit='i_units', lo_si=0.0, hi_si=1.0e4),
+    _target('stock_crown', 'setup_check.stock.crown_fraction', 'number',
+            'Crown or wedge of the stock',
+            'How much the thickness differs across the width of the coil you start from, the '
+            'larger of crown and wedge. "Don\'t know": it is not set beside what foil producers '
+            'ask of their stock.', unit='pct_of_gauge', lo_si=0.0, hi_si=0.5),
+    _target('stock_trim', 'setup_check.stock.trim_per_side_m', 'number',
+            'Edge trim per side',
+            'The width cut off each side at the last edge trim. "Don\'t know": it is left out.',
+            unit='mm', lo_si=0.0, hi_si=1.0),
+    _target('stock_trim_thickness', 'setup_check.stock.trim_thickness_m', 'number',
+            'Thickness when the edge was last trimmed',
+            'The result then shows, pass by pass, the reduction since that trim. "Don\'t know": '
+            'it is left out.', unit='mm', lo_si=1e-9, hi_si=0.1),
 )
 
 
@@ -2158,12 +2179,17 @@ SETUP_ADDON_GROUPS = (
      'What the order asks of the product: the thickness class or your own tolerance, the '
      'flatness limit, the pinhole standard and grade, and how large the disturbances along the '
      'coil are. Without them the tool uses the catalogue\'s classes of the product and says '
-     'which.',
+     'which. The stock and its edge trim are only set beside published figures.',
      ('thickness_class', 'thickness_tolerance', 'flatness_limit', 'flatness_measured_as',
       'pinhole_standard', 'pinhole_grade', 'weighed_piece_length', 'disturbance_hardness',
       'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
-      'disturbance_speed', 'disturbance_stock_gauge')),
+      'disturbance_speed', 'disturbance_stock_gauge',
+      'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness')),
 )
+SETUP_ADDON_SUBHEADINGS = {
+    'product_targets': (('The stock and its edge trim',
+                         ('stock_flatness', 'stock_crown', 'stock_trim',
+                          'stock_trim_thickness')),)}
 for _q_ in SETUP_ADDON_GROUPS[0][3]:
     ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
 
@@ -2822,6 +2848,7 @@ SECTIONS = {
     'setup_check.targets.flatness_limit': ('the flatness limit on the order',
                                            ('value_i_units', 'measured_as'), APP_PROV),
     'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
+    'setup_check.stock': ('the stock', (), APP_PROV),
     # SPEC25 package 9: how a coil is run, the reel drives, the speed law
     'setup_check.along_coil': ('how a coil is run', (), APP_PROV),
     'mill_limits.entry_reel_drive': ('the unwind reel drive', (), APP_PROV),
@@ -11488,6 +11515,8 @@ def _setup_line(vals):
             and not _empty(vals.get(q)))
     if n:
         bits.append(f'{n} disturbance size{"s" if n > 1 else ""}')
+    if any(not _empty(vals.get(q)) for q in SETUP_ADDON_GROUPS[0][3] if q.startswith('stock_')):
+        bits.append('the stock')
     return ', '.join(bits) or None
 
 
@@ -13841,7 +13870,67 @@ def setup_view(result):
             for r in (p.get('rows') or []) + (sc_.get('route_rows') or [])) else None),
         # SPEC30 package 12: the one-sided part under the table (None: nothing shown)
         'one_sided': one_sided_view(result),
+        # issue 95 rank 5 (added key): the strip break indicators, apart from every row, count
+        # and mark above (None in a result made before them)
+        'break_indicators': break_view(sc_, names_case),
     })
+
+
+BREAK_HEADS = {'entry_tension_share': 'Entry tension', 'exit_tension_share': 'Exit tension',
+               'edge_tension_share': 'Tension at the strip edge',
+               'ramp_tension_share': 'Highest tension in a speed change', 'chatter': 'Chatter',
+               'trim_reduction': 'Reduction since the edge trim'}
+
+
+def _sources_line(ids, note):
+    n = len(ids)
+    return (f'From {n} published source{"s" if n > 1 else ""}, named in the report: {note}.'
+            if n else '')
+
+
+def break_view(sc_, names):
+    """``setup_check.break_indicators`` for the page (issue 95 rank 5): per checked pass the rows
+    with their band as a level from 1 to 4 (never a status or a mark of the limits), the rows
+    not assessed with their reason, and the stock. None without the block."""
+    b = sc_.get('break_indicators')
+    if not isinstance(b, dict):
+        return None
+    bad = breport._bad(b)
+    if bad:
+        return {'available': False, 'title': brk.TITLE,
+                'reason': 'The strip break indicators could not be computed; nothing else in the '
+                          'result depends on them.'}
+    plain = lambda t: clean(breport.sc_plain(t or '', names))  # noqa: E731
+    passes = []
+    for p in b['passes']:
+        rows = []
+        for r in p['rows']:
+            banded = r['status'] == 'IN_A_PUBLISHED_BAND'
+            lo_hi = r['share_range'] or [r['share'], r['share']]
+            rows.append({
+                'id': r['id'], 'name': r['name'], 'status': r['status'],
+                'share': r['share'], 'share_range': r['share_range'],
+                'level': brk.BAND_IDS.index(r['band']) + 1 if banded else 0,
+                'text': (brk._share_words(*lo_hi) if banded else r.get('text') or
+                         ('see its row' if r['status'] == 'SEE_THE_ROW' else 'not assessed')),
+                'sentence': plain(r['sentence']), 'reason': plain(r['reason']),
+                'details': [plain(d) for d in r['details']]})
+        passes.append({'label': p['label'], 'pass_id': pass_id(p['label']),
+                       'short': _short(p['label']), 'rows': rows})
+    st = b['stock']
+    ids = [i for i in brk.ROW_IDS if any(r['id'] == i for p in passes for r in p['rows'])]
+    return {'available': True, 'title': brk.TITLE, 'statement': b['statement'],
+            'checks': [{'id': i, 'name': BREAK_HEADS[i]} for i in ids], 'passes': passes,
+            'bands': [{'level': n + 1, 'text': f'{x["range"]}: {x["words"]}' + (
+                           f', {brk.EXTREME_WORDS}' if x['id'] == 'extreme' else '')}
+                      for n, x in enumerate(b['bands'])],
+            'source_line': _sources_line(b['sources'], b['note']),
+            'stock': {'sentence': plain(st['sentence']), 'entered': st['status'] == 'ENTERED',
+                      'rows': [{'id': r['id'], 'status': r['status'],
+                                'sentence': plain(r['sentence'])}
+                               for r in st['rows'] if r['status'] != 'NOT_ENTERED'],
+                      'missing': [r['name'] for r in st['rows'] if r['status'] == 'NOT_ENTERED'],
+                      'source_line': _sources_line(st['sources'], st['note'])}}
 
 
 def _estimate_note(sc_, passes):

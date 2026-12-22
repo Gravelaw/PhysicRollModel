@@ -1481,7 +1481,10 @@ The set-up path has two steps, the existing ones with the same questions:
   length of a weighed piece, and six disturbance sizes along the coil (hardness, friction, entry
   and exit tension, the speed change at the head and tail, the stock gauge; the help of the
   hardness and the stock gauge names the published typical size the tool uses without your
-  value, 2 % and 5 %, the others say the tool needs your value).
+  value, 2 % and 5 %, the others say the tool needs your value). At its end, under "The stock and
+  its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
+  edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
+  strip break indicators (section 11.3).
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1567,7 +1570,25 @@ bar and says why. Hover, tap or tab to a bar for the value, the limit, its sourc
 the tool cannot assess are one folded line per kind ("2 checks have no published limit", "5
 checks cannot be assessed on this pass", "6 checks have no model in the tool", "1 check is set
 before or after rolling; the tool cannot say"), each opening to the checks and their reasons;
-the last checked pass also lists the route's own rows (pinholes, strength). Beside: the checks
+the last checked pass also lists the route's own rows (pinholes, strength).
+
+After the limits, in the whole-route table and under each pass, comes **Strip break indicators**
+(issue 95): rules of thumb, not a break forecast. Per pass: the entry and the exit tension as a
+share of the strip's strength, the tension at the strip edge where the roll model gives one, the
+highest tension in a speed change where "Along the coil" ran for the pass, a line that points to
+the chatter row, and, when the thickness of the last edge trim is entered, the reduction since
+then. A mark of one to four bars in plain ink says the band: up to 20 % usual practice, 20 to 30 %
+used when conditions allow, 30 to 50 % high, above 50 % extreme (a rule from steel cluster mills;
+one foil plant's settings are named beside it). "details" names the strength used and which way it
+errs. A line that cannot be formed says "not assessed" and why. These lines have no limit: they are
+in no count, headline or closest margin, not in the sort, the copied rows or the CSV, and they are
+hidden while "Show only" picks one kind of limit. Under them stands the stock beside what two foil
+producers ask of theirs, from the answers "Flatness of the stock", "Crown or wedge of the stock",
+"Edge trim per side", "Thickness when the edge was last trimmed" and "Stock gauge variation" in
+"What the product must meet" (step 2 "What are you rolling?"); all are optional, and nothing else
+in the result reads the first four (register L-SET-14 to L-SET-16).
+
+Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll
 model are named ("if strip tension acts strongly on the gauge", "if it acts weakly").
 

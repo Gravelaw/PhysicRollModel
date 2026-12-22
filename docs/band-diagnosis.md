@@ -2023,6 +2023,34 @@ result, the recipe's proposal (its record says so) and the search for sources of
 value. Without the coil inputs the block reads not computed and nothing moves. A screening
 estimate, not compared with a mill.
 
+**Strip break indicators** (issue 95; register L-SET-14 to L-SET-16; `break_indicators.py`). The
+block `setup_check.break_indicators` sets rules of thumb beside each checked pass. It is formed
+last, from the finished rows, and nothing reads it: `status_counts`, `weakest`, the flags and the
+sensitivity run are the same with and without it. Per pass `passes[].rows[]`, each with a
+`status` of its own (`IN_A_PUBLISHED_BAND`, `STATED_FACT`, `SEE_THE_ROW`, `NOT_ASSESSED` with the
+reason), its `share`, `share_range` where two estimates differ, and `band`:
+
+- `entry_tension_share`, `exit_tension_share`: the tension over the strip's strength, in the
+  bands of a manual for cluster mills on steel [PG-SENDZ EX]: up to 20 % usual, 20 to 30 % when
+  conditions allow, 30 to 50 % high, above 50 % extreme.
+- `edge_tension_share`: the exit tension plus the deviation of the row `edge_tension`, at the
+  tighter edge, per level of the roll model.
+- `ramp_tension_share`: the set tension of a reel plus the largest tension error of the along-coil
+  block that raises it while speeding up or slowing down, without and with inertia compensation.
+- `chatter`: a pointer to the row `chatter_marks`.
+- `trim_reduction` (only with `stock.trim_thickness_m`): 1 - h_exit / h_trim, a fact; no
+  threshold is published.
+
+The strength (`passes[].strength`) is uniaxial, as the rule is on the yield point: the hardening
+law's flow stress before the pass (entry tension) and after it (the others) where that law sets
+the flow stress, without the rate and temperature factor of the roll gap; else the mean flow
+stress of the pass for all, and the row says which way that errs. `stock` sets the entered stock
+beside two producers' printed requirements [PG-LIY15, PG-WANG20 EX]: thickness within ±3 %
+(strict ±2 %; `disturbances.stock_thickness_fraction`, only when entered), flatness within 15
+I-units, crown within 1 % of the thickness. On the along-coil worked example F2 has 21.1 %
+(entry), 23.3 % (exit) and 24 to 42.1 % in the speed changes (with and without inertia
+compensation).
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -3014,6 +3042,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `doubled_inputs` | null (absent from the validated case) or an object (SPEC29 package 14, "Rule rows of the doubled pass"): `provenance` (required), `partner_sheet_entry_thickness_m`, `partner_sheet_exit_thickness_m` (the other sheet of the doubled pass; the route's gauges are the first sheet's; above 0 and below 1 mm, the exit below the entry), `sheets` (a whole number from 2 to 6; more than two is refused as not modelled), `finishing_roll_ra_m` (the finishing work roll's roughness Ra, above 0 and below 5 µm). Each null unless entered; none has a default. Read only by the rule rows of `setup_check.doubled_pass` (and `sheets` by its estimate) | m, sheets | the plant's doubled-pass practice: the two sheets' gauges, the pack, the finishing roll's grinding |
 | `roll_set` (top level, SPEC30 package 9) | null (absent from the validated case) or `{work_roll_diameters_m: [top, bottom] or null, backup_roll_diameters_m: [top, bottom], ground_on: ISO date (optional), provenance}`: the rolls in the mill today. One source: `pass.work_roll_radius_m` must be half the mean of the work pair, `kinematics.backup_roll_diameter_m` the mean of the backup pair and `width_model.roll_stack.backup_roll_diameter_m` null or that mean (refused otherwise, naming the key and the value). With two rolls that differ the mark rules test each roll and keep the better one; the catalogue lists each backup roll; a work pair more than 50 µm apart is marked; the roll gap and the stack take the means | m | the grinding card |
 | `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
+| `stock` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Strip break indicators"): `flatness_i_units` [0, 10000], `crown_fraction` [0, 0.5] (the larger of crown and wedge as a share of the thickness), `trim_per_side_m` [0, 1], `trim_thickness_m` (0, 0.1] (the thickness at the last edge trim), each null unless entered, and `provenance` (required with a value). Read only by `setup_check.break_indicators` | I-units, shares, m | the stock's certificate; the trimming line's record |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback

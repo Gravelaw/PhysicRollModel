@@ -1054,7 +1054,10 @@ def _page_meta(store):
                         for w in bpl.WAYS_IN],
             'setup_steps': list(bpl.SETUP_STEPS),
             'setup_addon_groups': [{'id': g[0], 'title': g[1], 'help': g[2],
-                                    'questions': list(g[3]), 'subheadings': []}
+                                    'questions': list(g[3]),
+                                    'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
+                                                    in bpl.SETUP_ADDON_SUBHEADINGS.get(g[0],
+                                                                                       ())]}
                                    for g in bpl.SETUP_ADDON_GROUPS],
             # SPEC25 package 9: the three folds of "Your mill" on the set-up path
             'setup_mill_folds': [{'id': g[0], 'title': g[1], 'help': g[2],

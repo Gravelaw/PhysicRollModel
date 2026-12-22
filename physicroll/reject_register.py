@@ -407,7 +407,7 @@ _PASS_AND_MILL = (
     _C('telescoping', 'Telescoping', 'pass_and_mill', (), 'none', 'none', 'none',
        ('L-SET-12', 'L-COIL-09'), 'Coil telescoping and V-buckle'),
     _C('threading_wrinkle_break', 'Threading wrinkle or break', 'pass_and_mill', (), 'none',
-       'none', 'none', ('L-LIM-02', 'L-COIL-16'),
+       'none', 'none', ('L-LIM-02', 'L-COIL-16', 'L-SET-14'),
        'Wrinkle or strip break at threading and tail-out'),
 )
 _MARKS = (

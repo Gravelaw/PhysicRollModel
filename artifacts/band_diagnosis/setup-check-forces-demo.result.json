@@ -16064,6 +16064,541 @@
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
+    "break_indicators": {
+      "bands": [
+        {
+          "id": "usual",
+          "range": "up to 20 %",
+          "up_to": 0.2,
+          "words": "usual practice"
+        },
+        {
+          "id": "when_conditions_allow",
+          "range": "20 to 30 %",
+          "up_to": 0.3,
+          "words": "used when conditions allow"
+        },
+        {
+          "id": "high",
+          "range": "30 to 50 %",
+          "up_to": 0.5,
+          "words": "high"
+        },
+        {
+          "id": "extreme",
+          "range": "above 50 %",
+          "up_to": null,
+          "words": "extreme"
+        }
+      ],
+      "basis": [
+        "Share = tension over the strip's strength (uniaxial flow stress). Entry tension: the flow stress before the pass; exit, edge and rewind tension: the flow stress after it; both only where a hardening law sets the flow stress. Without one, the mean flow stress of the pass stands for both.",
+        "Bands: the source prints 20 % (usual), 30 % (when conditions allow) and 50 % (extreme) of the yield point; the ranges between them, and the word \"high\" for 30 to 50 %, are the tool's reading. A value at the end of a band is in it.",
+        "Edge: the exit tension plus the deviation at the tighter edge (the mean over the last 25 mm of the strip), per level of the roll model.",
+        "Speed change: the set tension plus the reel's tension error that raises it most while speeding up or slowing down; the tension from rolls the strip turns is not added."
+      ],
+      "counted_in_the_table": false,
+      "foil_plant_share_of_tensile_strength": [
+        0.2,
+        0.4
+      ],
+      "limitations": [
+        "The tension rule comes from steel and stainless on cluster mills; no such rule is published for foil.",
+        "The strength of hard foil is the one entered, or from a hardening law that is not fitted to foil.",
+        "No break rate against tension is published for aluminium, so no share says how often the strip will break; in the published studies of foil breaks the flaw was usually there before the pass."
+      ],
+      "not_supplied": false,
+      "note": "a rule from steel cluster mills; beside it one foil plant's settings, 0.2 to 0.4 of the tensile strength",
+      "passes": [
+        {
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 30 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 150000000.0,
+              "tension_pa": 30000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 35 MPa, 23.3 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23333333333333334,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 150000000.0,
+              "tension_pa": 35000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 150000000.0,
+              "words": "150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 150000000.0,
+              "words": "150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 32 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 32000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 37 MPa, 23.1 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23125,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 37000000.0
+            },
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high.",
+                "The exit tension of 37 MPa with what the roll model adds or takes away at the tighter edge (the mean over the last 25 mm); see the row \"Tension at the strip edge (tight or slack edge)\".",
+                "Made with flat rolls (no ground camber entered)."
+              ],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "",
+              "sentence": "Tension at the tighter strip edge 6.99 MPa to 24.1 MPa, 4.37 to 15.1 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.1508283038523016,
+              "share_range": [
+                0.04371459416344408,
+                0.1508283038523016
+              ],
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 24132528.616368253,
+              "tension_range_pa": [
+                6994335.066151053,
+                24132528.616368253
+              ]
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 160000000.0,
+              "words": "160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 160000000.0,
+              "words": "160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "rows": [
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 34 MPa, 20.2 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.20238095238095238,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 168000000.0,
+              "tension_pa": 34000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 39 MPa, 23.2 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23214285714285715,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 168000000.0,
+              "tension_pa": 39000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 168000000.0,
+              "words": "168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 168000000.0,
+              "words": "168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 35 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 175000000.0,
+              "tension_pa": 35000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 40 MPa, 22.9 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.22857142857142856,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 175000000.0,
+              "tension_pa": 40000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 175000000.0,
+              "words": "175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 175000000.0,
+              "words": "175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "rows": [
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 38 MPa, 21.1 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.2111111111111111,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 180000000.0,
+              "tension_pa": 38000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 42 MPa, 23.3 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23333333333333334,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 180000000.0,
+              "tension_pa": 42000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 180000000.0,
+              "words": "180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 180000000.0,
+              "words": "180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "id": "PG-SENDZ",
+          "use": "the tension rule and its three figures (20, 30 and 50 % of the yield point); a manual for cluster mills on steel and stainless"
+        },
+        {
+          "id": "PK-S16",
+          "use": "one foil plant's tensions on 1145 foil"
+        },
+        {
+          "id": "BF-S31",
+          "use": "the lowest strength of hard foil those tensions are set against"
+        },
+        {
+          "id": "BF-S2",
+          "use": "the highest of the standards' minimum strengths those tensions are set against"
+        }
+      ],
+      "statement": "Rules of thumb, not a break forecast: no limit, and not counted in the marks above.",
+      "status": "RULES_OF_THUMB_NOT_A_BREAK_FORECAST",
+      "stock": {
+        "note": "two producers' statements, not a standard",
+        "rows": [],
+        "sentence": "Nothing is entered about the stock (thickness variation, flatness, crown, edge trim), so it is not set beside the producers' requirements.",
+        "sources": [],
+        "status": "NOT_ENTERED"
+      },
+      "title": "Strip break indicators"
+    },
     "closest_temperature": null,
     "closest_to_computed_limits": [
       {

@@ -1027,6 +1027,17 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
 .cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
 .routepass{margin:.4rem 0}
+/* issue 95: the strip break indicators, in plain ink (never the colours of the limit marks) */
+.lvl{flex:none;vertical-align:-1px}.lvl .on{fill:var(--ink)}.lvl .off{fill:none;stroke:var(--strip-edge);stroke-width:.8}
+.rmat tr.bh th{border-top:2px solid var(--ink);padding-top:.6rem}
+.bcell{display:inline-flex;align-items:center;gap:.35rem;min-height:26px;font-size:.82rem;outline-offset:1px}
+.bblocks{list-style:none;padding:0;margin:.2rem 0}.bblocks li{border-top:1px solid var(--line);padding:.4rem 0}
+.bblocks .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.bcells{display:flex;flex-wrap:wrap;gap:.2rem .9rem}.bcells .bcell{min-height:34px}
+.bbands{display:flex;flex-wrap:wrap;gap:.1rem 1rem}.bfoot p{margin:.25rem 0}.bfoot ul{margin:.2rem 0;padding-left:1.1rem}
+.breaks{border-top:2px solid var(--ink);margin-top:.9rem}
+.blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
+.blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}
@@ -4333,9 +4344,14 @@ APP_JS = r''''use strict';
     var g = M.setup_addon_groups[0];
     var open = S.openMore && S.openMore.setup_targets;
     var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    var sub = {};
+    (g.subheadings || []).forEach(function (sh) {
+      var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+      if (first) { sub[first.id] = sh.title; }
+    });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qsHtml(qs) + '</details>';
+      qsHtml(qs, sub) + '</details>';
   }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
@@ -4536,6 +4552,7 @@ APP_JS = r''''use strict';
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
+    body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
     return body;
   }
 
@@ -5689,7 +5706,8 @@ APP_JS = r''''use strict';
       }).join('') + '</tr>';
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
-    return h + '</tbody></table></div>';
+    // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -5703,7 +5721,7 @@ APP_JS = r''''use strict';
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + breakBlocks(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');
@@ -7721,6 +7739,77 @@ APP_JS = r''''use strict';
       idx.map(function (i) {
         return '<tr data-pass-id="' + esc(t.items[i].pass_id || '') + '">' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
+  }
+  // ------------------------------------------------------------------ strip break indicators
+  // issue 95 rank 5: rules of thumb per checked pass, after the limits and apart from them: a
+  // mark of their own (one to four bars in plain ink, never a colour or shape of the limit
+  // marks), no count, no filter, no sort, not in the copied rows or the CSV. Hidden while the
+  // table shows one kind of limit row only.
+  function breakOf(v) { return v.break_indicators && !limitsFiltered() ? v.break_indicators : null; }
+  function levelMark(n) {
+    var s = '<svg class="lvl" viewBox="0 0 16 12" width="20" height="15" aria-hidden="true">';
+    for (var i = 0; i < 4; i++) { s += '<rect class="' + (i < n ? 'on' : 'off') + '" x="' + (i * 4 + 0.5) + '" y="' + (8.5 - i * 2.5) + '" width="3" height="' + (3 + i * 2.5) + '"/>'; }
+    return s + '</svg>';
+  }
+  function breakTip(r) { return [r.sentence].concat(r.details).join(' '); }
+  function breakCell(r) {
+    return (r.level ? levelMark(r.level) + '<b>' + esc(r.text) + '</b>' : '<span class="' + (r.status === 'STATED_FACT' ? '' : 'soft') + '">' + esc(r.text) + '</span>');
+  }
+  function breakRowOf(p, id) { return p.rows.filter(function (r) { return r.id === id; })[0] || null; }
+  function breakTableRows(v, cols) {
+    var b = breakOf(v), n = cols.length + 1;
+    if (!b) { return ''; }
+    var h = '<tr class="gh bh"><th colspan="' + n + '" scope="colgroup">' + esc(b.title) + '</th></tr>';
+    if (!b.available) { return h + '<tr><td colspan="' + n + '" class="small soft">' + esc(b.reason) + '</td></tr>'; }
+    h += '<tr class="bnote"><td colspan="' + n + '" class="small soft">' + esc(b.statement) + '</td></tr>';
+    return h + b.checks.map(function (c) {
+      return '<tr class="brow" data-brow="' + esc(c.id) + '"><th scope="row" class="c0">' + esc(c.name) + '</th>' + cols.map(function (col) {
+        var p = b.passes.filter(function (x) { return x.pass_id === col.pass_id; })[0], r = p && breakRowOf(p, c.id);
+        if (!r) { return '<td></td>'; }
+        var pin = ctrlOn('limits', 'pin_pass') && S.ix.pass === col.pass_id;
+        return '<td class="' + (pin ? 'pinned' : '') + '"><span class="bcell mark" tabindex="0" data-tip="' + esc(p.short + ': ' + breakTip(r)) + '" aria-label="' + esc(p.short + ': ' + breakTip(r)) + '">' + breakCell(r) + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+  }
+  // under the rows: what the bars mean, the stock, where the rules come from
+  function breakFootHtml(v) {
+    var b = breakOf(v);
+    if (!b || !b.available) { return ''; }
+    var s = b.stock;
+    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s strength:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
+      '<p class="soft">' + esc(b.source_line) + '</p>' +
+      (s.entered ? '<p class="bstock"><b>The stock</b></p><ul>' + s.rows.map(function (r) { return '<li data-stock="' + esc(r.id) + '">' + esc(r.sentence) + '</li>'; }).join('') +
+        (s.missing.length ? '<li class="soft">Not assessed, not entered: ' + esc(s.missing.map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ')) + '.</li>' : '') + '</ul><p class="soft">' + esc(s.source_line) + '</p>'
+        : '<p class="soft">' + esc(s.sentence) + '</p>') + '</div>';
+  }
+  function breakList(rows) {
+    return '<ul class="blist">' + rows.map(function (r) {
+      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.sentence) + '</p>' +
+        (r.details.length ? '<details class="rdet"><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
+    }).join('') + '</ul>';
+  }
+  function breakHead(b) { return '<h4 class="grp">' + esc(b.title) + '</h4><p class="small soft">' + esc(b.available ? b.statement : b.reason) + '</p>'; }
+  // the pass on show; the bars' meaning and the stock are under the whole-route table where the
+  // card shows that table too
+  function breakPassHtml(v, p) {
+    var b = breakOf(v);
+    if (!b) { return ''; }
+    var mine = b.available ? b.passes.filter(function (x) { return x.pass_id === p.pass_id; })[0] : null;
+    if (b.available && !mine) { return ''; }
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    return '<div class="breaks">' + breakHead(b) + (mine ? breakList(mine.rows) + (alone ? breakFootHtml(v) : '') : '') + '</div>';
+  }
+  // a phone: one block per row, the passes beside each other
+  function breakBlocks(v) {
+    var b = breakOf(v);
+    if (!b) { return ''; }
+    if (!b.available) { return '<div class="breaks">' + breakHead(b) + '</div>'; }
+    return '<div class="breaks">' + breakHead(b) + '<ul class="bblocks">' + b.checks.map(function (c) {
+      return '<li data-brow="' + esc(c.id) + '"><p class="cbn">' + esc(c.name) + '</p><div class="bcells">' + b.passes.map(function (p) {
+        var r = breakRowOf(p, c.id);
+        return r ? '<span class="bcell mark" tabindex="0" data-tip="' + esc(p.short + ': ' + breakTip(r)) + '" aria-label="' + esc(p.short + ': ' + breakTip(r)) + '"><span class="soft">' + esc(p.short) + '</span> ' + breakCell(r) + '</span>' : '';
+      }).join('') + '</div></li>';
+    }).join('') + '</ul>' + breakFootHtml(v) + '</div>';
   }
   // ------------------------------------------------------------------ render and navigation
   function render() {
