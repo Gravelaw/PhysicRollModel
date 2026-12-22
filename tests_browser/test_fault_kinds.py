@@ -86,6 +86,11 @@ class FaultKinds(BrowserCase):
             li = items.nth(i)
             self.assertEqual(li.get_attribute('data-fault'), r['id'])
             self.assertEqual(li.get_attribute('data-standing'), r['standing'])
+            # issue 88: the row shows the short check, the fold beside it the full texts
+            shown = li.inner_text()
+            for part in [r['name'], r['standing_words'], r['short_check'], r['basis_words']]:
+                self.assertIn(part, shown)
+            li.locator('details.rowmore > summary').click()
             text = li.inner_text()
             for part in [r['name'], r['standing_words'], r['check'], 'published source']:
                 self.assertIn(part, text)

@@ -26,6 +26,9 @@ from tests_browser.base import BrowserCase
 
 FIXTURE = (Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'page_text'
            / 'before-b207915.json.gz')
+# issue 88, family 2 (the rows): the results of the new kind and of the looks of issue 101, read
+# before the rows were shortened (``fixtures.fault_runs``)
+FIXTURE_ROWS = FIXTURE.with_name('before-3f65a2d.json.gz')
 WRITE = os.environ.get('BAND_PAGE_TEXT_WRITE')
 # one run per rule-based kind: the kind and the answers given (question, value of the choice)
 KIND_RUNS = {
@@ -104,6 +107,10 @@ class NothingLost(BrowserCase):
         super().setUpClass()
         cls.server.store.engine = bd.diagnose      # the rules run in milliseconds
 
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        ids.update(fixtures.add_fault_runs(root))
+
     def _read(self, page, run_id):
         self.open_run(page, run_id)
         self.open_every_fold(page)
@@ -136,21 +143,38 @@ class NothingLost(BrowserCase):
         for kind in KIND_RUNS:
             yield 'kind-' + kind, self._read(page, self._kind_run(page, kind))
 
+    def _row_pages(self):
+        page = self.open_page()
+        for name in fixtures.fault_runs():
+            yield name, self._read(page, self.ids[name])
+
+    def _write(self, commit, pages):
+        got = {name: sentences(blocks) for name, blocks in pages}
+        pool = sorted({s for x in got.values() for s in x})
+        at = {s: i for i, s in enumerate(pool)}
+        text = json.dumps({'commit': commit, 'sentences': pool,
+                           'pages': {n: [at[s] for s in x] for n, x in got.items()}},
+                          ensure_ascii=False, separators=(',', ':'))
+        Path(WRITE).write_bytes(gzip.compress(text.encode('utf-8'), 9, mtime=0))
+        self.skipTest('the fixture was written, nothing compared')
+
     def test_every_sentence_is_still_on_the_page(self):
         if WRITE:
-            got = {name: sentences(blocks) for name, blocks in self._pages()}
-            pool = sorted({s for x in got.values() for s in x})
-            at = {s: i for i, s in enumerate(pool)}
-            text = json.dumps({'commit': 'b207915', 'sentences': pool,
-                               'pages': {n: [at[s] for s in x] for n, x in got.items()}},
-                              ensure_ascii=False, separators=(',', ':'))
-            Path(WRITE).write_bytes(gzip.compress(text.encode('utf-8'), 9, mtime=0))
-            self.skipTest('the fixture was written, nothing compared')
-        before = json.loads(gzip.decompress(FIXTURE.read_bytes()).decode('utf-8'))
-        self.assertEqual(list(before['pages']), [*fixtures.DEMOS, *('kind-' + k
-                                                                   for k in KIND_RUNS)])
+            self._write('b207915', self._pages())
+        used = self._compare(FIXTURE, [*fixtures.DEMOS, *('kind-' + k for k in KIND_RUNS)],
+                             self._pages())
+        self.assertEqual(set(REPEATS) - used, set())        # no entry the page does not need
+
+    def test_every_sentence_of_the_rows_is_still_on_the_page(self):
+        if WRITE:
+            self._write('3f65a2d', self._row_pages())
+        self._compare(FIXTURE_ROWS, list(fixtures.fault_runs()), self._row_pages())
+
+    def _compare(self, fixture, names, pages):
+        before = json.loads(gzip.decompress(fixture.read_bytes()).decode('utf-8'))
+        self.assertEqual(list(before['pages']), names)
         used = set()
-        for name, blocks in self._pages():
+        for name, blocks in pages:
             now = '\n'.join(flat(b) for b in blocks)
             had = [before['sentences'][i] for i in before['pages'][name]]
             with self.subTest(result=name):
@@ -158,8 +182,8 @@ class NothingLost(BrowserCase):
                 gone = [s for s in had if s not in now]
                 used.update(s for s in gone if s in REPEATS)
                 self.assertEqual([s for s in gone if s not in REPEATS], [])
-                self.assertEqual([s for s in gone if REPEATS[s] not in now], [])
-        self.assertEqual(set(REPEATS) - used, set())        # no entry the page does not need
+                self.assertEqual([s for s in gone if s in REPEATS and REPEATS[s] not in now], [])
+        return used
 
 
 if __name__ == '__main__':

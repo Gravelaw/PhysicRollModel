@@ -877,9 +877,13 @@ with: ..." when one cause fits best, otherwise "Your answers do not single out o
 the line "A list from published rules, not a model and not a finding" and the trust level,
 always Low ("Published rules, no model; nothing compared with plant data."); the shortlist as
 rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
-for and against it, the one check that separates it, a "Computed" line where the tool has one
-(listed below) and "From N published sources, named in
-the report" with the row's note; "Also called" under a row gives other names of that
+for and against it (as many as fit in one line, then "+ N more"), a short form of the one check
+that separates it, the first line of what the tool computed where it has one (listed below: the
+number, where its inputs come from, and "not a limit" where that holds) and, beside the name, what
+is our reading and not published ("Our reading: what speaks against it"). Each row has its own
+fold, "More about this cause · N sources", with every answer, the check and the "Computed" text in
+full, how the cause comes about, and "From N published sources, named in the report" with the
+row's note and how the sources were read; several can be open at once. "Also called" under a row gives other names of that
 cause, and above the list the words that name the fault itself ("off-gauge", "sticky coil"), so
 that a text search finds both; "What changed before it started"; "What to check next" (the
 checks of the causes that fit or are still open, then those of "Before it started"); "How far to

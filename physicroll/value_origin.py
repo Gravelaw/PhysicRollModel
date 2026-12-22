@@ -46,6 +46,17 @@ def whose(case):
             'the worked example\'s' if start.startswith('example_') else 'the starting point\'s')
 
 
+def short(case, items, what=''):
+    """The same for a first line, after a semicolon: "from the typical mill's values, not yours"
+    where the person gave none of ``items``, "partly from ..." where they gave some, '' where
+    they gave all. ``what``: the words for them, where the line also names a value of theirs."""
+    missing = [bool(not_given(case, keys)) for _, keys in items]
+    if not any(missing):
+        return ''
+    return (f'{what} ' if what else '') + (f'from {whose(case)} values, not yours' if all(missing)
+                                           else f'partly from {whose(case)} values')
+
+
 def sentence(case, items):
     """" The coil size and the winding tension are from the typical mill's values, not yours." of
     ``items`` ((words, case keys), ...); '' when the person gave every one of them."""

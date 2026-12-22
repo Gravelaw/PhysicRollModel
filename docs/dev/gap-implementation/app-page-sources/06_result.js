@@ -453,13 +453,31 @@
   // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it;
   // the words that name the fault itself stand once above the list (also_called_line)
   function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
+  // issue 88: a row shows short lines only (its answers, the short check, the first computed line,
+  // and what is our reading and not published); the full texts are in the row's own fold, whose
+  // state is kept by its key when the page is drawn again
+  function faultFold(r) {
+    function line(lab, t) { return t ? '<p><span class="hlab">' + lab + '</span> ' + t + '</p>' : ''; }
+    function all(lab, first, xs) { return first.more ? line(lab, esc(xs.join('; ')) + '.') : ''; }
+    var key = 'row-' + r.id, n = r.sources_count;
+    return '<details class="rowmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this cause<span class="sr">: ' + esc(r.name) + '</span> · ' + n + ' source' + (n === 1 ? '' : 's') + '</summary><div class="rowbody">' +
+      all('All that speaks for it:', r.speaks_for_first, r.speaks_for) + all('All that speaks against it:', r.speaks_against_first, r.speaks_against) +
+      line('Check in full:', esc(r.check)) +
+      line('Computed in full:', r.computed_lines.length ? esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') : '') +
+      line('How it happens:', esc(r.mechanism)) +
+      line('Sources (' + n + ') and how sure this is:', esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + ' ' + esc(r.read_line) + '.') + '</div></details>';
+  }
   function faultRow(r) {
-    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' + alsoCalled(r) +
-      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
-      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
-      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
-      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+    function line(lab, f) { return f.items.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(f.items.join('; ')) + (f.more ? '; + ' + f.more + ' more' : '') + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span>' + (r.basis_words ? ' <span class="basis" data-basis="' + esc(r.basis) + '">' + esc(r.basis_words) + '</span>' : '') + '</p><div class="fwhy">' + line('Speaks for it:', r.speaks_for_first) + line('Speaks against it:', r.speaks_against_first) +
+      alsoCalled(r) + '</div><div class="fdo"><p><span class="hlab">Check:</span> ' + esc(r.short_check) + '</p>' +
+      (r.computed_short ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_short).replace(/ %/g, '\u00a0%') + '</p>' : '') + '</div>' + faultFold(r) + '</li>';
+  }
+  // the general lines of the kind: three to read, the rest in a fold
+  function alwaysTrue(xs) {
+    function ul(a) { return '<ul class="small">' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
+    var rest = xs.slice(3);
+    return ul(xs.slice(0, 3)) + (rest.length ? '<details class="rowmore" data-more="always"' + (S.openMore && S.openMore.always ? ' open' : '') + '><summary>' + rest.length + ' more, always true</summary>' + ul(rest) + '</details>' : '');
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
@@ -492,7 +510,7 @@
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
-        trustBox(sum.trust, 'trust-top', low) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        '<div class="trustcols"><div>' + trustBox(sum.trust, 'trust-top', low) + '</div><div><h3>Always true</h3>' + alwaysTrue(sum.limitations) + '</div></div></section>';
     });
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +

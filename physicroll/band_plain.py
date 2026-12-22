@@ -17793,6 +17793,30 @@ FAULT_STATUS_WORDS = ('A list of causes from published rules, not a model and no
                       'it says which causes the answers fit.')
 
 
+SPEAKS_WORDS = 15        # issue 88: the longest "Speaks for it" line of a row, "+ N more" included
+SPEAKS_ITEMS = 3
+
+
+def _speaks_first(items):
+    """The answers a row shows of ``items``: the first ones that fit in ``SPEAKS_WORDS``, at most
+    ``SPEAKS_ITEMS`` and at least one, and how many are left for the row's fold."""
+    def words(text):
+        return len([w for w in text.split() if any(c.isalnum() for c in w)])
+    n = min(len(items), SPEAKS_ITEMS)
+    while n > 1 and words(' '.join(items[:n])) + (2 if n < len(items) else 0) > SPEAKS_WORDS:
+        n -= 1
+    return {'items': list(items[:n]), 'more': len(items) - n}
+
+
+def _read_line(sources):
+    """How the sources of a row were read, each level once with its count: "Read 2 from the full
+    text and 1 from an abstract"; one source: "Read from the full text"."""
+    levels = [s['read_words'] for s in sources]
+    if len(set(levels)) == 1:
+        return f'Read {levels[0]}'
+    return 'Read ' + ' and '.join(f'{levels.count(x)} {x}' for x in dict.fromkeys(levels))
+
+
 def fault_summary(result, case=None):
     """Issue 95 (ranks 2, 6 and 8): the plain summary of a result that is not bands (``band_faults``):
     the headline, the rule rows as a shortlist without scores, the history block, what to check
@@ -17813,7 +17837,14 @@ def fault_summary(result, case=None):
             'sources_line': (f'From {n} published source{"s" if n != 1 else ""}, named in the '
                              'report'),
             'computed_lines': list(comp['lines']) if comp else [],
-            'computed_note': comp.get('note', '') if comp else ''})
+            'computed_note': comp.get('note', '') if comp else '',
+            # issue 88: what the row shows; the full texts above are in its fold
+            'short_check': bfault.short_check(x['id'], x['check']),
+            'speaks_for_first': _speaks_first(x['speaks_for']),
+            'speaks_against_first': _speaks_first(x['speaks_against']),
+            'computed_short': comp.get('short', '') if comp else '',
+            'basis': x['basis']['kind'], 'basis_words': x['basis']['words'],
+            'sources_count': n, 'read_line': _read_line(x['sources'])})
     checks = [{'text': t, 'questions': [], 'mapped': False, 'answered': False,
                'from_faults': True} for t in bfault.checks(view)]
     for text in bhist.checks(obs, [c['text'] for c in checks]):

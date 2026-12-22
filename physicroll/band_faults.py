@@ -1316,6 +1316,73 @@ RULES = (HOLES + EDGES + COIL + THICKNESS + SCRATCHES + SPOTS + WRINKLES + MATT 
 RULE_BY_ID = {r.id: r for r in RULES}
 
 
+# issue 88: what a cause rests on, as data beside its note. A rule named in neither table is
+# published as it stands. ``PARTLY_OURS``: the cause is published, the part named here is our
+# reading; ``OURS``: the whole row is. The words are what the page shows on the row, at most
+# ``BASIS_WORDS`` of them; they change no standing
+BASIS_WORDS = 8
+PARTLY_OURS = {
+    **dict.fromkeys(('end_face_pattern', 'camber', 'roll_eccentricity', 'coil_locked',
+                     'speed_effect', 'slow_drift', 'gauge_or_control',
+                     'anneal_rub', 'roll_scratch', 'grit_scratches',
+                     'edge_line', 'transit_fretting', 'crosswise_streak',
+                     'bright_lap_contact', 'bright_stain', 'bright_stock',
+                     'entry_fold_split', 'oil_stain', 'oil_left',
+                     'anneal_long', 'sticky_oil', 'uneven_oxidation',
+                     'chilled_laps', 'oil_blister'),
+                    'what speaks against it'),
+    **dict.fromkeys(('trim_knife', 'burr_knife'),
+                    'one edge means one knife'),
+    **dict.fromkeys(('water_stain', 'dirt_line', 'oil_residue'),
+                    'bright spots speak against it'),
+    **dict.fromkeys(('span_troughs', 'rolled_over'),
+                    'the change with tension'),
+    'roll_hole': 'staying after a work-roll change',
+    'inclusion': 'more holes at thinner gauge',
+    'raised_edge': 'seen only on the coil',
+    'ironing_roll': 'steps, and the change with pressure',
+    'hoop_compression': '“near the core” means inner laps',
+    'lap_slip': 'the mirror image',
+    'earlier_step': 'where it is first seen',
+    'wrapped_roll_slip': 'seen only after a deflector roll',
+    'backup_roll_line': 'staying after a work-roll change',
+    'smudge': 'that it wipes off',
+    'machine_debris': 'the guides and the wipers',
+    'drips': 'one face means a drip',
+    'rolled_in': 'that it does not wipe off',
+    'oil_carried': 'the change after cleaning the wipers',
+    'casting_streak': 'spots, and following the mother coil',
+    'bright_roll_print': 'wiping, and what speaks against it',
+    'bright_film_break': 'spots on single-sheet foil, warmer oil',
+    'bright_dent': 'smooth dents, what speaks against it',
+    'fine_wrinkles': 'change with tension or roll pressure',
+    'lengthwise_bulge': 'change with the ironing-roll pressure',
+    'bright_load': 'speed, and what speaks against it',
+    'bright_surface': 'place, applicator, what speaks against it',
+    'gloss_oil': 'applicator, and what speaks against it',
+    'grain_stripes': 'mother coil, what speaks against it',
+    'wound_hard': 'roll pressure, what speaks against it',
+    'cooled_bulge': 'bumps, pressure, what speaks against it',
+    'heavy_oil': 'laps that part when pulled slowly',
+    'oil_starved': 'marks on the facing lap, drips',
+    'lap_slip_damage': 'laps shifting at a stop',
+    'wound_too_tight': 'sticking of hard foil',
+}
+OURS = {
+    'edge_lock': 'Our reading, not published',
+    'cooled_on_core': 'Our reading, from a winding model for film',
+}
+
+
+def basis_of(rule_id):
+    """(what a cause rests on: ``published``, ``mixed`` or ``ours``; the words of the row)."""
+    if rule_id in OURS:
+        return 'ours', OURS[rule_id]
+    if rule_id in PARTLY_OURS:
+        return 'mixed', 'Our reading: ' + PARTLY_OURS[rule_id]
+    return 'published', ''
+
+
 def rules_of(kind):
     return tuple(r for r in RULES if r.kind == kind)
 
@@ -1390,6 +1457,28 @@ SPACING_WORDS = {'thickness': 'A repeat length of', 'scratch': 'A mark spacing o
                  'spots': 'A spot spacing of'}
 
 
+# issue 88: the first line of a computed part on the page, at most ``FIRST_LINE_WORDS`` words: the
+# number with its unit, what it was computed from and "not a limit" where the long text says so.
+# Each part carries it as ``short`` beside its ``lines`` and ``note``, which stay the full text
+FIRST_LINE_WORDS = 25
+NOT_A_LIMIT = 'not a limit'
+
+
+def _n_words(text):
+    return len([w for w in text.split() if any(c.isalnum() for c in w)])
+
+
+def _first_line(leads, *tail):
+    """The first of ``leads`` (the fullest first) that fits with every part of ``tail``; where none
+    does, "not yours" goes (the origin before it already says so)."""
+    end = ''.join('; ' + t for t in tail if t) + '.'
+    for e in (end, end.replace(' values, not yours', ' values')):
+        for lead in leads:
+            if _n_words(lead + e) <= FIRST_LINE_WORDS:
+                return lead + e
+    return leads[-1] + e
+
+
 def _mm(x):
     return f'{x * 1e3:.4g} mm'
 
@@ -1409,7 +1498,7 @@ def roll_pitch(case, mill, slip=None):
     p = case['pass']
     ratio = p['entry_thickness_m'] / p['exit_thickness_m']
     what = SPACING_WORDS.get(kind_of(case), 'A spacing of')
-    lines, rows = [], []
+    lines, rows, first = [], [], []
     for ob in pitches:
         cat = bs.source_catalogue(mill, ob['exit_speed_m_s'], slip['used'],
                                   entry_exit_thickness_ratio=ratio if 1.0 <= ratio <= 100.0
@@ -1428,6 +1517,8 @@ def roll_pitch(case, mill, slip=None):
                                   'circumference_m': h['strip_pitch_m'],
                                   'relative_pitch_mismatch': h['relative_pitch_mismatch']}
                                  for h in hits]})
+        first.append([h for i, h in enumerate(hits)
+                      if _roll_name(h) not in [_roll_name(x) for x in hits[:i]]])
         if hits:
             parts, seen = [], set()
             for h in hits:                      # nearest first; each roll once
@@ -1446,7 +1537,30 @@ def roll_pitch(case, mill, slip=None):
                          + vorigin.sentence(case, _roll_items(case)))
     note = (SLIP_NOTE if zero else SLIP_USED_NOTE.format(slip['used'] * 100) if slip['trusted']
             else SLIP_RANGE_NOTE.format(slip['model'] * 100))
-    return {'kind': 'roll_pitch', 'rows': rows, 'lines': lines, 'note': note}
+    return {'kind': 'roll_pitch', 'rows': rows, 'lines': lines, 'note': note,
+            'short': _pitch_first(case, what, pitches, first)}
+
+
+def _pitch_first(case, what, pitches, first):
+    """The first line of ``roll_pitch``: the first spacing that fits a roll and the nearest roll
+    (``first``: its hits, one per roll), the others counted."""
+    ob, hits = next(((o, h) for o, h in zip(pitches, first) if h), (pitches[0], []))
+    head = f'{what[2:3].upper()}{what[3:] if what[1] == " " else what[2:]}'.removesuffix(' of')
+    more = 'more below' if len(pitches) > 1 or len(hits) > 2 else ''
+    if not hits:
+        return _first_line([f'{head} {_mm(ob["pitch_m"])} fits one turn of no roll entered',
+                            f'{head} {_mm(ob["pitch_m"])} fits no roll entered'],
+                           vorigin.short(case, _roll_items(case), 'roll sizes'), more)
+    h, two = hits[0], f'also {_roll_name(hits[1])}' if len(hits) > 1 else ''
+    size = f'({_mm(h["strip_pitch_m"])}, {h["fit"]["mismatch"] * 100:.1f} % off)'
+    lead = f'{head} {_mm(ob["pitch_m"])} fits'
+    leads = [f'{lead} one turn of {_roll_name(h)} {size}', f'{lead} {_roll_name(h)} {size}',
+             f'{lead} {_roll_name(h)}']
+    if kind_of(case) == 'thickness' and not any(
+            x['source_group'] in ('work_roll', 'backup_roll') for x in hits):
+        leads = [x + ', neither work nor backup roll' for x in leads]   # NO_GAP_ROLL in short
+    return _first_line(leads, two,
+                       vorigin.short(case, _roll_items(case, h['source_group']), 'roll size'), more)
 
 
 def _hit_words(hit, slip):
@@ -1564,7 +1678,22 @@ def coil_pitch(case):
         elif any(m['coil'] == REWIND for m in matches):
             line += REWIND_IS_OURS
         lines.append(line)
-    return {'kind': 'coil_pitch', 'rows': rows, 'lines': lines, 'note': COIL_PITCH_NOTE}
+    hit = next((r for r in rows if r['matches']), rows[0])
+    more = 'more below' if len(rows) > 1 or len(hit['matches']) > 1 else ''
+    lead = f'Repeat length {_mm(hit["pitch_m"])} fits'
+    if hit['matches']:
+        m = hit['matches'][0]
+        keys = next(s[4] for s in spans if s[0] == m['coil'])
+        ours = ' (the tool\'s addition)' if m['coil'] == REWIND else ''
+        leads = [f'{lead} one turn of {m["coil"]}{ours} at {_mm(m["diameter_m"])} across',
+                 f'{lead} {m["coil"]}{ours} at {_mm(m["diameter_m"])} across']
+        origin = vorigin.short(case, (('', keys),), 'coil size')
+    else:
+        leads = [f'{lead} one turn of no coil at the diameters known']
+        origin = vorigin.short(case, [(s[0], s[4]) for s in spans], 'coil sizes')
+        more = more or ('unwind coil not entered' if UNWIND not in have else '')
+    return {'kind': 'coil_pitch', 'rows': rows, 'lines': lines, 'note': COIL_PITCH_NOTE,
+            'short': _first_line(leads, origin, more)}
 
 
 NO_UNWIND = (' The source of this cause names the unwind coil, whose diameter is not entered: '
@@ -1576,6 +1705,7 @@ HOOP_NOTE = ('From the tool\'s winding model and the values of this case, for an
              'no standing: no limit is published for when the laps buckle.')
 _AIR_CASE = {'none': 'With no air between the laps', 'nip': 'With the air past the ironing roll',
              'all': 'With all the air the strip carries in'}
+_AIR_SHORT = {'none': 'no air', 'nip': 'past the ironing roll', 'all': 'all the air'}
 
 
 def coil_hoop(winding, case=None):
@@ -1586,6 +1716,7 @@ def coil_hoop(winding, case=None):
         return None
     if w['status'] != 'COMPUTED':
         return {'kind': 'coil_hoop', 'status': w['status'], 'cases': [], 'note': '',
+                'short': 'The winding model gives no result with these inputs.',
                 'lines': ['The winding model gives no result with these inputs'
                           + (f' ({w["words"]})' if w.get('words') else '') + '.']}
     lines = []
@@ -1599,12 +1730,22 @@ def coil_hoop(winding, case=None):
                          f'at most {_mpa(-c["min_hoop_stress_pa"])}).')
         else:
             lines.append(f'{lead}, no lap is in hoop compression.')
+    items = _COIL_SIZE + (('the winding tension', ('width_model.coil.winding_tension_pa',)),
+                          ('the exit gauge', ('pass.exit_thickness_m',)))
     if case is not None:
-        lines[-1] += vorigin.sentence(case, _COIL_SIZE + (
-            ('the winding tension', ('width_model.coil.winding_tension_pa',)),
-            ('the exit gauge', ('pass.exit_thickness_m',))))
+        lines[-1] += vorigin.sentence(case, items)
+    got = [(_mpa(-c['min_hoop_stress_pa']) if c['inner_laps_in_hoop_compression'] else 'none',
+            _AIR_SHORT[c['air']]) for c in w['cases']]
+    if all(x == 'none' for x, _ in got):
+        leads = ['By the winding model no lap is squeezed along its length']
+    else:
+        said = ', '.join(f'{x} ({air})' for x, air in got)
+        leads = [f'Laps squeezed along their length, at most: {said}',
+                 f'Laps squeezed lengthwise, at most: {said}']
     return {'kind': 'coil_hoop', 'status': w['status'], 'cases': w['cases'], 'lines': lines,
-            'note': HOOP_NOTE}
+            'note': HOOP_NOTE,
+            'short': _first_line(leads, vorigin.short(case, items) if case is not None else '',
+                                 NOT_A_LIMIT)}
 
 
 def _mpa(x):
@@ -1625,6 +1766,8 @@ def coil_air(winding, case=None):
     size = f'{_um(lo)} at the core and {_um(hi)} at the full coil'
     if a['kind'] == 'nip_formula':
         line = f'Air past the ironing roll: about {size}, per lap of {_gauge(a["exit_thickness_m"])}.'
+        lead = (f'Air per lap past the ironing roll, at most: {_um(lo)} (core) to {_um(hi)} '
+                '(full coil)')
         note = ('An upper estimate from a published formula for smooth surfaces, not checked on '
                 'aluminium foil.')
         if a['outside_source_range']:
@@ -1632,13 +1775,17 @@ def coil_air(winding, case=None):
     else:
         line = (f'Air per lap of {_gauge(a["exit_thickness_m"])}: between none (all pressed out) '
                 f'and {size} (none pressed out).')
+        lead = (f'Air per lap of {_gauge(a["exit_thickness_m"])}: none to {_um(lo)} (core) or '
+                f'{_um(hi)} (full coil)')
         note = ('Two bounds for a smooth strip, not checked on aluminium foil. The load, diameter '
                 'and surface of the ironing roll under "Your mill" narrow them.')
+    items = _COIL_SIZE + (('the exit gauge', ('pass.exit_thickness_m',)),
+                          ('the exit speed', ('pass.exit_speed_m_s',)))
     if case is not None:
-        line += vorigin.sentence(case, _COIL_SIZE + (
-            ('the exit gauge', ('pass.exit_thickness_m',)),
-            ('the exit speed', ('pass.exit_speed_m_s',))))
-    return {'kind': 'coil_air', 'lines': [line], 'note': note, **{k: a[k] for k in (
+        line += vorigin.sentence(case, items)
+    return {'kind': 'coil_air', 'lines': [line], 'note': note,
+            'short': _first_line([lead], vorigin.short(case, items) if case is not None else ''),
+            **{k: a[k] for k in (
         'film_at_core_m', 'film_at_outer_radius_m', 'exit_thickness_m')}, 'air': a['kind'],
         **({'source': a['source']} if a.get('source') else {})}
 
@@ -1683,14 +1830,28 @@ def span_troughs(spans, case=None):
                      + '. No sideways stress is entered to compare with.')
     if not lines:
         return None
+    n = {'entry_span': 'entry', 'exit_span': 'exit'}
+    sides = [n[r['span']] for r in rows]
+    items = (('the span lengths', [f'spans.{s}_span_length_m' for s in sides]),
+             ('the tensions', [f'pass.{s}_tension_pa' for s in sides]),
+             ('the gauges', [f'pass.{s}_thickness_m' for s in sides]))
     if case is not None:
-        n = {'entry_span': 'entry', 'exit_span': 'exit'}
-        sides = [n[r['span']] for r in rows]
-        lines[-1] += vorigin.sentence(case, (
-            ('the span lengths', [f'spans.{s}_span_length_m' for s in sides]),
-            ('the tensions', [f'pass.{s}_tension_pa' for s in sides]),
-            ('the gauges', [f'pass.{s}_thickness_m' for s in sides])))
-    return {'kind': 'span_troughs', 'rows': rows, 'lines': lines,
+        lines[-1] += vorigin.sentence(case, items)
+    origin = vorigin.short(case, items) if case is not None else ''
+    known = [r for r in rows if r['lateral_compressive_stress_pa'] is not None]
+    if known:                                  # the span nearest to (or furthest past) its troughs
+        r = max(known, key=lambda x: abs(x['lateral_compressive_stress_pa']
+                                         / x['trough_critical_lateral_stress_pa']))
+        lat, crit = r['lateral_compressive_stress_pa'], r['trough_critical_lateral_stress_pa']
+        short = _first_line([f'Sideways stress in the {n[r["span"]]} span: {_kpa(lat)}, '
+                             + ('below' if abs(lat) < abs(crit) else 'at or above')
+                             + f' the {_kpa(crit)} at which troughs start'], origin,
+                            'more below' if len(rows) > 1 else '')
+    else:
+        short = _first_line(['Troughs start at a sideways stress of ' + ' and '.join(
+            f'{_kpa(r["trough_critical_lateral_stress_pa"])} ({n[r["span"]]})' for r in rows)],
+            'none entered to compare', origin)
+    return {'kind': 'span_troughs', 'rows': rows, 'lines': lines, 'short': short,
             'note': SPAN_NOTE + (SPAN_FOIL_NOTE if wide else '')}
 
 
@@ -1718,14 +1879,17 @@ def route_reduction(case):
     if not isinstance(h0, (int, float)) or not h0 > 0 or not math.isfinite(h0) or h1 >= h0:
         return None
     r = 1.0 - h1 / h0
+    items = (('the route', ('schedule',)), ('the exit gauge', ('pass.exit_thickness_m',)))
     return {'kind': 'route_reduction', 'entry_thickness_m': h0, 'exit_thickness_m': h1,
             'reduction': r,
+            'short': _first_line([f'{r * 100:.1f} % thinner from the first pass ({_gauge(h0)}) to '
+                                  f'here ({_gauge(h1)})'], 'no crack limit is published',
+                                 vorigin.short(case, items)),
             'lines': [f'From {_gauge(h0)} at the first pass of the route to {_gauge(h1)}: '
                       f'{r * 100:.1f} % thinner. '
                       + _TRIM_WORDS[(case.get('observation') or {}).get(
                           'edge_trimmed_since_anneal')]
-                      + vorigin.sentence(case, (('the route', ('schedule',)),
-                                                ('the exit gauge', ('pass.exit_thickness_m',))))],
+                      + vorigin.sentence(case, items)],
             'note': 'No crack threshold is published for foil alloys.'}
 
 
@@ -1754,8 +1918,10 @@ def _no_laps(kind, laps):
         return None
     words = laps.get('words')
     if laps['status'] == 'NO_STACK_LAW':
-        return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [laps['words']]}
-    return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [
+        return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [laps['words']],
+                'short': laps['words_short']}
+    return {'kind': kind, 'status': laps['status'], 'note': '',
+            'short': 'The pressure between the laps is not worked out with these inputs.', 'lines': [
         'The pressure between the laps is not worked out' + (f': {words}.' if words else
                                                               ' with these inputs.')]}
 
@@ -1777,8 +1943,15 @@ def lap_pressure(laps, case):
                      'of this size does not weld laps, so look for heavy oil or sliding too.')
         items += (('the strip strength', ('material.yield_stress_pa',)),)
     lines[-1] += vorigin.sentence(case, items)
+    lane = laps.get('lane_pressure_pa', 0)
+    lead = (f'Pressure between laps: about {_mpa(laps["body_pressure_pa"])}, '
+            + (f'{_mpa(lane)} in the hardest lane' if lane == top else
+               f'{_mpa(laps["core_pressure_pa"])} near the core'))
     return dict({k: v for k, v in laps.items() if k != 'status'}, kind='lap_pressure',
                 status='COMPUTED', lines=lines,
+                short=_first_line(([f'{lead}, {share * 100:.2g} % of yield stress']
+                                   if share < 0.5 else []) + [lead],
+                                  vorigin.short(case, items), NOT_A_LIMIT),
                 note=LAP_NOTE + (LAP_LAW_NOTE if laps['published_law'] else ''))
 
 
@@ -1788,7 +1961,11 @@ def lap_slide(laps, case):
         return None
     return {'kind': 'lap_slide', 'slip_friction': laps['slip_friction'],
             'lines': ['The winding torque alone can slide laps only where the friction between them '
-                      f'is below about {laps["slip_friction"]:.1g}.'], 'note': SLIDE_NOTE}
+                      f'is below about {laps["slip_friction"]:.1g}.'], 'note': SLIDE_NOTE,
+            'short': _first_line(['The winding torque alone slides laps only where their friction '
+                                  f'is below about {laps["slip_friction"]:.1g}'],
+                                 vorigin.short(case, _COIL_SIZE + (_TENSION_ITEM, _EXIT_ITEM)),
+                                 NOT_A_LIMIT)}
 
 
 def _film(m):
@@ -1807,21 +1984,25 @@ def lap_film(winding, case):
     rough = math.sqrt(2.0) * rq
     lo, hi = sorted((a['film_at_core_m'], a['film_at_outer_radius_m']))
     both = f'{_um(rough)} of roughness of the two faces together'
+    against = f'against {_um(rough)} of both faces\' roughness'
+    items = _COIL_SIZE + (('the strip roughness', (_ROUGH_KEY,)), _EXIT_ITEM,
+                          ('the exit speed', ('pass.exit_speed_m_s',)))
     if a['kind'] == 'nip_formula':
         state = ('the laps touch on their peaks' if hi < rough else
                  'air holds most of the laps apart as they are wound' if lo > 3 * rough else
                  'the laps touch in part')
         line = (f'Air past the ironing roll: about {_film(a["film_at_core_m"])} at the core and '
                 f'{_film(a["film_at_outer_radius_m"])} at the full coil, against {both}: {state}.')
+        lead = f'Air between the laps: about {_film(lo)} to {_film(hi)}, {against}'
     else:
         line = (f'Air between the laps: anything from none to {_film(hi)}, against {both}. With no '
                 'air the laps touch on their peaks. The ironing roll under "Your mill" narrows it.')
-    line += vorigin.sentence(case, _COIL_SIZE + (('the strip roughness', (_ROUGH_KEY,)),
-                                                 _EXIT_ITEM,
-                                                 ('the exit speed', ('pass.exit_speed_m_s',))))
+        lead = f'Air between the laps: none to {_film(hi)}, {against}'
+    line += vorigin.sentence(case, items)
     return {'kind': 'lap_film', 'air': a['kind'], 'film_at_core_m': a['film_at_core_m'],
             'film_at_outer_radius_m': a['film_at_outer_radius_m'], 'combined_roughness_m': rough,
-            'lines': [line], 'note': FILM_NOTE}
+            'lines': [line], 'note': FILM_NOTE,
+            'short': _first_line([lead], vorigin.short(case, items), NOT_A_LIMIT)}
 
 
 def foil_hang(case):
@@ -1831,7 +2012,11 @@ def foil_hang(case):
     return {'kind': 'foil_hang', 'newton_per_metre': n, 'lines': [
         'For scale: the standard for annealed foil allows 2 m of hanging foil to pull the laps '
         f'apart; at {_gauge(h)} that weighs {n:.2g} N per metre of width.'
-        + vorigin.sentence(case, (_EXIT_ITEM,))], 'note': HANG_NOTE}
+        + vorigin.sentence(case, (_EXIT_ITEM,))], 'note': HANG_NOTE,
+        'short': _first_line([f'2 m of hanging foil (annealed-foil standard) weighs {n:.2g} N per '
+                              f'metre of width at {_gauge(h)}'],
+                             vorigin.short(case, (_EXIT_ITEM,)),
+                             NOT_A_LIMIT)}
 
 
 GAUGE_NOTE = ('From the tool\'s roll-gap model with the screw held and no gauge control. It is not a '
@@ -1859,36 +2044,49 @@ def gauge_line(part, gauge, case):
     """The answer of the exit gauge (``band_diagnosis._gauge_beside_fault``) in one line."""
     if not gauge:
         return None
-    note, lines = GAUGE_NOTE, []
+    note, lines, held, way = GAUGE_NOTE, [], ' with the screw held', ''
     tension = ('1 MPa more entry tension makes the exit gauge '
                f'{_thinner(gauge["entry_tension_1_mpa"])}.')
     if part == 'gauge_entry':
         lines = [f'A 1 % swing in entry gauge gives {_pct(gauge["entry_1_percent"])} at the exit.']
+        lead = f'A 1 % swing in entry gauge gives {_pct(gauge["entry_1_percent"])} at exit'
     elif part == 'gauge_hardness':
         lines = [f'A 2 % swing in hardness gives {_pct(gauge["hardness_2_percent"])} in exit gauge '
                  '(2 % is one supplier\'s example).']
+        lead = f'A 2 % swing in hardness gives {_pct(gauge["hardness_2_percent"])} in exit gauge'
     elif part == 'gauge_speed':
         if gauge['speed_10_percent'] is not None:
             lines = ['10 % more speed makes the exit gauge '
                      f'{_thinner(gauge["speed_10_percent"])}.' + SLOPE_WARNING]
         lines.append(tension)
+        lead, way = lines[0].split('. ')[0].rstrip('.'), 'direction, not size' * (len(lines) > 1)
     else:
         if gauge['oil_1_k'] is None:
             return None
         lines = ['Oil 1 °C warmer makes the exit gauge ' + _thinner(gauge['oil_1_k']) + '.'
                  + OIL_WARNING]
+        lead, way = lines[0].split('. ')[0], 'direction, not size'
     lines[-1] += vorigin.sentence(case, _PASS_ITEMS)
-    return {'kind': part, 'answers': gauge, 'lines': lines, 'note': note}
+    return {'kind': part, 'answers': gauge, 'lines': lines, 'note': note,
+            'short': _first_line([lead + held, lead], way, vorigin.short(case, _PASS_ITEMS),
+                                 NOT_A_LIMIT)}
 
 
-def _both(parts):
-    """One block of several computed parts: the first one's fields, every line and note."""
+# the part whose first line the row shows, where it is not the first one: the row on laps that slid
+# shows the friction, not the pressure it was worked out from
+FIRST_PART = {'lap_slip_damage': 'lap_slide'}
+
+
+def _both(parts, show=None):
+    """One block of several computed parts: the first one's fields, every line and note, and the
+    first line (``short``) of the part ``show`` where that is computed."""
     parts = [p for p in parts if p]
     if len(parts) < 2:
         return parts[0] if parts else None
     return dict(parts[0], lines=[t for p in parts for t in p['lines']],
+                short=next((p['short'] for p in parts if p['kind'] == show), parts[0]['short']),
                 note=' '.join(p['note'] for p in parts if p.get('note')),
-                also=[{k: v for k, v in p.items() if k not in ('lines', 'note')}
+                also=[{k: v for k, v in p.items() if k not in ('lines', 'note', 'short')}
                       for p in parts[1:]])
 
 
@@ -1958,7 +2156,8 @@ def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
 
     for i, r in enumerate(rules_of(kind)):
         st, pro, con = standing(r, ans)
-        comp = _both([part(n) for n in (r.computed,) + r.computed_also])
+        comp = _both([part(n) for n in (r.computed,) + r.computed_also],
+                     FIRST_PART.get(r.id))
         rows.append({
             'id': r.id, 'name': r.name, 'standing': st, 'standing_words': STANDING_WORDS[st],
             'speaks_for': [answer_words(kind, c) for c in pro],
@@ -1967,6 +2166,7 @@ def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
             'sources': [{'id': s, 'read': lvl, 'read_words': READ_WORDS[lvl]}
                         for s, lvl in r.sources],
             'read': r.read, 'read_words': READ_WORDS[r.read], 'note': r.note,
+            'basis': dict(zip(('kind', 'words'), basis_of(r.id))),
             'computed': comp, **({'also_called': r.also} if r.also else {}), 'order': i})
     rows.sort(key=lambda x: (STANDINGS.index(x['standing']), -x['n_for'], x['order']))
     fits = [x for x in rows if x['standing'] == 'fits']

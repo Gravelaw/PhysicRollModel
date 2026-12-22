@@ -1262,6 +1262,36 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
 .firstscreen>:only-child{grid-column:1/-1}
 }
+/* the rows of the rule-based kinds: short lines side by side, the full texts in the row's fold */
+.faultrows .basis{margin-left:.35rem;font-size:.9rem;font-weight:600;color:var(--amber)}
+.faultrows .fwhy p,.faultrows .fdo p{margin:.1rem 0}
+.rowmore>summary{cursor:pointer;color:var(--blue-text);font-size:.92rem;width:fit-content}
+.rowmore .rowbody{border-left:3px solid var(--line);margin:.3rem 0;padding-left:.8rem}
+@media (max-width:860px){.rowmore>summary{min-height:40px;padding:.55rem 0}}
+/* the fold's title sits at the end of the row's first line and stays there; its text opens below */
+@media screen and (min-width:861px){
+.faultrows>li{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:24px;padding:.25rem 0}
+.wrap #shortlist .faultrows>li>.hname{grid-column:1/-1;max-width:none;margin:0;padding-right:17rem}
+.faultrows>li>.rowmore{grid-column:1/-1}
+.faultrows .rowmore>summary{position:absolute;top:.25rem;right:0}
+.faultres .trustcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px}
+.faultres .trustcols h3{margin-top:0}
+.faultres .trustcols .trust{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.faultres .trustcols .trust>details>ul{columns:1}
+.faultres .trustcols .trust>p,.faultres .trustcols .trustwrap>p{margin-bottom:0}
+.faultres>#trust>h2,.faultres>#trust>.howto{display:inline-block;margin:0 .8rem .3rem 0}
+.faultres>#shortlist>.howto{margin-bottom:.2rem}
+.faultres>#shortlist>.faultrows{margin-top:0}
+.faultres>#checknext{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+.faultres>#checknext>.howto{grid-column:1;margin:0}
+.faultres>#checknext>details{grid-column:2;grid-row:1/span 2;margin:0}
+.faultres>#checknext>details[open]{grid-column:1/-1;grid-row:3;margin-top:.5rem}
+}
+@media screen and (min-width:861px) and (max-width:1599px){.faultres>#trust+.card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:start}
+.faultres>#trust+.card>#delslot{grid-column:1/-1}}
+@media screen and (min-width:1600px){.faultrows>li{grid-template-columns:minmax(0,5fr) minmax(0,12fr)}
+.faultrows .fdo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:24px}}
+@media print{.faultrows .rowmore:not([open]){display:none}}
 @media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}
 '''
 
@@ -3858,13 +3888,31 @@ APP_JS = r''''use strict';
   // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it;
   // the words that name the fault itself stand once above the list (also_called_line)
   function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
+  // issue 88: a row shows short lines only (its answers, the short check, the first computed line,
+  // and what is our reading and not published); the full texts are in the row's own fold, whose
+  // state is kept by its key when the page is drawn again
+  function faultFold(r) {
+    function line(lab, t) { return t ? '<p><span class="hlab">' + lab + '</span> ' + t + '</p>' : ''; }
+    function all(lab, first, xs) { return first.more ? line(lab, esc(xs.join('; ')) + '.') : ''; }
+    var key = 'row-' + r.id, n = r.sources_count;
+    return '<details class="rowmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this cause<span class="sr">: ' + esc(r.name) + '</span> · ' + n + ' source' + (n === 1 ? '' : 's') + '</summary><div class="rowbody">' +
+      all('All that speaks for it:', r.speaks_for_first, r.speaks_for) + all('All that speaks against it:', r.speaks_against_first, r.speaks_against) +
+      line('Check in full:', esc(r.check)) +
+      line('Computed in full:', r.computed_lines.length ? esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') : '') +
+      line('How it happens:', esc(r.mechanism)) +
+      line('Sources (' + n + ') and how sure this is:', esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + ' ' + esc(r.read_line) + '.') + '</div></details>';
+  }
   function faultRow(r) {
-    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' + alsoCalled(r) +
-      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
-      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
-      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
-      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+    function line(lab, f) { return f.items.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(f.items.join('; ')) + (f.more ? '; + ' + f.more + ' more' : '') + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span>' + (r.basis_words ? ' <span class="basis" data-basis="' + esc(r.basis) + '">' + esc(r.basis_words) + '</span>' : '') + '</p><div class="fwhy">' + line('Speaks for it:', r.speaks_for_first) + line('Speaks against it:', r.speaks_against_first) +
+      alsoCalled(r) + '</div><div class="fdo"><p><span class="hlab">Check:</span> ' + esc(r.short_check) + '</p>' +
+      (r.computed_short ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_short).replace(/ %/g, '\u00a0%') + '</p>' : '') + '</div>' + faultFold(r) + '</li>';
+  }
+  // the general lines of the kind: three to read, the rest in a fold
+  function alwaysTrue(xs) {
+    function ul(a) { return '<ul class="small">' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
+    var rest = xs.slice(3);
+    return ul(xs.slice(0, 3)) + (rest.length ? '<details class="rowmore" data-more="always"' + (S.openMore && S.openMore.always ? ' open' : '') + '><summary>' + rest.length + ' more, always true</summary>' + ul(rest) + '</details>' : '');
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
@@ -3897,7 +3945,7 @@ APP_JS = r''''use strict';
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
-        trustBox(sum.trust, 'trust-top', low) + '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        '<div class="trustcols"><div>' + trustBox(sum.trust, 'trust-top', low) + '</div><div><h3>Always true</h3>' + alwaysTrue(sum.limitations) + '</div></div></section>';
     });
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +

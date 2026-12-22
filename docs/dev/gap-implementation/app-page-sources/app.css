@@ -1230,4 +1230,34 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
 .firstscreen>:only-child{grid-column:1/-1}
 }
+/* the rows of the rule-based kinds: short lines side by side, the full texts in the row's fold */
+.faultrows .basis{margin-left:.35rem;font-size:.9rem;font-weight:600;color:var(--amber)}
+.faultrows .fwhy p,.faultrows .fdo p{margin:.1rem 0}
+.rowmore>summary{cursor:pointer;color:var(--blue-text);font-size:.92rem;width:fit-content}
+.rowmore .rowbody{border-left:3px solid var(--line);margin:.3rem 0;padding-left:.8rem}
+@media (max-width:860px){.rowmore>summary{min-height:40px;padding:.55rem 0}}
+/* the fold's title sits at the end of the row's first line and stays there; its text opens below */
+@media screen and (min-width:861px){
+.faultrows>li{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:24px;padding:.25rem 0}
+.wrap #shortlist .faultrows>li>.hname{grid-column:1/-1;max-width:none;margin:0;padding-right:17rem}
+.faultrows>li>.rowmore{grid-column:1/-1}
+.faultrows .rowmore>summary{position:absolute;top:.25rem;right:0}
+.faultres .trustcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px}
+.faultres .trustcols h3{margin-top:0}
+.faultres .trustcols .trust{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.faultres .trustcols .trust>details>ul{columns:1}
+.faultres .trustcols .trust>p,.faultres .trustcols .trustwrap>p{margin-bottom:0}
+.faultres>#trust>h2,.faultres>#trust>.howto{display:inline-block;margin:0 .8rem .3rem 0}
+.faultres>#shortlist>.howto{margin-bottom:.2rem}
+.faultres>#shortlist>.faultrows{margin-top:0}
+.faultres>#checknext{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+.faultres>#checknext>.howto{grid-column:1;margin:0}
+.faultres>#checknext>details{grid-column:2;grid-row:1/span 2;margin:0}
+.faultres>#checknext>details[open]{grid-column:1/-1;grid-row:3;margin-top:.5rem}
+}
+@media screen and (min-width:861px) and (max-width:1599px){.faultres>#trust+.card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:start}
+.faultres>#trust+.card>#delslot{grid-column:1/-1}}
+@media screen and (min-width:1600px){.faultrows>li{grid-template-columns:minmax(0,5fr) minmax(0,12fr)}
+.faultrows .fdo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:24px}}
+@media print{.faultrows .rowmore:not([open]){display:none}}
 @media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}

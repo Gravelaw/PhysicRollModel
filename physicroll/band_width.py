@@ -6265,7 +6265,10 @@ def laps_beside_fault(case):
         except ValueError:
             return {'status': 'NO_STACK_LAW', 'words': LAP_LAW_WORDS.format(
                 lo=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[0] * 1e6:.3g}',
-                hi=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[1] * 1e6:.3g}')}
+                hi=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[1] * 1e6:.3g}'),
+                'words_short': LAP_LAW_SHORT.format(
+                    lo=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[0] * 1e6:.3g}',
+                    hi=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[1] * 1e6:.3g}')}
     lanes = cw['thickness_profile'] is not None
     if not lanes:
         cw = dict(cw, thickness_profile={'positions_m': [0.0, width / 2, width],
@@ -6304,6 +6307,8 @@ def laps_beside_fault(case):
 
 LAP_LAW_WORDS = ('The published coil data covers {lo} to {hi} µm: if the coil with the fault is in that '
                  'range, enter its gauge in step 2 to see the pressure between the laps.')
+LAP_LAW_SHORT = ('The published coil data covers {lo} to {hi} µm: if your coil is in that range, '
+                 'enter its gauge to see the lap pressure.')
 
 
 def spans_beside_fault(case):
