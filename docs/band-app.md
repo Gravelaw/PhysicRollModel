@@ -1255,8 +1255,8 @@ not a computed location. The report, the print and the other cards stay as they 
 headline, in view while the table is read (beside it in a window of 1600 pixels or wider). **Pass**
 chooses the pass shown; it is the pass of "Pass by pass" and the other way round. Each part has the
 colour of its closest limit on that pass, with the table's own colours and marks: red for outside
-the limit, amber for within with less than 10 % left and for "depends on the estimate" (each with
-its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
+the limit, amber for within with less than 10 % left, striped amber for "depends on the estimate"
+(each also with its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
 row; the entry side of the strip and the rolls outside the stand have no row and stay grey.
 **Colours** switches to the colours of the parts and back. Select a part, on the model or in the
 list beside it, to see its rows with their values and limits; each leads to its row in the table, and
@@ -1287,7 +1287,25 @@ proportion to the strip speed, and the panel gives the phase, the time, the spee
 the rows of "Along the coil" that apply at that moment. A line on the chart "The coil: speed
 against time" moves with the slider; click the chart to move the slider. Nothing plays by itself. The
 colours of the parts stay those of the pass at its set speed. A result stored by an earlier version
-has no coil sizes: run the check again to play it.
+has no coil sizes: the card says so and shows no slider; run the check again to play it.
+
+**Show: what the model computed, drawn on the mill.** The card "On the mill" of both ways in has the
+control **Show**: one thing at a time, or **None** (the start). Each one draws numbers the result
+holds on the part they belong to, and moves the view to where it is seen best unless you have turned
+the model yourself. A key on the picture and the panel beside it state the scale. A choice this
+result has no numbers for has a dashed edge; click it (or point at it) for the reason.
+
+| Show | Way in | What is drawn | Scale | When it can be chosen |
+|---|---|---|---|---|
+| Spray and roll heat | Find causes | colour along both work rolls: how much hotter the roll surface is than with every nozzle working (without a stripe: than the coolant); weak nozzles with the share they spray; the backup rolls see-through meanwhile | colour, from 0 to the largest rise in K | the run computed the temperature across the roll |
+| Band at the exit | Find causes | the model's flatness across the width on the exit strip: higher and one colour where it is loose, lower and the other where it is tight; two dark lines enclose each band you saw | "10 I-units drawn N mm high" | the run computed the flatness across the width and it is not a straight line |
+| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil |
+| Flatness waves | Check a set-up | the flatness across the width by the roll model as waves where the strip is loose ("loose edges", "loose centre"); the estimate with the larger waves is drawn, the other is given in words | "100 I-units drawn N mm high"; the length of the waves is only for the drawing | the pass under study (the result has no shape across the width for the other passes) |
+| Chatter | Check a set-up | the upper and the lower rolls moving apart and together, with the row's own speed, limit, margin and frequency | "drawn about N times slower and much larger": the model gives no size of the shake | the chatter row of the pass is outside, close to its limit or depends on the estimate |
+
+These are numbers of the screening model, not measured on your mill. With "reduce motion" set on
+the computer the rolls do not shake: the stand is outlined, and the panel gives the same numbers.
+A result stored by an earlier version has nothing to show here until it is run again.
 
 Three fixed views: **Whole line** (the first one), **The stand** and **From above** (the strip runs
 left to right, the edge nearest nozzle 1 at the top). Drag the model to turn it; **+** and **−**
@@ -1296,8 +1314,7 @@ page); **Reset view** goes back to the first view. The view moves smoothly from 
 or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
 the places below the model are buttons.
 
-Not in the 3D view yet: steps 1 and 2 and the results of holes and edge faults in 3D, and exaggerated shapes (roll crown,
-vibration, strip waves). See L-APP-40 in [limitations.md](limitations.md).
+Not in the 3D view yet: steps 1 and 2 and the results of holes and edge faults. See L-APP-40 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
 

@@ -22,6 +22,7 @@ import unittest
 
 from physicroll import band_app
 from physicroll import band_app_assets as assets
+from physicroll import band_diagnosis as bdiag
 from physicroll import band_plain as bpl
 from physicroll import band_report as breport
 from physicroll import reject_register
@@ -226,6 +227,139 @@ class SetupMappingTest(unittest.TestCase):
         # it plays only when asked to
         self.assertEqual(src.count('V3.playing = on;'), 1)
         self.assertNotIn('V3.playing = true', src)
+
+
+DEMOS = ROOT / 'artifacts' / 'band_diagnosis'
+
+
+def demo_result(name):
+    return json.loads((DEMOS / f'{name}-demo.result.json').read_text(encoding='utf-8'))
+
+
+class OverlayDataTest(unittest.TestCase):
+    """Package 3: what the model computed, drawn on the mill: the numbers of the result, or why
+    there are none."""
+
+    js = assets.APP_JS
+
+    def _cause(self, res):
+        return bpl.plain_summary(res)['strip_view']['mill3d']
+
+    def _setup(self, name):
+        res = demo_result(name)
+        res['path'] = 'setup'
+        return res, bpl.setup_summary(res)['setup_view']['passes']
+
+    def test_offered_when_the_data_exist(self):
+        for name, on in (('battery-foil', {'heat', 'flat'}), ('lengthwise-bands', {'heat', 'flat'}),
+                         ('bearing-order', {'marks'}), ('thin-gauge-chatter', set())):
+            v = self._cause(demo_result(name))
+            self.assertEqual(set(v), {'heat', 'flat', 'marks'})
+            self.assertEqual({k for k, d in v.items() if d['available']}, on, name)
+            for k, d in v.items():
+                if k not in on:
+                    self.assertEqual(set(d), {'available', 'reason'}, (name, k))
+                    self.assertTrue(d['reason'].endswith('.') and len(d['reason']) < 100, d)
+                    self.assertEqual([w for w in bpl.FORBIDDEN if w in d['reason'].lower()], [])
+
+    def test_a_spray_cause_draws_the_results_own_rows(self):
+        res = demo_result('battery-foil')
+        v = self._cause(res)
+        ts, sh = res['width']['thermal_steady'], res['width']['shape']['steady']
+        for k in ('z_m', 'surface_temperature_k', 'healthy_surface_temperature_k'):
+            self.assertEqual(v['heat'][k], ts[k])
+        self.assertEqual(v['heat']['against'], 'healthy')
+        self.assertEqual(v['heat']['max_rise_k'], ts['max_surface_excess_temperature_k'])
+        self.assertEqual((v['flat']['z_m'], v['flat']['i_units']),
+                         (sh['z_m'], sh['i_units_with_feedback']))
+        # without a stripe: the rise over the coolant; a straight flatness is not drawn
+        ts['stripes'] = []
+        sh['i_units_with_feedback'] = [0.0] * len(sh['z_m'])
+        v = self._cause(res)
+        self.assertEqual(v['heat']['against'], 'coolant')
+        self.assertEqual(v['heat']['coolant_temperature_k'],
+                         res['inputs']['width_model']['coolant_temperature_k'])
+        self.assertFalse(v['flat']['available'])
+
+    def test_marks_only_where_the_spacing_fits_a_turning_part(self):
+        res = demo_result('bearing-order')
+        m = self._cause(res)['marks']
+        sm = res['strip_map']
+        self.assertEqual((m['cause'], m['pitch_m'], m['observed_pitch_m']),
+                         (sm['hypothesis_id'], sm['predicted_pitch_m'], sm['observed_pitch_m']))
+        self.assertEqual(m['place'], bpl.MILL_CAUSE_PLACES[m['cause']])
+        h = next(x for x in res['hypotheses'] if x['id'] == m['cause'])
+        h['model_prediction']['best_match']['worst_relative_mismatch'] = 0.06
+        self.assertFalse(self._cause(res)['marks']['available'])
+        # a roll: the marks a turn with it; the tolerances are those of the screening
+        self.assertLessEqual(set(bpl.MILL_TURNING_CAUSES), set(bpl.CAUSES))
+        for cid in ('work_roll_borne_marks', 'backup_roll_borne_marks'):
+            self.assertEqual(bpl.MILL_TURNING_CAUSES[cid][1], bdiag.ROLL_MARK_TOLERANCE)
+        roll = {'strip_map': {'hypothesis_id': 'work_roll_borne_marks', 'predicted_pitch_m': 0.47,
+                              'observed_pitch_m': 0.468},
+                'hypotheses': [{'id': 'work_roll_borne_marks', 'model_prediction': {
+                    'mark_count_used': 2, 'mark_count_worst_relative_mismatch': 0.004}}]}
+        m = bpl._mill3d_marks(roll, {})
+        self.assertEqual((m['marks_per_turn'], m['place']), (2, 'work_rolls'))
+        roll['hypotheses'][0]['model_prediction']['mark_count_worst_relative_mismatch'] = 0.04
+        self.assertFalse(bpl._mill3d_marks(roll, {})['available'])
+
+    def test_flatness_of_the_pass_under_study(self):
+        for name in ('setup-check', 'along-coil'):
+            res, passes = self._setup(name)
+            lv = res['width']['roll_stack']['levels']
+            self.assertEqual([p['mill3d']['flat']['available'] for p in passes],
+                             [p['is_case_pass'] for p in passes])
+            f = next(p for p in passes if p['is_case_pass'])['mill3d']['flat']
+            self.assertEqual(len(f['estimates']), 2)
+            for e, n in zip(f['estimates'], bpl.STACK_LEVELS):
+                st = lv[n]['base']['i_units']
+                self.assertEqual((e['x_m'], e['i_units'], e['half']),
+                                 (st['x_m'], st['i_units'], True))
+            row = next(r for p in res['setup_check']['passes'] if p['is_case_pass']
+                       for r in p['rows'] if r['class_id'] == 'flatness')
+            self.assertEqual(f['row_i_units'], row['value_range'])
+            for p in passes:
+                if not p['is_case_pass']:
+                    self.assertTrue(p['mill3d']['flat']['case_pass_only'])
+
+    def test_chatter_of_the_row(self):
+        res, passes = self._setup('along-coil')
+        sweep = {r['label']: r for r in res['schedule_sweep']['rows']}
+        seen = 0
+        for p, src in zip(passes, res['setup_check']['passes']):
+            c = p['mill3d']['chatter']
+            row = next((r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks'),
+                       None)
+            self.assertEqual(c['available'], bool(row) and row['kind'] != 'within')
+            if c['available']:
+                seen += 1
+                self.assertEqual((c['kind'], c['value'], c['limit'], c['margin']),
+                                 (row['kind'], row['value'], row['limit'], row['margin']))
+                s = sweep[src['label']]
+                self.assertEqual(c['frequencies_hz'], [
+                    s['onset_frequency_hz'], s['onset_frequency_without_bite_damping_hz']])
+        self.assertEqual(seen, 3)
+
+    def test_words_and_page(self):
+        w = bpl.MILL_VIEW_WORDS
+        for k in ('show', 'show_none', 'show_old', 'show_model', 'heat', 'flat', 'marks', 'waves',
+                  'chatter', 'waves_scale', 'chatter_scale'):
+            self.assertTrue(w[k].strip(), k)
+        self.assertIn('slowed down and much larger', w['chatter_scale'])
+        self.assertIn('run it again', w['no_coils'])
+        src = (SOURCES / '06m_mill3d_overlays.js').read_text(encoding='utf-8')
+        self.assertIn(src, self.js)
+        self.assertEqual([x for x in bpl.FORBIDDEN if x in src.lower()], [])
+        # the shake is never started under reduced motion, nor is anything drawn unasked
+        chatter = src[src.index('chatter: function (ov, sum, d)'):src.index('// called whenever')]
+        self.assertIn('still = m3dReduce()', chatter)
+        self.assertLess(chatter.index('if (still)'), chatter.index('ov.shake = '))
+        self.assertEqual(src.count('ov.shake = '), 1)
+        self.assertIn("show: ''", self.js[self.js.index('var V3 = {'):][:1200])
+        # "depends on the estimate" is told from "less than 10 % left" by stripes
+        self.assertIn('.m3d-striped{background-image:repeating-linear-gradient(', assets.APP_CSS)
+        self.assertIn("id === 'depends' ? ' m3d-striped' : ''", self.js)
 
 
 def _rgb(hexa):

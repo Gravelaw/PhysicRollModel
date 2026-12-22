@@ -15,7 +15,7 @@
     parts: {}, anchors: {}, corners: null, info: {}, spin: [], ticks: null, path: null, key: null, mode: null,
     az: 0, el: 0, dist: 10, home: null, target: null, view: null, move: null, sel: null, hover: null, hi: null, name: '',
     noz: [], nozHi: {}, status: null, by: 'limit', subs: {}, coils: {}, strips: [], pb: null, side: 'pass', playing: false, raf: 0, last: 0, t: 0, slot: null, visible: true,
-    mats: [], entries: [], drag: null, ro: null, io: null, mq: null, legend: true, pin: '', failed: false};
+    ov: null, ovKey: '', show: '', why: '', halves: [], shakeRaf: 0, mats: [], entries: [], drag: null, ro: null, io: null, mq: null, legend: true, pin: '', failed: false};
   function m3dWords() { return (M && M.mill_places && M.mill_places.words) || {}; }
   function m3dPlace(id) {
     var mp = M.mill_places;
@@ -95,6 +95,7 @@
     V3.r = null; V3.canvas = null; V3.scene = null; V3.root = null; V3.key = null; V3.mode = null; V3.mats = [];
     V3.sel = null; V3.hover = null; V3.slot = null; V3.target = null; V3.view = null; V3.move = null; V3.touched = false; V3.bands = null; V3.corners = null; V3.labAt = null;
     V3.status = null; V3.subs = {}; V3.coils = {}; V3.strips = []; V3.pb = null; V3.side = 'pass'; V3.playing = false;
+    V3.ov = null; V3.ovKey = ''; V3.halves = []; m3dvForget();
     app.querySelectorAll('.m3d-here').forEach(function (n) { n.classList.remove('m3d-here'); });
   }
 
@@ -107,7 +108,7 @@
       '<button type="button" class="btn" data-m3d-act="reset">Reset view</button></div>';
   }
   function m3dStage(result) {
-    return '<div class="m3d-stage"><div class="m3d-view"></div><div class="m3d-labels" aria-hidden="true"></div>' +
+    return '<div class="m3d-stage"><div class="m3d-view"></div><div class="m3d-labels" aria-hidden="true"></div>' + (result === null ? '' : '<div class="m3d-key" hidden></div>') +
       '<p class="m3d-msg" role="status">Loading the 3D view…</p>' + m3dTools(result) + '</div>';
   }
   function m3dHonest(more) {
@@ -130,7 +131,7 @@
   function m3dMillSlot() {
     if (!V3.on || !M.mill_places) { return ''; }
     return '<div class="m3dcols"><div class="m3d" data-m3d="mill" data-m3d-state="loading" role="group" aria-label="The mill in 3D: its parts lead to their questions">' +
-      '<div class="m3d-grid">' + m3dStage(false) + '<div class="m3d-side" id="m3d-side">' + m3dSideMill() + '</div></div>' +
+      '<div class="m3d-grid">' + m3dStage(null) + '<div class="m3d-side" id="m3d-side">' + m3dSideMill() + '</div></div>' +
       '<div class="m3d-places" role="group" aria-label="Places on the mill">' + m3dPlaceButtons() + '</div>' + m3dHonest() + m3dLegend(false) + '</div><div class="m3dform">';
   }
   function m3dMillEnd() { return V3.on && M.mill_places ? '</div></div>' : ''; }
@@ -193,11 +194,12 @@
   // the result: the card "On the mill" after the headline (a band cause result only)
   function m3dCard(sum) {
     if (!V3.on || !M.mill_places || !m3dBandResult(sum)) { return ''; }
-    var bands = m3dBandsOf(sum).length > 0;
+    var bands = m3dBandsOf(sum).length > 0, rid = String(S.run && S.run.id);
+    if (V3.mode !== 'result' || V3.runId !== rid) { V3.runId = rid; m3dvForget(); }      // another result: nothing drawn yet
     return '<section class="card noprint m3dcard" id="onmill"><h2>On the mill</h2>' +
       '<p class="howto">How to read this: orange is the part where the selected cause sits' + (bands ? ', dark stripes are the bands you saw' : '') + '. Select another cause in the shortlist to move it.</p>' +
       '<div class="m3d" data-m3d="result" data-m3d-state="loading" role="group" aria-label="The mill in 3D with the selected cause">' + m3dLegend(bands) +
-      '<div class="m3d-grid">' + m3dStage(true) + '<div class="m3d-side" id="m3d-side">' + m3dSideResult(sum) + '</div></div>' + m3dHonest(m3dWords().motion) + '</div></section>';
+      '<div class="m3d-grid"><div class="m3ds-bar" data-m3dv-part="bar">' + m3dvBar(sum) + '</div>' + m3dStage(true) + '<div class="m3d-side" id="m3d-side">' + m3dSideResult(sum) + '</div></div>' + m3dHonest(m3dWords().motion) + '</div></section>';
   }
   // the frame of the headline, the card and the shortlist: the card stays in view as long as the
   // shortlist is on the screen, and no longer (above it, or beside it on a wide window)
@@ -221,7 +223,7 @@
   function m3dSideResult(sum) {
     var c = m3dCause(sum);
     if (!c) { return '<p class="small soft">No cause to show.</p>'; }
-    var place = m3dPlace(M.mill_places.causes[c.id]), sv = sum.strip_view, h = '';
+    var place = m3dPlace(M.mill_places.causes[c.id]), sv = sum.strip_view, h = m3dvPanel(sum);
     h += '<p class="small soft m3d-for">' + (c.id === sum.shortlist_ids[0] && c.id !== S.openCause ? 'Best-fitting cause' : 'Selected cause') + '</p>';
     h += '<h3>' + esc(c.name) + '</h3><p>' + standWords(c) + '</p>';
     h += '<p>Where on the mill: <strong>' + esc(place ? place.label : 'not placed') + '</strong>.</p>';
@@ -275,6 +277,7 @@
     (show.nozzles || []).forEach(function (n) { V3.nozHi[n.index] = true; });
     m3dBands(show.bands || []);
     Object.keys(show.data || {}).forEach(function (k) { slot.setAttribute(k, show.data[k]); });
+    m3dvApply(slot);
     slot.setAttribute('data-m3d-place', V3.hi || '');
     slot.setAttribute('data-m3d-bands', String(V3.bands ? V3.bandAt.length : 0));
     slot.setAttribute('data-m3d-nozzles', (show.nozzles || []).map(function (n) { return n.number; }).join(','));
@@ -375,6 +378,13 @@
     M.mill_places.kinds.forEach(function (k) { pal[k.id] = m3dTok(k.token); });
     return pal;
   }
+  // stripes across the screen on a material (its uniform "stripe"): a status that has the colour of
+  // another one is told apart by them, on the part as in the legend
+  function m3dStripes(sh) {
+    sh.uniforms.m3Stripe = this.userData.stripe; sh.uniforms.m3To = this.userData.stripeTo;
+    sh.fragmentShader = 'uniform float m3Stripe;\nuniform vec3 m3To;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+      'if (m3Stripe > 0.5 && mod(gl_FragCoord.x + gl_FragCoord.y, 14.0) < 6.0) { outgoingLight = mix(outgoingLight, m3To, 0.8); }\n#include <opaque_fragment>');
+  }
   var M3D_FINISH = {strip: [0.28, 0.3], work: [0.3, 0.3], backup: [0.25, 0.42], guide: [0.25, 0.38], frame: [0, 0.8],
     spray: [0.1, 0.5], measure: [0.05, 0.55], drive: [0.05, 0.65]};       // metalness, roughness
 
@@ -384,13 +394,14 @@
   // running direction; r = 0 is a point (the roll gap). Returns the points, the gap's index and on how
   // many of the rolls between the coils the strip lies
   function m3dPath(circles) {
-    var pts = [], gap = 0, ang = [], lies = 0, i;
+    var pts = [], gap = 0, ang = [], lies = 0, at = [], i;
     for (i = 0; i < circles.length - 1; i++) {
       var a = circles[i], b = circles[i + 1], dx = b.x - a.x, dy = b.y - a.y, D = Math.hypot(dx, dy);
       ang.push(Math.atan2(dy, dx) + Math.acos(Math.max(-1, Math.min(1, (a.r - b.r) / D))));
     }
     function put(c, t) { pts.push([c.x + c.r * Math.cos(t), c.y + c.r * Math.sin(t)]); }
     circles.forEach(function (c, k) {
+      at.push(pts.length);
       if (k === 0) { put(c, ang[0]); return; }
       if (k === circles.length - 1) { put(c, ang[k - 1]); return; }
       if (!c.r) { gap = pts.length; pts.push([c.x, c.y]); return; }
@@ -399,7 +410,7 @@
       lies += 1;
       for (var j = 0; j <= n; j++) { put(c, t0 + (t1 - t0) * j / n); }
     });
-    return {pts: pts, gap: gap, lies: lies};
+    return {pts: pts, gap: gap, lies: lies, at: at};       // at: the first point on each circle
   }
   // a ribbon along points of that line: from z0 to z1 across the width, lifted off the strip
   function m3dRibbon(P, z0, z1, lift) {
@@ -438,7 +449,7 @@
     if (window.IntersectionObserver) { V3.io = new IntersectionObserver(function (es) { V3.visible = es[es.length - 1].isIntersecting; if (V3.visible && V3.playing) { m3dLoop(); } }); }
     if (window.matchMedia && !V3.mq) {
       V3.mq = window.matchMedia('(prefers-color-scheme: dark)');
-      var redo = function () { if (V3.r) { m3dColours(); m3dDraw(); } };
+      var redo = function () { if (V3.r) { if (V3.slot && V3.root) { m3dvApply(V3.slot); } m3dColours(); m3dDraw(); } };
       if (V3.mq.addEventListener) { V3.mq.addEventListener('change', redo); } else if (V3.mq.addListener) { V3.mq.addListener(redo); }
     }
   }
@@ -454,7 +465,7 @@
     var T = window.THREE, pal = m3dPal(), kinds = M.mill_places.place_kinds;
     if (V3.root) { V3.scene.remove(V3.root); m3dFree(V3.root); }
     var root = new T.Group(), cache = {}; V3.coils = {};
-    V3.root = root; V3.parts = {}; V3.anchors = {}; V3.mats = []; V3.spin = []; V3.info = d.info; V3.nozMeshes = []; V3.bands = null;
+    V3.root = root; V3.parts = {}; V3.anchors = {}; V3.mats = []; V3.spin = []; V3.info = d.info; V3.nozMeshes = []; V3.bands = null; V3.ov = null; V3.ovKey = ''; V3.halves = []; V3.stripCut = 0;
     // one box and one cylinder for the whole model, scaled; one material per kind and place
     var gBox = new T.BoxGeometry(1, 1, 1), gCyl = new T.CylinderGeometry(1, 1, 1, 56), gBoxE = new T.EdgesGeometry(gBox, 30), gCylE = new T.EdgesGeometry(gCyl, 30);
     var line = new T.LineBasicMaterial({color: pal.edge, transparent: true, opacity: 0.4});
@@ -466,6 +477,7 @@
       var f = M3D_FINISH[role] || [0, 0.8];
       var m = new T.MeshStandardMaterial({color: pal[role], roughness: f[1], metalness: f[0], transparent: !!opts.opacity,
         opacity: opts.opacity || 1, side: opts.side || 0, depthWrite: !opts.opacity});
+      m.userData.stripe = {value: 0}; m.userData.stripeTo = {value: new T.Color(pal.bg)}; m.onBeforeCompile = m3dStripes;
       V3.mats.push({mat: m, role: role, place: place, keep: !!opts.keep, entry: !!opts.entry});
       cache[key] = m;
       return m;
@@ -497,10 +509,12 @@
     // the stand: work and backup rolls between two housing windows
     var yWt = rw + t / 2, yWb = -rw - t / 2, yBt = yWt + rw + rb, yBb = yWb - rw - rb2;
     var zw = L / 2 + 0.3, nk = 0.3, zP = -(L / 2 + 1.25);
-    roll(rw, L, 'work_rolls', 0, yWt, 1, nk);
-    roll(rw, L, 'work_rolls', 0, yWb, -1, nk);
-    roll(rb, d.Lb, 'backup_rolls', 0, yBt, -1, zw - d.Lb / 2);
-    roll(rb2, d.Lb, 'backup_rolls', 0, yBb, 1, zw - d.Lb / 2);
+    // the upper and the lower half of the stack (what shakes when chatter is shown)
+    function half(o, s) { V3.halves.push({obj: o, s: s}); return o; }
+    half(roll(rw, L, 'work_rolls', 0, yWt, 1, nk), 1);
+    half(roll(rw, L, 'work_rolls', 0, yWb, -1, nk), -1);
+    half(roll(rb, d.Lb, 'backup_rolls', 0, yBt, -1, zw - d.Lb / 2), 1);
+    half(roll(rb2, d.Lb, 'backup_rolls', 0, yBb, 1, zw - d.Lb / 2), -1);
     var hx = Math.max(rb, rb2) + 0.1, yTop = yBt + rb + 0.42, yBot = yBb - rb2 - 0.3, post = 0.18, dz = 0.3;
     // the housing window on the operator side (towards the viewer) is drawn see-through
     [-zw, zw].forEach(function (z) {
@@ -509,10 +523,10 @@
       add(at(box(2 * hx + 2 * post, 0.24, dz, hm), 0, yTop + 0.12, z), 'stand');
       add(at(box(2 * hx + 2 * post, 0.24, dz, hm), 0, yBot - 0.12, z), 'stand');
       // chocks: the boxes that carry the roll necks
-      add(at(box(1.35 * rb, 1.35 * rb, 0.22, cm), 0, yBt, z), 'stand');
-      add(at(box(1.35 * rb2, 1.35 * rb2, 0.22, cm), 0, yBb, z), 'stand');
-      add(at(box(1.7 * rw, 1.6 * rw, 0.2, cm), 0, yWt, z), 'stand');
-      add(at(box(1.7 * rw, 1.6 * rw, 0.2, cm), 0, yWb, z), 'stand');
+      half(add(at(box(1.35 * rb, 1.35 * rb, 0.22, cm), 0, yBt, z), 'stand'), 1);
+      half(add(at(box(1.35 * rb2, 1.35 * rb2, 0.22, cm), 0, yBb, z), 'stand'), -1);
+      half(add(at(box(1.7 * rw, 1.6 * rw, 0.2, cm), 0, yWt, z), 'stand'), 1);
+      half(add(at(box(1.7 * rw, 1.6 * rw, 0.2, cm), 0, yWb, z), 'stand'), -1);
       // the gap cylinders between the top beam and the top backup chock
       var c0 = yBt + 0.675 * rb, c1 = yTop;
       add(at(cylY(Math.min(0.16, 0.45 * rb), c1 - c0, mat(kinds.gap, 'gap'), true), 0, (c0 + c1) / 2, z), 'gap');
@@ -561,7 +575,7 @@
     var run = [en.coil].concat(en.rolls.slice().reverse(), [{x: -d.Se, y: -d.re, r: d.re}, {x: 0, y: 0, r: 0},
       {x: d.xS, y: lift - rs, r: rs}, {x: d.Sx, y: -d.rd, r: d.rd}], ex.rolls, [ex.coil]);
     var path = m3dPath(run), P = path.pts;
-    V3.path = P; V3.pathGap = path.gap; V3.run = {xR: xR, yR: yR, lies: path.lies + ' of ' + run.filter(function (c, k) { return c.r && k > 0 && k < run.length - 1; }).length};
+    V3.path = P; V3.pathGap = path.gap; V3.pathExit = path.at[en.rolls.length + 4]; V3.run = {xR: xR, yR: yR, lies: path.lies + ' of ' + run.filter(function (c, k) { return c.r && k > 0 && k < run.length - 1; }).length};
     var yF = Math.min(yBot - 0.24, yU - d.Ru - 0.15, yR - d.Rr - 0.15);
     // two pieces, before and after the gap: a set-up result colours the exit one
     V3.circles = run; V3.stripT = t / 2;
@@ -688,8 +702,8 @@
     var ia = 1.0, x = w.rewind.x + (w.rewind.R + d.ri) * Math.sin(ia), y = w.rewind.y + (w.rewind.R + d.ri) * Math.cos(ia);
     V3.iron.position.x = x; V3.iron.position.y = y; V3.anchors.ironing.x = x; V3.anchors.ironing.y = y;
     var path = m3dPath(V3.circles), P = path.pts, len = m3dLengths(P);
-    V3.path = P; V3.pathGap = path.gap;
-    V3.strips.forEach(function (s, k) { s.geometry.dispose(); s.geometry = m3dRibbon(k ? P.slice(path.gap) : P.slice(0, path.gap + 1), d.zo - d.W / 2, d.zo + d.W / 2, V3.stripT); });
+    V3.path = P; V3.pathGap = path.gap; V3.pathExit = path.at[V3.circles.length - 2 - d.idle.exit.length];
+    V3.strips.forEach(function (s, k) { s.geometry.dispose(); s.geometry = m3dRibbon(k ? P.slice(path.gap + V3.stripCut) : P.slice(0, path.gap + 1), d.zo - d.W / 2, d.zo + d.W / 2, V3.stripT); });
     V3.ticks.total = len.total; V3.ticks.seg = len.seg; m3dTicks(0);
     // the shadow is drawn again only after a change that can be seen
     if (Math.abs((V3.shadeAt || 0) - w.unwind.R) > 0.02) { V3.shadeAt = w.unwind.R; V3.r.shadowMap.needsUpdate = true; }
@@ -710,10 +724,10 @@
     var P = V3.path.slice(V3.pathGap), R = V3.run, ringG = new T.CylinderGeometry(1, 1, 1, 56, 1, true);
     bands.forEach(function (b) {
       var bw = Math.min(Math.max(b.width_m || 0, 0.075 * d.W), near * 0.6), z = b.x_m - d.L / 2;
-      var s = new T.Mesh(m3dRibbon(P, z - bw / 2, z + bw / 2, 0.008), m); s.userData.place = 'strip'; g.add(s);
+      var s = new T.Mesh(m3dRibbon(P, z - bw / 2, z + bw / 2, 0.008), m); s.userData.place = 'strip'; s.userData.flat = true; g.add(s);
       var ring = new T.Mesh(ringG, m); ring.rotation.x = Math.PI / 2; ring.scale.set(d.Rr + 0.006, bw, d.Rr + 0.006);
       ring.position.set(R.xR, R.yR, z); ring.userData.place = 'strip'; g.add(ring);
-      V3.bandAt.push({z: z, mm: Math.round((z - (d.zo - d.W / 2)) * 1000)});
+      V3.bandAt.push({z: z, w: bw, mm: Math.round((z - (d.zo - d.W / 2)) * 1000)});
     });
     V3.bands = g; V3.root.add(g);
   }
@@ -722,6 +736,7 @@
     var tk = V3.ticks; if (!tk) { return; }
     var T = window.THREE, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), size = new T.Vector3(0.05, 0.003, 0.014), p = new T.Vector3(), P = V3.path;
     V3.t = (V3.t + adv) % tk.total;
+    m3dvMove(adv);
     for (var i = 0; i < tk.n; i++) {
       var s = (i * tk.total / tk.n + V3.t) % tk.total, j = 0;
       while (j < tk.seg.length - 1 && s > tk.seg[j]) { s -= tk.seg[j]; j += 1; }
@@ -743,7 +758,7 @@
     var lim = V3.status && V3.by === 'limit';
     function said(x) { return !x.keep && !x.entry && x.place && x.role === M.mill_places.place_kinds[x.place] ? pal.status[V3.status[x.place]] : null; }
     function own(x) { return !lim || x.keep || x.role === 'core' ? pal[x.role] : said(x) || pal.neutral; }
-    var T = window.THREE, pal = m3dPal(), mx = new T.Matrix4(), bg = new T.Color(pal.bg), hi = V3.hi, hov = V3.hover;
+    var T = window.THREE, pal = m3dPal(), mx = new T.Matrix4(), bg = new T.Color(pal.bg), hi = V3.hi, hov = V3.hover, striped = [];
     V3.r.setClearColor(bg, 1);
     V3.mats.forEach(function (x) {
       var c = new T.Color(own(x)), on = x.place && x.place === hi;
@@ -751,12 +766,18 @@
       else if (on) { c.lerp(new T.Color(pal.hi), x.role === 'core' ? 0.5 : 0.9); }
       else if (hi && !x.keep && !lim) { c.lerp(bg, x.role === 'strip' ? 0.05 : 0.14); }
       x.mat.color.copy(c);
+      if (x.mat.userData.stripe) {            // "depends on the estimate": striped, as in the legend
+        x.mat.userData.stripe.value = lim && !on && !x.inst && !x.keep && x.role !== 'core' && said(x) && V3.status[x.place] === 'depends' ? 1 : 0;
+        x.mat.userData.stripeTo.value.set(m3dTok('--card'));
+        if (x.mat.userData.stripe.value && striped.indexOf(x.place) < 0) { striped.push(x.place); }
+      }
       if (x.place && x.place === hov && !on) { x.mat.emissive.copy(x.inst ? new T.Color(own(x)) : c); x.mat.emissiveIntensity = 0.35; }
       else if (on && !x.inst) { x.mat.emissive.set(pal.hi); x.mat.emissiveIntensity = 0.18; }
       // a status keeps its colour in the shade: it must be read at a glance
       else if (lim && !x.inst && said(x)) { x.mat.emissive.copy(c); x.mat.emissiveIntensity = 0.6 * (1 - Math.max(c.r, c.g, c.b)); }
       else { x.mat.emissive.set(0x000000); }
     });
+    if (lim && V3.slot) { V3.slot.setAttribute('data-m3ds-striped', striped.sort().join(' ')); }
     (V3.nozMeshes || []).forEach(function (im) {
       V3.noz.forEach(function (n, i) {
         var c = new T.Color(V3.nozHi[n.index] ? pal.band : hi === 'sprays' ? pal.hi : own({role: 'spray', place: 'sprays'}));
@@ -813,10 +834,12 @@
   // a fixed view: at once, or with a short move (never under reduced motion)
   function m3dView(id, move) {
     // the buttons stand in a column at the right of a low, wide picture, else in a row under the parts
-    var v = M3D_VIEWS[id], pts = V3.home.pts, tb = V3.slot && V3.slot.querySelector('.m3d-tools'), col = tb && tb.offsetWidth < 160;
+    var v = M3D_VIEWS[id] || M3DV_VIEWS[id], pts = V3.home.pts, tb = V3.slot && V3.slot.querySelector('.m3d-tools'), col = tb && tb.offsetWidth < 160;
     if (v.parts) { pts = []; v.parts.forEach(function (pl) { V3.corners[pl].forEach(function (c) { pts = pts.concat(c); }); }); }
-    var lab = V3.bandAt && V3.bandAt.length && V3.bands ? 1 : 0;       // room for the band labels
-    var f = m3dFit(pts, v.az, v.el, [14, 14 + (col ? tb.offsetWidth : 0) + (id === 'above' && lab ? 72 : 0), 12, tb && !col ? tb.offsetHeight + 14 : 10]);
+    var lab = V3.bandAt && V3.bandAt.length && V3.bands ? 1 : 0;       // room for the band labels, and above an overlay
+    // clear of the key of an overlay: beside it in a low, wide picture, else below it
+    var kb = V3.ov && V3.slot && V3.slot.querySelector('.m3d-key'), low = V3.sizeW > 2.2 * V3.sizeH;
+    var f = m3dFit(pts, v.az, v.el, [kb && low ? kb.offsetLeft + kb.offsetWidth + 8 : 14, 14 + (col ? tb.offsetWidth : 0) + (id === 'above' && lab ? 72 : 0), kb && !low ? kb.offsetTop + kb.offsetHeight + 8 : 12, tb && !col ? tb.offsetHeight + 14 : 10]);
     if (id === 'whole') { V3.home.dist = f.dist; }
     V3.touched = false; V3.view = id;
     if (V3.slot) { V3.slot.setAttribute('data-m3d-view', id); }
@@ -894,17 +917,19 @@
     var pins = V3.mode === 'mill' ? M.mill_places.places.filter(function (p) { return m3dTypical(p.id); }).map(function (p) { return p.id; }) : [];
     // a set-up result: the parts that are not within their limits carry the mark of their status
     var stat = V3.status && V3.by === 'limit' ? Object.keys(V3.status).filter(function (p) { return V3.status[p] && V3.status[p] !== 'within' && V3.anchors[p]; }) : [];
-    var key = [w, h, pl, V3.hi, V3.mode, V3.name, pins.join(), stat.map(function (p) { return p + V3.status[p]; }).join(), V3.coils.unwind ? Math.round(V3.coils.unwind.R * 50) + '/' + Math.round(V3.coils.rewind.R * 50) : '', V3.bandKey, V3.az.toFixed(4), V3.el.toFixed(4), V3.dist.toFixed(3), V3.target.x.toFixed(3), V3.target.y.toFixed(3), V3.target.z.toFixed(3)].join('|');
+    var key = [w, h, pl, V3.hi, V3.mode, V3.name, pins.join(), stat.map(function (p) { return p + V3.status[p]; }).join(), V3.coils.unwind ? Math.round(V3.coils.unwind.R * 50) + '/' + Math.round(V3.coils.rewind.R * 50) : '', V3.bandKey, V3.ovKey, V3.az.toFixed(4), V3.el.toFixed(4), V3.dist.toFixed(3), V3.target.x.toFixed(3), V3.target.y.toFixed(3), V3.target.z.toFixed(3)].join('|');
     if (lay.getAttribute('data-key') === key) { return; }
     lay.setAttribute('data-key', key);
     var html = '', lines = '', taken = [], tools = V3.slot.querySelector('.m3d-tools');
     if (tools) { taken.push({x0: tools.offsetLeft - 4, y0: tools.offsetTop - 4, x1: tools.offsetLeft + tools.offsetWidth + 4, y1: tools.offsetTop + tools.offsetHeight + 4}); }
+    var kb = V3.ov && V3.slot.querySelector('.m3d-key');
+    if (kb) { taken.push({x0: 0, y0: 0, x1: kb.offsetLeft + kb.offsetWidth + 4, y1: kb.offsetTop + kb.offsetHeight + 4}); }
     function lead(x, y, r, cls) {
       var tx = Math.max(r.x0, Math.min(r.x1, x)), ty = Math.max(r.y0, Math.min(r.y1, y));
       lines += '<line class="' + cls + '" x1="' + tx.toFixed(1) + '" y1="' + ty.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"/><circle class="' + cls + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.5"/>';
     }
     // the bands: in a row above the strip after the gap, or beside the coil when seen from above
-    var bs = V3.bands ? V3.bandAt.slice(0, 12) : [], d = V3.dims, T = window.THREE;
+    var bs = V3.bands && !(V3.ov && V3.ov.kind === 'heat') ? V3.bandAt.slice(0, 12) : [], d = V3.dims, T = window.THREE;
     if (bs.length) {
       var flat = V3.el > 1.1, st = flat ? {x: V3.run.xR, y: V3.run.yR + d.Rr} : {x: d.Sx, y: 0.01};
       var ed = [-d.W / 2, d.W / 2].map(function (z) { return m3dProj(new T.Vector3(st.x, st.y, d.zo + z)); });
@@ -926,6 +951,13 @@
         html += '<span class="m3d-band" data-mm="' + q.b.mm + '" data-x="' + q.x.toFixed(1) + '" data-y="' + q.y.toFixed(1) + '" style="left:' + q.r.x0.toFixed(1) + 'px;top:' + q.r.y0.toFixed(1) + 'px;width:' + lw(q).toFixed(1) + 'px">' + esc(q.b.mm.toLocaleString('en-GB')) + ' mm</span>';
       });
     }
+    m3dvTags().forEach(function (q) {
+      var tw = 14 + 7.2 * q.text.length, r = {x0: Math.max(4, Math.min(w - tw - 4, q.x - tw / 2)), y0: Math.max(4, Math.min(h - 24, q.y + q.dy - 10))};
+      r.x1 = r.x0 + tw; r.y1 = r.y0 + 20;
+      for (var n = 0; n < 8 && taken.some(function (o) { return m3dOver(r, o, 2) > 0; }); n++) { r.y0 += q.dy < 0 ? -22 : 22; r.y1 = r.y0 + 20; if (r.y0 < 4) { r.y0 = 4; r.y1 = 24; r.x0 += tw / 2; r.x1 += tw / 2; } }
+      lead(q.x, q.y, r, 'b'); taken.push(r);
+      html += '<span class="m3d-band m3dv-tag" style="left:' + r.x0.toFixed(1) + 'px;top:' + r.y0.toFixed(1) + 'px;width:' + tw.toFixed(1) + 'px">' + esc(q.text) + '</span>';
+    });
     pins.forEach(function (p) {
       var q = V3.anchors[p] && m3dProj(V3.anchors[p]);
       if (p !== V3.hi && q && q.z < 1 && q.x > 0 && q.x < w && q.y > 0 && q.y < h) { html += '<span class="m3d-pin" style="left:' + Math.round(q.x) + 'px;top:' + Math.round(q.y) + 'px">!</span>'; }

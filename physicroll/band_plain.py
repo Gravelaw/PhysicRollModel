@@ -6378,7 +6378,8 @@ MILL_ROW_PLACES = {
 # the kinds of status a part can take, the worst first (a part takes the first kind any of its rows
 # has; a part without one is drawn neutral, ``MILL_NEUTRAL``): kind, legend words, the
 # CSS token of its colour, those of the table. "Depends on the estimate" shares the amber of "close"
-# (its own colour in the table is too near the red to be told apart on a lit model) and keeps its mark
+# (its own colour in the table is too near the red to be told apart on a lit model), drawn striped on
+# the part and in the legend, and keeps its mark
 MILL_ROW_KINDS = (
     ('outside', 'outside the limit', '--out'),
     ('depends', 'depends on the estimate', '--cl'),
@@ -6431,9 +6432,33 @@ MILL_VIEW_WORDS = {
     'limits': 'The colours are margins from a screening model against published or entered limits, '
               'or limits the tool computes itself; not a verdict on the product.',
     'compressed': 'Time is compressed, the start and the end less than the run.',
-    'no_coils': 'This result was stored by an earlier version of the app and has no coil sizes to '
-                'play. Run the set-up check again to play the coil on the model.',
+    'no_coils': 'Stored by an earlier version of the app, without the coil sizes: run it again '
+                'to play the coil.',
+    # package 3: what the model computed, drawn on the mill ("Show")
+    'show': 'Show',
+    'show_none': 'None',
+    'show_old': 'Stored by an earlier version of the app: run it again to show this.',
+    'show_model': 'Numbers of the screening model, not measured on your mill.',
+    'heat': 'Spray and roll heat',
+    'flat': 'Band at the exit',
+    'marks': 'Mark spacing',
+    'waves': 'Flatness waves',
+    'chatter': 'Chatter',
+    'waves_scale': 'The length of the waves is only for the drawing: the model gives none.',
+    'chatter_scale': 'Drawn slowed down and much larger: the model gives no size of the shake.',
 }
+# "Mark spacing" is drawn for a cause that is a turning part: cause id -> the key of its
+# prediction with the worst relative mismatch of the entered spacings, and the largest one the
+# screening takes as a match (the rules of ``band_diagnosis``: 3 % for a roll, 5 % for a gear or
+# a bearing, 10 % for a coil)
+MILL_TURNING_CAUSES = {
+    'work_roll_borne_marks': ('mark_count_worst_relative_mismatch', 0.03),
+    'backup_roll_borne_marks': ('mark_count_worst_relative_mismatch', 0.03),
+    'order_locked_drive_or_bearing_excitation': ('worst_relative_mismatch', 0.05),
+    'coil_or_mandrel_locked_marks': ('matched_coil_worst_relative_mismatch', 0.10),
+}
+# below this the model's flatness across the width is a straight line (I-units)
+MILL_FLAT_NOTHING = 0.05
 
 
 def mill_groups_of_step3():
@@ -8434,6 +8459,113 @@ def _strip_view(result):
         out['predicted'], out['matches'] = [], []
     out['band_width_m'] = obs.get('band_width_m')
     return out
+
+
+def _mill3d_heat(result):
+    w = result.get('width')
+    ts = w.get('thermal_steady') if _good(w) else None
+    if not _good(ts) or not ts.get('surface_temperature_k'):
+        return {'available': False,
+                'reason': 'This run did not compute the temperature across the roll.'}
+    stripes = bool(ts.get('stripes'))
+    cool = ((result.get('inputs') or {}).get('width_model') or {}).get('coolant_temperature_k')
+    if not stripes and not _isnum(cool):
+        return {'available': False, 'reason': 'The sprays leave no stripe on the roll.'}
+    return {'available': True, 'against': 'healthy' if stripes else 'coolant',
+            'z_m': ts['z_m'], 'surface_temperature_k': ts['surface_temperature_k'],
+            'healthy_surface_temperature_k': ts['healthy_surface_temperature_k'],
+            'coolant_temperature_k': cool,
+            'max_rise_k': ts.get('max_surface_excess_temperature_k')}
+
+
+def _mill3d_flatness(result):
+    w = result.get('width')
+    st = ((w.get('shape') or {}).get('steady') if _good(w) else None) or {}
+    iu = st.get('i_units_with_feedback')
+    if not _good(st) or not iu:
+        return {'available': False,
+                'reason': 'This run did not compute the flatness across the width.'}
+    if max(abs(x) for x in iu) < MILL_FLAT_NOTHING:
+        return {'available': False, 'reason': 'The model has no band across the width here.'}
+    return {'available': True, 'z_m': st['z_m'], 'i_units': iu}
+
+
+def _mill3d_marks(result, names):
+    sm = result.get('strip_map') or {}
+    hid, seen, pitch = sm.get('hypothesis_id'), sm.get('observed_pitch_m'), \
+        sm.get('predicted_pitch_m')
+    if seen is None:
+        return {'available': False, 'reason': 'You entered no spacing of marks along the strip.'}
+    h = next((x for x in result.get('hypotheses') or [] if x.get('id') == hid), None)
+    if h is None or pitch is None:
+        return {'available': False, 'reason': 'The spacing you entered fits no turning part.'}
+    if hid not in MILL_TURNING_CAUSES:
+        return {'available': False, 'reason': 'The spacing you entered fits best with a '
+                'vibration, not with a turning part.'}
+    key, most = MILL_TURNING_CAUSES[hid]
+    pr = h.get('model_prediction') or {}
+    best = pr.get('best_match') or {}
+    mis = best.get(key) if hid == 'order_locked_drive_or_bearing_excitation' else pr.get(key)
+    if not _isnum(mis) or mis > most:
+        return {'available': False, 'reason': 'The spacing you entered fits no turning part.'}
+    n = pr.get('mark_count_used')
+    return {'available': True, 'cause': hid, 'cause_name': names.get(hid),
+            'place': MILL_CAUSE_PLACES[hid], 'pitch_m': pitch, 'observed_pitch_m': seen,
+            'observed_at_exit_speed_m_s': sm.get('observed_at_exit_speed_m_s'),
+            'source': clean(words(best.get('description') or '')),
+            'marks_per_turn': n if hid != 'order_locked_drive_or_bearing_excitation' else None}
+
+
+def _mill3d_view(result, names):
+    """What the 3D view can draw of a cause result (issue 97, package 3), each the numbers the
+    result holds, or the reason it has none: the roll's surface temperature along the barrel, the
+    model's flatness across the width, the spacing of the marks along the strip where it fits a
+    turning part. Nothing is computed here (the page draws the difference of two rows)."""
+    return {'heat': _mill3d_heat(result), 'flat': _mill3d_flatness(result),
+            'marks': _mill3d_marks(result, names)}
+
+
+def _mill3d_pass(result, p, rows):
+    """The same of one pass of a set-up check: the flatness across the width by the roll model
+    (held for the pass under study only) and the chatter row with its frequency."""
+    if not p.get('is_case_pass'):
+        flat = {'available': False, 'case_pass_only': True, 'reason':
+                'The shape across the width is computed for the pass under study only.'}
+    else:
+        w = result.get('width')
+        sec = w.get('roll_stack') if _good(w) else None
+        names = _level_plain(sec) if isinstance(sec, dict) else {}
+        est = []
+        for n in STACK_LEVELS if names else ():
+            kind, st = _stack_state(_lv(sec, n))
+            iu = (st or {}).get('i_units')
+            if isinstance(iu, dict) and iu.get('x_m') and iu.get('i_units'):
+                edges = (_lv(sec, n).get('edge_tension') or {}).get('edges') or {}
+                # a half model gives one side of the mill: the page mirrors it
+                est.append({'name': names[n][1], 'half': kind == 'half', 'x_m': iu['x_m'],
+                            'i_units': iu['i_units'],
+                            'edge_outside_model': any(
+                                (e or {}).get('status') == 'EDGE_SLACK_OUTSIDE_LINEAR_MODEL'
+                                for e in edges.values())})
+        row = next((r for r in p.get('rows') or [] if r.get('class_id') == 'flatness'), {})
+        flat = ({'available': True, 'estimates': est, 'row_i_units': row.get('value_range')}
+                if est else
+                {'available': False, 'reason':
+                 'The roll model gave no shape across the width for this pass.'})
+    rv = next((r for r in rows if r.get('id') == 'chatter_marks'), None)
+    if rv is None or rv['kind'] not in dict((k[0], 1) for k in MILL_ROW_KINDS):
+        chat = {'available': False, 'reason': 'Chatter is not assessed on this pass.'}
+    elif rv['kind'] == 'within':
+        chat = {'available': False, 'reason':
+                'The speed is within the chatter limit on this pass, with more than 10 % left.'}
+    else:
+        sw = next((r for r in (result.get('schedule_sweep') or {}).get('rows') or []
+                   if isinstance(r, dict) and r.get('label') == p.get('label')), {})
+        chat = {'available': True, 'kind': rv['kind'], 'value': rv['value'],
+                'limit': rv['limit'], 'margin': rv['margin'],
+                'frequencies_hz': [x for x in (sw.get('onset_frequency_hz'), sw.get(
+                    'onset_frequency_without_bite_damping_hz')) if _isnum(x)]}
+    return {'flat': flat, 'chatter': chat}
 
 
 def _along_view(result, names):
@@ -13950,7 +14082,9 @@ def setup_view(result):
                        'rests_tag': RESTS_TAG if rests else '',
                        # SPEC29 package 18: the model row's thin-gauge lines and the noise line
                        # where their row is folded into "cannot say"
-                       'thin_apart': thin_apart, 'noise_apart': noise_apart})
+                       'thin_apart': thin_apart, 'noise_apart': noise_apart,
+                       # issue 97: what the 3D view can draw of this pass
+                       'mill3d': _mill3d_pass(result, p, rows)})
     rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
     route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
     near = []
@@ -16798,7 +16932,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
         'notes_screen': trust_notes(_flags_plain(result)),
-        'strip_view': _strip_view(result),
+        # mill3d (issue 97): what the 3D view can draw on the mill, a key inside this open view
+        'strip_view': dict(_strip_view(result), mill3d=_mill3d_view(result, names)),
         'along_view': _along_view(result, names),
         'gauge_view': _gauge_view(result),
         'temperature_view': _temperature_view(result),

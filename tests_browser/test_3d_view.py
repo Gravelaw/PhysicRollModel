@@ -12,7 +12,11 @@ the model beside the questions); the three fixed views, the fold of the part col
 label outside its part and the rolls the strip turns are checked the same way. Without WebGL the toggle says one sentence and nothing else
 changes. The state is read from the panel's data attributes, never from pixels (apart from the
 one "not blank" check). Package 2: the card on a set-up result (the class SetupOnTheMill). Headless Chromium draws WebGL in software (SwiftShader); no flag needed.
+Package 3 (the class OverlaysOnTheMill): the control "Show", the numbers drawn against the summary's.
 """
+import json
+import shutil
+
 from physicroll import band_plain as bpl
 
 from tests_browser.base import BrowserCase
@@ -725,3 +729,273 @@ class SetupOnTheMill(BrowserCase):
         self.assertEqual(page.inner_text('.m3ds-play').strip(), '')
         self.assertEqual(self._status(page), expected_status(self.view['setup_view'], self.view['setup_view']['default_pass']))
         self.assert_clean()
+
+
+def make_run(root, ids, demo, new, name, change):
+    """A stored run copied under the id ``new``, its summary changed by ``change(summary)``."""
+    src, dst = root / ids[demo], root / new
+    shutil.copytree(src, dst)
+    for file, edit in (('meta.json', lambda m: m.update(id=new, name=name)), ('summary.json', change)):
+        data = json.loads((dst / file).read_text(encoding='utf-8'))
+        edit(data)
+        (dst / file).write_text(json.dumps(data), encoding='utf-8')
+    ids[new] = new
+
+
+OLD_SETUP, OLD_CAUSE, DEPENDS, ROLL_MARKS = ('c' * 31 + str(i) for i in range(4))
+MID = {'width': 1600, 'height': 900}
+CAUSE_IDS, SETUP_IDS = ['', 'heat', 'flat', 'marks'], ['', 'flat', 'chatter']
+
+
+class OverlaysOnTheMill(BrowserCase):
+    """Package 3: what the model computed, drawn on the mill ("Show"), and three fixes of the card."""
+    engine_demo = SETUP
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        def old_setup(s):
+            for p in s['setup_view']['passes']:
+                del p['mill3d']
+            for p in s['along_coil_view']['passes']:
+                del p['coils']
+
+        def depends(s):          # the touching rolls of F2 within: its bending range is then the worst
+            for g in s['setup_view']['passes'][-1]['groups']:
+                for r in g['rows']:
+                    if r['id'] == 'roll_kiss':
+                        r['kind'] = 'within'
+
+        def roll_marks(s):
+            s['strip_view']['mill3d']['marks'].update(cause='work_roll_borne_marks', cause_name='Work-roll marks', source='',
+                                             place='work_rolls', pitch_m=0.468, marks_per_turn=2)
+        make_run(root, ids, SETUP, OLD_SETUP, 'stored before the coil sizes', old_setup)
+        make_run(root, ids, DEMO, OLD_CAUSE, 'stored before the overlays', lambda s: s['strip_view'].pop('mill3d'))
+        make_run(root, ids, 'setup-check-forces-demo', DEPENDS, 'depends on the estimate', depends)
+        make_run(root, ids, 'bearing-order-demo', ROLL_MARKS, 'marks of a work roll', roll_marks)
+
+    def _open(self, demo, size=SIZE, **media):
+        page = self.open_page(size)
+        if media:
+            page.emulate_media(**media)
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        self.open_run(page, self.ids[demo])
+        page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]', timeout=60000)
+        self.view = self.summary_of(self.ids[demo])
+        return page
+
+    _box = SetupOnTheMill._box
+
+    def _show(self, page, oid):
+        page.click(f'{M3D} [data-m3dv="{oid}"]')
+        page.wait_for_selector(f'{M3D}[data-m3dv-on="{oid}"][data-m3d-moving="no"]')
+
+    def _num(self, page, name):
+        return float(page.get_attribute(M3D, 'data-m3dv-' + name))
+
+    def _offered(self, page):
+        got = page.eval_on_selector_all(f'{M3D} [data-m3dv]', "els => els.map(e => [e.dataset.m3dv, e.getAttribute('aria-disabled') !== 'true'])")
+        return [x[0] for x in got], [x[0] for x in got if x[0] and x[1]]
+
+    def _one(self, page, oid):
+        """Exactly this overlay is on: its button, its key, its panel, with the scale in both."""
+        self.assertEqual(page.eval_on_selector_all(f'{M3D} [data-m3dv][aria-pressed="true"]', 'els => els.map(e => e.dataset.m3dv)'), [oid])
+        self.assertEqual(page.eval_on_selector_all('[data-m3dv-panel]', 'els => els.map(e => e.dataset.m3dvPanel)'), [oid] if oid else [])
+        self.assertEqual(page.is_visible('.m3d-key'), bool(oid))
+        if oid:
+            self.assertIn(bpl.MILL_VIEW_WORDS['show_model'], page.inner_text('[data-m3dv-panel]'))
+            tris, calls = map(int, page.get_attribute(M3D, 'data-m3d-cost').split())
+            self.assertLess(tris, 40000)
+            self.assertLess(calls, 260)
+
+    def test_offered_where_the_result_has_the_numbers(self):
+        for demo, ids, on in ((DEMO, CAUSE_IDS, ['heat', 'flat']), ('bearing-order-demo', CAUSE_IDS, ['marks']),
+                              ('thin-gauge-chatter-demo', CAUSE_IDS, []), (SETUP, SETUP_IDS, ['flat']),
+                              ('setup-check-demo', SETUP_IDS, ['flat'])):
+            page = self._open(demo)
+            self.assertEqual(self._offered(page), (ids, on), demo)
+            self._one(page, '')                                             # nothing by itself
+            for oid in ids[1:]:
+                if oid not in on:                                           # the reason instead
+                    b = f'{M3D} [data-m3dv="{oid}"]'
+                    page.click(b, force=True)               # (Playwright waits for aria-disabled)
+                    self.assertEqual(page.get_attribute(M3D, 'data-m3dv-on'), '')
+                    self.assertIn(page.get_attribute(b, 'title'), page.inner_text('[data-m3dv-panel]'))
+                    page.click(b, force=True)
+                    self.assertEqual(page.locator('[data-m3dv-panel]').count(), 0)
+            page.close()
+
+    def test_heat_and_band_of_a_spray_cause(self):
+        page = self._open(DEMO)
+        v = self.view['strip_view']['mill3d']
+        base = page.get_attribute(M3D, 'data-m3d-cost')
+        self._show(page, 'heat')
+        rise = [a - b for a, b in zip(v['heat']['surface_temperature_k'], v['heat']['healthy_surface_temperature_k'])]
+        self.assertAlmostEqual(self._num(page, 'max'), max(rise), places=9)
+        self.assertEqual(self._num(page, 'at'), v['heat']['z_m'][rise.index(max(rise))])
+        self._one(page, 'heat')
+        for text in (page.inner_text('.m3d-key'), page.inner_text('[data-m3dv-panel]')):
+            self.assertIn('%.3g K' % max(rise), text)
+        weak = [n for n in self.view['strip_view']['nozzles'] if n['state'] != 'healthy']
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-nozzles'), ','.join(str(n['number']) for n in weak))
+        tags = page.eval_on_selector_all('.m3dv-tag', 'els => els.map(e => e.textContent)')
+        self.assertIn(f'Nozzle {weak[0]["number"]}: {round(weak[0]["level"] * 100)} %', tags)
+        # one at a time
+        self._show(page, 'flat')
+        iu = v['flat']['i_units']
+        self.assertEqual((self._num(page, 'max'), self._num(page, 'min')), (max(iu), min(iu)))
+        self.assertEqual(self._num(page, 'at'), v['flat']['z_m'][iu.index(max(iu))])
+        self._one(page, 'flat')
+        scale = f'10 I-units drawn {round(self._num(page, "per10") * 1000)} mm high'
+        for sel in ('.m3d-key', '[data-m3dv-panel]'):
+            self.assertIn(scale, page.inner_text(sel))
+        # it stays while another cause is selected, whose name follows in the panel
+        page.click('#shortlist [data-cause="grinding_feed_marks"]')
+        page.wait_for_selector(f'{M3D}[data-m3d-cause="grinding_feed_marks"][data-m3dv-on="flat"]')
+        self._one(page, 'flat')
+        self._show(page, '')
+        self._one(page, '')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-cost'), base)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-view'), 'whole')
+
+    def test_marks_at_their_spacing(self):
+        page = self._open('bearing-order-demo')
+        m = self.view['strip_view']['mill3d']['marks']
+        page.click('#shortlist [data-cause="grinding_feed_marks"], #shortlist [data-cause="herringbone_lubricant_film_breakdown"]')
+        self._show(page, 'marks')
+        self.assertEqual(self._num(page, 'pitch'), m['pitch_m'])
+        self.assertAlmostEqual(self._num(page, 'gap'), m['pitch_m'] * self._num(page, 'every'), places=9)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), m['place'])   # the part they fit
+        self.assertIn(m['cause_name'], page.inner_text('.m3d-lab.on'))
+        self._one(page, 'marks')
+        for sel in ('.m3d-key', '[data-m3dv-panel]'):
+            self.assertIn('to scale along the strip, every 4th mark drawn', page.inner_text(sel))
+        # a roll's own marks: round the roll as well
+        page = self._open(ROLL_MARKS)
+        self._show(page, 'marks')
+        self.assertEqual(self._num(page, 'round'), 2)
+        self.assertEqual(self._num(page, 'every'), 1)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'work_rolls')
+        self._show(page, '')
+        self._one(page, '')
+
+    def test_flatness_waves_of_a_pass(self):
+        page = self._open(SETUP)
+        p = self.view['setup_view']['passes'][-1]
+        es = p['mill3d']['flat']['estimates']
+        big = max(es, key=lambda e: max(e['i_units']))
+        self._show(page, 'flat')
+        self.assertEqual((self._num(page, 'max'), self._num(page, 'min')), (max(big['i_units']), min(big['i_units'])))
+        self.assertEqual(page.get_attribute(M3D, 'data-m3dv-name'), 'Loose edges')
+        self._one(page, 'flat')
+        text = page.inner_text('[data-m3dv-panel]')
+        for e in es:
+            self.assertIn('+%.3g' % max(e['i_units']), text)
+            self.assertIn(e['name'], text)
+        for sel in ('.m3d-key', '[data-m3dv-panel]'):
+            self.assertIn('I-units drawn 20 mm high', page.inner_text(sel))
+        self.assertIn(bpl.MILL_VIEW_WORDS['waves_scale'], text)
+        # another pass has no shape across the width: said so, with the way to the one that has
+        page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+        self.assertEqual(page.get_attribute(M3D, 'data-m3dv-on'), '')
+        page.click(f'{M3D} [data-m3dv="flat"]', force=True)
+        page.click('[data-m3dv-panel] [data-m3ds-pass]')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), p['label'])
+        # the coil plays with it on; a part selected still lists its rows
+        self._show(page, 'flat')
+        SetupOnTheMill._seek(self, page, 900)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3dv-on'), 'flat')
+        page.click('.srow[data-m3ds-row="mill_speed"] .nm')
+        self.assertGreater(page.locator('[data-m3ds-of]').count(), 0)
+
+    def test_chatter(self):
+        for motion in ('no-preference', 'reduce'):
+            page = self._open(SETUP, reduced_motion=motion)
+            sv = self.view['setup_view']
+            for i, p in enumerate(sv['passes']):
+                page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()
+                rows = [r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks']
+                self.assertEqual('chatter' in self._offered(page)[1], bool(rows) and rows[0]['kind'] != 'within')
+            page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+            self._show(page, 'chatter')
+            self._one(page, 'chatter')
+            row = next(r for g in sv['passes'][0]['groups'] for r in g['rows'] if r['id'] == 'chatter_marks')
+            text = page.inner_text('[data-m3dv-panel]')
+            for word in (row['value'], row['limit'], '165 to 166 Hz', bpl.MILL_VIEW_WORDS['chatter_scale']):
+                self.assertIn(word, text)
+            self.assertIn(row['value'], page.inner_text('.m3d-key'))
+            self.assertEqual(page.get_attribute(M3D, 'data-m3dv-hz').split(' '),
+                             [repr(x) for x in sv['passes'][0]['mill3d']['chatter']['frequencies_hz']])
+            self.assertEqual(page.get_attribute(M3D, 'data-m3d-playing'), 'no')       # not the coil
+            if motion == 'reduce':
+                self.assertEqual(page.get_attribute(M3D, 'data-m3dv-shake'), 'no')
+                self.assertEqual(page.get_attribute(M3D, 'data-m3dv-still'), 'yes')
+                page.wait_for_timeout(400)
+                self.assertIsNone(page.get_attribute(M3D, 'data-m3dv-open'))
+                self.assertIn('outlined', text)
+            else:
+                self.assertIn('about 110 times slower', text)
+                self.assertIn('much larger', page.inner_text('.m3d-key'))
+                a = page.get_attribute(M3D, 'data-m3dv-open')
+                self.expect_js(page, "document.querySelector('%s').dataset.m3dvOpen !== '%s'" % (M3D, a), 15000, 'the shake')
+                self._show(page, '')
+                page.wait_for_timeout(300)
+                self.assertIsNone(page.get_attribute(M3D, 'data-m3dv-open'))
+            page.close()
+
+    def test_stored_by_an_earlier_version(self):
+        page = self._open(OLD_SETUP)
+        self.assertEqual(page.inner_text('.m3ds-play').strip(), bpl.MILL_VIEW_WORDS['no_coils'])
+        self.assertEqual(page.locator('#m3ds-time').count(), 0)
+        self.assertEqual(page.locator('.m3ds-play button').count(), 0)
+        self.assertEqual(self._offered(page), (SETUP_IDS, []))
+        page.click(f'{M3D} [data-m3dv="flat"]', force=True)
+        self.assertIn(bpl.MILL_VIEW_WORDS['show_old'], page.inner_text('[data-m3dv-panel]'))
+        page = self._open(OLD_CAUSE)
+        self.assertEqual(self._offered(page), (CAUSE_IDS, []))
+        self.assertEqual(page.get_attribute(f'{M3D} [data-m3dv="heat"]', 'title'), bpl.MILL_VIEW_WORDS['show_old'])
+
+    def test_depends_is_striped(self):
+        for scheme in ('light', 'dark'):
+            page = self._open(DEPENDS, color_scheme=scheme)
+            self.assertIn('work_rolls:depends', page.get_attribute(M3D, 'data-m3ds-status'))
+            self.assertEqual(page.get_attribute(M3D, 'data-m3ds-striped'), 'work_rolls')
+            look = page.eval_on_selector_all('#onmill .m3d-legend li', """els => els.map(e => { const s = getComputedStyle(e.querySelector('.m3d-sw'));
+                return [e.dataset.kind, s.backgroundColor + s.backgroundImage]; })""")
+            self.assertEqual(len({x[1] for x in look}), len(look), look)            # no two swatches alike
+            self.assertEqual([k for k, s in look if 'gradient' in s], ['depends'])
+            page.evaluate("() => { const r = document.querySelector('#setup-table').getBoundingClientRect(); window.scrollTo(0, r.top + scrollY + 100); }")
+            page.wait_for_timeout(200)
+            self.screenshot(page, f'k97-striped-{scheme}', full_page=False)
+            page.close()
+
+    def test_nothing_overflows(self):
+        for size in (SIZE, MID, WIDE):
+            for demo, table, ids in ((DEMO, '#shortlist', ('heat', 'flat')), ('bearing-order-demo', '#shortlist', ('marks',)),
+                                     (SETUP, '#setup-table', ('flat', 'chatter'))):
+                page = self._open(demo, size)
+                for oid in ('',) + ids:
+                    if oid == 'chatter':
+                        page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+                    self._show(page, oid)
+                    self.assertEqual(self.sideways_overflow(page), 0)
+                    out = page.evaluate("""() => { const c = document.getElementById('onmill').getBoundingClientRect();
+                        return [...document.querySelectorAll('#onmill button, #onmill p, #onmill li, #onmill dd, #onmill input')].filter(e => {
+                          const r = e.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map(e => e.outerHTML.slice(0, 80)); }""")
+                    self.assertEqual(out, [])
+                    page.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); window.scrollTo(0, r.top + scrollY + 100); }", table)
+                    page.wait_for_timeout(100)
+                    card, stage, side, bar = (self._box(page, s) for s in ('#onmill', '#onmill .m3d-stage', '#m3d-side', '.resbar'))
+                    self.assertGreaterEqual(stage[1], bar[3] - 1, (size, demo, oid))
+                    self.assertLessEqual(card[3], size['height'], (size, demo, oid))
+                    honest = self._box(page, '#onmill .m3d-honest')
+                    self.assertLessEqual(max(side[3], honest[3]), card[3], (size, demo, oid))   # nothing out of the card
+                    if size is not SIZE:                                    # beside the table, the picture a useful size
+                        self.assertGreaterEqual(card[0], self._box(page, table)[2])
+                        self.assertGreaterEqual(stage[3] - stage[1], 200)
+                        self.assertGreaterEqual(side[3] - side[1], 100)
+                    if oid:                                                 # the key clear of the buttons
+                        key, tools = self._box(page, '.m3d-key'), self._box(page, '.m3d-tools')
+                        self.assertTrue(key[2] <= tools[0] or key[3] <= tools[1], (key, tools))
+                        self.assertLessEqual(key[3], stage[3])
+                page.close()

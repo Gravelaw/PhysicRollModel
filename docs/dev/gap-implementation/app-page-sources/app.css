@@ -1163,16 +1163,18 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
    questions and the shortlist from 1600 px. With the toggle off none of these is drawn. The
    colours of the parts (band_plain.MILL_PART_KINDS): one token each, light and dark */
 :root{--m3-bg:#DCE4E6;--m3-floor:#C8D2D4;--m3-edge:#33424D;--m3-core:#6B7780;--m3-strip:#F4F7F8;--m3-work:#93AABA;
---m3-backup:#465A69;--m3-guide:#6F8E9C;--m3-frame:#7F9A8A;--m3-spray:#2F6FA3;--m3-measure:#8E4A86;--m3-drive:#8F7C5C;--m3-band:#14202B;--m3-none:#A9B4BA}
+--m3-backup:#465A69;--m3-guide:#6F8E9C;--m3-frame:#7F9A8A;--m3-spray:#2F6FA3;--m3-measure:#8E4A86;--m3-drive:#8F7C5C;--m3-band:#14202B;--m3-none:#A9B4BA;
+--m3-mid:#F4F1EC;--m3-loose:#8A1F6B;--m3-tight:#1F5E9C}
 @media (prefers-color-scheme:dark){:root{--m3-bg:#1B2731;--m3-floor:#263541;--m3-edge:#0B1117;--m3-core:#6B7A85;--m3-strip:#D3DCE1;--m3-work:#8FA3B1;
---m3-backup:#4E616F;--m3-guide:#7395A6;--m3-frame:#668673;--m3-spray:#4F96D0;--m3-measure:#B878AE;--m3-drive:#8E7A58;--m3-band:#0E161D;--m3-none:#66757F}}
+--m3-backup:#4E616F;--m3-guide:#7395A6;--m3-frame:#668673;--m3-spray:#4F96D0;--m3-measure:#B878AE;--m3-drive:#8E7A58;--m3-band:#0E161D;--m3-none:#66757F;
+--m3-mid:#D9D6D0;--m3-loose:#A32C80;--m3-tight:#2A6FB5}}
 .t3d{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;cursor:pointer;min-height:40px}
 .t3d input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--ink)}
 .t3d:has(input:disabled){color:var(--soft);cursor:not-allowed}
 .t3d-no{max-width:16rem;line-height:1.3}
 @media (max-width:860px){.t3d,.t3d-no{display:none!important}}
 .m3d{margin:.2rem 0 1rem;--m3h:clamp(230px,33vh,520px)}
-.m3dcard .m3d{margin:0}
+.m3dcard .m3d{margin:0;--m3h:clamp(215px,30vh,520px)}
 .m3dcols .m3d{--m3h:clamp(230px,30vh,480px)}
 .m3d-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,24%,340px);gap:10px;align-items:stretch}
 .m3d-stage{position:relative;height:var(--m3h);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--m3-bg);container:m3dstage/size}
@@ -1229,13 +1231,27 @@ font-size:.7rem;font-weight:700;line-height:1.05rem;text-align:center}
 .q.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 details.m3d-here{box-shadow:inset 4px 0 0 var(--orange)}
 details.m3d-here>summary{padding-left:10px}
+/* what the model computed, drawn on the mill ("Show"): the control above the picture, the scale on
+   the picture, its words first in the panel. Loose and tight (or hot) have two colours of their own */
+.m3dcard .m3d-grid{grid-template-areas:"bar bar" "stage side";gap:6px 10px}
+.m3dcard .m3d-stage{grid-area:stage}
+.m3dcard .m3d-side{grid-area:side}
+.m3d-pl[aria-disabled="true"]{color:var(--soft);border-style:dashed;background:none}
+.m3d-key{position:absolute;left:8px;top:8px;max-width:17rem;display:flex;flex-direction:column;gap:2px;pointer-events:none;
+background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 9px 6px;font-size:.8rem;line-height:1.3}
+.m3d-key[hidden]{display:none}
+.m3dv-t{font-weight:700}
+.m3d-key b{font-weight:600}
+.m3dv-bar{height:9px;min-width:11rem;border-radius:2px;border:1px solid var(--soft)}
+.m3dv-ends{display:flex;justify-content:space-between;gap:1rem;font-variant-numeric:tabular-nums}
+.m3dv-panel{border-bottom:1px solid var(--line);margin:0 0 .45rem;padding:0 0 .15rem}
+.m3d-striped{background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--card) 3px 5px)}
 /* the set-up result: the pass and the colours above the picture, the coil played under it; the
    colours of the parts are those of the table (--out, --cl, --ok), grey where nothing was assessed */
 .m3dcard .m3ds{--m3h:clamp(215px,29vh,480px)}
-.m3ds .m3d-grid{grid-template-areas:"bar bar" "stage side" "play side";gap:6px 10px}
+.m3dcard .m3ds .m3d-grid{grid-template-areas:"bar bar" "stage side" "play side"}
 .m3ds-bar{grid-area:bar;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem 1rem}
-.m3ds .m3d-stage{grid-area:stage}
-.m3ds .m3d-side{grid-area:side;height:0;min-height:100%}
+.m3ds .m3d-side{height:0;min-height:100%}
 .m3ds-play{grid-area:play;display:flex;align-items:center;gap:10px;min-height:36px}
 .m3ds-play:empty{display:none}
 .m3ds-play p{margin:0}
@@ -1282,12 +1298,16 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dpair>.m3dcard{grid-column:2;grid-row:5;top:calc(var(--m3bar,54px) + 8px);padding-bottom:12px}
 .m3dpair>#shortlist,.m3dpair>#shortlist :is(.bar,.detail,button,summary,input,select){scroll-margin-top:70px}
 .m3dpair>#setup-table,.m3dpair>#setup-table :is(.srow,tr,button,summary,input,select,[tabindex]){scroll-margin-top:70px}
-.m3dcard .m3d{--m3h:clamp(300px,42vh,640px)}
-.m3dcard .m3ds{--m3h:clamp(280px,36vh,640px)}
-.m3dcard .m3d-grid{grid-template-columns:minmax(0,1fr)}
-.m3dcard .m3d-side{height:auto;max-height:24vh}
-.m3dcard .m3ds .m3d-grid{grid-template-areas:"bar" "stage" "play" "side"}
-.m3dcard .m3ds .m3d-side{height:21vh;min-height:0;max-height:none}
+/* beside the shortlist or the table the card is never taller than the window: the picture gives way first,
+   then the panel (which scrolls) */
+.m3dcard .m3d{--m3h:clamp(300px,39vh,640px);--m3s:21vh;flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.m3dcard .m3ds{--m3h:clamp(280px,36vh,640px);--m3s:21vh}
+.m3dpair>.m3dcard{display:flex;flex-direction:column;max-height:max(600px,calc(100vh - var(--m3bar,54px) - 16px))}
+.m3dpair>.m3dcard :is(h2,.howto,.m3d-legend,.m3d-honest,[data-m3ds-part="legend"]){flex:none}
+.m3dcard .m3d-grid{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+.m3dcard .m3d-grid>:is(.m3ds-bar,.m3ds-play){flex:none}
+.m3dcard .m3d-stage{flex:0 6 var(--m3h);min-height:210px}
+.m3dcard .m3d-side,.m3dcard .m3ds .m3d-side{flex:0 1 var(--m3s);height:auto;max-height:none;min-height:110px}
 /* step 3: the model beside the questions, in view while they scroll */
 :root:has(#app .inputgrid .m3dcols){--col:clamp(1180px,calc(100vw - 48px),1880px)}
 .m3dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:20px;align-items:start}
