@@ -20,8 +20,8 @@ outputs:
     value: ${{ steps.build-info.outputs.file_version }}
   setup_name:
     description: >-
-      the installer's file name without .exe: band-screening-setup-<version> on a tag,
-      band-screening-setup-<version>-<commit> otherwise
+      the installer's file name without .exe: physicroll-setup-<version> on a tag,
+      physicroll-setup-<version>-<commit> otherwise
     value: ${{ steps.build-info.outputs.setup_name }}
   installer:
     description: the installer's full path (build\installer\<setup_name>.exe in the checkout)
@@ -63,12 +63,12 @@ runs:
             Write-Host "::error::tag $env:GITHUB_REF_NAME differs from the pyproject.toml version $($info.version) (expected tag v$($info.version))"
             exit 1
           }
-          "SETUP_NAME=band-screening-setup-$($info.version)" >> $env:GITHUB_ENV
-          "setup_name=band-screening-setup-$($info.version)" >> $env:GITHUB_OUTPUT
+          "SETUP_NAME=physicroll-setup-$($info.version)" >> $env:GITHUB_ENV
+          "setup_name=physicroll-setup-$($info.version)" >> $env:GITHUB_OUTPUT
           Write-Host "release build of tag $env:GITHUB_REF_NAME"
         } else {
-          "SETUP_NAME=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_ENV
-          "setup_name=band-screening-setup-$($info.version)-$short" >> $env:GITHUB_OUTPUT
+          "SETUP_NAME=physicroll-setup-$($info.version)-$short" >> $env:GITHUB_ENV
+          "setup_name=physicroll-setup-$($info.version)-$short" >> $env:GITHUB_OUTPUT
         }
         Write-Host "version $($info.version), file version $($info.file_version), commit $($info.commit), Python $($info.python)"
 

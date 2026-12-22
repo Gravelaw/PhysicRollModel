@@ -121,7 +121,8 @@ class QuestionTableTest(unittest.TestCase):
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
-        """A12 (b): steps and question counts (31 / 44 / 227; 223 before issue 65, 224
+        """A12 (b): steps and question counts (35 / 44 / 227: 31 in step 1 before issue 95;
+        223 before issue 65, 224
         before SPEC30 package 10, which added the other backup roll's diameter, 225 before
         SPEC30 package 12, which added the header's feed), 29 ask-first questions, 14 groups
         and 142 group questions; the recipe's questions are not among them."""

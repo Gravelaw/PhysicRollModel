@@ -1,4 +1,11 @@
-# Building the frozen band app and its Windows installer
+# Building PhysicRoll as a program and its Windows installer
+
+The app is called **PhysicRoll** (issue 99); up to version 0.3.0rc1 it was "Band Screening". Names
+a person reads changed: the installer `physicroll-setup-<version>.exe`, the Start menu entry, the
+uninstall entry, the file properties, the folder of a fresh install and the data folder. Kept on
+purpose: the installer's `AppId` and `AppMutex` (so an update replaces the old program and sees it
+running), the program file `BandScreening.exe` with its build folder `dist\BandScreening`, the
+module names and `band-app.log`. See "Updating from 0.3.0rc1" below.
 
 SPEC28 packages 1 and 7. The installed program is today's band app (`physicroll.band_app`) started by
 `physicroll.band_desktop` and frozen with PyInstaller (a folder build, Python 3.12, no console
@@ -42,7 +49,7 @@ only if absent), which compiles the installer and a second one of the same progr
 higher `AppVersion` `<version>+s11` (for check S11 only; never kept), then `smoke_installed.py
 --installer --update-installer`, which installs silently into a temporary folder, runs the checks
 S1 to S11 and uninstalls. Sizes and times are in the job summary. The installer is named
-`band-screening-setup-<version>-<commit>`, on a tag `band-screening-setup-<version>` (and the job
+`physicroll-setup-<version>-<commit>`, on a tag `physicroll-setup-<version>` (and the job
 fails unless the tag is `v` followed by the version in `pyproject.toml`).
 
 `frozen-app` then tries to keep the installer as the workflow artifact of that name, 90 days for
@@ -73,12 +80,12 @@ build\venv\Scripts\python -m pip install -r packaging\build-requirements.txt
 build\venv\Scripts\python -m pip install --no-deps .
 build\venv\Scripts\python packaging\build_info.py
 build\venv\Scripts\python -m PyInstaller packaging\windows\band-app.spec --noconfirm --clean
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.0rc1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
-python packaging\windows\smoke_installed.py --installer build\installer\band-screening-setup-0.3.0rc1.exe
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.4.0rc1 /DFileVersion=0.4.0.0 packaging\windows\band-app.iss
+python packaging\windows\smoke_installed.py --installer build\installer\physicroll-setup-0.4.0rc1.exe
 ```
 
 The program is `dist\BandScreening\BandScreening.exe`; the installer
-`build\installer\band-screening-setup-<version>.exe`. `build\` and `dist\` are ignored by git.
+`build\installer\physicroll-setup-<version>.exe`. `build\` and `dist\` are ignored by git.
 
 ## Locally on Linux (the check before a push)
 
@@ -104,12 +111,12 @@ it; installing from a copy keeps the checkout clean.)
 ## Making a release
 
 A release puts three files on the repository's Releases page: the installer
-`band-screening-setup-<version>.exe`, the wheel `physicroll-<version>-py3-none-any.whl` and
+`physicroll-setup-<version>.exe`, the wheel `physicroll-<version>-py3-none-any.whl` and
 `SHA256SUMS.txt`. The workflow `Windows app` makes it from a version tag; nobody uploads a file
 by hand.
 
 1. **Set the version** in `pyproject.toml` (`version = "..."`), in the canonical PEP 440 form:
-   `0.3.0rc1`, `0.3.0`, `0.3.1.dev1` (not `0.3.0-rc1` or `v0.3.0`). A version with `a`, `b`,
+   `0.4.0rc1`, `0.4.0`, `0.4.1.dev1` (not `0.4.0-rc1` or `v0.4.0`). A version with `a`, `b`,
    `rc` or `dev` is published as a pre-release. `python packaging/release_info.py` prints the
    tag, the notes file, the pre-release flag and the file names it gives.
 2. **Write the notes** `docs/releases/<version>.md`: what the version is and has, the downloads,
@@ -130,8 +137,8 @@ by hand.
 
    ```
    git switch main && git pull
-   git tag v0.3.0rc1        # "v" + the pyproject.toml version
-   git push origin v0.3.0rc1
+   git tag v0.4.0rc1        # "v" + the pyproject.toml version
+   git push origin v0.4.0rc1
    ```
 
 What the workflow then does: the job `release` (the only job whose token can write to the
@@ -153,14 +160,39 @@ draft, which nobody but the repository's writers sees.
 Then delete the tag: `git push origin --delete v<version>` and `git tag -d v<version>` (or, on
 GitHub, Tags, the tag, "Delete"). Fix the problem on `main`. For a draft left by a failed run
 the same version can be tagged again on the fixed commit. For a release that was published and
-downloaded, prefer a new version (for example `0.3.0rc2`) over reusing the old one: a file with
+downloaded, prefer a new version (for example `0.4.0rc2`) over reusing the old one: a file with
 the same name and other contents confuses anyone who has the first one.
+
+## Updating from 0.3.0rc1 ("Band Screening")
+
+The installer of the new name has the same `AppId`, so it updates the installed program: one entry
+under Windows Settings, Apps, now "PhysicRoll". The program stays in the folder it was installed
+in (`%LOCALAPPDATA%\Programs\Band Screening`, `UsePreviousAppDir`); a fresh install goes to
+`%LOCALAPPDATA%\Programs\PhysicRoll`. `[InstallDelete]` removes the Start menu entry "Band
+Screening". The runs stay in `%LOCALAPPDATA%\Band Screening` and are found there. The smoke test
+installs no earlier version, so this is to be checked by hand before the first release of the new
+name, on a computer with 0.3.0rc1 and at least one run:
+
+1. With the old program running, start the new installer: it asks to close the program first.
+2. Quit the old program, install: the installer calls itself PhysicRoll and proposes no new folder.
+3. Start menu: "PhysicRoll" is there and starts the app; "Band Screening" is gone.
+4. Settings, Apps: one entry, "PhysicRoll", with the new version; no "Band Screening".
+5. "Previous runs" lists the earlier runs and opens one; "Open the runs folder" opens
+   `%LOCALAPPDATA%\Band Screening\runs`; no folder `%LOCALAPPDATA%\PhysicRoll` was made; the log
+   says "was called Band Screening before".
+6. Uninstall: the program folder and the Start menu entry are gone, the runs are kept.
+
+The notes of that release (`docs/releases/<version>.md`) should say in one line that the app was
+called Band Screening and that the runs are kept.
 
 ## What the program does
 
-- Data folder: `%LOCALAPPDATA%\Band Screening` on Windows (`$XDG_DATA_HOME/band-screening` or
-  `~/.local/share/band-screening` elsewhere) with `runs\` (the default runs folder) and `logs\`
-  (`band-app.log`, 1 MB × 5, and `crash.log`). The uninstaller leaves it as it is.
+- Data folder: `%LOCALAPPDATA%\PhysicRoll` on Windows (`$XDG_DATA_HOME/physicroll` or
+  `~/.local/share/physicroll` elsewhere) with `runs\` (the default runs folder) and `logs\`
+  (`band-app.log`, 1 MB × 5, and `crash.log`). The uninstaller leaves it as it is. Where the
+  folder of the earlier name exists (`Band Screening`, `band-screening` elsewhere) and the new one
+  holds no runs, the program uses the earlier folder in place, for runs, logs and settings, and
+  the log says so at the start; nothing is copied, moved or deleted.
 - Options: `--runs-dir`, `--port` (default: the last port used, from `settings.json`, when it is
   free, else a free one), `--window auto|edge|browser|none` (`auto`: `"window"` of
   `settings.json` when it is `"edge"` or `"browser"`, else Edge in app mode when Edge is

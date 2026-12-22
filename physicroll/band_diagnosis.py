@@ -72,6 +72,8 @@ import datetime
 import math
 
 from . import band_process as bp
+from . import band_faults
+from . import band_history
 from . import band_products
 from . import band_signatures as bs
 from . import band_thermal
@@ -583,8 +585,9 @@ def validate_case(case):
         out['model_options']['shear_cap_factor'] = float(cap)
 
     ob = case['observation']
+    # issue 95: the history answers are optional v2 fields, kept only when given
     _keys('observation', ob, OBS_KEYS + (bw.OBS_V2_KEYS if v2 else ()),
-          bw.OBS_V2_OPTIONAL if v2 else ())
+          bw.OBS_V2_OPTIONAL + band_history.OBS_KEYS + band_faults.OBS_KEYS if v2 else ())
     if ob['orientation'] is not None and ob['orientation'] not in ORIENTATIONS:
         raise ValueError(f'observation.orientation must be one of {ORIENTATIONS} or null')
     if ob['faces'] is not None and ob['faces'] not in ('both', 'one'):
@@ -625,6 +628,11 @@ def validate_case(case):
                                           ob['measured_vibration_hz'], positive=True)}
     if v2:
         out['observation'].update(bw.validate_observation_v2(ob))
+        # issue 95: what changed before it started, recorded only (no score reads it)
+        out['observation'].update(band_history.validate_observation(ob))
+        # issue 95 (rank 2): the kind of fault and its answers, only when given (absent or
+        # 'bands': the band path, the case of before)
+        out['observation'].update(band_faults.validate_observation(ob))
     else:
         out['observation'].update({k: None for k in bw.OBS_V2_ALL})
 
@@ -957,7 +965,29 @@ def load_case(path):
 
 
 # ============================================================================= helpers
-def _mill(case, structural_modes=()):
+def outside_rolls(case):
+    """Issue 95: the rolls outside the roll gap the frequency catalogue matches a mark pitch
+    against, from inputs the case already has: the ironing roll when its diameter is given
+    (``width_model.coil_winding.ironing_roll.diameter_m``) and the entry-side rolls of "Rolls the
+    strip turns" (``setup_check.along_coil.idle_rolls``; the exit-side ones are the deflector
+    rolls of ``kinematics``). No pinch roll: no input carries its diameter."""
+    out = []
+    w = case.get('width_model') if isinstance(case.get('width_model'), dict) else {}
+    ir = ((w.get('coil_winding') or {}).get('ironing_roll')
+          if isinstance(w.get('coil_winding'), dict) else None)
+    if isinstance(ir, dict) and ir.get('diameter_m') is not None:
+        out.append({'place': 'ironing', 'name': 'ironing roll', 'diameter_m': ir['diameter_m']})
+    sc = case.get('setup_check') if isinstance(case.get('setup_check'), dict) else {}
+    ac = sc.get('along_coil') if isinstance(sc.get('along_coil'), dict) else {}
+    idle = ac.get('idle_rolls') if isinstance(ac.get('idle_rolls'), dict) else {}
+    for i, r in enumerate(idle.get('rolls') or []):
+        if isinstance(r, dict) and r.get('side') == 'entry' and r.get('diameter_m'):
+            out.append({'place': 'entry', 'name': str(r.get('name') or f'roll {i + 1}'),
+                        'diameter_m': r['diameter_m']})
+    return tuple(out)
+
+
+def _mill(case, structural_modes=(), with_outside_rolls=False):
     k = case['kinematics']
     return bs.MillKinematics(
         work_roll_diameter_m=2 * case['pass']['work_roll_radius_m'],
@@ -968,6 +998,7 @@ def _mill(case, structural_modes=()):
         entry_coil_diameter_m=k['entry_coil_diameter_m'],
         exit_coil_diameter_m=k['exit_coil_diameter_m'],
         structural_modes_hz=tuple(structural_modes),
+        outside_rolls=outside_rolls(case) if with_outside_rolls else (),
         # SPEC30 package 9: both backup rolls when a roll set enters two that differ
         **({'backup_roll_diameters_m': tuple(d for _, d in roll_pairs(case)['backup'])}
            if roll_pairs(case)['backup'] else {}))
@@ -1535,7 +1566,7 @@ def _section_forced(case, stand, bite, spans, u_op, beta, unstable):
 
 
 def _section_signatures(case, mill_kw_modes, slip, u_op, h_ratio, obs, flags):
-    mill = _mill(case, mill_kw_modes)
+    mill = _mill(case, mill_kw_modes, with_outside_rolls=True)     # issue 95
     catalogue = bs.source_catalogue(mill, u_op, slip, entry_exit_thickness_ratio=h_ratio)
     sig = {'forward_slip_fraction_used': slip, 'catalogue': catalogue,
            'pitch_speed_exponent': None, 'law': None, 'observations': []}
@@ -2260,7 +2291,9 @@ def _h_fifth(ctx):
             ev.append(e)
     else:
         ev.append(_law_ev(ctx, {'FIXED_FREQUENCY': 'moderate'}, {}))
+    # issue 95: a roll outside the roll gap marks the strip but does not drive the stand
     near = [e for e in ctx.catalogue if e['kind'] == bs.KIND_ORDER_LOCKED
+            and e['source_group'] not in bs.OUTSIDE_ROLL_GROUPS
             and e['frequency_hz'] and abs(e['frequency_hz'] - fa) <= 0.10 * fa]
     near.sort(key=lambda e: (abs(e['frequency_hz'] - fa), e['id']))
     if near:
@@ -4392,6 +4425,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     setup = path == 'setup'
     setup_path = ('setup_lean' if lean else 'setup') if setup else None
     case = validate_case(case)
+    if not setup and band_faults.kind_of(case) != band_faults.BANDS:
+        # issue 95 (ranks 2, 6 and 8): every other kind is answered from published rule rows; the
+        # band screening (roll gap, scores, standings) is not run for them
+        return _fault_result(case)
     flags = []
     # review fix: repeated band positions (closer than 1 mm) are one band, merged before any
     # gap, count or spacing is derived; every consumer reads the merged list from the case
@@ -5014,6 +5051,23 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     result['source_disagreements'] = list(DISAGREEMENTS)
     json.dumps(result, allow_nan=False)
     return result
+
+
+def _fault_result(case):
+    """Issue 95 (rank 2): the result of a case whose fault is not bands (``band_faults``). The
+    pitch matcher needs the mill's rolls only; when they cannot be laid out the spacing is not
+    matched (said in the row). A badly wound coil (rank 6) also gets what the winding model gives
+    without any band section (``band_width.coil_beside_fault``), and wrinkles (rank 8) the span
+    formula of the trough check (``band_width.spans_beside_fault``)."""
+    try:
+        mill = _mill(case, (), with_outside_rolls=True)
+        mill.validate()
+    except (ValueError, TypeError, KeyError, ArithmeticError):
+        mill = None
+    kind = band_faults.kind_of(case)
+    winding = bw.coil_beside_fault(case) if kind == 'coil' else None
+    spans = bw.spans_beside_fault(case) if kind == 'wrinkle' else None
+    return band_faults.result(case, mill, STATUS, winding, spans)
 
 
 def result_json(result):

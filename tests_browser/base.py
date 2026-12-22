@@ -239,8 +239,10 @@ class BrowserCase(unittest.TestCase):
             time.sleep(0.05)
 
     def open_page(self, viewport='desktop', color_scheme='light', init_script=None):
-        """A page in a new context at one of ``VIEWPORTS``, listening for problems."""
-        opts = {'viewport': VIEWPORTS[viewport], 'color_scheme': color_scheme,
+        """A page in a new context at one of ``VIEWPORTS`` (or a size given as a dict of
+        ``width`` and ``height``), listening for problems."""
+        size = VIEWPORTS[viewport] if isinstance(viewport, str) else dict(viewport)
+        opts = {'viewport': size, 'color_scheme': color_scheme,
                 'device_scale_factor': 1}
         if viewport == 'phone':
             opts.update(is_mobile=True, has_touch=True)

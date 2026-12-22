@@ -105,6 +105,8 @@ class GaugeResponseTest(unittest.TestCase):
 NEEDED = {
     'gap_mill_stiffness': ('foil_mill', 'causes', dict(LOOP, gauge_response=50.0,
                                                        gap_mode='supplied_modulus'), 4500.0),
+    'flatness_target_edge': ('example_battery_foil', 'causes',
+                             {'flatness_target': 'loose_edges'}, 30.0),      # issue 95
     'reel_regulator_bandwidth': ('foil_mill', 'causes', dict(REEL, reel_regulator='direct'), 5.0),
     'stack_modulus': ('foil_mill', 'causes', {'stack_law_kind': 'constant'}, 50.0),
     'stack_ratio': ('foil_mill', 'causes', {'stack_law_kind': 'ratio_of_hoop_modulus'}, 100.0),
@@ -431,12 +433,16 @@ class SweepTest(unittest.TestCase):
         self.assertNotIn('list', out['text'])
 
     def test_counts_are_unchanged(self):
-        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 31)
+        # issue 95 added the four history questions to step 1 (31 -> 35), its rank 2 the kind of
+        # fault and the seven questions of holes and edge faults (35 -> 43),
+        # its rank 6 ten of the coil, thickness and scratches (43 -> 53),
+        # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing (53 -> 66)
+        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 66)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
-                              and q.id not in bpl.SETUP_ONLY_IDS]), 227)
+                              and q.id not in bpl.SETUP_ONLY_IDS]), 232)    # issue 95: +3, +2
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
 
 
 if __name__ == '__main__':

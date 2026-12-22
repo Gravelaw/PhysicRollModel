@@ -1,5 +1,5 @@
 @echo off
-rem Start the band screening app (Windows). Double-click this file.
+rem Start PhysicRoll (Windows). Double-click this file.
 rem It runs, from this folder:  python -m physicroll.band_app --runs-dir band-app-runs
 rem and keeps the window open if something goes wrong.
 setlocal
@@ -21,11 +21,11 @@ if not defined PY (
     exit /b 1
 )
 
-echo Starting the band screening app with %PY%. Close this window or press Ctrl-C to stop it.
+echo Starting PhysicRoll with %PY%. Close this window or press Ctrl-C to stop it.
 %PY% -m physicroll.band_app --runs-dir band-app-runs
 if errorlevel 1 (
     echo.
-    echo The band app stopped with an error. The message above says why.
+    echo PhysicRoll stopped with an error. The message above says why.
     echo.
     pause
     exit /b 1

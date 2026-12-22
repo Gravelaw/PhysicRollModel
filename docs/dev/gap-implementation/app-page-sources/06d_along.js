@@ -103,6 +103,7 @@
       if (many) { h += '<h3 class="pname">' + esc(p.pass_name) + '</h3>'; } else { h += '<p class="small lab2">' + esc(p.pass_name) + '</p>'; }
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
+    h += offGaugeHtml(v);                    // issue 95: the strip outside the tolerance (06l_output.js)
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     if (v.ends_note && ENDS.shown) {
       // the box is on the page already (finding 7): one line here, this card's own note folded

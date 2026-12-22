@@ -1,5 +1,7 @@
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
+  // issue 99: "Find causes" shows the kinds of fault of step 1's kind question, each a button that
+  // starts there with that kind chosen; "Check a set-up" what a check covers (band_plain.SETUP_COVERS)
   var WAY_ART = {
     causes: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="4" width="98" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<rect x="26" y="4" width="6" height="72" fill="var(--ink)"/><rect x="62" y="4" width="5" height="72" fill="var(--ink)" opacity=".7"/>' +
@@ -14,11 +16,15 @@
     S.view = 'front';
     setTopbar();
     var keep = S.wayIn ? '<p class="small soft">Your answers are kept: choose a card to go on.</p>' : '';
-    app.innerHTML = '<div class="wrap front"><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
+    app.innerHTML = '<div class="wrap front"><p class="front-lead">' + esc(M.engine.app.sentence) + '</p><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
       M.ways_in.map(function (w) {
-        return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
-          '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+        var on = S.wayIn === w.id;
+        return '<section class="way" data-way-card="' + esc(w.id) + '" aria-labelledby="way-t-' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><div class="wayhead"><div><h3 class="t" id="way-t-' + esc(w.id) + '">' + esc(w.title) + '</h3>' +
+          '<p class="s">' + esc(w.sentence) + '</p></div>' + (WAY_ART[w.id] || '') + '</div>' + (w.kinds_question ? frontKinds(Q[w.kinds_question], on) : '') +
+          (w.covers.length ? '<p class="wayh" id="way-c-' + esc(w.id) + '">What it covers</p><ul class="waycovers" aria-labelledby="way-c-' + esc(w.id) + '">' + w.covers.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="waygo"><button type="button" class="btn primary" data-way="' + esc(w.id) + '" aria-describedby="way-t-' + esc(w.id) + '">' + esc(w.button) + '</button>' +
+          (w.kinds_question ? '<span class="small soft">Not sure of the kind? Start here and choose it in step 1.</span>' : '') + '</p></section>';
+      }).join('') + '</div>' + frontExamples() + '</div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
     // the question takes the focus when the person came from another screen; on a fresh page the
@@ -26,6 +32,18 @@
     var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
     if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
+  }
+  // the groups, order and words of the kind question itself; what stands in brackets goes on a
+  // second, quieter line of the button
+  function frontKinds(q, on) {
+    var k = val(q.id) || 'bands', given = on && S.touched[q.id];
+    return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
+      return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
+        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
+          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
   // a worked example on its own way in (no third card)
@@ -49,6 +67,9 @@
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -83,11 +104,40 @@
     return out;
   }
 
+  // issue 95 (ranks 2, 6 and 8): "What kind of fault is it?", ten answers under three small headings at
+  // the top of step 1, one question (nothing chosen is bands, the band questions as before)
+  function kindLine() {
+    var q = Q.fault_kind, k = faultKind();
+    return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
+        if (g.values.indexOf(c.value) < 0) { return ''; }
+        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+          (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+        }).join('') + '</div></div>';
+      }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // the questions of another kind of fault than bands, then "Before it started"
+  function stepSeeKind(k) {
+    var qs = M.questions.filter(function (q) { return obsVisible(q); });
+    var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
+    own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    if (hist.length) {
+      h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
+        hist.map(function (q) { return renderQ(q); }).join('') + '</details>';
+    }
+    return h;
+  }
+
   function stepSee() {
     var o = val('orientation');
-    var h = '<h2>1. What do you see?</h2><p class="howto">Start with the direction of the marks. Answer what you know; ' +
+    var fk = faultKind();
+    var h = '<h2>1. What do you see?</h2><p class="howto">' + (fk === 'bands' ? 'Start with the direction of the marks. ' : '') + 'Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
     h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
+    h += kindLine();
+    if (fk !== 'bands') { return h + stepSeeKind(fk); }
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
       pickCard('longitudinal', 'Stripes along the strip', 'Lengthwise bands at fixed places across the width', PICK_ART.longitudinal) +
       pickCard('transverse', 'Marks across the strip', 'Lines across the width, repeating along the strip', PICK_ART.transverse) +
@@ -106,8 +156,14 @@
     h += first.map(function (q) { return renderQ(q); }).join('');
     var rest = M.questions.filter(function (q) { return obsVisible(q, false); });
     if (rest.length) {
+      // issue 95: a group of its own ("Before it started", at the end) under its sub-heading
+      var grp = 'More details';
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>More details (' + rest.length + ' more observations)</summary>' +
-        rest.map(function (q) { return renderQ(q); }).join('') + '</details>';
+        rest.map(function (q) {
+          var head = q.group !== grp && q.group !== 'More details' ? '<p class="subhead">' + esc(q.group) + '</p>' : '';
+          grp = q.group;
+          return head + renderQ(q);
+        }).join('') + '</details>';
     }
     return h;
   }
@@ -208,7 +264,11 @@
     var sd = model().side, parts = [];
     if (isSetup()) { return setupSideText(sd); }
     var o = sd.orientation, f = o === 'longitudinal' ? 'lengthwise' : o ? 'transverse' : null;
-    if (f === 'lengthwise') {
+    var fk = faultKind();
+    if (fk !== 'bands') {                 // issue 95 (rank 2)
+      var kl = Q.fault_kind.choices.filter(function (c) { return c.value === fk; })[0];
+      parts.push((kl ? kl.label : fk) + '.');
+    } else if (f === 'lengthwise') {
       var n = sd.band_count, c = sd.continuity;
       var cw = {continuous: 'always there', intermittent: 'come and go', both: 'some always there, some come and go'}[c];
       parts.push('Lengthwise bands' + (n ? ' at ' + n + ' position' + (n > 1 ? 's' : '') : '') + (cw ? ', ' + cw : '') + '.');
@@ -240,8 +300,9 @@
   function updateSide() {
     var box = document.getElementById('side');
     if (!box) { return; }
-    var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var a = askFirstUnknown(), fk = faultKind();
+    if (fk !== 'bands') { a = kindUnknown(); }      // issue 95 (rank 2): the kind's own questions
+    var askLine = !isSetup() && fk !== 'bands' ? '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' questions about ' + esc(FAULT_SHORT[fk] || fk) + ' still unknown.</p>' : isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
@@ -256,7 +317,7 @@
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
-        (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
+        (a.unknown ? a.unknown + (fk !== 'bands' ? ' questions' : ' "ask first" questions') + ' unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();
   }
@@ -295,7 +356,7 @@
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + sheetNoteHtml() + stepHtml + nav +
       '</section><aside class="sidepanel"><div class="card" id="side" aria-live="polite"></div>' +
-      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
+      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : faultKind() !== 'bands' ? 'The result will be a list from published rules, not a model and not a finding.' : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';

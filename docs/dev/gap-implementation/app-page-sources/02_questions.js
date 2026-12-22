@@ -9,6 +9,9 @@
   function fmtVal(q, v) {
     if (v === null || v === undefined) { return 'not set'; }
     if (q.kind === 'yesno') { return v ? 'yes' : 'no'; }
+    if (q.kind === 'ticks' && Array.isArray(v)) {
+      return q.choices.filter(function (c) { return v.indexOf(c.value) >= 0; }).map(function (c) { return c.label; }).join('; ');
+    }
     if (q.kind === 'choice') {
       for (var i = 0; i < q.choices.length; i++) { if (q.choices[i].value === v) { return q.choices[i].label; } }
     }
@@ -163,6 +166,16 @@
     return h + '</fieldset>';
   }
 
+  // issue 95: a question where several answers may be ticked (one checkbox each; nothing
+  // ticked is "Don't know"); "Nothing I know of" stands alone (07_events.js)
+  function tickGroup(q, ctx, current) {
+    var name = ctx.prefix + '-' + q.id, cur = Array.isArray(current) ? current : [];
+    return '<fieldset class="chips ticks"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
+      return '<label class="chip"><input type="checkbox" name="' + name + '" id="' + name + '-' + i + '" data-tick="' + q.id + '" data-v="' + esc(c.value) + '"' +
+        (cur.indexOf(c.value) >= 0 ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+    }).join('') + '</fieldset><p class="small soft tickhint">Tick all that apply. Nothing ticked counts as "Don\'t know".</p>';
+  }
+
   function widget(q, ctx) {
     var v = ctx.get(q.id), id = ctx.prefix + '-in-' + q.id;
     var unk = q.unknown === 'preset' ? null : "Don't know / not checked";
@@ -174,6 +187,7 @@
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }
     if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {
@@ -212,6 +226,11 @@
   // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
   // for the route, all of them in one fold under the table
   function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  // issue 95 (rank 8): a column of a list in the words of the kind of fault chosen
+  function qFields(q) {
+    var kw = kindWords(q), own = kw && kw.fields;
+    return !own ? q.fields : q.fields.map(function (f) { return own[f.name] ? Object.assign({}, f, {label: own[f.name]}) : f; });
+  }
   function fieldLabel(f) {
     var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
     return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
@@ -226,12 +245,13 @@
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
     var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
+    var fields = qFields(q);
+    fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
       h += '<tr>';
-      q.fields.forEach(function (f, k) {
+      fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :

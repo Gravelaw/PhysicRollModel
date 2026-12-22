@@ -1,21 +1,17 @@
   // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
   // Words, order and status marks are the report's set-up part, sent by band_plain; the page
   // draws every bar from the numbers of its own label (L17) and never computes a margin.
-  var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
-    causes: 'Shortlist of causes from a screening model, not compared with plant data',
-    setup: 'Margins from a screening model against published limits: not a verdict'};
-  // the app's title by way in (finding 9): a set-up check is not a band screening
-  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  // issue 99: the header is the same on every screen (the app's name, its subtitle and one
+  // standing line true for both ways in; each result carries its own statement); the tab's
+  // title says which way in is open
+  var TITLE_WAY = {front: '', causes: 'Find causes - ', setup: 'Set-up check - '};
   function setTopbar(kind) {
     var k = kind || (S.view === 'front' ? 'front' : way());
-    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
-    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
-    if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    S.titleKind = k;
+    S.titleKind = TITLE_WAY[k] === undefined ? 'causes' : k;       // issue 95 (rank 2): 'faults' is titled as causes
     paintTitle();
   }
   // interface review package 3: "Done - ..." in the tab title until a finished run is opened
-  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TITLE_WAY[S.titleKind || 'front'] + M.engine.app.name; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -47,11 +43,26 @@
   function setupGroupArea() {
     var g = M.setup_addon_groups[0];
     var open = S.openMore && S.openMore.setup_targets;
-    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && !q.show_rule && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qsHtml(qs) + '</details>';
+      qsHtml(qs, setupSubheads(qs)) + '<div data-aftermill="1">' + afterMillQs() + '</div></details>';
   }
+  function setupSubheads(qs) {
+    var sub = {};
+    (M.setup_addon_groups[0].subheadings || []).forEach(function (sh) {
+      var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+      if (first) { sub[first.id] = sh.title; }
+    });
+    return sub;
+  }
+  // issue 95 rank 9: what follows after the mill, asked only for the products it applies to; drawn
+  // again when the temper changes (the product draws the whole step again)
+  function afterMillQs() {
+    var qs = M.setup_addon_groups[0].questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && q.show_rule && visible(q); });
+    return qs.length ? qsHtml(qs, setupSubheads(qs)) : '';
+  }
+  function refreshAfterMill() { var box = app.querySelector('[data-aftermill]'); if (box) { box.innerHTML = afterMillQs(); markErrors(); } }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
     if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
@@ -251,6 +262,9 @@
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
+    body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
+    body += outputPassHtml(v, p);            // issue 95: output and drive energy (06l_output.js)
+    body += afterMillPassHtml(v, p);         // issue 95: coating and final anneal (06m_aftermill.js)
     return body;
   }
 

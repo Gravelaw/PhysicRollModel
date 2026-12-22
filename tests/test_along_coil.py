@@ -40,6 +40,12 @@ from tests.test_band_roll_stack import QUICK
 from tests import run_time
 from tests.run_time import Reference
 
+# apart from the table: the block itself, the flags, the strip break indicators, which read
+# the block for one of their rows (checked on its own below), and the two computed blocks of
+# issue 95 rank 7: the strip outside the tolerance at head and tail is formed from the block,
+# and the rolling time of its pass comes from its timeline
+APART = ('along_coil', 'flags', 'break_indicators', 'output_energy', 'off_gauge_length')
+
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
 SCEN = ROOT / 'scenarios' / 'band_diagnosis_along_coil.json'
@@ -126,15 +132,30 @@ class EngineBlockTests(unittest.TestCase):
         self.assertIn('ALONG_COIL_CHECKED', R['result']['flags'])
         self.assertIn('ALONG_COIL_CHECKED', sc.TOP_FLAGS)
 
+    def only_the_speed_change_row_differs(self, with_block, other):
+        """The strip break indicators (issue 95) read the block for one row, the highest
+        tension in a speed change; every other row of theirs is the same without it."""
+        def rows(section, ramp):
+            out = copy.deepcopy(section['break_indicators'])
+            for p in out['passes']:
+                p['rows'] = [r for r in p['rows'] if (r['id'] == 'ramp_tension_share') == ramp]
+            return json.dumps(out, sort_keys=True)
+        self.assertEqual(rows(with_block, False), rows(other, False))
+        self.assertNotEqual(rows(with_block, True), rows(other, True))
+        # without the block there is no strip outside the tolerance to count
+        self.assertNotEqual(with_block['off_gauge_length'], other['off_gauge_length'])
+        self.assertFalse(other['off_gauge_length'].get('passes'))
+
     def test_the_table_is_the_same_without_the_block(self):
         case = copy.deepcopy(R['case'])
         case['setup_check']['along_coil'] = None
         without = sc.section(case, R['main'], gauge_forces=R['forces'])
         self.assertEqual(without['along_coil'], bproc.not_supplied(
             'setup_check.along_coil is null or absent'))
-        a = {k: v for k, v in R['section'].items() if k not in ('along_coil', 'flags')}
-        b = {k: v for k, v in without.items() if k not in ('along_coil', 'flags')}
+        a = {k: v for k, v in R['section'].items() if k not in APART}
+        b = {k: v for k, v in without.items() if k not in APART}
         self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+        self.only_the_speed_change_row_differs(R['section'], without)
         self.assertEqual([f for f in R['section']['flags'] if f != 'ALONG_COIL_CHECKED'],
                          without['flags'])
 
@@ -143,9 +164,10 @@ class EngineBlockTests(unittest.TestCase):
             out = sc.section(copy.deepcopy(R['case']), R['main'], gauge_forces=R['forces'])
         self.assertEqual(out['along_coil']['status'], 'FAILED')
         self.assertEqual(out['along_coil']['error'], 'setup_check.along_coil: broken')
-        a = {k: v for k, v in R['section'].items() if k not in ('along_coil', 'flags')}
-        b = {k: v for k, v in out.items() if k not in ('along_coil', 'flags')}
+        a = {k: v for k, v in R['section'].items() if k not in APART}
+        b = {k: v for k, v in out.items() if k not in APART}
         self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+        self.only_the_speed_change_row_differs(R['section'], out)
         html = brep._setup_check_block(dict(R['result'], setup_check=out))
         self.assertIn('Along the coil', html)
         self.assertIn('broken', html)
@@ -195,7 +217,9 @@ class CommittedDemoTests(unittest.TestCase):
             'setup_check.along_coil is null or absent'))
         self.assertNotIn('ALONG_COIL_CHECKED', r['flags'])
         html = (ART / 'setup-check-demo.report.html').read_text(encoding='utf-8')
-        self.assertNotIn('Along the coil', html)
+        # no part of its own in the report; the strip break indicators name it as what
+        # one of their rows needs
+        self.assertNotIn('<h3>Along the coil</h3>', html)
 
     def test_scenario_is_the_setup_demo_plus_the_block_and_two_reel_drives(self):
         """The along-coil scenario is the set-up demo's plus the block and, beside it, exactly

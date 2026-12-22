@@ -1,7 +1,7 @@
-Band Screening: third-party notices
+PhysicRoll: third-party notices
 ===================================
 
-Band Screening (the PhysicRollModel band app) is licensed under the Apache License 2.0 (the file
+PhysicRoll (the PhysicRollModel band app) is licensed under the Apache License 2.0 (the file
 LICENSE). The installed program also carries the third-party software listed below. Nothing in
 it connects to the internet.
 

@@ -2023,6 +2023,75 @@ result, the recipe's proposal (its record says so) and the search for sources of
 value. Without the coil inputs the block reads not computed and nothing moves. A screening
 estimate, not compared with a mill.
 
+**Strip break indicators** (issue 95; register L-SET-14 to L-SET-16; `break_indicators.py`). The
+block `setup_check.break_indicators` sets rules of thumb beside each checked pass. It is formed
+last, from the finished rows, and nothing reads it: `status_counts`, `weakest`, the flags and the
+sensitivity run are the same with and without it. Per pass `passes[].rows[]`, each with a
+`status` of its own (`IN_A_PUBLISHED_BAND`, `STATED_FACT`, `SEE_THE_ROW`, `NOT_ASSESSED` with the
+reason), its `share`, `share_range` where two estimates differ, and `band`:
+
+- `entry_tension_share`, `exit_tension_share`: the tension over the strip's strength, in the
+  bands of a manual for cluster mills on steel [PG-SENDZ EX]: up to 20 % usual, 20 to 30 % when
+  conditions allow, 30 to 50 % high, above 50 % extreme.
+- `edge_tension_share`: the exit tension plus the deviation of the row `edge_tension`, at the
+  tighter edge, per level of the roll model.
+- `ramp_tension_share`: the set tension of a reel plus the largest tension error of the along-coil
+  block that raises it while speeding up or slowing down, without and with inertia compensation.
+- `chatter`: a pointer to the row `chatter_marks`.
+- `trim_reduction` (only with `stock.trim_thickness_m`): 1 - h_exit / h_trim, a fact; no
+  threshold is published.
+
+The strength (`passes[].strength`) is uniaxial, as the rule is on the yield point: the hardening
+law's flow stress before the pass (entry tension) and after it (the others) where that law sets
+the flow stress, without the rate and temperature factor of the roll gap; else the mean flow
+stress of the pass for all, and the row says which way that errs. `stock` sets the entered stock
+beside two producers' printed requirements [PG-LIY15, PG-WANG20 EX]: thickness within ±3 %
+(strict ±2 %; `disturbances.stock_thickness_fraction`, only when entered), flatness within 15
+I-units, crown within 1 % of the thickness. On the along-coil worked example F2 has 21.1 %
+(entry), 23.3 % (exit) and 24 to 42.1 % in the speed changes (with and without inertia
+compensation).
+
+**Output and drive energy** (issue 95 rank 7; register L-SET-17, L-SET-18; `output_energy.py`). The
+block `setup_check.output_energy` is formed after the break indicators and, like them, read by
+nothing else. With the density `rho` = 2700 kg/m³, the width `w`, the exit thickness `h`, the exit
+speed `u` and the coil mass `m`, per checked pass (`passes[]`) and for the route (`route`):
+
+- `strip_length_out_m` = m / (rho w h) and `rolling_time_s` = length / u; where the along-coil block
+  has a timeline for the pass, the strip it rolls and its total time (`time_from`).
+- `output_t_per_h` = the mass rolled over that time; `output_with_handling_t_per_h` (only with
+  `setup_check.handling`) = over the rolling time plus the handling time, once per pass.
+- `energy.mill_drive_kwh_per_t` = `mill_limits.passes[].motor_power_w` / (rho w h u), the low and the
+  high value (they differ where a logged force gives a friction range);
+  `energy.rewind_reel_kwh_per_t` = exit tension / rho; `energy.together_kwh_per_t` their sum;
+  `energy.unwind_reel_braking_kwh_per_t` = entry tension / rho, given and not taken off.
+
+The coil (`coil`) is the entry coil of the first computed timeline, else the wound coil of
+`width_model.coil`, the same on every pass; without either the time is per kilometre
+(`rolling_time_s_per_km`) and the length is null. The route adds the times and the energies; a pass
+without an energy leaves the route's `NOT_ASSESSED`. On the set-up example the mill drive needs 16.3,
+12.6, 18.9, 22.5 and 29.2 kWh per tonne on S1 to F2 and the rewind reel 3.6 to 4.3, together 119 for
+the route, against published foil plant totals of 1000 to 2000 [PG-EAA18, PG-EAA25 FT; PG-GB21351
+EX]; F2 rolls 2.1 t/h.
+
+**Surface for coating** and **final anneal** (issue 95 rank 9; register L-SET-20 to L-SET-23;
+`after_mill.py`). Two blocks formed last, read by nothing else, each present only where it applies:
+
+- `setup_check.surface_for_coating`, for the three battery collector foils. `wetting`: the
+  requirement of the reject register, the published lines that move the wetting value (`movers[]`
+  with `text`, `read`, `sources` and `applies`, which the inputs `corona_at_slitter` and
+  `time_to_coating_s` set), and no predicted value. `roughness`: `foil_roughness_m`, the roll
+  roughness entered (`tribology.surface_finish`, else `lubrication`), taken as about equal after one
+  pass [PK-S3, PK-S27], and its `relation` (`BELOW`, `INSIDE`, `ABOVE`) to the claim Ra 0.15 to 2.0 µm
+  [P4-US974 EX]; `NOT_ENTERED` without one or with a starting point's typical value.
+- `setup_check.final_anneal`, for an annealed product (`annealed_from`: `ENTERED_TEMPER` or
+  `CATALOGUE`). The rule 0.1 <= w / sqrt(Ra t) <= 0.6 [GP-D2 EX], w the width in m, Ra the mean of
+  both faces in µm, t in hours, read as `time_range.time_s` = [w² / (0.36 Ra), w² / (0.01 Ra)] hours
+  in seconds; Ra is the strip roughness entered, else the roll's (both Rq, read as Ra). For w = 1.2 m
+  and Ra = 0.2 µm: 20 to 720 h. `temperature.status` is `BELOW_THE_END_POINT`,
+  `AT_OR_ABOVE_THE_END_POINT`, `MORE_THAN_100_K_ABOVE` or `ONE_NOT_ENTERED`; `time.status` is
+  `SHORTER`, `INSIDE`, `LONGER` or `NO_RANGE`; `facts[]` are the published lines on sticking and
+  stains.
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -2377,6 +2446,22 @@ no lateral compression, so where troughs start is not known. Against the ±3 % t
 tail only, over 15 m of strip: with the gap open the gauge leaves it between 10 % and 25 % of the
 entry tension, with the work rolls touching it stays within it down to no entry tension. The
 placeholder end is refused at the tail speed of 0.3 m/s at every tension.
+
+**Head and tail outside the thickness tolerance** (issue 95 rank 7; register L-SET-19;
+`output_energy.py`). `setup_check.off_gauge_length` (not supplied without this block) counts, for
+the last checked pass, the strip of the threading, the two ramps and the tail where the thickness
+change of the speed states (`held_screw`, with the bearing film where entered) is larger than the
+tolerance the reels' gauge error uses (the entered one, else the tightest catalogue class). The
+change between two computed speeds is a straight line, and a ramp from u1 to u2 at the rate a holds
+(u2² - u1²) / (2 a) of strip. Per friction end (`passes[].ends[]`): `outside_m` and `outside_share`,
+each the range over the two gauge responses, and `no_thickness_m` for speeds without a computed
+state. It is the length if the control did not correct it. With only the friction-held end, on an
+earlier pass, or before a doubled last pass it reads `NOT_ASSESSED` with the reason. On this example,
+against ±3 %: nothing with friction held; with the placeholder law 134 to 143 m (0.34 to 0.36 % of
+the coil) and 65 m more without a thickness, of 233 m rolled in those phases. Beside it stand 0.24 %
+of one foil-stock coil with its control on [TM-LC20 VP] and 0.5 to 0.7 % on a steel tandem mill
+[PG-AND81 FT]. The row "Thickness change at a speed change" is separate: it takes the size of the
+speed change you enter.
 
 ### 3.14.2 A recipe: proposed and checked
 
@@ -2950,7 +3035,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `foil_gauge_control.reels` (`entry`, `exit`: `coil_radius_m`, `core_radius_m`, `motor_inertia_kg_m2`, `gear_ratio` (1 for the gauge loop when not entered; the validated record adds `gear_ratio_entered`, and the reel budget of section 3.14.1 uses only an entered gear ratio), `runout_m`, `regulator` `"none"`/`"direct"`, `regulator_bandwidth_hz`; `strip_density_kg_m3` (2700)), `ripple_pitches_m` | reels and coil run-out, and the pitches a ripple is chained with through the schedule (section 9.5) | m, kg m², –, m, Hz, kg/m³ | coil and core radii, motor inertia and gear ratio from the drive data; run-out of the coil (dial gauge on the coil surface); the tension regulator's bandwidth |
 | `foil_gauge_control` (`gap_mode` required: `"constant_force"`, `"position"` or `"supplied_modulus"` with `effective_mill_modulus_n_m`; `kiss_stiffness_n_m`; `gauge_distance_m`, `gauge_time_constant_s` (or from `measurement.thickness_gauge`), `tension_loop_bandwidth_hz`, `tension_trim_limit_fraction` required; `integral_crossover_rad_s`, `smith_predictor`, `speed.ramp_limit_m_s2`; `provenance` required) | foil gauge control by speed and entry tension beside the gaugemeter section: sensitivities at constant force and constant tension and the tool's own loop (section 9.5) | –, N/m, m, s, Hz, –, rad/s, m/s² | the distance from the roll gap to the thickness gauge and its response time; the tension loop's bandwidth and how far the entry tension may be trimmed (controller documentation); the speed ramp limit; the roll-to-roll stiffness is not known (Phase 3) |
 | `width_model.span_alignment` (`entry_span`, `exit_span`: each null or `misalignment_m_per_m` 0 to 0.1, `taper_radius_difference_m` 0 to 1e-3, `roller_radius_m` (default `deflector_roll_radius_m`), `roller` {`outer_diameter_m`, `wall_thickness_m`, `face_length_m`, `youngs_modulus_pa`, `wrap_angle_rad`}; `provenance` required) | the lateral stress that roller misalignment and taper put into the span, for the trough and roller-wrinkle screens; the roller deflection as beam quantities only (section 7.2) | m/m (a survey reading of 0.5 mm/m is 0.0005), m, Pa, rad | roller alignment survey in mm per metre (laser tracker or optical survey of the deflector, idler and coiler rollers); taper from the roller grinding report (radius difference across the strip width) |
-| `width_model.coil_winding.ironing_roll` (`load_per_width_n_m`, `traction_coefficient`), `.air` (`mode`, `viscosity_pa_s`); `width_model.deflector_roll_roughness_rq_m`; `width_model.coil_thermal` (`surface_htc_w_m2k`, `ambient_temperature_k`, `strip_conductivity_w_mk`, `gap_medium`, `interlayer_gap_m`, `hold_times_s`, `provenance`) | the ironing roll and air in the coil (the two bounds of the nip effect), traction on the deflector roll, and the coil temperature after winding against the published coil limits (section 7.15) | N/m, –, m, W/m2K, K, W/mK, m, s | ironing-roll load from the coiler set-up; coil surface temperature against time with a contact probe after winding; the traction coefficient and the surface coefficient are assumptions unless measured |
+| `width_model.coil_winding.ironing_roll` (`load_per_width_n_m`, `traction_coefficient` = the friction between laps; optional `diameter_m`, `cover`, `cover_modulus_pa`), `.air` (`mode`, `viscosity_pa_s`); `width_model.deflector_roll_roughness_rq_m`; `width_model.coil_thermal` (`surface_htc_w_m2k`, `ambient_temperature_k`, `strip_conductivity_w_mk`, `gap_medium`, `interlayer_gap_m`, `hold_times_s`, `provenance`) | the ironing roll and air in the coil (the two bounds of the nip effect), traction on the deflector roll, and the coil temperature after winding against the published coil limits (section 7.15) | N/m, –, m, W/m2K, K, W/mK, m, s | ironing-roll load from the coiler set-up; coil surface temperature against time with a contact probe after winding; the traction coefficient and the surface coefficient are assumptions unless measured |
 | `width_model.coil_winding` (`radial_law`: required except for a strip of 9 to 20 µm, where the one published law of 13 µm foil is the default inside its measured pressures, SPEC29 package 5; `provenance` required; `core_stiffness_pa`, `lane_width_m`, `layers`, `tension_taper`, `thickness_profile`, `include_length_profile`, `air_gap_m`, `allocation_radius`) | the coil wound lane by lane beside the present criterion (section 7.15) | Pa, m, – | the stack law from a press test on 50 to 200 laps of the oily foil (pressure against strain); winding tension and taper from the coiler set-up; one stack law for aluminium foil is published (13 µm 8079, loading, 0.4 to 3.8 MPa), `{"kind": "published", "name": "ond20_8079_13um_loading"}` |
 | `width_model.spray_header.footprint_profile` (`"tophat"` default / `"parabolic"`), `footprint_width_m` (null = geometric), `htc_flow_exponent` (0.5 to 1.0, default 1) | SPEC22 opt-in header options: the fan profile (parabolic is a stand-in, no measured profile is published), the pattern width along the barrel as built, how cooling follows flow (section 7.1) | –, m, – | nozzle data sheet: the catalogue spray width at your standoff; leave the profile and the exponent at their defaults unless a pressure-film print or a measurement says otherwise |
 | `width_model.spray_header`, `coolant_temperature_k`, `roll_heat_fraction_per_roll`, `numerics`, `rolls_carrying_stripe`, `shape_disturbing_coefficient`, `heredity_coefficient`, `cooling_zone_pitch_m`, `strip_centre_m` | spray header and cooling zones of the roll thermal model, coolant temperature, heat share into each roll, numerics | m, W/(m² K), K, – | spray header drawing, coolant system data; flatness-controller zone map; the spray coefficient can be fitted to a roll temperature scan or camber with `--calibrate-spray` (section 7.1) |
@@ -3014,6 +3099,9 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `doubled_inputs` | null (absent from the validated case) or an object (SPEC29 package 14, "Rule rows of the doubled pass"): `provenance` (required), `partner_sheet_entry_thickness_m`, `partner_sheet_exit_thickness_m` (the other sheet of the doubled pass; the route's gauges are the first sheet's; above 0 and below 1 mm, the exit below the entry), `sheets` (a whole number from 2 to 6; more than two is refused as not modelled), `finishing_roll_ra_m` (the finishing work roll's roughness Ra, above 0 and below 5 µm). Each null unless entered; none has a default. Read only by the rule rows of `setup_check.doubled_pass` (and `sheets` by its estimate) | m, sheets | the plant's doubled-pass practice: the two sheets' gauges, the pack, the finishing roll's grinding |
 | `roll_set` (top level, SPEC30 package 9) | null (absent from the validated case) or `{work_roll_diameters_m: [top, bottom] or null, backup_roll_diameters_m: [top, bottom], ground_on: ISO date (optional), provenance}`: the rolls in the mill today. One source: `pass.work_roll_radius_m` must be half the mean of the work pair, `kinematics.backup_roll_diameter_m` the mean of the backup pair and `width_model.roll_stack.backup_roll_diameter_m` null or that mean (refused otherwise, naming the key and the value). With two rolls that differ the mark rules test each roll and keep the better one; the catalogue lists each backup roll; a work pair more than 50 µm apart is marked; the roll gap and the stack take the means | m | the grinding card |
 | `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
+| `stock` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Strip break indicators"): `flatness_i_units` [0, 10000], `crown_fraction` [0, 0.5] (the larger of crown and wedge as a share of the thickness), `trim_per_side_m` [0, 1], `trim_thickness_m` (0, 0.1] (the thickness at the last edge trim), each null unless entered, and `provenance` (required with a value). Read only by `setup_check.break_indicators` | I-units, shares, m | the stock's certificate; the trimming line's record |
+| `handling` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Output and drive energy"): `time_s` [0, 100000] (the time the mill stands between two coils, the same for every pass) and `provenance` (required with a value). Read only by `setup_check.output_energy` | s | the production log |
+| `after_mill` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Surface for coating and final anneal"): `corona_at_slitter` (true / false), `time_to_coating_s` [0, 1e9], `oil_distillation_end_point_k` [350, 800], `anneal_temperature_k` [300, 900], `anneal_time_s` (0, 1e8] and `provenance` (required with a value). The first two are read only by `setup_check.surface_for_coating`, the others only by `setup_check.final_anneal` | s, K | the slitter and furnace records; the rolling oil's data sheet |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -3314,7 +3402,10 @@ whether the shapemeter corrects for strip temperature.
 `measurement.shapemeter`): `valve_levels` (the steps a valve can take: two for on / off, 21 for
 5 % steps), `initial_level`, `minimum_on_time_s`, `minimum_off_time_s`, `dead_band_i_units`,
 optional `control_zone_nozzles`, `integral_gain`, `control_interval_s`, `low_order_removed`,
-`target_i_units`, `supplied_actuators` (influence vectors of bender or tilt, measured or from a
+`target_i_units` (one value per shapemeter zone, positive = longer, loose) or, instead of it,
+`target_edge_i_units` (above 0 to 200: how much looser the strip edges are than the middle; the
+engine makes the zone values of it, a parabola with its mean removed, and reports them under
+`target`; an analyst choice), `supplied_actuators` (influence vectors of bender or tilt, measured or from a
 roll-stack model; not modelled here), `horizon_s`, `shapemeter_distance_m`,
 `display_time_constant_s`, `include_local_sources`, `bending_from_roll_stack` (true / false,
 default false; SPEC23 package 4, section 7.12: the bender as a computed actuator from
@@ -5515,6 +5606,34 @@ each of these two supplementary blocks fails on its own, never the winding resul
 `deflector_roll_radius_m`; with the strip roughness and the new
 `width_model.deflector_roll_roughness_rq_m` the traction is `LIKELY_LOST` above three times the
 combined roughness [SS-S58 EX/AB], else `KEPT`; without them `NOT_ASSESSABLE`).
+
+**The air past the nip (issue 95).** `ironing_roll` also takes `diameter_m`, `cover` (`steel` or
+`rubber`) and, for a rubber cover, `cover_modulus_pa` (all optional; without `diameter_m` nothing
+changes). `mu_n` (`traction_coefficient`, asked in the app as the friction between one lap of foil
+and the next under the ironing roll) is the friction between laps of the published rule, which is
+an upper limit holding at low nip load [OD-GOOD01 EX, OD-JOR01 EX]. With a diameter and a steel
+roll the upper air case is the film past the nip of two rigid rolls with compressible air
+[OD-LEE01 eq. 10, after Chang, Chambers and Shelton 1994]:
+`h_c/R = 2.4*mu*u/F + 2.408*(mu*u/(p_a*R))^(2/3) - 1.8e-6`, `R = 2*R1*R2/(R1 + R2)` (R1 the coil
+radius of the layer, R2 the ironing roll radius, F the roll load per width, `u` the mean surface
+speed of the two rolls, both at the strip exit speed: half of the `surface_speed_sum_m_s` of the
+foil-bearing film). With a rubber cover and its modulus, the elastic fit of Chang, Chambers and
+Shelton (1996) as printed in OD-TG97 (eq. 11 for E* of 4.8 to 34.47 MPa,
+`h_c = r_e*12.5*U'^0.71*W'^-0.2*G^-0.23`; eq. 13 for 0.69 to 4.8 MPa,
+`h_c = r_e*7.4*U'^0.66*W'^-0.21*G^-0.33`; `U' = eta*V/(p_a*r_e)`, `W' = F/(p_a*r_e)`,
+`G = E*/p_a`, `1/r_e = 1/R1 + 1/R2`), where E* combines the cover (Poisson ratio 0.5) with the
+coil's stack modulus at zero pressure [D, analyst choice: the larger film]. A covered roll
+without its modulus, or with E* outside the fits, keeps the two bounds and says why
+(`nip_film.reason`). The lower case stays "no air". `nip_film` gives the film at the core and the
+full coil, the form, its source and what lies outside what the source computed (rigid: radii
+51 to 203 mm, 7.6 to 12.7 m/s, loads up to 370 N/m; elastic: U' 5.9e-9 to 7.36e-8, W' 3.0e-3 to
+0.142); flags `NIP_AIR_FILM_FROM_PUBLISHED_FORMULA` (in place of
+`AIR_CASES_BRACKET_THE_NIP_EFFECT`) and `NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE`. Both forms are for
+smooth surfaces with no side leakage and were not checked on aluminium foil: an upper estimate.
+Check: coil radius 0.15 m, roll radius 0.1 m, 5 m/s, 200 N/m gives 1.01 um. The ironing roll's
+diameter and the entry-side rolls of "Rolls the strip turns" are also sources of a repeating mark
+in the frequency catalogue (`ironing_roll`: pitch pi*D on the wound strip; `entry_roll:<i>`: pi*D
+stretched by h_in/h_out), not of a stand resonance.
 
 Coil temperature: `width_model.coil_thermal` (`surface_htc_w_m2k`, `ambient_temperature_k`,
 `strip_conductivity_w_mk`, `gap_medium` oil / air, `interlayer_gap_m`, `hold_times_s`,

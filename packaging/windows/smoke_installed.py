@@ -1,6 +1,6 @@
 """Smoke test of the frozen band app (SPEC28 packages 1 and 7), standard library only.
 
-    python packaging/windows/smoke_installed.py --installer band-screening-setup-X.exe
+    python packaging/windows/smoke_installed.py --installer physicroll-setup-X.exe
     python packaging/windows/smoke_installed.py --program dist/BandScreening/BandScreening
 
 With ``--installer`` (Windows) the installer is run silently for the current user into a
@@ -63,8 +63,10 @@ import sys
 import tempfile
 import time
 
-APP_NAME = 'Band Screening'             # as physicroll.band_desktop (tested)
-POSIX_DATA_NAME = 'band-screening'
+APP_NAME = 'PhysicRoll'                 # these four as physicroll.app_name (tested)
+OLD_APP_NAME = 'Band Screening'         # up to 0.3.0rc1
+POSIX_DATA_NAME = 'physicroll'
+OLD_POSIX_DATA_NAME = 'band-screening'
 EXE_NAME = 'BandScreening'
 APP_ID = '{2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA}'   # band-app.iss AppId (tested)
 WORKED_EXAMPLES = ('example_battery_foil', 'example_lengthwise_bands',
@@ -151,11 +153,19 @@ def settings_of(data):
 
 
 def data_folder(data_home):
+    """The folder the program will use: that of its earlier name where it exists and the new one
+    holds no runs (``physicroll.band_desktop.data_folder``, tested against it)."""
     if WINDOWS:
         base = data_home or os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local'
-        return Path(base) / APP_NAME
-    base = data_home or os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share'
-    return Path(base) / POSIX_DATA_NAME
+        new, old = Path(base) / APP_NAME, Path(base) / OLD_APP_NAME
+    else:
+        base = data_home or os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share'
+        new, old = Path(base) / POSIX_DATA_NAME, Path(base) / OLD_POSIX_DATA_NAME
+    try:
+        has_runs = any(p.is_dir() for p in (new / 'runs').iterdir())
+    except OSError:
+        has_runs = False
+    return old if old.is_dir() and not has_runs else new
 
 
 def child_env(data_home):
@@ -836,10 +846,12 @@ def install(installer, target, out):
                      f'{target}: exit {r.returncode} in {time.monotonic() - t0:.1f} s; program '
                      f'{"found" if exe.is_file() else "MISSING"}; folder {mb(total)} in {count} '
                      f'files')
-    lnk = Path(os.environ.get('APPDATA', '')) / 'Microsoft' / 'Windows' / 'Start Menu' / \
-        'Programs' / f'{APP_NAME}.lnk'
+    menu = Path(os.environ.get('APPDATA', '')) / 'Microsoft' / 'Windows' / 'Start Menu' / \
+        'Programs'
+    lnk, old_lnk = menu / f'{APP_NAME}.lnk', menu / f'{OLD_APP_NAME}.lnk'
     key = uninstall_key()
-    R.line('I2', None, f'Start menu entry {lnk}: {lnk.is_file()}; uninstall entry in the '
+    R.line('I2', None, f'Start menu entry {lnk}: {lnk.is_file()}; entry of the earlier '
+                       f'name left: {old_lnk.is_file()}; uninstall entry in the '
                        f'current user\'s registry: {key}')
     return exe if ok else None
 
@@ -930,7 +942,7 @@ def uninstall(target, data, runs, out):
 # ============================================================================= main
 def summary_markdown(args):
     f = R.facts
-    lines = ['## Band Screening frozen app: smoke test', '',
+    lines = ['## PhysicRoll frozen app: smoke test', '',
              '| check | result | what was found |', '|---|---|---|']
     lines += [f"| {r['check']} | {r['result']} | {r['text'].replace('|', '/')} |"
               for r in R.rows]

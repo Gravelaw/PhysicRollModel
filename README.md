@@ -1,8 +1,9 @@
 # PhysicRollModel
 
-A screening tool for thin-gauge aluminium strip and foil, including battery collector foil, for
-process and quality engineers on a cold mill or foil mill. It has two ways in. **Find causes**:
-you describe the bands or marks, the product and the mill; the tool returns a shortlist of
+**PhysicRoll: screening for aluminium cold and foil rolling.** A tool for thin-gauge aluminium strip
+and foil, including battery collector foil, for process and quality engineers on a cold mill or
+foil mill. Up to version 0.3.0rc1 the app was called "Band Screening". It has two ways in. **Find causes**:
+you describe the fault on the strip or coil, the product and the mill; the tool returns a shortlist of
 causes that fit and the measurements that would separate them. **Check a set-up**: you enter the
 product, the passes and the mill; the tool shows, pass by pass, how close each published or
 entered limit comes, and can follow one coil run "Along the coil". It can also propose the
@@ -53,20 +54,22 @@ Or double-click `start-band-app.bat` (Windows), `start-band-app.command` (macOS)
 `start-band-app.sh` (Linux). The page opens in your browser and runs on this computer only.
 
 On Windows 10 or 11 (64-bit) the app can also be installed as a program, without Python. The
-installer `band-screening-setup-<version>.exe` installs for the current user only (no
-administrator), starts from the Start menu "Band Screening", keeps the runs in
-`%LOCALAPPDATA%\Band Screening\runs` (an update or an uninstall keeps them) and has "Quit the
-app" in its top bar. In the pilot it is not signed, so Windows may warn before it runs; the
+installer `physicroll-setup-<version>.exe` installs for the current user only (no
+administrator), starts from the Start menu "PhysicRoll", keeps the runs in
+`%LOCALAPPDATA%\PhysicRoll\runs` (an update or an uninstall keeps them) and has "Quit the
+app" in its top bar. For a person who used 0.3.0rc1 the runs stay where they are, in
+`%LOCALAPPDATA%\Band Screening`, and the app goes on using them there. In the pilot it is not signed, so Windows may warn before it runs; the
 [guide](docs/band-app.md#installing-on-windows) says what to do. Once a version is published,
 the installer and the Python wheel are on the repository's Releases page (GitHub, "Releases"),
 with `SHA256SUMS.txt` to check them. Until then the installer is the artifact
-`band-screening-setup-<version>-<commit>` of the job "Windows frozen app, installer and smoke
+`physicroll-setup-<version>-<commit>` of the job "Windows frozen app, installer and smoke
 test" in the workflow "Windows app" (GitHub, Actions; kept for 90 days for a build of `main`,
 14 days for a build of a branch or a pull request), when GitHub could keep it: when GitHub
 refuses the upload (for example a full artifact store) the run shows a warning and has no
 installer to download.
 
-- The first screen asks "What do you want to solve?": find causes of bands or marks, or check
+- The first screen asks "What do you want to solve?": find causes of a fault (its ten kinds stand
+  there as buttons: choose one, or start without), or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
   limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
   say how a coil is run, the reel drives and a law of friction against speed; the result then

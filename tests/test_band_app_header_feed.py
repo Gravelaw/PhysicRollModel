@@ -95,15 +95,22 @@ def plain(test, t):
 
 class Questions(unittest.TestCase):
     def test_counts_move_by_the_two_questions(self):
-        """31 / 44 / 227, 29 ask-first, 14 groups, 142 group questions (225 and 140 before);
+        """31 / 44 / 227 (35 in step 1 since issue 95), 29 ask-first, 14 groups, 142 group
+        questions (225 and 140 before);
         the two questions are asked on both ways in, in "The spray nozzles"."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 31, 'rolling': 44, 'mill': 227})
+        # issue 95 then added the four history questions to step 1: 31 -> 35
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145;
+        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43;
+        # its rank 6 ten questions of the coil, thickness and scratches: 43 -> 53;
+        # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing: 53 -> 66
+        # issue 95 rank 4 the flatness target and its edge value: 230 -> 232, 145 -> 147
+        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 142)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
         self.assertEqual(len(bpl.WAYS_IN), 2)
         group = dict((g[0], g) for g in bpl.ADDON_GROUPS)['sprays']
         self.assertEqual(group[3][3:5], NEW_IDS)
@@ -399,14 +406,16 @@ class ResultLine(unittest.TestCase):
 
     def test_summary_revision_and_page(self):
         _, s = fixture('one-sided-header')
-        self.assertEqual(bpl.SCHEMA_REVISION, 8)
-        self.assertEqual(s['schema_revision'], 8)
-        self.assertIn("'physicroll.band_plain.v1': 8", assets.APP_JS)
+        # revision 8 here; issue 95 raised it to 9 (what changed before it started), its rank 2
+        # to 10 (holes and edge faults)
+        self.assertEqual(bpl.SCHEMA_REVISION, 10)
+        self.assertEqual(s['schema_revision'], 10)
+        self.assertIn("'physicroll.band_plain.v1': 10", assets.APP_JS)
         self.assertIn('function oneSidedHtml(v, p)', assets.APP_JS)
         self.assertIn('function offCentreTag(r)', assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 8)
+        self.assertEqual(schema['x-schema-revision'], 10)                # issue 95: 9; rank 2: 10
         self.assertIn('Revision 8 (SPEC30 package 12)', schema['description'])
         check = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                             / 'band-app-check-v1.schema.json').read_text(encoding='utf-8'))

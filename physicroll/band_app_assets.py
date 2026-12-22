@@ -12,14 +12,14 @@ PAGE_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="band-app-token" content="{token}">
-<title>Band screening</title>
+<title>PhysicRoll</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/vendor/echarts.min.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#app">Skip to the content</a>
-<main id="app" tabindex="-1"><p>Loading the band screening tool.</p></main>
+<main id="app" tabindex="-1"><p>Loading PhysicRoll.</p></main>
 <noscript><p>This page needs JavaScript (it runs only on this computer).</p></noscript>
 </body>
 </html>
@@ -58,8 +58,11 @@ white-space:nowrap}
 /* layout */
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:12px 16px;
 border-bottom:1px solid var(--line);background:var(--card)}
-.topbar .brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.topbar .brand{display:flex;flex-direction:column;min-width:0}
 .topbar .brand small{color:var(--soft)}
+.topbar h1{margin:0}
+.topbar .appline{flex:1 1 17rem;max-width:25rem;margin:0 auto 0 0;font-size:.82rem;line-height:1.35;color:var(--soft);
+border-left:3px solid var(--orange);padding:.05rem .6rem}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
 .btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);
 background:var(--card);border-radius:6px;padding:.45rem .8rem;min-height:40px}
@@ -325,7 +328,8 @@ svg .spray{opacity:.11}
 @media print{.noprint{display:none!important}.trust details{display:block}.trust details>summary{display:none}
 .trust details>*{display:block!important}.detail{display:none}}
 @media (max-width:860px){.runbar{padding:8px 12px;gap:.4rem .6rem}.runbar .msg{flex-basis:100%;font-size:.82rem;order:3}
-.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small{display:none}
+.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small,.topbar .appline{display:none}
+.topbar .brand{margin-right:auto}
 .wrap{padding:12px}.card{padding:12px}}
 .progress .short{display:none}
 @media (max-width:860px){.runbar .seg label{padding:.3rem .5rem}.runbar .btn.primary{padding:.45rem .7rem}
@@ -439,14 +443,25 @@ svg .bender{fill:none;stroke:var(--orange);stroke-width:2.4}
 --out:#fca5a5;--out-bg:#3a1414;--dep:#fdba74;--dep-bg:#3a1f0b;--na:#d1d8e3;--na-bg:#242c39;
 --more:#7fb0ff;--less:#ff9a62;--free:#5fd4e6;--end:#fbbf24;--track:#465163;--now:#f3f4f6;
 --ends:#2a1d0c;--ends-line:#b77412}}
-.front{max-width:900px}
-.front-q{font-size:1.6rem;margin:1.2rem 0 .8rem}
-.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:.4rem 0 1rem}
-.way{display:flex;flex-direction:column;gap:.5rem;text-align:left;border:2px solid var(--line);border-radius:10px;
-padding:14px;background:var(--card);min-height:100%}
-.way:hover{border-color:var(--ink)}.way[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--orange) inset}
-.way svg{width:100%;max-width:320px;height:auto;display:block}
-.way .t{font-weight:700;font-size:1.15rem}.way .s{color:var(--soft)}
+.front{max-width:1180px}
+.front-lead{font-size:1.1rem;max-width:56rem;margin:.5rem 0 .2rem;text-wrap:pretty}
+.front-q{font-size:1.45rem;margin:.9rem 0 .6rem}
+.ways{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:.4rem 0 .8rem}
+.way{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;
+padding:16px 18px;background:var(--card);min-width:0}
+.way[aria-current=true]{border-color:var(--ink)}
+.wayhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.wayhead svg{flex:none;width:112px;height:auto;display:block;margin-top:.15rem}
+.way .t{font-size:1.2rem;margin:0}.way .s{color:var(--soft);margin:.25rem 0 0;text-wrap:pretty}
+.wayh{margin:.75rem 0 .3rem;font-size:.86rem;font-weight:600;color:var(--soft)}
+.wayrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.waykind{text-align:left;padding:.35rem .75rem;min-height:52px;background:var(--paper);line-height:1.3}
+.waykind .wk{display:block;font-weight:600}.waykind .wkh{display:block;font-size:.84rem;color:var(--soft)}
+.waykind:hover{border-color:var(--ink)}.waykind[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.waycovers{margin:0;padding:0;list-style:none}
+.waycovers li{border-top:1px solid var(--line);padding:.68rem 0}
+.waycovers li:first-child{border-top:0}
+.waygo{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin:auto 0 0;padding-top:1rem}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
@@ -723,6 +738,7 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
 .runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
 .front-ex{font-size:.95rem}
+.wayhead svg{display:none}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
 /* interface review package 4: the input steps. Where a value comes from as one small control at
@@ -1027,6 +1043,26 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
 .cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
 .routepass{margin:.4rem 0}
+/* issue 95: the strip break indicators, in plain ink (never the colours of the limit marks) */
+.lvl{flex:none;vertical-align:-1px}.lvl .on{fill:var(--ink)}.lvl .off{fill:none;stroke:var(--strip-edge);stroke-width:.8}
+.rmat tr.bh th{border-top:2px solid var(--ink);padding-top:.6rem}
+.bcell{display:inline-flex;align-items:center;gap:.35rem;min-height:26px;font-size:.82rem;outline-offset:1px}
+.bblocks{list-style:none;padding:0;margin:.2rem 0}.bblocks li{border-top:1px solid var(--line);padding:.4rem 0}
+.bblocks .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.bcells{display:flex;flex-wrap:wrap;gap:.2rem .9rem}.bcells .bcell{min-height:34px}
+.bbands{display:flex;flex-wrap:wrap;gap:.1rem 1rem}.bfoot p{margin:.25rem 0}.bfoot ul{margin:.2rem 0;padding-left:1.1rem}
+.breaks{border-top:2px solid var(--ink);margin-top:.9rem}
+.blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
+.blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
+/* issue 95: output, drive energy and the off-gauge length: plain tables of figures */
+.figs{border-top:2px solid var(--ink);margin-top:.9rem}.figs p{margin:.25rem 0}
+.figs ul{margin:.3rem 0;padding-left:1.1rem}.figs .fkey{font-size:.93rem}
+.figtab{max-width:72rem}.figtab .fg{text-align:right;font-variant-numeric:tabular-nums}
+.figtab tbody th{color:inherit;font-size:inherit}
+.figtab tr.rt th,.figtab tr.rt td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:860px){.figtab tbody th{display:block;border:0;padding:.1rem 0}
+.figtab td.fg{display:flex;justify-content:space-between;gap:.8rem;text-align:right}
+.figtab tr.rt th,.figtab tr.rt td{border-top:0}}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}
@@ -1136,10 +1172,71 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .listedit.waitsedit td[data-label]::before{content:none}
 .listedit.waitsedit td.wpass{width:4rem}
 }
+/* issue 95: what changed before it started */
+.histrows{list-style:none;margin:.4rem 0 0;padding:0}
+.histrows li{border-top:1px solid var(--line);padding:.55rem 0}
+.histrows li:first-child{border-top:0}
+.histrows p{margin:.15rem 0}
+.histrows .hlab{font-weight:600}
+.histrows .hsrc{overflow-wrap:anywhere}
+.ticks + .tickhint{margin:.3rem 0 0}
+/* issue 95 (ranks 2, 6 and 8): the kinds of fault that are not bands */
+.kindq{margin-top:.2rem}
+.kindq + h3{margin-top:.9rem}
+.kindq .chips{display:block}
+.kindq .kindgroup + .kindgroup{margin-top:.45rem}
+.kindq .kindhead{margin:0 0 .15rem;font-size:.82rem;color:var(--soft)}
+.kindq .kindrow{display:flex;flex-wrap:wrap;gap:.3rem}
+@media (min-width:900px) and (max-width:1699px){.kindq .kindrow{display:grid;grid-template-columns:repeat(2,max-content);justify-items:start}}
+.kindq .chip{padding:.25rem .5rem;font-size:.88rem}
+.kindq .chip:has(input:checked){font-weight:400}   /* same width when chosen: no row jumps */
+.faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
+.faultrows .fstand.k-within{color:var(--ok);background:var(--ok-bg)}
+.faultrows .fstand.k-close{color:var(--cl);background:var(--cl-bg)}
+.faultrows .fstand.k-outside{color:var(--out);background:var(--out-bg)}
+.fchecks{margin:.3rem 0 0;padding-left:1.4rem}
+.fchecks li{margin:.2rem 0}
+/* issue 96: the laptop view for variable resolution. Up to 1366 px wide nothing changes. Wider,
+   the content column grows with the window (1180 px at 1366, about 1600 at 1920, at most 1880);
+   the top bar and the run bar line up with it (on the front screen and the input steps the column
+   stops at 1400 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
+   drawings up to a calm width), running text keeps a readable line length; from 1600 px "Take it with you" sits beside
+   "How far to trust this"; from 2200 px the type is one step larger. Screen only: print as before */
+@media screen and (min-width:1367px){
+:root{--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1880px);--measure:42em}
+:root:has(#app .inputgrid){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1600px)}
+:root:has(#app .front){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .4),1400px)}
+.wrap,.front{max-width:var(--col)}
+.topbar,.runbar{padding-left:max(16px,calc((100% - var(--col)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--col)) / 2 + 16px))}
+.connbar p,.errbar p{max-width:calc(var(--col) - 32px)}
+.appfoot{max-width:var(--col)}
+/* running text: a readable line, never the whole column */
+.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
+.acdet>summary .act,.evid,.flags{max-width:var(--measure)}
+.wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
+/* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
+.inputgrid{grid-template-columns:minmax(0,1fr) clamp(300px,calc(300px + (100vw - 1366px) * .12),380px)}
+.wrap :is(.drawing,.fig)>svg[viewBox]{max-width:1112px}
+.checklist{max-width:62rem}
+.picks{max-width:56rem}
+/* the shortlist: a wider name column; the charts take the room */
+.bar,.axis{grid-template-columns:58px minmax(0,18rem) minmax(0,1fr) 3rem}
+.bars,.axis{max-width:84rem}
+.ecfig{max-width:none}
+}
+@media screen and (min-width:1600px){
+.wrap.result{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:16px;align-items:start}
+.wrap.result>*{grid-column:1/-1}
+.wrap.result>details.more{margin:0 0 16px}
+.wrap.result>#trust:has(+section.card.noprint){grid-column:1}
+.wrap.result>#trust+section.card.noprint{grid-column:2}
+}
+@media screen and (min-width:2200px){html{font-size:17px}body{font-size:17px}}
+@media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}
 '''
 
 APP_JS = r''''use strict';
-/* Band screening page. Vanilla JavaScript, no external assets. Everything a person reads
+/* The PhysicRoll page. Vanilla JavaScript, no external assets. Everything a person reads
    comes from the plain-language layer (physicroll.band_plain) through the API. */
 (function () {
   var TOKEN = document.querySelector('meta[name="band-app-token"]').content;
@@ -1262,7 +1359,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 8};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 10};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -1607,7 +1704,16 @@ APP_JS = r''''use strict';
   function val(id) { var v = S.answers.values[id]; return v === undefined ? null : v; }
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
-  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0); }
+  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
+  // issue 95 rank 9: battery foil only, or an annealed product only (the engine's own lists; a
+  // temper that is still the starting point's is no answer)
+  function showRule(rule) {
+    var R = M.setup_addon_groups[0].show_rules, p = val('product'), battery = R.battery.indexOf(p) >= 0;
+    if (rule === 'battery_foil') { return battery; }
+    if (battery) { return false; }
+    var t = S.answers.origins.temper === 'preset' ? '' : String(val('temper') || '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
+    return t ? R.soft_tempers.indexOf(t) >= 0 : R.always_annealed.indexOf(p) >= 0;
+  }
   function shown(q) {
     if (q.unknown !== 'preset') { return true; }
     var vals = preset().answers.values;
@@ -1682,7 +1788,12 @@ APP_JS = r''''use strict';
   }
   function isFoil() { var g = val('exit_gauge'); return isNum(g) && g < 100; }
   function obsVisible(q, askFirstOnly) {
-    if (q.step !== 'see' || q.id === 'orientation') { return false; }
+    if (q.step !== 'see' || q.id === 'orientation' || q.id === 'fault_kind') { return false; }
+    // issue 95 (rank 2): only the questions of the kind of fault chosen; another kind than
+    // bands has no direction of the marks, only its own questions (and "Before it started")
+    var fk = faultKind();
+    if (q.fault_kinds && q.fault_kinds.indexOf(fk) < 0) { return false; }
+    if (fk !== 'bands') { return askFirstOnly === undefined && visible(q); }
     if (askFirstOnly !== undefined && q.ask_first !== askFirstOnly) { return false; }
     var f = family();
     if (q.family === 'both') { return true; }
@@ -1708,10 +1819,22 @@ APP_JS = r''''use strict';
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
-  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qHelp(q) { var kw = kindWords(q); if (kw) { return kw.help; } var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
   function qWord(q) {
     if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
+    var kw = kindWords(q); if (kw) { return kw.wording; }
     var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording;
+  }
+  // issue 95 (rank 2): "What kind of fault is it?" (nothing chosen is bands); a reused question
+  // of step 1 asked in the words of the kind chosen (one stored answer)
+  function faultKind() { return isSetup() ? 'bands' : (val('fault_kind') || 'bands'); }
+  function kindWords(q) { var k = faultKind(); return k !== 'bands' && q.kind_words && q.kind_words[k] ? q.kind_words[k] : null; }
+  function kindUnknown() {
+    var n = 0, total = 0;
+    M.questions.forEach(function (q) {
+      if (obsVisible(q) && q.group !== 'Before it started') { total += 1; var v = val(q.id); if (v === null || (Array.isArray(v) && !v.length)) { n += 1; } }
+    });
+    return {unknown: n, total: total};
   }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
@@ -1934,6 +2057,9 @@ APP_JS = r''''use strict';
   function fmtVal(q, v) {
     if (v === null || v === undefined) { return 'not set'; }
     if (q.kind === 'yesno') { return v ? 'yes' : 'no'; }
+    if (q.kind === 'ticks' && Array.isArray(v)) {
+      return q.choices.filter(function (c) { return v.indexOf(c.value) >= 0; }).map(function (c) { return c.label; }).join('; ');
+    }
     if (q.kind === 'choice') {
       for (var i = 0; i < q.choices.length; i++) { if (q.choices[i].value === v) { return q.choices[i].label; } }
     }
@@ -2088,6 +2214,16 @@ APP_JS = r''''use strict';
     return h + '</fieldset>';
   }
 
+  // issue 95: a question where several answers may be ticked (one checkbox each; nothing
+  // ticked is "Don't know"); "Nothing I know of" stands alone (07_events.js)
+  function tickGroup(q, ctx, current) {
+    var name = ctx.prefix + '-' + q.id, cur = Array.isArray(current) ? current : [];
+    return '<fieldset class="chips ticks"><legend class="sr">' + esc(qWord(q)) + '</legend>' + q.choices.map(function (c, i) {
+      return '<label class="chip"><input type="checkbox" name="' + name + '" id="' + name + '-' + i + '" data-tick="' + q.id + '" data-v="' + esc(c.value) + '"' +
+        (cur.indexOf(c.value) >= 0 ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+    }).join('') + '</fieldset><p class="small soft tickhint">Tick all that apply. Nothing ticked counts as "Don\'t know".</p>';
+  }
+
   function widget(q, ctx) {
     var v = ctx.get(q.id), id = ctx.prefix + '-in-' + q.id;
     var unk = q.unknown === 'preset' ? null : "Don't know / not checked";
@@ -2099,6 +2235,7 @@ APP_JS = r''''use strict';
     if (q.kind === 'yesno') {
       return chipGroup(q, ctx, [{value: true, label: 'Yes'}, {value: false, label: 'No'}], v, unk);
     }
+    if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }
     if (q.id === 'ac_passes' && Array.isArray(v) && ctx.prefix === 'f') { return passesChoice(q); }
     if (q.kind === 'choice') {
       if (q.choices.length <= 6 && q.unknown !== 'preset') {
@@ -2137,6 +2274,11 @@ APP_JS = r''''use strict';
   // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
   // for the route, all of them in one fold under the table
   function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  // issue 95 (rank 8): a column of a list in the words of the kind of fault chosen
+  function qFields(q) {
+    var kw = kindWords(q), own = kw && kw.fields;
+    return !own ? q.fields : q.fields.map(function (f) { return own[f.name] ? Object.assign({}, f, {label: own[f.name]}) : f; });
+  }
   function fieldLabel(f) {
     var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
     return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
@@ -2151,12 +2293,13 @@ APP_JS = r''''use strict';
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
     var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
+    var fields = qFields(q);
+    fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
       h += '<tr>';
-      q.fields.forEach(function (f, k) {
+      fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
@@ -2818,6 +2961,8 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
+  // issue 99: "Find causes" shows the kinds of fault of step 1's kind question, each a button that
+  // starts there with that kind chosen; "Check a set-up" what a check covers (band_plain.SETUP_COVERS)
   var WAY_ART = {
     causes: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="4" width="98" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<rect x="26" y="4" width="6" height="72" fill="var(--ink)"/><rect x="62" y="4" width="5" height="72" fill="var(--ink)" opacity=".7"/>' +
@@ -2832,11 +2977,15 @@ APP_JS = r''''use strict';
     S.view = 'front';
     setTopbar();
     var keep = S.wayIn ? '<p class="small soft">Your answers are kept: choose a card to go on.</p>' : '';
-    app.innerHTML = '<div class="wrap front"><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
+    app.innerHTML = '<div class="wrap front"><p class="front-lead">' + esc(M.engine.app.sentence) + '</p><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
       M.ways_in.map(function (w) {
-        return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
-          '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+        var on = S.wayIn === w.id;
+        return '<section class="way" data-way-card="' + esc(w.id) + '" aria-labelledby="way-t-' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><div class="wayhead"><div><h3 class="t" id="way-t-' + esc(w.id) + '">' + esc(w.title) + '</h3>' +
+          '<p class="s">' + esc(w.sentence) + '</p></div>' + (WAY_ART[w.id] || '') + '</div>' + (w.kinds_question ? frontKinds(Q[w.kinds_question], on) : '') +
+          (w.covers.length ? '<p class="wayh" id="way-c-' + esc(w.id) + '">What it covers</p><ul class="waycovers" aria-labelledby="way-c-' + esc(w.id) + '">' + w.covers.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="waygo"><button type="button" class="btn primary" data-way="' + esc(w.id) + '" aria-describedby="way-t-' + esc(w.id) + '">' + esc(w.button) + '</button>' +
+          (w.kinds_question ? '<span class="small soft">Not sure of the kind? Start here and choose it in step 1.</span>' : '') + '</p></section>';
+      }).join('') + '</div>' + frontExamples() + '</div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
     // the question takes the focus when the person came from another screen; on a fresh page the
@@ -2844,6 +2993,18 @@ APP_JS = r''''use strict';
     var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
     if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
+  }
+  // the groups, order and words of the kind question itself; what stands in brackets goes on a
+  // second, quieter line of the button
+  function frontKinds(q, on) {
+    var k = val(q.id) || 'bands', given = on && S.touched[q.id];
+    return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
+      return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
+        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
+          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
   // a worked example on its own way in (no third card)
@@ -2867,6 +3028,9 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -2901,11 +3065,40 @@ APP_JS = r''''use strict';
     return out;
   }
 
+  // issue 95 (ranks 2, 6 and 8): "What kind of fault is it?", ten answers under three small headings at
+  // the top of step 1, one question (nothing chosen is bands, the band questions as before)
+  function kindLine() {
+    var q = Q.fault_kind, k = faultKind();
+    return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
+        if (g.values.indexOf(c.value) < 0) { return ''; }
+        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+          (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+        }).join('') + '</div></div>';
+      }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // the questions of another kind of fault than bands, then "Before it started"
+  function stepSeeKind(k) {
+    var qs = M.questions.filter(function (q) { return obsVisible(q); });
+    var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
+    own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    if (hist.length) {
+      h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
+        hist.map(function (q) { return renderQ(q); }).join('') + '</details>';
+    }
+    return h;
+  }
+
   function stepSee() {
     var o = val('orientation');
-    var h = '<h2>1. What do you see?</h2><p class="howto">Start with the direction of the marks. Answer what you know; ' +
+    var fk = faultKind();
+    var h = '<h2>1. What do you see?</h2><p class="howto">' + (fk === 'bands' ? 'Start with the direction of the marks. ' : '') + 'Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
     h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
+    h += kindLine();
+    if (fk !== 'bands') { return h + stepSeeKind(fk); }
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
       pickCard('longitudinal', 'Stripes along the strip', 'Lengthwise bands at fixed places across the width', PICK_ART.longitudinal) +
       pickCard('transverse', 'Marks across the strip', 'Lines across the width, repeating along the strip', PICK_ART.transverse) +
@@ -2924,8 +3117,14 @@ APP_JS = r''''use strict';
     h += first.map(function (q) { return renderQ(q); }).join('');
     var rest = M.questions.filter(function (q) { return obsVisible(q, false); });
     if (rest.length) {
+      // issue 95: a group of its own ("Before it started", at the end) under its sub-heading
+      var grp = 'More details';
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>More details (' + rest.length + ' more observations)</summary>' +
-        rest.map(function (q) { return renderQ(q); }).join('') + '</details>';
+        rest.map(function (q) {
+          var head = q.group !== grp && q.group !== 'More details' ? '<p class="subhead">' + esc(q.group) + '</p>' : '';
+          grp = q.group;
+          return head + renderQ(q);
+        }).join('') + '</details>';
     }
     return h;
   }
@@ -3026,7 +3225,11 @@ APP_JS = r''''use strict';
     var sd = model().side, parts = [];
     if (isSetup()) { return setupSideText(sd); }
     var o = sd.orientation, f = o === 'longitudinal' ? 'lengthwise' : o ? 'transverse' : null;
-    if (f === 'lengthwise') {
+    var fk = faultKind();
+    if (fk !== 'bands') {                 // issue 95 (rank 2)
+      var kl = Q.fault_kind.choices.filter(function (c) { return c.value === fk; })[0];
+      parts.push((kl ? kl.label : fk) + '.');
+    } else if (f === 'lengthwise') {
       var n = sd.band_count, c = sd.continuity;
       var cw = {continuous: 'always there', intermittent: 'come and go', both: 'some always there, some come and go'}[c];
       parts.push('Lengthwise bands' + (n ? ' at ' + n + ' position' + (n > 1 ? 's' : '') : '') + (cw ? ', ' + cw : '') + '.');
@@ -3058,8 +3261,9 @@ APP_JS = r''''use strict';
   function updateSide() {
     var box = document.getElementById('side');
     if (!box) { return; }
-    var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var a = askFirstUnknown(), fk = faultKind();
+    if (fk !== 'bands') { a = kindUnknown(); }      // issue 95 (rank 2): the kind's own questions
+    var askLine = !isSetup() && fk !== 'bands' ? '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' questions about ' + esc(FAULT_SHORT[fk] || fk) + ' still unknown.</p>' : isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
@@ -3074,7 +3278,7 @@ APP_JS = r''''use strict';
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
-        (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
+        (a.unknown ? a.unknown + (fk !== 'bands' ? ' questions' : ' "ask first" questions') + ' unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();
   }
@@ -3113,7 +3317,7 @@ APP_JS = r''''use strict';
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + sheetNoteHtml() + stepHtml + nav +
       '</section><aside class="sidepanel"><div class="card" id="side" aria-live="polite"></div>' +
-      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
+      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : faultKind() !== 'bands' ? 'The result will be a list from published rules, not a model and not a finding.' : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
@@ -3316,12 +3520,12 @@ APP_JS = r''''use strict';
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
-  function trustBox(t, where) {
+  function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
       '<div class="meter" role="img" aria-label="Trust level ' + words[t.level] + ', step ' + t.step + ' of 3">' +
       t.levels.map(function (l) { return '<span class="' + (l === t.level ? 'on' : '') + '">' + words[l] + '</span>'; }).join('') + '</div>' +
-      (t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
+      (fixedLow ? '<p class="small">' + esc(fixedLow) + '</p>' : t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
       '<details' + (S.trustOpen !== false ? ' open' : '') + ' data-trust="1"><summary>Why not higher?</summary><ul class="small">' +
       (t.reasons.length ? t.reasons.map(function (r) {
         var m = /^(.*?): (.{80,})$/.exec(r.text);
@@ -3440,6 +3644,23 @@ APP_JS = r''''use strict';
     return h;
   }
 
+  // issue 95: "What changed before it started": one short row per change ticked or history
+  // question answered yes (the published defects, the one check that separates it, how many
+  // sources and the row's note; the source ids are in the report); nothing when nothing was named
+  function historyCard(v) {
+    if (!v || !v.rows || !v.rows.length) { return ''; }
+    return '<section class="card" id="history"><h2>' + esc(v.title) + '</h2><p class="howto">' + esc(v.lead) + '</p><ul class="histrows">' +
+      v.rows.map(function (r) {
+        // no source ids on the page (the report names them): how many sources, and the row's note
+        var n = r.sources.length;
+        var src = 'From ' + n + ' published source' + (n === 1 ? '' : 's') + ', named in the report';
+        return '<li data-hist="' + esc(r.id) + '"><p class="hname"><strong>' + esc(r.label) + '</strong></p>' +
+          '<p><span class="hlab">Published:</span> ' + esc(r.defects) + '</p>' +
+          '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+          '<p class="small soft hsrc">' + esc(src) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+      }).join('') + '</ul></section>';
+  }
+
   function whatIfCard() {
     var a = S.runAnswers ? S.runAnswers.values : {};
     var w = S.whatif || {};
@@ -3519,10 +3740,63 @@ APP_JS = r''''use strict';
     }).join('') + '</table>';
   }
 
+  // issue 95 (rank 2): the result of any other kind than bands: published rules. The same
+  // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
+  // rows (no score bars), what changed before it started, what to check next, the limitations;
+  // no source ids (the report names them)
+  var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  function faultRow(r) {
+    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
+      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
+      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+  }
+  function renderFaultResult(st) {
+    var sum = st.summary, run = st.run, fv = sum.fault_view;
+    var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
+    setTopbar('faults');
+    S.summary = sum; S.resultGeometry = null;
+    var bar = [['shortlist', 'Shortlist']];
+    if (sum.history_view) { bar.push(['history', 'Before it started']); }
+    bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
+    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
+        '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
+        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+    });
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
+    part('What to check next', function () {
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
+        (sum.next_checks.length ? '<ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol>' : '<p class="empty">No further checks listed.</p>') + '</section>';
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
+        '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
+    app.innerHTML = h;
+    barFade();
+  }
+
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    if (sum.fault_kind) { renderFaultResult(st); return; }      // issue 95 (rank 2)
     setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
@@ -3536,7 +3810,7 @@ APP_JS = r''''use strict';
     else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
-    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
+    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ' summary</strong> — ' + esc(sum.case_name) + '</p>';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
@@ -3571,6 +3845,7 @@ APP_JS = r''''use strict';
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
@@ -3669,7 +3944,8 @@ APP_JS = r''''use strict';
     function item(r) {
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
+      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') :
+        r.fault_kind ? (FAULT_SHORT[r.fault_kind] || r.fault_kind) + ' · ' : '';     // issue 95 (rank 2)
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
@@ -4090,21 +4366,17 @@ APP_JS = r''''use strict';
   // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
   // Words, order and status marks are the report's set-up part, sent by band_plain; the page
   // draws every bar from the numbers of its own label (L17) and never computes a margin.
-  var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
-    causes: 'Shortlist of causes from a screening model, not compared with plant data',
-    setup: 'Margins from a screening model against published limits: not a verdict'};
-  // the app's title by way in (finding 9): a set-up check is not a band screening
-  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  // issue 99: the header is the same on every screen (the app's name, its subtitle and one
+  // standing line true for both ways in; each result carries its own statement); the tab's
+  // title says which way in is open
+  var TITLE_WAY = {front: '', causes: 'Find causes - ', setup: 'Set-up check - '};
   function setTopbar(kind) {
     var k = kind || (S.view === 'front' ? 'front' : way());
-    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
-    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
-    if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    S.titleKind = k;
+    S.titleKind = TITLE_WAY[k] === undefined ? 'causes' : k;       // issue 95 (rank 2): 'faults' is titled as causes
     paintTitle();
   }
   // interface review package 3: "Done - ..." in the tab title until a finished run is opened
-  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TITLE_WAY[S.titleKind || 'front'] + M.engine.app.name; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -4136,11 +4408,26 @@ APP_JS = r''''use strict';
   function setupGroupArea() {
     var g = M.setup_addon_groups[0];
     var open = S.openMore && S.openMore.setup_targets;
-    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && !q.show_rule && visible(q); });
     return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
       '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qsHtml(qs) + '</details>';
+      qsHtml(qs, setupSubheads(qs)) + '<div data-aftermill="1">' + afterMillQs() + '</div></details>';
   }
+  function setupSubheads(qs) {
+    var sub = {};
+    (M.setup_addon_groups[0].subheadings || []).forEach(function (sh) {
+      var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
+      if (first) { sub[first.id] = sh.title; }
+    });
+    return sub;
+  }
+  // issue 95 rank 9: what follows after the mill, asked only for the products it applies to; drawn
+  // again when the temper changes (the product draws the whole step again)
+  function afterMillQs() {
+    var qs = M.setup_addon_groups[0].questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && q.show_rule && visible(q); });
+    return qs.length ? qsHtml(qs, setupSubheads(qs)) : '';
+  }
+  function refreshAfterMill() { var box = app.querySelector('[data-aftermill]'); if (box) { box.innerHTML = afterMillQs(); markErrors(); } }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
     if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
@@ -4340,6 +4627,9 @@ APP_JS = r''''use strict';
     body += thinApartHtml(p);                // SPEC29 package 18: a folded row's thin and noise lines
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
+    body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
+    body += outputPassHtml(v, p);            // issue 95: output and drive energy (06l_output.js)
+    body += afterMillPassHtml(v, p);         // issue 95: coating and final anneal (06m_aftermill.js)
     return body;
   }
 
@@ -4680,6 +4970,7 @@ APP_JS = r''''use strict';
       if (many) { h += '<h3 class="pname">' + esc(p.pass_name) + '</h3>'; } else { h += '<p class="small lab2">' + esc(p.pass_name) + '</p>'; }
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
+    h += offGaugeHtml(v);                    // issue 95: the strip outside the tolerance (06l_output.js)
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     if (v.ends_note && ENDS.shown) {
       // the box is on the page already (finding 7): one line here, this card's own note folded
@@ -4920,7 +5211,7 @@ APP_JS = r''''use strict';
     return '<p class="sheetline noprint"><span class="small soft">Collecting the values away from the computer?</span> <span class="sl-links">' +
       '<button type="button" class="btn link" data-sheet-get="1">Get a data sheet</button><span class="soft sl-dot" aria-hidden="true">·</span>' +
       '<button type="button" class="btn link" data-sheet-fill="1">Fill in from a data sheet</button></span>' +
-      '<input type="file" id="sheetfile" class="hidden" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true"></p>';
+      '<input type="file" id="sheetfile" class="hidden" accept=".xlsx,.xlsm,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" tabindex="-1" aria-hidden="true"></p>';
   }
   // the groups the dialog offers (band_sheet.group_choices): on the set-up path its three folds
   // of "Your mill" and "Your recipe values" first, then the add-on groups
@@ -5053,6 +5344,7 @@ APP_JS = r''''use strict';
     var can = rv.accepted.length > 0 || !!rv.case_name;
     var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
       '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
+      (rv.note ? '<p class="small soft sd-note" role="note">' + esc(rv.note) + '</p>' : '') +
       (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
       '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
       (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +
@@ -5492,7 +5784,8 @@ APP_JS = r''''use strict';
       }).join('') + '</tr>';
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
-    return h + '</tbody></table></div>';
+    // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -5506,7 +5799,7 @@ APP_JS = r''''use strict';
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');
@@ -5960,7 +6253,8 @@ APP_JS = r''''use strict';
         textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
     });
     var cmp = ctrlOn(key, 'compare_two');
-    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes'; };
+    // issue 95 (rank 2): a run of another kind of fault has no band shortlist to compare
+    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes' && !r.fault_kind; };
     st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
     return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,
       on: !!(fw || fs || String(q || '').trim())};
@@ -7524,6 +7818,160 @@ APP_JS = r''''use strict';
         return '<tr data-pass-id="' + esc(t.items[i].pass_id || '') + '">' + t.rows[i].map(function (c, j) { return '<td data-label="' + esc(t.head[j]) + '">' + esc(c) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
   }
+  // ------------------------------------------------------------------ strip break indicators
+  // issue 95 rank 5: rules of thumb per checked pass, after the limits and apart from them: a
+  // mark of their own (one to four bars in plain ink, never a colour or shape of the limit
+  // marks), no count, no filter, no sort, not in the copied rows or the CSV. Hidden while the
+  // table shows one kind of limit row only.
+  function breakOf(v) { return v.break_indicators && !limitsFiltered() ? v.break_indicators : null; }
+  function levelMark(n) {
+    var s = '<svg class="lvl" viewBox="0 0 16 12" width="20" height="15" aria-hidden="true">';
+    for (var i = 0; i < 4; i++) { s += '<rect class="' + (i < n ? 'on' : 'off') + '" x="' + (i * 4 + 0.5) + '" y="' + (8.5 - i * 2.5) + '" width="3" height="' + (3 + i * 2.5) + '"/>'; }
+    return s + '</svg>';
+  }
+  function breakTip(r) { return [r.sentence].concat(r.details).join(' '); }
+  function breakCell(r) {
+    return (r.level ? levelMark(r.level) + '<b>' + esc(r.text) + '</b>' : '<span class="' + (r.status === 'STATED_FACT' ? '' : 'soft') + '">' + esc(r.text) + '</span>');
+  }
+  function breakRowOf(p, id) { return p.rows.filter(function (r) { return r.id === id; })[0] || null; }
+  function breakTableRows(v, cols) {
+    var b = breakOf(v), n = cols.length + 1;
+    if (!b) { return ''; }
+    var h = '<tr class="gh bh"><th colspan="' + n + '" scope="colgroup">' + esc(b.title) + '</th></tr>';
+    if (!b.available) { return h + '<tr><td colspan="' + n + '" class="small soft">' + esc(b.reason) + '</td></tr>'; }
+    h += '<tr class="bnote"><td colspan="' + n + '" class="small soft">' + esc(b.statement) + '</td></tr>';
+    return h + b.checks.map(function (c) {
+      return '<tr class="brow" data-brow="' + esc(c.id) + '"><th scope="row" class="c0">' + esc(c.name) + '</th>' + cols.map(function (col) {
+        var p = b.passes.filter(function (x) { return x.pass_id === col.pass_id; })[0], r = p && breakRowOf(p, c.id);
+        if (!r) { return '<td></td>'; }
+        var pin = ctrlOn('limits', 'pin_pass') && S.ix.pass === col.pass_id;
+        return '<td class="' + (pin ? 'pinned' : '') + '"><span class="bcell mark" tabindex="0" data-tip="' + esc(p.short + ': ' + breakTip(r)) + '" aria-label="' + esc(p.short + ': ' + breakTip(r)) + '">' + breakCell(r) + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+  }
+  // under the rows: what the bars mean, the stock, where the rules come from
+  function breakFootHtml(v) {
+    var b = breakOf(v);
+    if (!b || !b.available) { return ''; }
+    var s = b.stock;
+    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s strength:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
+      '<p class="soft">' + esc(b.source_line) + '</p>' +
+      (s.entered ? '<p class="bstock"><b>The stock</b></p><ul>' + s.rows.map(function (r) { return '<li data-stock="' + esc(r.id) + '">' + esc(r.sentence) + '</li>'; }).join('') +
+        (s.missing.length ? '<li class="soft">Not assessed, not entered: ' + esc(s.missing.map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ')) + '.</li>' : '') + '</ul><p class="soft">' + esc(s.source_line) + '</p>'
+        : '<p class="soft">' + esc(s.sentence) + '</p>') + '</div>';
+  }
+  function breakList(rows) {
+    return '<ul class="blist">' + rows.map(function (r) {
+      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.sentence) + '</p>' +
+        (r.details.length ? '<details class="rdet"><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
+    }).join('') + '</ul>';
+  }
+  function breakHead(b) { return '<h4 class="grp">' + esc(b.title) + '</h4><p class="small soft">' + esc(b.available ? b.statement : b.reason) + '</p>'; }
+  // the pass on show; the bars' meaning and the stock are under the whole-route table where the
+  // card shows that table too
+  function breakPassHtml(v, p) {
+    var b = breakOf(v);
+    if (!b) { return ''; }
+    var mine = b.available ? b.passes.filter(function (x) { return x.pass_id === p.pass_id; })[0] : null;
+    if (b.available && !mine) { return ''; }
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    return '<div class="breaks">' + breakHead(b) + (mine ? breakList(mine.rows) + (alone ? breakFootHtml(v) : '') : '') + '</div>';
+  }
+  // a phone: one block per row, the passes beside each other
+  function breakBlocks(v) {
+    var b = breakOf(v);
+    if (!b) { return ''; }
+    if (!b.available) { return '<div class="breaks">' + breakHead(b) + '</div>'; }
+    return '<div class="breaks">' + breakHead(b) + '<ul class="bblocks">' + b.checks.map(function (c) {
+      return '<li data-brow="' + esc(c.id) + '"><p class="cbn">' + esc(c.name) + '</p><div class="bcells">' + b.passes.map(function (p) {
+        var r = breakRowOf(p, c.id);
+        return r ? '<span class="bcell mark" tabindex="0" data-tip="' + esc(p.short + ': ' + breakTip(r)) + '" aria-label="' + esc(p.short + ': ' + breakTip(r)) + '"><span class="soft">' + esc(p.short) + '</span> ' + breakCell(r) + '</span>' : '';
+      }).join('') + '</div></li>';
+    }).join('') + '</ul>' + breakFootHtml(v) + '</div>';
+  }
+  // ------------------------------------------------------------------ output and drive energy
+  // issue 95 rank 7: computed figures after the strip break indicators, and the strip outside
+  // the thickness tolerance in "Along the coil". No mark, no count, no filter, no sort, not in
+  // the copied rows or the CSV. Hidden while the table shows one kind of limit row only.
+  function outputOf(v) { return v.output_energy && !limitsFiltered() ? v.output_energy : null; }
+  function figTable(head, rows) {
+    return '<div class="actabw"><table class="actab figtab"><thead><tr>' + head.map(function (t, i) { return '<th scope="col"' + (i ? ' class="fg"' : '') + '>' + esc(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (r.route ? ' class="rt"' : '') + ' data-fig="' + esc(r.route ? 'route' : r.pass_id || r.id) + '">' + r.cells.map(function (c, i) {
+          return i ? '<td class="fg" data-label="' + esc(head[i]) + '">' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function figNotes(notes, source) {
+    return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  }
+  function outputHtml(b, rows, notes) {
+    return '<div class="figs" data-figs="output"><h4 class="grp">' + esc(b.title) + '</h4>' +
+      (b.available ? '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.drives_only) + '</b></p>' + figTable(b.head, rows) + (notes ? figNotes(b.notes, b.source_line) : '')
+        : '<p class="small soft">' + esc(b.reason) + '</p>') + '</div>';
+  }
+  function outputRouteHtml(v) {
+    var b = outputOf(v);
+    return b ? outputHtml(b, b.rows, true) : '';
+  }
+  // the pass on show; the notes are under the whole-route table where the card shows that too
+  function outputPassHtml(v, p) {
+    var b = outputOf(v);
+    if (!b) { return ''; }
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    if (!b.available) { return alone ? outputHtml(b, [], false) : ''; }
+    var mine = b.rows.filter(function (r) { return r.pass_id === p.pass_id; });
+    return mine.length ? outputHtml(b, mine, alone) : '';
+  }
+  // in "Along the coil": the strip outside the tolerance at head and tail
+  function offGaugeHtml(v) {
+    var b = v.off_gauge;
+    if (!b) { return ''; }
+    return '<div class="figs" data-figs="off-gauge"><h3 class="acch">' + esc(b.title) + '</h3>' + (!b.available ? '<p class="small soft">' + esc(b.reason) + '</p>' :
+      '<p class="fkey">' + esc(b.statement) + '</p>' + b.passes.map(function (p) {
+        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
+      }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
+  }
+  // ------------------------------------------------------------------ after the mill
+  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (an
+  // annealed product), after output and drive energy. Published figures: no mark, no count, no
+  // filter, no sort, not in the copied rows or the CSV. Hidden while the table shows one kind of
+  // limit row only.
+  function readLines(ls) {
+    return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
+  }
+  function afterMillFold(b, notes) {
+    return '<details class="rdet"><summary>details</summary>' + notes.concat([b.source_line]).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
+  }
+  function afterMillPart(kind, b, body) {
+    return '<div class="figs after" data-figs="' + kind + '"><h4 class="grp">' + esc(b.title) + '</h4>' + (b.available ? body() : '<p class="small soft">' + esc(b.reason) + '</p>') + '</div>';
+  }
+  function coatingHtml(b) {
+    return afterMillPart('coating', b, function () {
+      return '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.requirement) + '</b> ' + esc(b.no_prediction) + '</p>' +
+        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
+        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
+        '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="small soft">' + esc(b.source_line) + '</p>';
+    });
+  }
+  function annealHtml(b) {
+    return afterMillPart('anneal', b, function () {
+      return '<p class="fkey"><b>' + esc(b.caveat) + '</b></p><p class="small soft">' + esc(b.why) + '</p><p data-line="range">' + esc(b.range) + '</p>' +
+        (b.beside.length ? '<ul data-line="beside">' + b.beside.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p>' + esc(b.rule) + '</p><p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
+    });
+  }
+  function afterMillHtml(v) {
+    if (limitsFiltered()) { return ''; }
+    return (v.surface_for_coating ? coatingHtml(v.surface_for_coating) : '') + (v.final_anneal ? annealHtml(v.final_anneal) : '');
+  }
+  // with the last pass where the card shows the passes alone (else it is under the route's table)
+  function afterMillPassHtml(v, p) {
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    return p.is_last && alone ? afterMillHtml(v) : '';
+  }
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;
@@ -7792,10 +8240,11 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
+    var t = e.target.closest('[data-way],[data-way-kind],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
+    else if (d.wayKind) { chooseKind(d.wayKind); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
       pickPassTab(d.pass); rerenderResult();
@@ -7993,9 +8442,26 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
+  // issue 95: a tick of a question with several answers; the answer is the ticked values in the
+  // listed order, null when nothing is ticked; "Nothing I know of" stands alone (ticking it
+  // clears the others, ticking another clears it)
+  var TICK_ALONE = 'nothing_known';
+  function tickChanged(t, d) {
+    var box = t.closest('fieldset');
+    if (t.checked) {
+      box.querySelectorAll('input[data-tick]').forEach(function (b) {
+        if (b !== t && (d.v === TICK_ALONE || b.getAttribute('data-v') === TICK_ALONE)) { b.checked = false; }
+      });
+    }
+    var v = Array.prototype.filter.call(box.querySelectorAll('input[data-tick]'), function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-v'); });
+    store(d.tick, v.length ? v : null, t);
+    if (ctxOf(t) === 'f') { S.focusSel = 'input[data-tick="' + d.tick + '"][data-v="' + d.v + '"]'; render(); }
+  }
+
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) {
+    if (d.tick) { tickChanged(t, d); }
+    else if (d.chip) {
       var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
       // the step is drawn again: focus goes back to the choice just made, not to the page start
       if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }
@@ -8012,6 +8478,7 @@ APP_JS = r''''use strict';
       else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
+    else if (d.text === 'temper' && ctxOf(t) === 'f') { refreshAfterMill(); }      // issue 95 rank 9
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
@@ -8537,6 +9004,14 @@ APP_JS = r''''use strict';
     if (changed) { touch(); scheduleCheck(); }
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
+  // issue 99: a kind of fault on the front page is the answer of step 1's kind question, given as
+  // its own choice there gives it (bands is "nothing chosen"), and opens that step
+  function chooseKind(kind) {
+    var v = kind === 'bands' ? null : kind;
+    if (!same(val('fault_kind') || null, v)) { setVal('fault_kind', v); }
+    S.step = 'see';
+    chooseWay('causes');
+  }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
@@ -8616,14 +9091,15 @@ APP_JS = r''''use strict';
     var b = d.build || {}, bits = [];
     if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
     if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
-    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+    return M.engine.app.name + ' ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
   }
 
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
-    bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
+    bar.innerHTML = '<div class="brand"><h1>' + esc(M.engine.app.name) + '</h1><small>' + esc(M.engine.app.subtitle) + '</small></div>' +
+      '<p class="appline">' + esc(M.engine.app.line) + '</p>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';

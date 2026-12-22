@@ -1,11 +1,16 @@
 ; Inno Setup script of the band app (SPEC28 package 1): a per-user installer, no administrator
 ; rights. Compiled after the PyInstaller folder build:
 ;
-;   iscc /DAppVersion=0.3.0rc1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
+;   iscc /DAppVersion=0.4.0rc1 /DFileVersion=0.4.0.0 packaging\windows\band-app.iss
 ;
 ; /DDistDir= names another folder build than dist\BandScreening, /DOutDir= another output
 ; folder than build\installer. The AppId below is fixed for good: an installer with the same
 ; AppId updates the installed program in place; never change it.
+;
+; The app was called "Band Screening" up to 0.3.0rc1 (issue 99). Kept over the new name: the
+; AppId and the AppMutex (an update replaces the old program and sees it running) and the program
+; file BandScreening.exe. An update stays in the folder the old one was installed in
+; (UsePreviousAppDir); a fresh install goes to a folder of the new name.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -22,16 +27,16 @@
 
 [Setup]
 AppId={{2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA}
-AppName=Band Screening
+AppName=PhysicRoll
 AppVersion={#AppVersion}
-AppVerName=Band Screening {#AppVersion}
+AppVerName=PhysicRoll {#AppVersion}
 VersionInfoVersion={#FileVersion}
-VersionInfoProductName=Band Screening
-VersionInfoDescription=Band Screening installer
+VersionInfoProductName=PhysicRoll
+VersionInfoDescription=PhysicRoll installer
 ; per user: {autopf} is %LOCALAPPDATA%\Programs with the lowest privileges
 PrivilegesRequired=lowest
-DefaultDirName={autopf}\Band Screening
-DefaultGroupName=Band Screening
+DefaultDirName={autopf}\PhysicRoll
+DefaultGroupName=PhysicRoll
 DisableProgramGroupPage=yes
 UsePreviousAppDir=yes
 ArchitecturesAllowed=x64compatible
@@ -40,12 +45,12 @@ MinVersion=10.0
 LicenseFile=..\..\LICENSE
 InfoAfterFile=..\THIRD-PARTY-NOTICES.md
 OutputDir={#OutDir}
-OutputBaseFilename=band-screening-setup-{#AppVersion}
+OutputBaseFilename=physicroll-setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\BandScreening.exe
-UninstallDisplayName=Band Screening
+UninstallDisplayName=PhysicRoll
 CloseApplications=yes
 ; The program holds this mutex while it runs (physicroll.band_desktop.APP_MUTEX). Setup and the
 ; uninstaller check it before they change anything: interactively they ask to close the program
@@ -60,12 +65,17 @@ AppMutex=BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA
 ; SignedUninstaller=yes
 
 [Files]
-; the folder build as it is; the runs, logs and settings live in %LOCALAPPDATA%\Band Screening
-; and are never touched by this installer or its uninstaller
+; the folder build as it is; the runs, logs and settings live in %LOCALAPPDATA%\PhysicRoll (in
+; %LOCALAPPDATA%\Band Screening for a person who used 0.3.0rc1: physicroll.band_desktop) and are
+; never touched by this installer or its uninstaller
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; the Start menu entry of 0.3.0rc1 (the installer never made one on the desktop)
+Type: files; Name: "{autoprograms}\Band Screening.lnk"
+
 [Icons]
-Name: "{autoprograms}\Band Screening"; Filename: "{app}\BandScreening.exe"
+Name: "{autoprograms}\PhysicRoll"; Filename: "{app}\BandScreening.exe"
 
 [Run]
-Filename: "{app}\BandScreening.exe"; Description: "Start Band Screening"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\BandScreening.exe"; Description: "Start PhysicRoll"; Flags: nowait postinstall skipifsilent

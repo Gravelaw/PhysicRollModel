@@ -16,6 +16,11 @@ from html import escape
 import math
 import re
 
+from . import band_faults as bfault
+from . import band_history as bhist
+from . import band_products as bprod
+from .app_name import APP_NAME, APP_SUBTITLE
+
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
 DASHES = ('', '7 4', '2 3', '9 3 2 3', '4 2', '1 2', '12 4')
 W, H = 760, 340
@@ -499,6 +504,15 @@ def _candidate_pitch_table(h):
             + _table(['radius in the case', 'radius', 'candidate pitch'], rows))
 
 
+def _loose_target_p(result, h):
+    """Issue 95: on the profile / flatness cause, that the entered target has loose edges."""
+    from . import band_width as bw
+    n = bw.loose_edge_target_of(result.get('inputs'))
+    if n is None or h.get('id') != 'profile_flatness_mismatch':
+        return ''
+    return f'<p>{_e(bw.LOOSE_TARGET_CAUSE.format(words=bw.loose_edge_words(n)))}</p>'
+
+
 def _hypothesis_rows(result, family=None):
     """Hypothesis table; with ``family`` (v2) a family column, observed family first."""
     out = []
@@ -519,6 +533,7 @@ def _hypothesis_rows(result, family=None):
                      ev_rows, 'evidence fixed', ('16%', '31%', '26%', '11%', '8%', '8%'))
             + f'<p><strong>Model prediction.</strong> {_e(_val(_mp_shown(h)))}</p>'
             + (_candidate_pitch_table(h) if family is not None else '')
+            + _loose_target_p(result, h)
             + f'<p><strong>Confirming test.</strong> {_e(h["confirming_test"])}</p>'
             f'<p><strong>Levers if this is the cause.</strong> {_e("; ".join(h["levers"]))}</p>'
             + (f'<p><strong>Computed lever directions.</strong> '
@@ -1507,6 +1522,11 @@ def _cw_extra(cw):
         out.append(f'Ironing roll: wound-in tension {_mpa(n["wound_in_tension_pa"])} against '
                    f'{_mpa(n["winding_tension_pa"])} winding tension'
                    + (' (capped at yield)' if n.get('capped_at_yield') else '') + '.')
+    nf = cw.get('nip_film')                  # issue 95: written only with a roll diameter
+    if isinstance(nf, dict):
+        out.append(nf['sentence'] if nf.get('used') else
+                   'Air past the ironing roll: no published formula used: '
+                   + str(nf.get('reason')) + '.')
     if cw.get('air_cases'):
         a = cw['air_cases']
         out.append('Two bounds of the nip effect: ' + a['none']['words'] + ' (the table above) and '
@@ -4629,6 +4649,8 @@ def _sc_condition(row, sc, label):
         out.append('against a threshold the tool sets itself')
     if st == 'NOT_ASSESSABLE':
         out.append(_sc_reason(row))
+    if row.get('target_note'):                                  # issue 95: a loose-edge target
+        out.append('your target has loose edges on purpose')
     return '; '.join(x for x in out if x)
 
 
@@ -5100,11 +5122,150 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
+    out.append(_break_part(sc.get('break_indicators'), names))      # issue 95 rank 5
+    out.append(_output_part(sc.get('output_energy'), names))         # issue 95 rank 7
+    out.append(_coating_part(sc.get('surface_for_coating')))         # issue 95 rank 9
+    out.append(_anneal_part(sc.get('final_anneal')))
     out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
     out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
+    return ''.join(out) + '</section>' + _off_gauge_part(sc.get('off_gauge_length'))
+
+
+def _break_part(b, names):
+    """Issue 95 rank 5: "Strip break indicators" ('' without the block): per checked pass each
+    row's sentence and what it is compared with, the stock against the producers' printed
+    requirements, how it is read and its limits, and every source by its id, with how it was
+    read. Read from the result; no status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    head = '<h3>Strip break indicators</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+
+    def t(x):
+        return _e(sc_plain(x or '', names))
+    rows = [[_e(p['pass_name']), t(x['sentence']), t(' '.join(x['details']))]
+            for p in b['passes'] for x in p['rows']]
+    st = b['stock']
+    src = bprod.sources()
+    cited = [f'{_e(x["id"])} ({_e(src[x["id"]].title)}; {_e(src[x["id"]].report_tag)}): '
+             f'{_e(x["use"])}' for x in list(b['sources']) + list(st['sources'])]
+    return (head + f'<p class="small">{_e(b["statement"])}</p>'
+            + _table(('pass', 'indicator', 'how it is formed'), rows, 'wrapall')
+            + f'<p><b>The stock.</b> {_e(st["sentence"])}</p>'
+            + (_ul([t(x['sentence']) for x in st['rows']]) if st['rows'] else '')
+            + '<details class="how"><summary>How the indicators are read, their limits and their '
+              'sources</summary>' + _ul([_e(x) for x in b['basis'] + b['limitations']])
+            + '<p>Sources:</p>' + _ul(cited) + '</details>')
+
+
+def _figures_table(t):
+    """A table of figures: the first column text, every other a right-aligned number."""
+    def tr(tag, cells):
+        return '<tr>' + ''.join(
+            f'<{tag}' + (' scope="col"' if tag == 'th' else '')
+            + (' style="text-align:right"' if i else '') + f'>{_e(c)}</{tag}>'
+            for i, c in enumerate(cells)) + '</tr>'
+    return (f'<div class="scroll"><table class="num"><thead>{tr("th", t["head"])}</thead><tbody>'
+            + ''.join(tr('td', x['cells']) for x in t['rows']) + '</tbody></table></div>')
+
+
+def _cited(items):
+    src = bprod.sources()
+    return _ul([f'{_e(x["id"])} ({_e(src[x["id"]].title)}; {_e(src[x["id"]].report_tag)}): '
+                f'{_e(x["use"])}' for x in items])
+
+
+def _figures_how(summary, b):
+    """How the figures are formed, their limits and every source by its id."""
+    return (f'<details class="how"><summary>{_e(summary)}</summary>'
+            + _ul([_e(x) for x in list(b['basis']) + list(b['limitations'])])
+            + ('<p>Sources:</p>' + _cited(b['sources']) if b['sources'] else '') + '</details>')
+
+
+def _output_part(b, names):
+    """Issue 95 rank 7: "Output and drive energy" ('' without the block): per checked pass and
+    for the route, computed figures without a status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import output_energy as oe
+    head = f'<h3>{_e(oe.TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    return (head + f'<p>{_e(b["statement"])}</p>'
+            + f'<p><b>{_e(b["drives_only"])}</b></p>' + _figures_table(oe.energy_table(b))
+            + _ul([_e(sc_plain(x, names)) for x in b['notes']])
+            + _figures_how('How output and drive energy are formed, their limits and their '
+                           'sources', b))
+
+
+def _coating_part(b):
+    """Issue 95 rank 9: "Surface for coating" ('' without the block): the wetting requirement with
+    what is published to move it, and the roughness beside a published window. No status or mark
+    of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import after_mill as am
+    head = f'<h3>{_e(am.COATING_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    w, r = b['wetting'], b['roughness']
+    lines = [f'{_e(m["text"])} ({_e(m["read"])}: {_e(", ".join(m["sources"]))})'
+             for m in w['movers'] if m['applies']]
+    return (head + f'<p class="small">{_e(b["statement"])}</p>'
+            + f'<p><b>{_e(w["requirement_sentence"])}</b> {_e(w["no_prediction"])}</p>'
+            + (f'<p>{_e(w["answers_sentence"])}</p>' if w['answers_sentence'] else '')
+            + f'<p>{_e(w["lead"])}</p>' + _ul(lines)
+            + f'<p class="small">{_e(w["note"])} {_e(w["pens"])}</p>'
+            + f'<p>{_e(r["sentence"])}</p>'
+            + (_ul([_e(x) for x in r['caveats']]) if r['caveats'] else '')
+            + _figures_how('How these lines are chosen, their limits and their sources', b))
+
+
+def _anneal_part(b):
+    """Issue 95 rank 9: "After the mill: final anneal" ('' without the block, so for every hard
+    product): the published rule as a time range, the answers beside it and the stated facts. No
+    status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import after_mill as am
+    head = f'<h3>{_e(am.ANNEAL_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    rng = b['time_range']
+    beside = [b[k]['sentence'] for k in ('temperature', 'time') if b[k]]
+    return (head + f'<p><b>{_e(b["caveat"])}</b></p>'
+            + f'<p class="small">{_e(b["annealed_sentence"])}</p>'
+            + f'<p>{_e(b["rule_sentence"])}</p><p>{_e(b["time_range_sentence"])}</p>'
+            + (f'<p class="small">{_e(rng["examples_sentence"])}</p>' if rng else '')
+            + (_ul([_e(x) for x in beside]) if beside else '')
+            + '<p>Published beside it:</p>'
+            + _ul([f'{_e(x["text"])} ({_e(x["read"])}: {_e(", ".join(x["sources"]))})'
+                   for x in b['facts']])
+            + _figures_how('How the time range is formed, its limits and its sources', b))
+
+
+def _off_gauge_part(b):
+    """Issue 95 rank 7: the strip outside the thickness tolerance at head and tail, a
+    section of its own after "Along the coil" ('' without the block)."""
+    if not isinstance(b, dict) or b.get('not_supplied'):
+        return ''
+    from . import output_energy as oe
+    head = f'<section><h3>{_e(oe.OG_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b)) + '</section>'
+    out = [head, f'<p>{_e(b["statement"])}</p>']
+    for p in b['passes']:
+        out.append(f'<p>{_e(p["sentence"])}</p>')
+        if p['status'] == 'COMPUTED':
+            out.append(f'<p>Tolerance: {_e(p["tolerance_words"])}.</p>'
+                       + _figures_table(oe.off_gauge_table(p)))
+    out.append(_ul([_e(x) for x in b['notes']]) if b['notes'] else '')
+    if any(p['status'] == 'COMPUTED' for p in b['passes']):
+        out.append(_figures_how('How this length is formed, its limits and its sources', b))
     return ''.join(out) + '</section>'
 
 
@@ -8072,8 +8233,9 @@ def _loop_chart(fc):
     t, y = h.get('time_s') or [], h.get('max_abs_residual_i_units') or []
     if len(t) < 2:
         return ''
-    key_parts, rows = _key2([('largest zone error after the low-order part [I-units]', C_FB, '',
-                              'thick'), ('dead band', C_THR, '7 4', 'line')])
+    against = ' against the target' if fc.get('target') else ''            # issue 95
+    key_parts, rows = _key2([(f'largest zone error{against} after the low-order part [I-units]',
+                              C_FB, '', 'thick'), ('dead band', C_THR, '7 4', 'line')])
     top = 14 + 15 * rows + 10
     bot = top + 180
     sx = _Axis(0.0, t[-1], ML, W - MR)
@@ -8170,6 +8332,13 @@ def _flatness_loop_block(r):
                f'{_f(num.get("control_interval_s"), 1, 3)} s over {_f(fc.get("horizon_s"), 1, 4)} '
                f's. The loop reads: {_e(fc.get("reading_basis"))}. Source: '
                f'{_e(fc.get("provenance"))}.</p>')
+    tgt = fc.get('target')
+    if isinstance(tgt, dict):                                              # issue 95
+        out.append(f'<p>The loop aims at your target ({_e(tgt.get("words"))}), so every zone '
+                   'error here is against that target, not against a flat strip. '
+                   f'{_e(tgt.get("split_sentence"))} Target per zone [I-units, + loose, - tight]: '
+                   + _e(', '.join(_f(v, 1, 3) for v in tgt.get('i_units') or []))
+                   + f'. Where it comes from: {_e(tgt.get("basis"))}.</p>')
     out.append(f'<p><strong>{_e(fc.get("status_sentence"))}</strong> Largest zone error '
                f'{_f(fc["initial"]["max_abs_residual_i_units"], 1, 3)} I-units at the start; in '
                'the last window '
@@ -8206,7 +8375,9 @@ def _flatness_loop_block(r):
                    '):</p>' + _table(['start [s]', 'duration [s]', 'nozzles', 'mean valve level',
                                       'valve changes'], erows))
     lo = fc.get('low_order') or {}
-    out.append(f'<p class="warn">Low-order part at the end: edge minus centre '
+    out.append('<p class="warn">Low-order part'
+               + (' (against the target)' if isinstance(tgt, dict) else '')
+               + ' at the end: edge minus centre '
                f'{_f(lo.get("edge_to_centre_i_units"), 1, 3)} I-units. '
                f'{_e(lo.get("sentence"))}'
                + (f' {_e(lo["low_order_with_bending"])}' if lo.get('low_order_with_bending')
@@ -8472,6 +8643,12 @@ def _measurement_section(r):
         view = dict(sm, _nozzle_positions_m=lay_noz)
         out.append(_shapemeter_chart(view, steady, {'z_m': model['z_m'],
                                                     'i_units': model['i_units_with_feedback']}))
+    from . import band_width as bw
+    loose = bw.loose_edge_target_of(r.get('inputs'))
+    if loose is not None:                                                 # issue 95
+        out.append('<p class="note">'
+                   + _e(bw.LOOSE_TARGET_READINGS.format(words=bw.loose_edge_words(loose)))
+                   + '</p>')
     thr = sm.get('threshold_i_units')
     if profs:
         out.append(f'<p class="note">Threshold {_f(thr)} I-units: '
@@ -8591,6 +8768,10 @@ def _runners_up(r, family):
 
 
 # ------------------------------------------------------------------------------ phase-1 blocks
+# issue 99: the first line of every report of the app: its name
+NAME_LINE = (f'<p class="small-p"><strong>{_e(APP_NAME)}</strong> · {_e(APP_SUBTITLE)}</p>')
+
+
 def _head_blocks(r):
     synthetic = r['synthetic']
     s = [f'<h1>Band / chatter-mark root-cause screening</h1>'
@@ -8617,9 +8798,31 @@ def _lead_block(r, extra=''):
 
 
 def _next_blocks(r):
-    nm = ''.join(f'<li>{_e(x)}</li>' for x in r['recommended_next_measurements'])
+    # issue 95: the separating check of each change named under "What changed before it
+    # started" follows the engine's list (never a repeat); nothing is added without one
+    more = bhist.checks(((r.get('inputs') or {}).get('observation') or {}),
+                        r['recommended_next_measurements'])
+    nm = ''.join(f'<li>{_e(x)}</li>' for x in list(r['recommended_next_measurements']) + more)
     return [f'<h2>Next measurements</h2><ol>{nm}</ol>',
             f'<p>Flags: {_e(", ".join(r["flags"]) or "none")}</p>']
+
+
+def _history_block(r):
+    """Issue 95: "What changed before it started" (published cases, not a model): one row per
+    change ticked or history question answered yes, with its mechanism and sources; '' when
+    nothing was named (every committed report)."""
+    v = bhist.view((r.get('inputs') or {}).get('observation') or {})
+    if v is None:
+        return ''
+    rows = ''.join(
+        f'<tr><td>{_e(x["label"])}</td><td>{_e(x["defects"])}</td><td>{_e(x["mechanism"])}</td>'
+        f'<td>{_e(x["check"])}</td><td>'
+        + _e('; '.join(f'{s["id"]} {s["read"]}' for s in x['sources']))
+        + (f'<br>{_e(x["note"])}' if x['note'] else '') + '</td></tr>' for x in v['rows'])
+    return (f'<section><h2>{_e(v["title"])}</h2><p>{_e(v["lead"])}</p>'
+            '<table><thead><tr><th>Named</th><th>Defects published for it</th>'
+            '<th>Mechanism as published</th><th>The check that separates it</th>'
+            f'<th>Sources (read as)</th></tr></thead><tbody>{rows}</tbody></table></section>')
 
 
 def _key_numbers(r):
@@ -8932,6 +9135,8 @@ def render_band_report(result):
     r = result
     if r.get('path') in SETUP_PATHS:              # SPEC24 package 10: a set-up-path result
         return _setup_path_report(r)
+    if r.get('fault_kind'):                       # issue 95 (ranks 2, 6): not bands
+        return _fault_report(r)
     v1 = r.get('case_schema', V1_SCHEMA) == V1_SCHEMA
     css = CSS
     s = _head_blocks(r)
@@ -8956,6 +9161,9 @@ def render_band_report(result):
         s.append(_family_block(r))
         s.append(_lead_block(r, _runners_up(r, fam) if fam else ''))
         s += _next_blocks(r)
+        hist = _history_block(r)              # issue 95: only when something was named
+        if hist:
+            s.append(hist)
         transverse = [_key_numbers(r), _strip_section(r), _chatter_section(r),
                       _schedule_section(r), _freq_section(r), _forced_section(r)]
         transverse += _levers_blocks(r)
@@ -8984,11 +9192,69 @@ def render_band_report(result):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
     if any('<div class="rcp">' in x for x in s):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'Band screening: {r["case_name"]}'
+    title = f'{APP_NAME}: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + ''.join(s) + '</body></html>\n')
+            + NAME_LINE + ''.join(s) + '</body></html>\n')
+
+
+# Issue 95 (ranks 2 and 6): the report of another kind of fault than bands (``band_faults``): published rules, no
+# model. The rows with their mechanism, the answers for and against, the separating check, what
+# is computed, and the sources by id with how each was read; the history block; the limitations.
+def _fault_report(r):
+    v = r['fault_view']
+    known = bprod.sources()
+    origin = 'synthetic' if r.get('synthetic') else 'user-supplied (not verified)'
+    s = [f'<h1>{_e(v["kind_words"])}: causes from published rules</h1>',
+         f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>',
+         f'<div class="warn"><strong>{_e(r["status"])}.</strong> {_e(v["statement"])} Inputs: '
+         f'<strong>{_e(origin)}</strong>. Trust level: Low ({_e(bfault.trust_reason(v["kind"]))}) The band '
+         'screening (roll gap, scores) was not run for this kind of fault.</div>',
+         f'<p class="small-p">Provenance: {_e(r["inputs"].get("provenance", ""))}</p>',
+         f'<div class="lead"><p><strong>{_e(bfault.headline(v))}</strong></p></div>']
+    rows = []
+    for x in v['rows']:
+        comp = x.get('computed')
+        extra = ''
+        if comp:
+            extra = ('<br><em>Computed:</em> ' + ' '.join(_e(t) for t in comp['lines'])
+                     + (f' {_e(comp["note"])}' if comp.get('note') else '')
+                     + (f' Formula: {_e(comp["source"])}.' if comp.get('source') else ''))
+        rows.append(
+            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)</td>'
+            f'<td>{_e(x["standing_words"])}</td>'
+            f'<td>{_e("; ".join(x["speaks_for"]) or "none")}</td>'
+            f'<td>{_e("; ".join(x["speaks_against"]) or "none")}</td>'
+            f'<td>{_e(x["mechanism"])}</td><td>{_e(x["check"])}{extra}</td><td>'
+            + _e('; '.join(f'{c["id"]} {c["read"]}' for c in x['sources']))
+            + (f'<br>{_e(x["note"])}' if x['note'] else '') + '</td></tr>')
+    s.append('<section><h2>The causes, from published rules</h2><p>Fits: an answer speaks for '
+             'it and none against. Does not fit: an answer speaks against it. Open: no answer '
+             'speaks to it. An unanswered question never counts against a cause.</p>'
+             '<table><thead><tr><th>Cause</th><th>Standing</th><th>Speaks for</th>'
+             '<th>Speaks against</th><th>Mechanism as published</th>'
+             '<th>The check that separates it</th><th>Sources (read as)</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></section>')
+    s += _next_blocks(r)
+    hist = _history_block(r)
+    if hist:
+        s.append(hist)
+    lim = ''.join(f'<li>{_e(x)}</li>' for x in r['limitations'])
+    ids = []
+    for x in v['rows']:
+        ids += [c['id'] for c in x['sources'] if c['id'] not in ids]
+    src = ''.join(f'<li><code>{_e(i)}</code> {_e(known[i].title)}. {_e(known[i].urls[0])} '
+                  f'(read: {_e(known[i].read_status.replace("_", " "))}'
+                  + (f'; {_e(known[i].note)}' if known[i].note else '') + ')</li>'
+                  for i in ids if i in known)
+    s.append(f'<section><h2>Limitations and sources</h2><ul>{lim}</ul><h3>Sources</h3>'
+             f'<ol>{src}</ol></section>')
+    title = f'{APP_NAME}: {v["kind_words"]}: {r["case_name"]}'
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{_e(title)}</title><style>{CSS}{CSS2}</style></head><body>'
+            + NAME_LINE + ''.join(s) + '</body></html>\n')
 
 
 # SPEC24 package 10: the report of a result of the set-up path (``diagnose(path='setup')``, as
@@ -9021,11 +9287,11 @@ def _setup_path_report(r):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
     if any('<div class="rcp">' in x for x in s if x):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'Set-up check: {r["case_name"]}'
+    title = f'{APP_NAME}: Set-up check: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + ''.join(x for x in s if x) + '</body></html>\n')
+            + NAME_LINE + ''.join(x for x in s if x) + '</body></html>\n')
 
 
 def _speed_envelope(result):

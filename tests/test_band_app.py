@@ -660,7 +660,7 @@ class Package3PageTest(unittest.TestCase):
         self.assertIn('<span class="runmark" hidden></span>', js)
         # package 4, fix A2: the mark and the waiting view's counter read one clock
         self.assertIn("txt = 'running, ' + runSeconds(run.id) + ' s'", js)
-        self.assertIn("document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[", js)
+        self.assertIn("document.title = (S.doneRun ? 'Done - ' : '') + TITLE_WAY[", js)
         self.assertIn("note.setAttribute('aria-live', 'polite')", js)
         self.assertIn('id="runmark-live" aria-live="polite"', js)
         self.assertIn("(d.ok ? 'Open the result' : 'Open it')", js)

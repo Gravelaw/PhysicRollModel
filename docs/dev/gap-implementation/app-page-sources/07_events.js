@@ -266,10 +266,11 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
+    var t = e.target.closest('[data-way],[data-way-kind],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
+    else if (d.wayKind) { chooseKind(d.wayKind); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
       pickPassTab(d.pass); rerenderResult();
@@ -467,9 +468,26 @@
       '<button type="button" class="btn" data-download="result.json">Download the result</button><button type="button" class="btn" data-download="case.json">Download the case file</button></div></section></div>';
   }
 
+  // issue 95: a tick of a question with several answers; the answer is the ticked values in the
+  // listed order, null when nothing is ticked; "Nothing I know of" stands alone (ticking it
+  // clears the others, ticking another clears it)
+  var TICK_ALONE = 'nothing_known';
+  function tickChanged(t, d) {
+    var box = t.closest('fieldset');
+    if (t.checked) {
+      box.querySelectorAll('input[data-tick]').forEach(function (b) {
+        if (b !== t && (d.v === TICK_ALONE || b.getAttribute('data-v') === TICK_ALONE)) { b.checked = false; }
+      });
+    }
+    var v = Array.prototype.filter.call(box.querySelectorAll('input[data-tick]'), function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-v'); });
+    store(d.tick, v.length ? v : null, t);
+    if (ctxOf(t) === 'f') { S.focusSel = 'input[data-tick="' + d.tick + '"][data-v="' + d.v + '"]'; render(); }
+  }
+
   document.addEventListener('change', function (e) {
     var t = e.target, d = t.dataset;
-    if (d.chip) {
+    if (d.tick) { tickChanged(t, d); }
+    else if (d.chip) {
       var v = JSON.parse(d.v); if (d.chip === 'orientation' && ctxOf(t) === 'f') { S.touched.orientation = true; } store(d.chip, v, t);
       // the step is drawn again: focus goes back to the choice just made, not to the page start
       if (ctxOf(t) === 'f') { if (t.name) { S.focusSel = 'input[name="' + t.name + '"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(d.v) : d.v) + '"]'; } render(); }
@@ -486,6 +504,7 @@
       else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
+    else if (d.text === 'temper' && ctxOf(t) === 'f') { refreshAfterMill(); }      // issue 95 rank 9
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
@@ -1011,6 +1030,14 @@
     if (changed) { touch(); scheduleCheck(); }
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
+  // issue 99: a kind of fault on the front page is the answer of step 1's kind question, given as
+  // its own choice there gives it (bands is "nothing chosen"), and opens that step
+  function chooseKind(kind) {
+    var v = kind === 'bands' ? null : kind;
+    if (!same(val('fault_kind') || null, v)) { setVal('fault_kind', v); }
+    S.step = 'see';
+    chooseWay('causes');
+  }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
@@ -1090,14 +1117,15 @@
     var b = d.build || {}, bits = [];
     if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
     if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
-    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+    return M.engine.app.name + ' ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
   }
 
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
-    bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
+    bar.innerHTML = '<div class="brand"><h1>' + esc(M.engine.app.name) + '</h1><small>' + esc(M.engine.app.subtitle) + '</small></div>' +
+      '<p class="appline">' + esc(M.engine.app.line) + '</p>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';

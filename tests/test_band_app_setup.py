@@ -35,12 +35,20 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # the other backup roll's diameter to "Rolls and stand" (not ask-first, no add-on group):
 # 224 -> 225 mill questions, the group questions unchanged; SPEC30 package 12 added where the
 # spray header is fed and its pressure drop to the add-on group "The spray nozzles": 225 -> 227
-# mill questions and 140 -> 142 group questions
+# mill questions and 140 -> 142 group questions; issue 95 added the four history questions to
+# "What do you see?" ("Before it started", under More details; not ask-first, no add-on group):
+# 31 -> 35
+# and the ironing roll's diameter, surface and cover modulus to the add-on group "The coil":
+# 227 -> 230 mill questions and 142 -> 145 group questions; rank 2 of issue 95 the kind of fault
+# and the seven questions of holes and edge faults to step 1: 35 -> 43, its rank 6
+# ten of the coil, thickness and scratches: 43 -> 53, its rank 8 thirteen of spots, wrinkles, the
+# matt side and after annealing: 53 -> 66; its rank 4 the flatness
+# target and how loose its edges are to the flatness control group: 230 -> 232 and 145 -> 147
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 31, 'rolling': 44, 'mill': 227}
+CAUSES_COUNTS = {'see': 66, 'rolling': 44, 'mill': 232}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 142
+CAUSES_GROUP_QUESTIONS = 147
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',
@@ -92,7 +100,7 @@ class WaysInTest(unittest.TestCase):
     def test_two_cards_from_one_list(self):
         self.assertEqual([w[0] for w in bpl.WAYS_IN], ['causes', 'setup'])
         self.assertEqual([w[3] for w in bpl.WAYS_IN], ['see', 'rolling'])
-        self.assertEqual(bpl.WAYS_IN[0][1], 'Find causes of bands or marks on the strip')
+        self.assertEqual(bpl.WAYS_IN[0][1], 'Find causes of a fault on the strip or coil')
         self.assertEqual(bpl.WAYS_IN[1][1], 'Check a set-up')
         self.assertIn('It is not a verdict.', bpl.WAYS_IN[1][2])
         store = band_app.RunStore.__new__(band_app.RunStore)
@@ -813,8 +821,8 @@ class ReviewPageFixesTest(unittest.TestCase):
         self.assertIn("bn.scrollIntoView({block: 'start'})", js)
         # finding 9: title, wordings and helps by way in; the product first; the spray header
         # folded; the run bar in one short line
-        self.assertIn("var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', "
-                      "setup: 'Set-up check'};", js)
+        self.assertIn("var TITLE_WAY = {front: '', causes: 'Find causes - ', "
+                      "setup: 'Set-up check - '};", js)
         self.assertIn('function qWord(q)', js)
         self.assertIn('function qHelp(q)', js)
         rolling = js[js.index('function stepRolling()'):js.index('function stepMill()')]

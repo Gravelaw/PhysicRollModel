@@ -1,4 +1,4 @@
-"""Local, guided web interface for band screening ("band app", SPEC16 Part 2).
+"""PhysicRoll: the local, guided web interface ("band app", SPEC16 Part 2).
 
     python -m physicroll.band_app --runs-dir my_runs          # opens the browser
     python -m physicroll.band_app --runs-dir my_runs --no-browser --port 8765
@@ -112,6 +112,7 @@ from . import band_plain as bpl
 from . import band_products as bprod
 from . import band_sheet as bsheet
 from .__main__ import _save_complete
+from .app_name import APP_LINE, APP_NAME, APP_SENTENCE, APP_SUBTITLE
 from .band_app_assets import APP_CSS, APP_JS, page_html
 from .band_report import render_band_report
 
@@ -549,6 +550,9 @@ class RunStore:
                 'product': case['material'].get('product'),
                 'exit_thickness_m': case['pass']['exit_thickness_m'],
                 'orientation': case['observation']['orientation'],
+                # issue 95 (rank 2): the kind of fault, only when it is not bands
+                **({'fault_kind': case['observation']['fault_kind']}
+                   if case['observation'].get('fault_kind') else {}),
                 'synthetic': case['synthetic'], 'changes': changes or [],
                 'leaders': [], 'trust': None, 'error': None, 'way_in': way,
                 # interface review package 3: what makes runs "of the same kind" for the
@@ -877,8 +881,11 @@ class RunStore:
             if base and not setup:
                 try:
                     old = self.read_json(base, 'summary.json')
-                    summary['compared_with_base'] = dict(bpl.compare_summaries(old, summary),
-                                                         base_run_id=base)
+                    # issue 95 (rank 2): a run of another kind of fault has no band shortlist
+                    # to compare (nor has one made from it)
+                    summary['compared_with_base'] = (
+                        None if old.get('fault_kind') or summary.get('fault_kind') else
+                        dict(bpl.compare_summaries(old, summary), base_run_id=base))
                 except RequestError:
                     summary['compared_with_base'] = None
             self._write(run_id, 'summary.json', _dump_compact(summary))
@@ -893,6 +900,13 @@ class RunStore:
             meta['summary_error'] = summary_error
             meta['report_available'] = report_ok
             if summary is not None and setup:
+                meta['headline'] = summary['headline']['text']
+            elif summary is not None and summary.get('fault_kind'):
+                # issue 95 (rank 2): the one cause that fits best, if any
+                best = summary['fault_view']['best_id']
+                meta['leaders'] = [{'id': r['id'], 'name': r['name']}
+                                   for r in summary['fault_view']['rows'] if r['id'] == best]
+                meta['trust'] = summary['trust']['level']
                 meta['headline'] = summary['headline']['text']
             elif summary is not None:
                 meta['leaders'] = [{'id': c['id'], 'name': c['name']}
@@ -1017,7 +1031,10 @@ def page_meta(store, desktop=None):
 
 
 def _page_meta(store):
-    return {'engine': engine_version(), 'steps': [{'id': i, 'label': lab}
+    # issue 99: the app's name and its standing lines, beside the engine's version
+    app = {'name': APP_NAME, 'subtitle': APP_SUBTITLE, 'line': APP_LINE,
+           'sentence': APP_SENTENCE}
+    return {'engine': dict(engine_version(), app=app), 'steps': [{'id': i, 'label': lab}
                                                   for i, lab in bpl.STEPS],
             'questions': bpl.questions(), 'units': {k: v[0] for k, v in bpl.UNITS.items()},
             'presets': [_preset_info(p) for p in store.presets.values()],
@@ -1037,11 +1054,17 @@ def _page_meta(store):
                 'way_in')} for pid, words in bpl.FRONT_EXAMPLES if pid in store.presets],
             'front_examples_lead': bpl.FRONT_EXAMPLES_LEAD,
             # SPEC24 package 10: the front screen and the set-up path
-            'ways_in': [{'id': w[0], 'title': w[1], 'sentence': w[2], 'first_step': w[3]}
+            'ways_in': [{'id': w[0], 'title': w[1], 'sentence': w[2], 'first_step': w[3],
+                         **bpl.way_front(w[0])}
                         for w in bpl.WAYS_IN],
             'setup_steps': list(bpl.SETUP_STEPS),
             'setup_addon_groups': [{'id': g[0], 'title': g[1], 'help': g[2],
-                                    'questions': list(g[3]), 'subheadings': []}
+                                    'questions': list(g[3]),
+                                    # issue 95 rank 9: which products some of them are for
+                                    'show_rules': bpl.show_rule_data(),
+                                    'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
+                                                    in bpl.SETUP_ADDON_SUBHEADINGS.get(g[0],
+                                                                                       ())]}
                                    for g in bpl.SETUP_ADDON_GROUPS],
             # SPEC25 package 9: the three folds of "Your mill" on the set-up path
             'setup_mill_folds': [{'id': g[0], 'title': g[1], 'help': g[2],
@@ -1643,7 +1666,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='Guided band screening in your browser (local only; screening results '
+        description=f'{APP_NAME}: {APP_SUBTITLE}, in your browser (local only; screening results '
                     'are not validated against plant data)')
     parser.add_argument('--runs-dir', type=Path, required=True,
                         help='folder where runs are kept (created if missing)')
@@ -1655,11 +1678,11 @@ def main(argv=None):
         server = make_server(args.runs_dir, args.port)
     except OSError as exc:
         if args.port and getattr(exc, 'errno', None) in (48, 98, 10013, 10048):
-            parser.error(f'port {args.port} is already in use (another band app may be running). '
+            parser.error(f'port {args.port} is already in use (another {APP_NAME} may be running). '
                          'Start without --port to pick a free port, or choose another port.')
         parser.error(f'cannot start: {exc}')
     url = f'http://127.0.0.1:{server.server_port}/'
-    print(f'Band app running at {url}  (this computer only; press Ctrl-C to stop)', flush=True)
+    print(f'{APP_NAME} running at {url}  (this computer only; press Ctrl-C to stop)', flush=True)
     if not args.no_browser:
         try:
             webbrowser.open(url)
@@ -1677,7 +1700,7 @@ def main(argv=None):
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print('Stopping the band app.', flush=True)
+        print(f'Stopping {APP_NAME}.', flush=True)
     finally:
         server.server_close()
         server.store.stop()

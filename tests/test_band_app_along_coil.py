@@ -225,7 +225,8 @@ class QuestionTableTest(unittest.TestCase):
 
 class CausesPathTest(unittest.TestCase):
     def test_steps_and_counts_unchanged(self):
-        """A12 (b): the causes path keeps its steps and question counts (31 / 44 / 227; 223
+        """A12 (b): the causes path keeps its steps and question counts (35 / 44 / 227: 31 in step 1
+        before issue 95, which added the four history questions; 223
         before issue 65, 224 before SPEC30 package 10, which added the other backup roll's
         diameter, 225 before SPEC30 package 12, which added the header's feed), 29 ask-first
         questions, 14 groups and 142 group questions (140 before SPEC30 package 12)."""
@@ -295,6 +296,8 @@ class CardViewTest(unittest.TestCase):
         for r in (demo(), _partial()):
             v = bpl.along_coil_view(r)
             found = [('view', t) for t in strings(v)]
+            off_gauge_texts = set(strings(v.get('off_gauge') or {}))
+            self.assertLessEqual(sum('steel' in t for t in off_gauge_texts), 1)
             self.assertGreater(len(found), 150)
             self.assertEqual(engine_token_problems(found), [])
             for _, t in found:
@@ -305,8 +308,10 @@ class CardViewTest(unittest.TestCase):
                 for bad in ('None', 'null', 'nan', 'n/a'):
                     self.assertNotRegex(t, rf'\b{re.escape(bad)}\b', t)
                 self.assertNotIn('range covers', t)
-                # L21: wherever the steel benchmark is named, its clause is there
-                if 'steel' in t:
+                # L21: wherever the steel benchmark is named, its clause is there. The strip
+                # outside the tolerance (issue 95 rank 7) sets a published figure of a steel
+                # tandem mill beside its own: another source, not the benchmark
+                if 'steel' in t and t not in off_gauge_texts:
                     self.assertIn(benchmarks.OTHER_METAL_CLAUSE, t)
                     self.assertIn('pilot mill', t)
             self.assertIn(benchmarks.OTHER_METAL_CLAUSE, v['ends_note'])

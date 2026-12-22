@@ -1,6 +1,8 @@
-# Band app: guided band screening in your browser
+# PhysicRoll: screening for aluminium cold and foil rolling
 
-The band app is a front door to the band screening tool (`docs/band-diagnosis.md`) for people who
+PhysicRoll is the guided app of this repository. It was called "Band Screening" up to version
+0.3.0rc1; this guide, the module names and some file names still say "band app". It is a front door
+to the screening engine (`docs/band-diagnosis.md`) for people who
 know the mill and the product but not the model: a plant supervisor, a quality engineer, an
 operator. It asks three short sets of questions, runs the screening on this computer and shows
 the result as pictures: which few causes fit what you saw, what to check next, and how far to
@@ -33,30 +35,37 @@ uses only the Python standard library and opens in the web browser you already h
 ### Installing on Windows
 
 **Where to get the installer.** Once a version is published, download
-`band-screening-setup-<version>.exe` from the repository's Releases page (GitHub, "Releases");
+`physicroll-setup-<version>.exe` from the repository's Releases page (GitHub, "Releases");
 `SHA256SUMS.txt` beside it holds its checksum. Until then, and for a build of a change not yet
 released, the installer is built on GitHub by the workflow "Windows app" (its job "Windows
 frozen app, installer and smoke test") on every change to the app. Open a finished run of that
-workflow under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it
+workflow under "Actions" and download the artifact `physicroll-setup-<version>-<commit>`; it
 is kept for 90 days for a build of `main` and 14 days for a build of a branch or a pull request.
 The download is a zip file with the installer in it. The artifact is there only when GitHub
 could keep it: when GitHub refuses the upload (for example because the artifact storage is
 full), the run shows a warning "Not kept as a workflow artifact" and has no installer to
 download.
 
-**Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
+**Install (Windows 10 or 11).** Run `physicroll-setup-<version>.exe`. It installs for you
 only and does not ask for an administrator. While the installer is not signed, Windows may show
 "Windows protected your PC": choose "More info", then "Run anyway" (or ask your IT department to
-allow it). Start the app from the Start menu, "Band Screening". It opens in its own window (or
+allow it). Start the app from the Start menu, "PhysicRoll". It opens in its own window (or
 in your browser) and runs on this computer only.
 
-**Your runs** are kept in `%LOCALAPPDATA%\Band Screening\runs`, and the app's log in
-`…\logs`. "Previous runs" has buttons that open both folders.
+**Your runs** are kept in `%LOCALAPPDATA%\PhysicRoll\runs`, and the app's log in
+`…\logs`. "Previous runs" has buttons that open both folders. **If you used the app when it was
+called Band Screening** (0.3.0rc1), your runs, log and settings stay in
+`%LOCALAPPDATA%\Band Screening` and the app goes on using that folder: nothing is copied, moved or
+deleted, and the log says so at the start. Read "Band Screening" for "PhysicRoll" in the folder
+names below.
 
-**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks).
+**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks). An
+update of 0.3.0rc1 replaces it: the Start menu and Windows Settings then show "PhysicRoll" only,
+and the program stays in the folder it was installed in
+(`%LOCALAPPDATA%\Programs\Band Screening`).
 
-**Remove.** Windows Settings, Apps, "Band Screening", Uninstall. Your runs, logs and settings
-stay in `%LOCALAPPDATA%\Band Screening`; delete that folder yourself if you no longer need them.
+**Remove.** Windows Settings, Apps, "PhysicRoll", Uninstall. Your runs, logs and settings
+stay in `%LOCALAPPDATA%\PhysicRoll`; delete that folder yourself if you no longer need them.
 
 **Stop the app.** "Quit the app" in the top bar. If you just close the window, the app stops by
 itself after 15 minutes without a page and without a run.
@@ -67,19 +76,19 @@ More about the installed app:
   opens in an Edge window of its own, without an address bar; without Edge, in your default
   browser. Closing the Edge window stops the app 10 seconds later, or, if a run is going, once it
   has finished. To use the default browser instead, write `{"window": "browser"}` into
-  `%LOCALAPPDATA%\Band Screening\settings.json`.
+  `%LOCALAPPDATA%\PhysicRoll\settings.json`.
 - **Once at a time.** Starting the app while it runs opens a window on the app already running;
   there is never a second one.
 - **"Quit the app"** stops it at once. With a run going it asks first ("A run is going.
   Quitting stops it; it will be listed as interrupted."); the page then says "The app has
   stopped. You can close this window." In the Python command (below) there is no such button:
   Ctrl-C stops it, as before.
-- **The version** is the small line at the foot of every screen, for example "Band Screening
-  0.3.0 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
+- **The version** is the small line at the foot of every screen, for example "PhysicRoll
+  0.4.0rc1 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
 - **The port.** The installed app uses the port it used last when it is free, so a page left open
   finds it again after a restart.
-- It writes nothing outside `%LOCALAPPDATA%\Band Screening` (runs, logs, settings) and its
-  program folder (`%LOCALAPPDATA%\Programs\Band Screening`), and sends nothing anywhere
+- It writes nothing outside `%LOCALAPPDATA%\PhysicRoll` (runs, logs, settings) and its
+  program folder (`%LOCALAPPDATA%\Programs\PhysicRoll`), and sends nothing anywhere
   (register L-APP-16 to L-APP-18 and L-APP-27).
 
 ### The Python command and the launchers
@@ -123,13 +132,34 @@ phone or a touch screen every button, link button, chip, tab, fold heading and c
 least 32 by 32 pixels to tap (the main buttons 44 pixels high); a tap close to a chart point
 picks the nearest point.
 
-**What do you want to solve?** The first screen asks one question, with two cards and nothing
-else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see; the tool
-shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
-a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
-(`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
-this screen; the answers given so far are kept. A stored run or a worked example opens on its own
-path (a run stored before this screen existed opens on the cause-finding path). This section
+The page is laid out for a laptop. Up to a window 1366 pixels wide it looks as in the pictures of
+this guide; on a wider window the page grows with it (up to about 1880 pixels), so tables, charts
+and the shortlist use the room while paragraphs keep a readable line length, and the top bar lines
+up with the page.
+
+**The header** is the same on every screen: the name PhysicRoll, under it "Screening for aluminium
+cold and foil rolling", and beside it one standing line: "Screening from models and published rules,
+not compared with plant data: for checking, not a finding". It holds for both ways in; each result
+adds its own statement. The browser tab says which way in is open ("Find causes - PhysicRoll",
+"Set-up check - PhysicRoll"). On a phone the header shows the name only.
+
+**What do you want to solve?** The first screen opens with one sentence on what the tool does and
+does not do, then asks one question, with two cards:
+
+- **Find causes of a fault on the strip or coil.** The ten kinds of fault stand on the card as
+  buttons, in the three groups of the first question of step 1 (on the surface; holes, shape and
+  thickness; the coil and after). Choosing one opens step 1 (section 2.1) with that kind chosen and
+  its questions shown. "Start" opens step 1 without a choice. The card draws the groups, their
+  order and their words from the question itself (`fault_kind`).
+- **Check a set-up.** The card lists what a check covers: the limits of the mill and the product
+  pass by pass, strip break indicators, output and drive energy, the coil from thread to tail, and a
+  recipe from the route or passes proposed for you (`band_plain.SETUP_COVERS`; some parts need
+  their own answers, section 11). "Check a set-up" opens the set-up path of section 11.
+
+The cards come from one list in the plain layer (`band_plain.WAYS_IN`). A small "Change what you
+want to solve" link above the steps returns to this screen; the answers given so far are kept, and
+choosing another kind there changes only that answer. A stored run or a worked example opens on its
+own path (a run stored before this screen existed opens on the cause-finding path). This section
 and sections 3 to 10 describe the cause-finding path.
 
 Under the two cards one line of links opens a worked example on its own path, ready to run: "or
@@ -211,6 +241,61 @@ no longer repeat "Answer yes, no, or leave it at ..." in their help (the three c
 
 ### 2.1 What do you see?
 
+**What kind of fault is it?** (issue 95, ranks 2, 6 and 8; register L-APP-36 to L-APP-46). The step
+starts with one question, its ten choices under three small headings. On the surface: **Bands,
+stripes or repeating marks** (the questions below, as before; nothing chosen counts as this),
+**Scratches or rub marks**, **Spots, dirt or stains**, **Matt side of doubled foil**. Holes, shape
+and thickness: **Holes (light shows through)**, **Edge faults (cracks, burr, raised edge)**,
+**Thickness that varies**, **Wrinkles or creases**. The coil and after: **A badly wound coil
+(loose, stepped, towered, collapsed)**, **After annealing (stain, sticking, poor wetting)**. For any kind but
+bands the band questions of the step (the
+pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
+questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
+
+- **Holes**: if the holes repeat, how far apart they are along the strip and at what speed (the
+  mark spacing of the band questions, in the words of holes); did they disappear after a
+  work-roll change; are there more at thinner exit gauge; under a magnifier, is there a particle
+  or a dark rim at the hole; are they larger than 0.2 mm; and, when the thinnest pass is rolled
+  doubled (step 2), are they at the same place on both sheets.
+- **Edge faults**: which is it (cracks, burr, or a raised edge on the coil); on one edge or
+  both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
+  coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
+  mill.
+- **A badly wound coil**: what does the coil look like (steps both ways, a tower one way, even
+  but soft or loose, a V or a bulge over some laps, out of round or collapsed); did it happen
+  while winding or later; does it change with the ironing-roll pressure; does it get worse as the
+  mill speeds up; did it follow a stop or a strip break; is the damage near the core.
+- **Thickness that varies** (along the coil, not across the width): how does it vary (regular,
+  only at the head and the tail, a slow drift); does the repeat length change through the coil at
+  steady speed (asked for regular); how long is one repeat and at what speed; is it already in
+  the entry gauge trace; did it start at a stop.
+- **Scratches or rub marks**: what do they look like (one continuous line, short dashes, a patch
+  of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
+  facing lap; a ladder pattern inside the scratch; are they mostly near the core; how far apart
+  are they if they repeat.
+- **Spots, dirt or stains**: what does it look like (a dark film, scattered black spots, drops or
+  comets, yellow-black points that leave a pit when scraped, a white, grey or iridescent stain,
+  stripes along the strip, an oily film or poor wetting); does it wipe off; is it at one place
+  across the width under something above the strip; did it change after the roll wipers were
+  cleaned; on both faces or one; does it follow the mother coil.
+- **Wrinkles or creases**: does the fold run along, across or at an angle; is it ironed bright;
+  does the strip tension or the ironing-roll pressure change the wrinkles; are they stronger
+  toward the outside of the coil; are they there only after annealing.
+- **Matt side of doubled foil**: bright spots, two kinds of gloss or light and dark stripes; at the
+  same place on both sheets; does it follow the doubling-oil applicator, the mill speed or the
+  mother coil.
+- **After annealing**: a stain, poor wetting, laps that stick, bumps or a raised band, or wrinkles
+  around the outside; at the edges, in the middle or in one lane; was the coil wound hard or
+  loosely; is it under a known drip; does the ironing-roll pressure change it.
+
+A reused question keeps one answer: changing the kind back to bands shows it in its band words.
+Four of the new questions serve two kinds in the same way (the stop, the core, the drip, the
+mother coil). For thickness the spacing column is called "Repeat length". The data sheet
+lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
+come last, each marked "only if" its kind; a sheet made with a kind
+chosen lists that kind's questions in its words. With these, step 1 asks 66 questions
+(53 before rank 8, 43 before rank 6, 35 before rank 2).
+
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
 sure**. In the pictures, as in the strip drawing below them, the strip runs up the page (the
@@ -242,6 +327,24 @@ For stripes along the strip the step asks, first:
 For marks across the strip it asks, first: the mark spacing along the strip at two speeds at least
 20 % apart; whether the exit thickness gauge shows a repeating thickness change; what a work-roll
 and a backup-roll change did; and whether the marks are on one face or both.
+
+**Before it started** (issue 95; register L-APP-35). At the end of "More details", for both kinds
+of mark: "What changed before it started?", a list where you tick every change you know of (work
+rolls changed or reground; backup rolls changed; rolling oil changed, topped up or additive
+added; oil filter changed; stock from another supplier, cast or route; work on sprays or nozzles;
+work on bearings, chocks, drives, hydraulics or reels; speed, reduction or tension changed; wider
+strip after narrower; cold or damp weather, or a coil stored or shipped cold; nothing I know of),
+and three yes / no / don't know questions: did it start after a strip break, a wrap on the roll
+or a pick-up; does it get worse the longer the rolls are in; did a thickness swing appear after a
+roll change or a stop and fade over a few coils. Nothing ticked is "Don't know". These answers
+never move the shortlist, its order or the trust level. When something is ticked or answered
+yes, the result shows a block "What changed before it started" before "What to check next": one
+short row each with the defects published for it, the one check that separates it, and its
+sources with how each was read. They are published cases from other plants, often one plant or a
+steel mill, not a model, and a change that came first is not proof. Each row's check is added to
+"What to check next" (under "Other checks"), once. The data sheet lists the four questions under
+"Before it started" (several ticks in one cell, separated by ";"). With these, step 1 asks 35
+questions (31 before).
 
 ### 2.2 What are you rolling?
 
@@ -293,7 +396,9 @@ and a backup-roll change did; and whether the marks are on one face or both.
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (142 questions; 140 before SPEC30 package 12 added the header's feed):
+  The fourteen groups (147 questions; 140 before SPEC30 package 12 added the header's feed, 142
+  before issue 95 added the ironing roll's diameter, surface and cover stiffness to "The coil",
+  145 before it added the flatness target and how loose its edges are):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -357,14 +462,22 @@ and a backup-roll change did; and whether the marks are on one face or both.
     under the list as the run lays them out. With more than one row, nozzle marks, valve events,
     a step test and valve groups would have to be given row by row, which the app does not ask:
     the page then asks you to set them back to "Don't know" or to give the rows in a case file;
-  - **A flatness control on the sprays, or a zone step test** (12; the line says "needs: a
+  - **A flatness control on the sprays, or a zone step test** (14; the line says "needs: a
     flatness roll" until the flatness roll is described, because the loop reads its zones): how the
     valves are switched (on or off, three steps, 5 % steps), the shortest on and off times, the dead
-    band, the nozzles one valve switches (drawn as brackets over the nozzle row, from the engine's
+    band, whether the flatness target is flat or set for loose edges and, for loose edges, how
+    loose (the edge against the middle, in I-units; foil is often rolled so on purpose, against
+    edge cracks and strip breaks: one mill used 30 I-units on two layers of 6.5 µm foil), the
+    nozzles one valve switches (drawn as brackets over the nozzle row, from the engine's
     own grouping), the control cycle, the distance to the flatness roll and its filter; a test you
     ran with one zone closed (its nozzles, how long, the filter); and whether the loop also moves
     the bender (this needs the bending range of "The mill's data sheet" and "Roll drawings and
-    grinding", and the question says so when they are missing);
+    grinding", and the question says so when they are missing). A loose-edge target is one number;
+    the tool draws a parabola from the middle of the strip to its edges (an analyst choice,
+    `docs/limitations.md` part 4). "Flat" and "Don't know" leave the case without a target, so
+    after a run is reopened "Flat" reads "Don't know". The plant's own target for every zone can
+    be given in a case file only (`width_model.flatness_control.target_i_units`), and the app
+    keeps it unless you answer the target question;
   - **The coil: build-up, stack press test, ironing roll, cooling, product rules** (18): how stiff a stack of
     your foil is (a press test: one stiffness, a fraction of the foil's own stiffness, or two
     numbers of a stiffening law). This has **no preset value**: the question says what to measure,
@@ -691,7 +804,7 @@ You can leave the running view. While any run is going, the **Previous runs** bu
 small mark, "running, 45 s" (or "waiting"), on every screen; on the running view the big counter
 and the mark show the same second. When it ends while you are elsewhere,
 or in another tab, the mark reads "done", the tab title starts with "Done - " (for example "Done
-- Band screening") and a notice "The run ... is done. Open the result" appears at the bottom of
+- PhysicRoll") and a notice "The run ... is done. Open the result" appears at the bottom of
 the screen, above the run bar; all three stay until that result is opened. Screen readers hear
 them as polite announcements; none of them takes the keyboard focus. A finished second step of a
 set-up check ("What moves it") opens at the card "What moves the closest limits". If a run fails, the page says what happened and which
@@ -710,6 +823,60 @@ level stays low.
 ## 4. The result, block by block
 
 Each block starts with a one-line "How to read this".
+
+**The kinds that are not bands** (issue 95, ranks 2, 6 and 8). For these kinds no screening model
+runs: the answers are read against published rules (six causes of holes, five of edge faults,
+seven of a badly wound coil, six of thickness that varies, seven of scratches, seven of spots and
+stains, six of wrinkles, four of the matt side, eight of faults after annealing). The result
+page keeps the same pattern, shorter: the result bar (Shortlist, Before it started when
+something was named there, Check next, Trust, Report); the headline ("What you entered fits best
+with: ..." when one cause fits best, otherwise "Your answers do not single out one cause."),
+the line "A list from published rules, not a model and not a finding" and the trust level,
+always Low ("Published rules, no model; nothing compared with plant data."); the shortlist as
+rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
+for and against it, the one check that separates it, a "Computed" line where the tool has one
+(listed below) and "From N published sources, named in
+the report" with the row's note; "What changed before it started"; "What to check next" (the
+checks of the causes that fit or are still open, then those of "Before it started"); "How far to
+trust this"; "Take it with you". A cause fits when an answer speaks for it and none against;
+"Don't know" never counts against one. The report names the sources with how each was read and
+the mechanism of each cause. "Where across the width", "Along the strip" and the add-on cards are
+not shown for these kinds. In "Previous runs" such a run is named by its kind ("holes", "a badly wound coil").
+
+What the "Computed" lines are. None of them changes a standing:
+
+- **Spacing** (holes, scratches, thickness): the measured spacing against one turn of each roll of
+  "Your mill", within 8 %, forward slip taken as zero. Every roll that fits is named; for thickness the line
+  says when neither the work roll nor the backup roll does.
+- **Edge cracks**: the thickness reduction since the first pass of the route, a fact and not a
+  threshold.
+- **Thickness, a repeat that follows the coil**: whether one turn of the rewind or the unwind coil
+  fits the repeat length, over the whole range from core to full coil where both are given, else
+  at the one coil diameter given. A range fits many lengths, so the line asks for two coil sizes.
+- **The coil, inner laps**: when "Your mill" has the coil build-up (the winding tension and how
+  stiff the foil stack is; also the taper, the core and the ironing roll if given), the winding
+  model runs on its own, without the band model, for a strip that is even across the width. The
+  line says over which coil radii laps are in hoop compression, once without air and once with
+  the air the ironing roll lets through where that is asked. No limit is published for when laps
+  buckle.
+- **The coil, air**: with the coil's radii, tension and speed, two bounds for the air per lap
+  (none, and all that a smooth strip carries in); with the load, the diameter and the surface of
+  the ironing roll, the published formula for the film past it. Neither was checked on foil.
+- **Wrinkles, tension troughs**: with the strip width, the span lengths and the tensions, the
+  sideways stress at which troughs form in the span before and after the roll gap, the formula
+  behind "Troughs and creases in the spans" of "Check a set-up". It is set beside the sideways
+  stress when one is entered or follows from the entered roller alignment. It does not say that
+  the wrinkles are troughs.
+
+Spots, the matt side and faults after annealing have no "Computed" line. For the anneal, two rows
+state a patent's rule: coil width (m) ÷ √(roughness Ra in µm × hours) between 0.1 and 0.6. Above 0.6
+oil stays in the coil, below 0.1 the anneal is too long. The tool does not work it out, because it
+asks neither the hours of the anneal nor Ra on this path; "Check a set-up" works it out for an
+annealed product (section 11.3).
+
+For the head and the tail the row points to "Check a set-up" ("Thickness change at a speed
+change"); it is not run here. Whether the strip slips on a wrapped roll is not worked out: it
+needs the angle of wrap, which the app does not ask.
 
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
@@ -921,7 +1088,14 @@ takeaway states the range first.
   shade over time) and the largest zone error under it; a row that keeps changing shade is a zone
   that keeps switching. "The control law is this tool's own, not your system's." Whether such a
   loop settles or keeps trimming depends on choices of the control law nobody has measured; the
-  slow overall shape is left to bending and tilt, which the tool does not model.
+  slow overall shape is left to bending and tilt, which the tool does not model. With a
+  loose-edge target the zone error is "against your target (loose edges, 30 I-units at the edge)".
+  Such a target is smooth, so without the bender in the loop the sprays do the same as for a flat
+  one, and the card says so; with the bender in the loop the bending it ends at moves. The same
+  answer adds one line to the cause "Profile and flatness mismatch" (loose edges up to the target
+  are meant; the score does not read the target), one to the card of the flatness roll, and, on
+  the set-up path, "your target has loose edges on purpose" beside the rows of flatness, edge
+  tension and profile mismatch, whose comparisons stay as they are.
 - **Your zone step test in the model** (the reading over time) and **Response time against the
   test length** (a range): a fit that changes with the test length is not one time constant; a
   match with the published 20 s is not evidence.
@@ -1210,8 +1384,9 @@ higher?" lists the reasons for this case.
 
 Every run gets a folder under the runs folder, named by a random 32-character id. The runs
 folder is `band-app-runs` for the launchers, the one named by `--runs-dir` for the Python
-command, and `%LOCALAPPDATA%\Band Screening\runs` for the installed app on Windows (its log is
-in `%LOCALAPPDATA%\Band Screening\logs`; "Previous runs" has the buttons "Open the runs folder"
+command, and `%LOCALAPPDATA%\PhysicRoll\runs` for the installed app on Windows (its log is
+in `%LOCALAPPDATA%\PhysicRoll\logs`; both under `Band Screening` for a person who used 0.3.0rc1,
+section 1; "Previous runs" has the buttons "Open the runs folder"
 and "Open the log folder"; uninstalling the app keeps both):
 
 | File | What it is |
@@ -1275,7 +1450,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **A data sheet is data** (`POST /api/sheet/make`, `POST /api/sheet/read`; the same checks:
   address, origin, token, JSON only; the file travels in base64 inside the JSON body, never with
   its name). Nothing in a sheet is evaluated: a formula is not read and its stored result is
-  ignored; a workbook with macros is refused whole; external links and any part the reader does
+  ignored; a workbook with macros (.xlsm) is read for its cell values only, its macro part is
+  never opened or run, and the review says so; external links and any part the reader does
   not need are never opened; every part is refused if it holds a document type declaration
   (`<!DOCTYPE`), before it is parsed. A workbook is refused above 50 parts, above 20 MB unpacked
   in all, above 5 MB for one part, or when a part expands more than a hundredfold; at most 3 000
@@ -1362,7 +1538,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **The app is already running** (the installed app). Starting it again opens a window on the
   app already running. If nothing opens, the running app did not answer within 15 seconds; its
   log says "does not answer". Wait a minute and start it again; if that does not help, end
-  "BandScreening" in the Task Manager and start it again (a run it was computing is then listed
+  "PhysicRoll" (`BandScreening.exe`) in the Task Manager and start it again (a run it was
+  computing is then listed
   as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
@@ -1399,7 +1576,16 @@ The set-up path has two steps, the existing ones with the same questions:
   length of a weighed piece, and six disturbance sizes along the coil (hardness, friction, entry
   and exit tension, the speed change at the head and tail, the stock gauge; the help of the
   hardness and the stock gauge names the published typical size the tool uses without your
-  value, 2 % and 5 %, the others say the tool needs your value).
+  value, 2 % and 5 %, the others say the tool needs your value). At its end, under "The stock and
+  its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
+  edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
+  strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
+  coils (min), read only by the output (section 11.3). For battery collector foil "Before coating"
+  follows: "Corona treatment at the slitter?" (yes / no) and "Days between rolling and coating". For
+  a product annealed after rolling (temper O entered, or, with no temper entered, a product the
+  catalogue lists in the soft temper only) "Final anneal" follows: the oil's end of distillation
+  (°C), the anneal temperature (°C) and the anneal time (h). Any other product is asked neither; an
+  answer given before the product or temper was changed is kept and not used.
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1485,7 +1671,55 @@ bar and says why. Hover, tap or tab to a bar for the value, the limit, its sourc
 the tool cannot assess are one folded line per kind ("2 checks have no published limit", "5
 checks cannot be assessed on this pass", "6 checks have no model in the tool", "1 check is set
 before or after rolling; the tool cannot say"), each opening to the checks and their reasons;
-the last checked pass also lists the route's own rows (pinholes, strength). Beside: the checks
+the last checked pass also lists the route's own rows (pinholes, strength).
+
+After the limits, in the whole-route table and under each pass, comes **Strip break indicators**
+(issue 95): rules of thumb, not a break forecast. Per pass: the entry and the exit tension as a
+share of the strip's strength, the tension at the strip edge where the roll model gives one, the
+highest tension in a speed change where "Along the coil" ran for the pass, a line that points to
+the chatter row, and, when the thickness of the last edge trim is entered, the reduction since
+then. A mark of one to four bars in plain ink says the band: up to 20 % usual practice, 20 to 30 %
+used when conditions allow, 30 to 50 % high, above 50 % extreme (a rule from steel cluster mills;
+one foil plant's settings are named beside it). "details" names the strength used and which way it
+errs. A line that cannot be formed says "not assessed" and why. These lines have no limit: they are
+in no count, headline or closest margin, not in the sort, the copied rows or the CSV, and they are
+hidden while "Show only" picks one kind of limit. Under them stands the stock beside what two foil
+producers ask of theirs, from the answers "Flatness of the stock", "Crown or wedge of the stock",
+"Edge trim per side", "Thickness when the edge was last trimmed" and "Stock gauge variation" in
+"What the product must meet" (step 2 "What are you rolling?"); all are optional, and nothing else
+in the result reads the first four (register L-SET-14 to L-SET-16).
+
+Below them comes **Output and drive energy** (issue 95), a table of computed figures with no limit:
+for each pass and the whole route the strip length out (m), the rolling time (min), the tonnes per
+hour while rolling and the drive energy per tonne (kWh/t): the mill drive, the rewind reel and the
+two together. With "Handling time between coils" answered (step 2, "What the product must meet") a
+column adds the tonnes per hour with handling; without it the column is not shown. The bold line
+always says that this is energy at the drives only, not the plant's, with the published plant total
+beside it; the notes name the coil, how the time is formed (from "Along the coil" where it ran, else
+length over speed), the foil passes whose friction power reads high, and what is not in the figure.
+Without the coil size the time is per kilometre of strip and the length reads "not assessed"; without
+a limit from the mill's data sheet the tool has no drive power and the energy reads "not assessed".
+Like the break indicators, these figures are in no count, headline, closest margin or sort, not in
+the copied rows or the CSV, and hidden while "Show only" picks one kind of limit (register L-SET-17,
+L-SET-18). The report has the same table with the sources.
+
+Last come two parts that only some products have (issue 95, rank 9), both published figures with no
+limit, kept out of every count, headline, closest margin, sort, copied row and CSV in the same way:
+
+- **Surface for coating**, battery collector foil only: the wetting tension the product must have,
+  the line that the tool does not predict it, and what is published to move it with the size (the
+  additive level, the first day, 100 days in store, corona, a hold under vacuum, less oil carried
+  over), each with how it was read; the two answers choose which lines are shown. Then the
+  roughness: the foil comes out about as rough as the work roll you entered, and where that lies
+  against the window one patent claims for coating (Ra 0.15 to 2.0 µm), with three notes. Without
+  an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
+- **After the mill: final anneal**, annealed products only: the time range of one published rule for
+  your coil width and roughness, the anneal temperature beside the oil's end of distillation and
+  the anneal time beside the range when you gave them, in words without a mark, and what is
+  published on sticking and stains. Its first line says that it is one patent, read through a
+  translation with its tables missing, and not a furnace recipe (register L-SET-22, L-SET-23).
+
+Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll
 model are named ("if strip tension acts strongly on the gauge", "if it acts weakly").
 
@@ -1548,8 +1782,12 @@ with one line saying whether it is filled in ("Between the passes", the second, 
 11.10). They are not in the add-on group list and the
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
-roll, and two more since SPEC30 package 12, the header's feed; 29 asked first; 14 groups with 142
-questions).
+roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
+the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
+step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
+since its rank 6, ten questions of the coil, thickness and scratches, 66 since its rank 8, thirteen
+questions of spots, wrinkles, the matt side and faults after annealing, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

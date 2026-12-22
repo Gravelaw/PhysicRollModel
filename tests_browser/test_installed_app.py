@@ -22,7 +22,7 @@ from tests_browser import fixtures
 EXAMPLE = 'example_battery_foil'
 BUILD = {'version': '0.3.0', 'commit': 'abc1234def5678', 'build_date': '2026-12-20T09:30:00+00:00',
          'python': '3.12.10', 'file_version': '0.3.0.0'}
-VERSION_LINE = 'Band Screening 0.3.0 (build abc1234, 2026-12-20)'
+VERSION_LINE = 'PhysicRoll 0.3.0 (build abc1234, 2026-12-20)'
 QUIT_ASK = 'A run is going. Quitting stops it; it will be listed as interrupted.'
 DESKTOP_FAILED = 'failed fixture run (installed program)'
 
@@ -56,7 +56,7 @@ class InstalledApp(BrowserCase):
     def setUpClass(cls):
         cls.logs = Path(tempfile.mkdtemp(prefix='band-browser-logs-'))
         cls.opened = []
-        cls.desktop = {'version': '0.3.0', 'build': BUILD, 'data_folder_name': 'Band Screening',
+        cls.desktop = {'version': '0.3.0', 'build': BUILD, 'data_folder_name': 'PhysicRoll',
                        'window': 'edge', 'logs_folder': cls.logs,
                        'open_folder': cls.opened.append}
         super().setUpClass()

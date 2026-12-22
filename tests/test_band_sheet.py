@@ -193,9 +193,15 @@ class RoundTrip(unittest.TestCase):
         # the pinned counts (31 / 44 / 227) less the one question the form shows as a view;
         # issue 65 added the mill stiffness of the gap-mode choice (222 -> 223); SPEC30
         # package 10 the other backup roll's diameter (223 -> 224); SPEC30 package 12 where the
-        # spray header is fed and its pressure drop (224 -> 226)
-        self.assertEqual(by, {'What do you see': 31, 'What are you rolling': 44,
-                              'Your mill': 226})
+        # spray header is fed and its pressure drop (224 -> 226); issue 95 the four history
+        # questions of step 1 (31 -> 35)
+        # and the ironing roll's diameter, surface and cover modulus (226 -> 229); its rank 2
+        # the kind of fault and the seven questions of holes and edge faults (35 -> 43); its
+        # rank 6 ten of the coil, thickness and scratches (43 -> 53); its rank 8 thirteen of
+        # spots, wrinkles, the matt side and after annealing (53 -> 66); its
+        # rank 4 the flatness target and how loose its edges are (229 -> 231)
+        self.assertEqual(by, {'What do you see': 66, 'What are you rolling': 44,
+                              'Your mill': 231})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)
         # SPEC30 package 11: the set-up fold "Between the passes" (18 -> 19)
@@ -470,14 +476,23 @@ def good_parts():
 class Refusals(unittest.TestCase):
     """7b.4: a file is data. Each rule refuses, with its words."""
 
-    def test_macro_workbooks_refused_whole(self):
-        with self.assertRaisesRegex(bs.SheetError, 'holds macros'):
-            bs.read((FIXTURES / 'synthetic_macro.xlsm').read_bytes())
+    def test_macro_workbooks_are_read_for_their_values_only(self):
+        """Owner's word of 2026-12-22: a filled sheet saved macro-enabled (.xlsm) must upload.
+        The reader takes the cell values as from a plain workbook, never opens the macro part,
+        and says so in a note; a plain workbook carries no note."""
+        plain = bs.read(zipped(good_parts()))
+        self.assertNotIn('note', plain)
         parts = good_parts()
         parts['[Content_Types].xml'] = parts['[Content_Types].xml'].replace(
             b'sheet.main+xml', b'sheet.macroEnabled.main+xml')
-        with self.assertRaisesRegex(bs.SheetError, 'holds macros'):
-            bs.read(zipped(parts))
+        parts['xl/vbaProject.bin'] = b'\xd0\xcf\x11\xe0 not read by the app'
+        out = bs.read(zipped(parts))
+        self.assertEqual(out['note'], bs.MACRO_NOTE)
+        self.assertIn('ran nothing', bs.MACRO_NOTE)
+        self.assertEqual(out['rows'], plain['rows'])
+        # the committed fixture, a data sheet saved macro-enabled, is read the same way
+        other = bs.read((FIXTURES / 'synthetic_macro.xlsm').read_bytes())
+        self.assertEqual(other['note'], bs.MACRO_NOTE)
 
     def test_doctype_refused_before_parsing(self):
         with self.assertRaisesRegex(bs.SheetError, 'document type declaration'):
