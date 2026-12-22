@@ -28,6 +28,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 
+from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_plain as bpl
 from . import band_products as bprod
@@ -277,13 +278,33 @@ def _condition(q, way, values):
         if dep is not None:
             parts.append(f'only if "{_wording(dep, way)}" is ' + ' or '.join(f'"{x}"'
                                                                            for x in labs))
-    if q.step == 'see' and q.family != 'both':
+    kinds = bpl.fault_kinds_of(q) if q.step == 'see' else ()
+    if kinds and bfault.BANDS not in kinds and _kind(values) not in kinds:
+        # issue 95 (rank 2): a question of another kind of fault, on the band sheet
+        parts.append(f'only if "{_wording(bpl.QUESTION_BY_ID["fault_kind"], way)}" is '
+                     + ' or '.join(f'"{bfault.KIND_WORDS[k]}"' for k in kinds))
+    if q.step == 'see' and q.family != 'both' and _kind(values) == bfault.BANDS:
         fam = _family(values)
         if q.family == 'foil' and not _is_foil(values):
             parts.append(FAMILY_WORDS['foil'])
         elif q.family != 'foil' and fam is None:
             parts.append(FAMILY_WORDS[q.family])
     return '; '.join(parts)
+
+
+def _kind(values):
+    """The kind of fault of the answers (issue 95, rank 2): bands when none is chosen."""
+    k = values.get('fault_kind')
+    return k if k in bfault.KIND_IDS else bfault.BANDS
+
+
+def _kind_text(q, values, which):
+    """The wording ('wording') or help ('help') of a reused question of step 1 in the words of
+    the kind of fault chosen, else None."""
+    for k, w, h in q.kind_words:
+        if k == _kind(values):
+            return w if which == 'wording' else h
+    return None
 
 
 def _obs_ok(q, values):
@@ -337,13 +358,28 @@ def _plan(way, values, pre_values, groups):
                 [q for q in qs if q.group == g])
 
     if way == 'causes':
-        obs = [q for q in bpl.QUESTIONS if q.step == 'see' and q.id != 'orientation']
-        add('see', 'Ask first', [Q['orientation']] + [q for q in obs if q.ask_first
-                                                       and _obs_ok(q, values)])
-        more = [q for q in obs if not q.ask_first and _obs_ok(q, values)]
-        add('see', 'More details', [q for q in more if q.group != bpl.HISTORY_GROUP])
-        # issue 95: what changed before it started, the form's last sub-group of "More details"
-        add('see', bpl.HISTORY_GROUP, [q for q in more if q.group == bpl.HISTORY_GROUP])
+        # issue 95 (rank 2): "What kind of fault is it?" first; bands (or nothing chosen) give
+        # the band questions as before and, last, one group per other kind with its own
+        # questions ("only if" that kind); another kind gives its questions in its words
+        kind = _kind(values)
+        add('see', bpl.FAULT_GROUP, [Q['fault_kind']])
+        obs = [q for q in bpl.QUESTIONS if q.step == 'see'
+               and q.id not in ('orientation', 'fault_kind')]
+        hist = [q for q in obs if q.group == bpl.HISTORY_GROUP]
+        if kind == bfault.BANDS:
+            band = [q for q in obs if bfault.BANDS in bpl.fault_kinds_of(q)]
+            add('see', 'Ask first', [Q['orientation']] + [q for q in band if q.ask_first
+                                                           and _obs_ok(q, values)])
+            more = [q for q in band if not q.ask_first and _obs_ok(q, values)]
+            add('see', 'More details', [q for q in more if q.group != bpl.HISTORY_GROUP])
+            # issue 95: what changed before it started, the last sub-group of "More details"
+            add('see', bpl.HISTORY_GROUP, hist)
+            for k, title in bpl.FAULT_KIND_GROUPS.items():
+                add('see', title, [q for q in obs if bpl.fault_kinds_of(q) == (k,)])
+        else:
+            add('see', bpl.FAULT_KIND_GROUPS[kind],
+                [Q[i] for i in bpl.FAULT_KIND_ORDER[kind]])
+            add('see', bpl.HISTORY_GROUP, hist)
     pass_qs = [Q[i] for i in ('entry_gauge', 'exit_gauge', 'strip_width', 'exit_speed')
                if _shown(Q[i], pre_values)]
     add('rolling', 'The product', [Q['product']])
@@ -472,8 +508,10 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
         for q in qs:
             d, src = _default(q, pre_values, preset['label'], literature, way_in)
             row = {'id': q.id, 'step': STEP_TITLES[step], 'sheet': SHEET_NAMES[step],
-                   'group': group, 'kind': q.kind, 'wording': _wording(q, way_in),
-                   'help': _help(q, way_in), 'unit': _unit(q), 'range': _range_text(q),
+                   'group': group, 'kind': q.kind,
+                   'wording': _kind_text(q, values, 'wording') or _wording(q, way_in),
+                   'help': _kind_text(q, values, 'help') or _help(q, way_in),
+                   'unit': _unit(q), 'range': _range_text(q),
                    'choices': [lab for _, lab in q.choices] if q.kind in ('choice', 'ticks')
                    else (['yes', 'no'] if q.kind == 'yesno' else []),
                    'only_if': _condition(q, way_in, values), 'default': d,

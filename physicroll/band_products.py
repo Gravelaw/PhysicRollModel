@@ -14,7 +14,8 @@ product-requirements reports add ``PQF-`` (foil families) and ``PQS-`` (strip fa
 cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, material and
 dynamics adds ``TM-LC18``; the two thin-foil notes add ``LG-`` and ``TF-`` (SPEC29 package 8:
 the two vendor-level products and the battery entry's one-side-bright note); issue 95 adds
-``PG-``, ``GP-``, ``RG`` and ``WE-`` for the history rows of "Find causes" (``band_history``).
+``PG-``, ``GP-``, ``RG`` and ``WE-`` for the history rows of "Find causes" (``band_history``),
+and ``OD-`` for the rules of holes and edge faults (``band_faults``).
 Their tags map FT -> full_text, EX -> excerpt, AB ->
 abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
 citation); a source printed with two tags takes the weaker. Each
@@ -120,7 +121,8 @@ GRADES = ('standard', 'high_strength')
 BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
 SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
-                   'PG-', 'GP-', 'RG', 'WE-')    # issue 95: the history rows (band_history)
+                   'PG-', 'GP-', 'RG', 'WE-',    # issue 95: the history rows (band_history)
+                   'OD-')                        # issue 95: holes and edge faults (band_faults)
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1907,6 +1909,46 @@ _SOURCE_LIST = (
     _S('WE-HB12', 'A producer\'s technical report (2012, in Japanese) on suppressing herringbone '
        'in foil rolling', 'https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/'
        'tr_hkm2012_020-ja.pdf', _VP, 'VP'),
+    # ---- issue 95 (rank 2): the rule rows of holes and edge faults in "Find causes"
+    # (``band_faults``), from other-defects-and-nip.md (OD-) and two earlier ids its rows cite
+    # (PQF-SHEN18 of the foil product-requirements report, WE-LU07 of what-else-to-simulate.md);
+    # each tag as the note prints it, never upgraded
+    _S('OD-AA', 'Aluminum Association (2002), "Visual Quality Characteristics of Aluminum Sheet '
+       'and Plate", QCA-1, 4th ed.', 'https://www.aluminum.org/sites/default/files/2021-10/'
+       'VisualQualityCharacteristicsSheet%26Plate.pdf', _FT, 'FT',
+       'all definitions read; photographs not examined'),
+    _S('OD-GB4', 'GB/T 26492.4-2011, "Defects for wrought aluminium and aluminium alloys ingots '
+       'and products, Part 4: Defects for foils" (in Chinese)',
+       'http://m.mydoc123.com/d-257354.html', _FT, 'FT',
+       'read through a third-party OCR copy; figures not seen; translation by the note\'s '
+       'author'),
+    _S('OD-GB3', 'GB/T 26492.3-2011, "Defects for wrought aluminium and aluminium alloys ingots '
+       'and products, Part 3: Defects for plates, sheets and strips" (in Chinese)',
+       'http://m.mydoc123.com/p-257353.html', _FT, 'FT',
+       'read through a third-party OCR copy; figures not seen; translation by the note\'s '
+       'author'),
+    _S('OD-GAG', 'Global Advisory Group, Guidance GAG 001 "Terms and Definitions", 3rd ed. '
+       '(2011)', 'https://www.aluminum.org/sites/default/files/2021-09/GAG_001_Terms_and_'
+       'Definitions_3rd_Edition_2011_01_August_21_2011_JW.pdf', _EX, 'EX'),
+    _S('OD-KD07', 'Keles, Dündar (2007), "Aluminum foil: its typical quality problems and their '
+       'causes", Journal of Materials Processing Technology 186:125-137',
+       'https://doi.org/10.1016/j.jmatprotec.2006.12.027', _EX, 'EX',
+       'abstract, figure captions and text fragments'),
+    _S('OD-NIE21', 'Nie et al. (2021), review of deformation-induced surface roughening, '
+       'Journal of Materials Research and Technology',
+       'https://doi.org/10.1016/j.jmrt.2021.11.087', _EX, 'EX'),
+    _S('OD-MA06', 'Ma, Lu, Li, Wang (2006), "Burr height in shear slitting of aluminum webs", '
+       'Journal of Manufacturing Science and Engineering 128:46',
+       'https://asmedigitalcollection.asme.org/manufacturingscience/article-abstract/128/1/46/'
+       '476099/', _AB, 'AB'),
+    _S('PQF-SHEN18', 'Shen, Liu, Xu, Zhao, Yao (2018), "Characteristics and formation mechanism '
+       'of an isolated aluminium foil pinhole", Journal of Xihua University (in Chinese)',
+       'https://aj.xhu.edu.cn/xhdxxbzkb/article/doi/10.3969/j.issn.1673-159X.2018.04.015', _AB,
+       'AB'),
+    _S('WE-LU07', 'Lu, Ma, Li, Becker (2007), "Shear slitting of aluminum webs using block '
+       'knives", International Conference on Web Handling',
+       'https://hdl.handle.net/11244/321918', _EX, 'EX', 'laboratory slitter; sheet 0.2 mm and '
+       'thicker'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8716,7 +8758,8 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`). A citation such as [PK-S20] shows the '
+         '(`band_history`); `OD-` the note on other defects of issue 95, for the rules of holes '
+         'and edge faults (`band_faults`). A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

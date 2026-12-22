@@ -72,6 +72,7 @@ import datetime
 import math
 
 from . import band_process as bp
+from . import band_faults
 from . import band_history
 from . import band_products
 from . import band_signatures as bs
@@ -586,7 +587,7 @@ def validate_case(case):
     ob = case['observation']
     # issue 95: the history answers are optional v2 fields, kept only when given
     _keys('observation', ob, OBS_KEYS + (bw.OBS_V2_KEYS if v2 else ()),
-          bw.OBS_V2_OPTIONAL + band_history.OBS_KEYS if v2 else ())
+          bw.OBS_V2_OPTIONAL + band_history.OBS_KEYS + band_faults.OBS_KEYS if v2 else ())
     if ob['orientation'] is not None and ob['orientation'] not in ORIENTATIONS:
         raise ValueError(f'observation.orientation must be one of {ORIENTATIONS} or null')
     if ob['faces'] is not None and ob['faces'] not in ('both', 'one'):
@@ -629,6 +630,9 @@ def validate_case(case):
         out['observation'].update(bw.validate_observation_v2(ob))
         # issue 95: what changed before it started, recorded only (no score reads it)
         out['observation'].update(band_history.validate_observation(ob))
+        # issue 95 (rank 2): the kind of fault and its answers, only when given (absent or
+        # 'bands': the band path, the case of before)
+        out['observation'].update(band_faults.validate_observation(ob))
     else:
         out['observation'].update({k: None for k in bw.OBS_V2_ALL})
 
@@ -4421,6 +4425,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     setup = path == 'setup'
     setup_path = ('setup_lean' if lean else 'setup') if setup else None
     case = validate_case(case)
+    if not setup and band_faults.kind_of(case) != band_faults.BANDS:
+        # issue 95 (rank 2): holes and edge faults are answered from published rule rows; the
+        # band screening (roll gap, scores, standings) is not run for them
+        return _fault_result(case)
     flags = []
     # review fix: repeated band positions (closer than 1 mm) are one band, merged before any
     # gap, count or spacing is derived; every consumer reads the merged list from the case
@@ -5043,6 +5051,18 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     result['source_disagreements'] = list(DISAGREEMENTS)
     json.dumps(result, allow_nan=False)
     return result
+
+
+def _fault_result(case):
+    """Issue 95 (rank 2): the result of a case whose fault is not bands (``band_faults``). The
+    pitch matcher needs the mill's rolls only; when they cannot be laid out the spacing is not
+    matched (said in the row)."""
+    try:
+        mill = _mill(case, (), with_outside_rolls=True)
+        mill.validate()
+    except (ValueError, TypeError, KeyError, ArithmeticError):
+        mill = None
+    return band_faults.result(case, mill, STATUS)
 
 
 def result_json(result):

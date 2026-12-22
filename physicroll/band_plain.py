@@ -70,6 +70,7 @@ import re
 import types
 
 from . import band_diagnosis as bd
+from . import band_faults as bfault
 from . import band_history as bhist
 from . import benchmarks as bbench
 from . import bite_tribology as bt
@@ -133,7 +134,10 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 9 (issue 95): ``history_view`` (top level, the cause-finding path; null when nothing
 # was ticked or answered yes under "What changed before it started") and ``from_history`` on an
 # item of ``next_checks`` that is the separating check of a change named there.
-SCHEMA_REVISION = 9
+# Revision 10 (issue 95, rank 2): a summary of holes or edge faults (``fault_summary``) carries
+# ``fault_kind``, ``fault_kind_words`` and ``fault_view`` (the rule rows) and none of the band
+# views; a band summary is as before.
+SCHEMA_REVISION = 10
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -275,6 +279,9 @@ class Question:
     lo_si: float | None = None
     hi_si: float | None = None
     show_if: tuple = ()                 # (question id, values): shown only when that answer is one
+    # issue 95 (rank 2): ((fault kind, wording, help), ...) where a reused question of step 1 is
+    # asked for another kind of fault in that kind's words (one stored answer)
+    kind_words: tuple = ()
 
     def validate(self):
         if not re.fullmatch(r'[a-z][a-z0-9_]*', self.id):
@@ -314,7 +321,12 @@ class Question:
                 'also_keys': list(self.also_keys), 'lo_si': self.lo_si, 'hi_si': self.hi_si,
                 'show_if': ({'question': self.show_if[0], 'values': list(self.show_if[1])}
                             if self.show_if else None),
-                'addon_group': ADDON_BY_QUESTION.get(self.id)}
+                'addon_group': ADDON_BY_QUESTION.get(self.id),
+                # issue 95 (rank 2): the kinds of fault step 1 asks it for (null outside step 1)
+                'fault_kinds': (list(fault_kinds_of(self)) if self.step == 'see' else None),
+                'fault_order': {k: ids.index(self.id) for k, ids in FAULT_KIND_ORDER.items()
+                                if self.id in ids},
+                'kind_words': {k: {'wording': w, 'help': h} for k, w, h in self.kind_words}}
 
 
 def _q(id_, step, group, key, kind, wording, help_, **kw):
@@ -409,7 +421,19 @@ EDGE_HELP = ('Measure across the strip, in millimetres, from the strip edge near
              '"Strip centre on the barrel" under Your mill.')
 
 HISTORY_GROUP = 'Before it started'     # issue 95: the last sub-group of "More details"
+# issue 95 (rank 2): "What kind of fault is it?", the first question of step 1; the groups of
+# the questions of the other kinds; which kinds a reused question of step 1 is asked for
+FAULT_GROUP = 'The fault'
+FAULT_KIND_GROUPS = {'holes': 'Holes', 'edge': 'Edge faults'}
+FAULT_KINDS_REUSED = {'pitch_observations': ('bands', 'holes'),
+                      'gone_after_wr_change': ('bands', 'holes'),
+                      'worse_at_thinner_gauge': ('bands', 'holes'),
+                      'only_after_release': ('bands', 'edge')}
 OBSERVATION_QUESTIONS = (
+    _obs('fault_kind', bfault.KIND_KEY, 'choice', 'What kind of fault is it?',
+         'Bands, stripes and repeating marks go to the band questions. Holes and edge faults '
+         'have a few questions of their own, answered from published rules.',
+         choices=bfault.KINDS, group=FAULT_GROUP),
     _obs('orientation', 'orientation', 'choice', 'Which way do the marks run?',
          'Look at a sample under raking light. Lengthwise stripes run along the rolling '
          'direction; transverse marks run across the strip and repeat along it.',
@@ -439,7 +463,11 @@ OBSERVATION_QUESTIONS = (
          'the table?',
          'A band that is flat under strip tension and buckles once tension is removed is called '
          'latent. Compare the strip in the mill with a sample laid flat.',
-         ask_first=True, family='lengthwise', group='The marks'),
+         ask_first=True, family='lengthwise', group='The marks',
+         kind_words=(('edge', 'Is the edge fault seen only on the coil, at the slitter or on '
+                      'the table, not in the mill?',
+                      'Compare the strip edge in the mill with the coil and a sample laid '
+                      'flat.'),)),
     _obs('continuity', 'lengthwise_continuity', 'choice',
          'Are the bands always there or do they come and go?',
          'Watch a coil being rolled: some bands run along the whole coil, others last only a '
@@ -472,14 +500,22 @@ OBSERVATION_QUESTIONS = (
          'it stays the same the source turns with a roll, bearing, gear or coil.',
          fields=(Field('exit_speed_m_s', 'Exit speed', unit='m_min'),
                  Field('pitch_m', 'Mark spacing', unit='mm')),
-         ask_first=True, family='transverse', group='The marks'),
+         ask_first=True, family='transverse', group='The marks',
+         kind_words=(('holes', 'If the holes repeat, how far apart are they along the strip, '
+                      'and at what speed?',
+                      'Measure the distance between holes that repeat along the rolling '
+                      'direction, with the speed it was rolled at. Leave it empty if the holes '
+                      'are random. The tool compares the spacing with the roll circumferences '
+                      'under "Your mill".'),)),
     _obs('gauge_variation', 'gauge_variation_detected', 'yesno',
          'Does the exit thickness gauge show a repeating thickness change at the mark '
          'frequency?',
          'Check the exit gauge or X-ray trace. "No" means the gauge is clean at that '
          'frequency.', ask_first=True, family='transverse', group='The marks'),
     _obs('gone_after_wr_change', 'disappears_after_work_roll_change', 'yesno',
-         'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks'),
+         'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks',
+         kind_words=(('holes', 'Did the holes disappear after a work-roll change?',
+                      'From a roll-change test.'),)),
     _obs('gone_after_bur_change', 'disappears_after_backup_roll_change', 'yesno',
          'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.', ask_first=True, group='The marks'),
     _obs('faces', 'faces', 'choice', 'Are the marks on both strip faces or only one?',
@@ -518,7 +554,10 @@ OBSERVATION_QUESTIONS = (
          'Did the bands start when a wider coil followed a narrower one?',
          'Without a backup-roll change in between.', family='foil'),
     _obs('worse_at_thinner_gauge', 'worse_at_thinner_gauge', 'yesno',
-         'Are the marks more frequent or stronger at thinner exit gauge?', YESNO_HELP.strip()),
+         'Are the marks more frequent or stronger at thinner exit gauge?', YESNO_HELP.strip(),
+         kind_words=(('holes', 'Are there more holes at thinner exit gauge?',
+                      'Count them on coils of one cast rolled to different gauges, if you '
+                      'can.'),)),
     _obs('first_seen', 'first_seen', 'choice', 'Where do the marks first appear?',
          'Follow the strip from the incoming coil to the coiler.',
          choices=_choices(bd.FIRST_SEEN, FIRST_SEEN_WORDS), family='transverse'),
@@ -548,6 +587,54 @@ OBSERVATION_QUESTIONS = (
          'Recorded only; it does not change the shortlist.', group=HISTORY_GROUP),
 )
 HISTORY_IDS = ('changed_before', 'after_break', 'worse_with_roll_hours', 'swing_after_stop')
+# issue 95 (rank 2): the questions of holes and edge faults (the rules in ``band_faults``),
+# after "Before it started" in the list; the form shows them under the kind chosen
+FAULT_KIND_QUESTIONS = (
+    _obs('particle_at_hole', 'particle_at_hole', 'yesno',
+         'Under a magnifier, is there a particle or a dark rim at the hole?',
+         'Look at a few holes under a magnifier or a microscope.', group='Holes'),
+    _obs('holes_larger', 'holes_larger_than_0_2_mm', 'yesno',
+         'Are the holes larger than 0.2 mm?',
+         '0.2 mm is the published line between a pinhole and a larger hole.', group='Holes'),
+    _obs('holes_both_sheets', 'holes_same_place_both_sheets', 'yesno',
+         'Are the holes at the same place on both sheets?',
+         'Lay the two sheets of the doubled pass on each other and compare.', group='Holes',
+         show_if=('doubled', (True,))),
+    _obs('edge_fault_type', 'edge_fault_type', 'choice',
+         'Which is it: cracks, burr, or a raised edge on the coil?',
+         'Pick the one you see most.', choices=bfault.EDGE_TYPES, group='Edge faults'),
+    _obs('edge_sides', 'edge_fault_sides', 'choice', 'On one edge or both?',
+         'Look at both edges of the same coil.', choices=bfault.EDGE_SIDES, group='Edge faults'),
+    _obs('edge_trimmed', 'edge_trimmed_since_anneal', 'yesno',
+         'Was the edge trimmed since the last anneal?',
+         'From the route card of the coil.', group='Edge faults'),
+    _obs('burr_same_face', 'burr_same_face_whole_coil', 'yesno',
+         'Is the burr on the same face along the whole coil?',
+         'Check the burr at the head, the middle and the tail of the coil.', group='Edge faults',
+         show_if=('edge_fault_type', ('burr',))),
+)
+FAULT_KIND_IDS = tuple(q.id for q in FAULT_KIND_QUESTIONS)
+# the kinds' questions before "Before it started", which stays the end of step 1
+if tuple(q.id for q in OBSERVATION_QUESTIONS[-4:]) != HISTORY_IDS:
+    raise RuntimeError('"Before it started" must close step 1')
+OBSERVATION_QUESTIONS = (OBSERVATION_QUESTIONS[:-4] + FAULT_KIND_QUESTIONS
+                         + OBSERVATION_QUESTIONS[-4:])
+FAULT_KIND_OF = {q.id: (k,) for k, g in FAULT_KIND_GROUPS.items() for q in FAULT_KIND_QUESTIONS
+                 if q.group == g}
+
+
+# the order a kind asks its questions in (the research note's order)
+FAULT_KIND_ORDER = {'holes': ('pitch_observations', 'gone_after_wr_change', 'particle_at_hole',
+                              'holes_larger', 'worse_at_thinner_gauge', 'holes_both_sheets'),
+                    'edge': ('edge_fault_type', 'edge_sides', 'edge_trimmed', 'burr_same_face',
+                             'only_after_release')}
+
+
+def fault_kinds_of(q):
+    """The kinds of fault step 1 asks a question for (issue 95, rank 2)."""
+    if q.id == 'fault_kind' or q.group == HISTORY_GROUP:
+        return bfault.KIND_IDS
+    return FAULT_KIND_OF.get(q.id) or FAULT_KINDS_REUSED.get(q.id) or (bfault.BANDS,)
 
 
 def _m(id_, key, kind, wording, help_, **kw):
@@ -3582,6 +3669,8 @@ def case_from_answers(answers, preset):
     values"), 'name': text}. Raises ``ValueError`` naming the question in plain words."""
     values, origins, own, name = _norm_answers(answers)
     values = _feed_hidden(values)                 # SPEC30 package 12
+    if values.get('fault_kind') == bfault.BANDS:  # issue 95 (rank 2): bands is "not chosen"
+        values = dict(values, fault_kind=None)
     pre = _preset_of(preset)
     base = pre['case']
     case = copy.deepcopy(base)
@@ -3713,6 +3802,12 @@ def case_from_answers(answers, preset):
     if isinstance(ob, dict):
         for key in bhist.OBS_KEYS:
             if key in ob and ob[key] in (None, []):
+                del ob[key]
+        # issue 95 (rank 2): the kind of fault and its answers likewise; "Bands" is the case
+        # of before (no key)
+        for key in bfault.OBS_KEYS:
+            if key in ob and (ob[key] is None or (key == bfault.KIND_KEY
+                                                  and ob[key] == bfault.BANDS)):
                 del ob[key]
     case = json.loads(json.dumps(case, allow_nan=False))
     check_spray_bounds(case)                     # issue 93: before the engine lays out nozzles
@@ -6289,6 +6384,10 @@ NEXT_CHECK_MAP = (
 
 # flag -> (plain sentence, what to do). A flag without an entry is shown by its raw name.
 FLAGS = {
+    # issue 95 (rank 2): holes and edge faults
+    bfault.FLAG: (
+        'Holes and edge faults are answered from published rules; no model ran and nothing '
+        'was compared with plant data.', ''),
     'SYNTHETIC_INPUTS': (
         'The inputs are synthetic or typical values, not your mill\'s measured values.',
         'Replace the mill values with your own and mark them as measured or estimated.'),
@@ -12536,7 +12635,8 @@ def _complete_cards(cards):
 # a literature or entered limit.
 WAYS_IN = (
     ('causes', 'Find causes of bands or marks on the strip',
-     'Tell us what you see; the tool shortlists the causes that fit and what to check next.',
+     'Tell us what you see: bands, marks, holes or edge faults. The tool shortlists the causes '
+     'that fit and what to check next.',
      'see'),
     ('setup', 'Check a set-up',
      'Enter the product, the passes and the mill, or let the tool propose the passes; the '
@@ -16361,6 +16461,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                          'other results have no plain summary')
     if result.get('path') == 'setup':                 # SPEC24 package 10: the set-up path
         return setup_summary(result, case)
+    if result.get('fault_kind'):                      # issue 95 (rank 2): holes, edge faults
+        return fault_summary(result, case)
     case = case if case is not None else result['inputs']
     origins = value_origins_ if value_origins_ is not None else value_origins(case)
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
@@ -16485,6 +16587,67 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     except (KeyError, TypeError, ValueError, AttributeError):
         status = None
     out['addon_sections'] = addon_sections(out['addon_cards'], status)
+    out = _screen_walk(out, screen_text)
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+FAULT_TRUST_RULE = ('For holes and edge faults the trust level is Low: the list comes from '
+                    'published rules, no model is run and nothing has been compared with plant '
+                    'data.')
+FAULT_STATUS_WORDS = ('A list of causes from published rules, not a model and not a finding: '
+                      'it says which causes the answers fit.')
+
+
+def fault_summary(result, case=None):
+    """Issue 95 (rank 2): the plain summary of a hole or edge-fault result (``band_faults``):
+    the headline, the rule rows as a shortlist without scores, the history block, what to check
+    next, trust Low. ``fault_kind`` and ``fault_view`` mark it (revision 10); the band views are
+    absent. Every row is the result's own; nothing is recomputed."""
+    view = result['fault_view']
+    obs = result['inputs']['observation']
+    rows = []
+    for x in view['rows']:
+        n = len(x['sources'])
+        comp = x.get('computed')
+        rows.append({
+            'id': x['id'], 'name': x['name'], 'standing': x['standing'],
+            'standing_words': x['standing_words'], 'speaks_for': list(x['speaks_for']),
+            'speaks_against': list(x['speaks_against']), 'check': x['check'],
+            'mechanism': x['mechanism'], 'note': x['note'],
+            'sources_line': (f'From {n} published source{"s" if n != 1 else ""}, named in the '
+                             'report'),
+            'computed_lines': list(comp['lines']) if comp else [],
+            'computed_note': comp.get('note', '') if comp else ''})
+    checks = [{'text': t, 'questions': [], 'mapped': False, 'answered': False,
+               'from_faults': True} for t in bfault.checks(view)]
+    for text in bhist.checks(obs, [c['text'] for c in checks]):
+        checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
+                       'from_history': True})
+    flags = _flags_plain(result)
+    out = {
+        'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
+        'status_words': FAULT_STATUS_WORDS,
+        'case_name': result.get('case_name'), 'synthetic': result.get('synthetic'),
+        'headline': {'text': bfault.headline(view)},
+        'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
+        'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
+                       'statement': view['statement'], 'best_id': view['best_id'],
+                       'rows': rows},
+        'next_checks': checks,
+        'history_view': bhist.view(obs),
+        'trust': {'level': 'LOW', 'levels': list(TRUST_LEVELS), 'step': 1,
+                  'reasons': [{'cap': 'LOW', 'text': bfault.TRUST_REASON}],
+                  'rule': FAULT_TRUST_RULE, 'status': STATUS,
+                  'status_words': 'Published rules, not compared with plant data.'},
+        'flags_plain': flags, 'notes_screen': trust_notes(flags),
+        'roll_gap_failed': False,
+        'limitations': list(result.get('limitations') or bfault.LIMITATIONS),
+        'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
+                                                          'exit_thickness_m', 'width_m',
+                                                          'exit_speed_m_s')},
+        'product': result['inputs']['material'].get('product'),
+    }
     out = _screen_walk(out, screen_text)
     json.dumps(out, allow_nan=False)
     return out

@@ -184,13 +184,14 @@ class Questions(unittest.TestCase):
                          {'value': 'work_rolls_changed', 'label': LABELS[0]})
 
     def test_counts_old_and_new(self):
-        """35 / 44 / 230 (31 in step 1 before issue 95; 227 in step 3 before its three
-        ironing-roll questions), 29 ask-first, 14 groups, 145 group questions: the four history
-        questions are in step 1, not asked first, in no add-on group."""
+        """43 / 44 / 230 (31 in step 1 before issue 95, 35 before its rank 2, the kind of fault
+        and its seven questions; 227 in step 3 before its three ironing-roll questions), 29
+        ask-first, 14 groups, 145 group questions: the four history questions are in step 1,
+        not asked first, in no add-on group."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
+        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
@@ -328,7 +329,7 @@ class Summary(unittest.TestCase):
     def test_the_block(self):
         r = with_history(causes_artifacts()['battery-foil-demo'])
         s = bpl.plain_summary(r)
-        self.assertEqual(s['schema_revision'], 9)
+        self.assertEqual(s['schema_revision'], 10)        # rank 2 of issue 95: 10 (was 9)
         v = s['history_view']
         self.assertEqual(v['title'], 'What changed before it started')
         self.assertIn('published cases', v['lead'])
@@ -365,7 +366,7 @@ class Summary(unittest.TestCase):
     def test_schema(self):
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 9)
+        self.assertEqual(schema['x-schema-revision'], 10)  # rank 2 of issue 95: 10 (was 9)
         self.assertIn('history_view', schema['properties'])
         self.assertIn('Revision 9 (issue 95)', schema['description'])
         try:
@@ -430,7 +431,7 @@ class Sheet(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_page_parts(self):
         js = assets.APP_JS
-        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 9};", js)
+        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 10};", js)   # rank 2
         self.assertIn("if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }", js)
         self.assertIn('function historyCard(v)', js)
         self.assertIn("var TICK_ALONE = '" + bh.NOTHING + "';", js)

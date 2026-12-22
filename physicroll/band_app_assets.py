@@ -1144,6 +1144,16 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .histrows .hlab{font-weight:600}
 .histrows .hsrc{overflow-wrap:anywhere}
 .ticks + .tickhint{margin:.3rem 0 0}
+/* issue 95 (rank 2): holes and edge faults */
+.kindq{margin-top:.2rem}
+.kindq .chips{gap:.3rem}
+.kindq .chip{padding:.25rem .5rem;font-size:.88rem}
+.faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
+.faultrows .fstand.k-within{color:var(--ok);background:var(--ok-bg)}
+.faultrows .fstand.k-close{color:var(--cl);background:var(--cl-bg)}
+.faultrows .fstand.k-outside{color:var(--out);background:var(--out-bg)}
+.fchecks{margin:.3rem 0 0;padding-left:1.4rem}
+.fchecks li{margin:.2rem 0}
 '''
 
 APP_JS = r''''use strict';
@@ -1270,7 +1280,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 9};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 10};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -1690,7 +1700,12 @@ APP_JS = r''''use strict';
   }
   function isFoil() { var g = val('exit_gauge'); return isNum(g) && g < 100; }
   function obsVisible(q, askFirstOnly) {
-    if (q.step !== 'see' || q.id === 'orientation') { return false; }
+    if (q.step !== 'see' || q.id === 'orientation' || q.id === 'fault_kind') { return false; }
+    // issue 95 (rank 2): only the questions of the kind of fault chosen; another kind than
+    // bands has no direction of the marks, only its own questions (and "Before it started")
+    var fk = faultKind();
+    if (q.fault_kinds && q.fault_kinds.indexOf(fk) < 0) { return false; }
+    if (fk !== 'bands') { return askFirstOnly === undefined && visible(q); }
     if (askFirstOnly !== undefined && q.ask_first !== askFirstOnly) { return false; }
     var f = family();
     if (q.family === 'both') { return true; }
@@ -1716,10 +1731,22 @@ APP_JS = r''''use strict';
   function way() { return S.wayIn || 'causes'; }
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
-  function qHelp(q) { var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  function qHelp(q) { var kw = kindWords(q); if (kw) { return kw.help; } var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
   function qWord(q) {
     if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
+    var kw = kindWords(q); if (kw) { return kw.wording; }
     var w = isSetup() && M.setup_words.wordings ? M.setup_words.wordings[q.id] : null; return w || q.wording;
+  }
+  // issue 95 (rank 2): "What kind of fault is it?" (nothing chosen is bands); a reused question
+  // of step 1 asked in the words of the kind chosen (one stored answer)
+  function faultKind() { return isSetup() ? 'bands' : (val('fault_kind') || 'bands'); }
+  function kindWords(q) { var k = faultKind(); return k !== 'bands' && q.kind_words && q.kind_words[k] ? q.kind_words[k] : null; }
+  function kindUnknown() {
+    var n = 0, total = 0;
+    M.questions.forEach(function (q) {
+      if (obsVisible(q) && q.group !== 'Before it started') { total += 1; var v = val(q.id); if (v === null || (Array.isArray(v) && !v.length)) { n += 1; } }
+    });
+    return {unknown: n, total: total};
   }
   function stepIds() { return isSetup() ? M.setup_steps.slice() : ['see', 'rolling', 'mill']; }
   // the step a question is shown on: on the set-up path "What the product must meet" sits at the
@@ -2889,6 +2916,7 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults'};      // issue 95 (rank 2)
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -2923,11 +2951,37 @@ APP_JS = r''''use strict';
     return out;
   }
 
+  // issue 95 (rank 2): "What kind of fault is it?", one line of choices at the top of step 1
+  // (nothing chosen is bands, the band questions as before)
+  function kindLine() {
+    var q = Q.fault_kind, k = faultKind();
+    return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+          (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+      }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // the questions of another kind of fault than bands, then "Before it started"
+  function stepSeeKind(k) {
+    var qs = M.questions.filter(function (q) { return obsVisible(q); });
+    var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
+    own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    if (hist.length) {
+      h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
+        hist.map(function (q) { return renderQ(q); }).join('') + '</details>';
+    }
+    return h;
+  }
+
   function stepSee() {
     var o = val('orientation');
-    var h = '<h2>1. What do you see?</h2><p class="howto">Start with the direction of the marks. Answer what you know; ' +
+    var fk = faultKind();
+    var h = '<h2>1. What do you see?</h2><p class="howto">' + (fk === 'bands' ? 'Start with the direction of the marks. ' : '') + 'Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
     h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
+    h += kindLine();
+    if (fk !== 'bands') { return h + stepSeeKind(fk); }
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
       pickCard('longitudinal', 'Stripes along the strip', 'Lengthwise bands at fixed places across the width', PICK_ART.longitudinal) +
       pickCard('transverse', 'Marks across the strip', 'Lines across the width, repeating along the strip', PICK_ART.transverse) +
@@ -3054,7 +3108,11 @@ APP_JS = r''''use strict';
     var sd = model().side, parts = [];
     if (isSetup()) { return setupSideText(sd); }
     var o = sd.orientation, f = o === 'longitudinal' ? 'lengthwise' : o ? 'transverse' : null;
-    if (f === 'lengthwise') {
+    var fk = faultKind();
+    if (fk !== 'bands') {                 // issue 95 (rank 2)
+      var kl = Q.fault_kind.choices.filter(function (c) { return c.value === fk; })[0];
+      parts.push((kl ? kl.label : fk) + '.');
+    } else if (f === 'lengthwise') {
       var n = sd.band_count, c = sd.continuity;
       var cw = {continuous: 'always there', intermittent: 'come and go', both: 'some always there, some come and go'}[c];
       parts.push('Lengthwise bands' + (n ? ' at ' + n + ' position' + (n > 1 ? 's' : '') : '') + (cw ? ', ' + cw : '') + '.');
@@ -3086,8 +3144,9 @@ APP_JS = r''''use strict';
   function updateSide() {
     var box = document.getElementById('side');
     if (!box) { return; }
-    var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var a = askFirstUnknown(), fk = faultKind();
+    if (fk !== 'bands') { a = kindUnknown(); }      // issue 95 (rank 2): the kind's own questions
+    var askLine = !isSetup() && fk !== 'bands' ? '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' questions about ' + esc(FAULT_SHORT[fk] || fk) + ' still unknown.</p>' : isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
@@ -3102,7 +3161,7 @@ APP_JS = r''''use strict';
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
-        (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
+        (a.unknown ? a.unknown + (fk !== 'bands' ? ' questions' : ' "ask first" questions') + ' unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();
   }
@@ -3141,7 +3200,7 @@ APP_JS = r''''use strict';
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + sheetNoteHtml() + stepHtml + nav +
       '</section><aside class="sidepanel"><div class="card" id="side" aria-live="polite"></div>' +
-      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
+      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : faultKind() !== 'bands' ? 'The result will be a list from published rules, not a model and not a finding.' : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';
@@ -3344,12 +3403,12 @@ APP_JS = r''''use strict';
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
-  function trustBox(t, where) {
+  function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
       '<div class="meter" role="img" aria-label="Trust level ' + words[t.level] + ', step ' + t.step + ' of 3">' +
       t.levels.map(function (l) { return '<span class="' + (l === t.level ? 'on' : '') + '">' + words[l] + '</span>'; }).join('') + '</div>' +
-      (t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
+      (fixedLow ? '<p class="small">' + esc(fixedLow) + '</p>' : t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
       '<details' + (S.trustOpen !== false ? ' open' : '') + ' data-trust="1"><summary>Why not higher?</summary><ul class="small">' +
       (t.reasons.length ? t.reasons.map(function (r) {
         var m = /^(.*?): (.{80,})$/.exec(r.text);
@@ -3564,10 +3623,63 @@ APP_JS = r''''use strict';
     }).join('') + '</table>';
   }
 
+  // issue 95 (rank 2): the result of holes or edge faults: published rules, no model. The same
+  // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
+  // rows (no score bars), what changed before it started, what to check next, the limitations;
+  // no source ids (the report names them)
+  var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  function faultRow(r) {
+    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
+      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
+      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+  }
+  function renderFaultResult(st) {
+    var sum = st.summary, run = st.run, fv = sum.fault_view;
+    var low = 'For holes and edge faults the level stays Low: no model runs.';
+    setTopbar('faults');
+    S.summary = sum; S.resultGeometry = null;
+    var bar = [['shortlist', 'Shortlist']];
+    if (sum.history_view) { bar.push(['history', 'Before it started']); }
+    bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
+    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(sum.fault_kind_words.split(' (')[0].toLowerCase()) +
+        '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
+        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+    });
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
+    part('What to check next', function () {
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
+        (sum.next_checks.length ? '<ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol>' : '<p class="empty">No further checks listed.</p>') + '</section>';
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
+        '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
+    app.innerHTML = h;
+    barFade();
+  }
+
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    if (sum.fault_kind) { renderFaultResult(st); return; }      // issue 95 (rank 2)
     setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
@@ -3715,7 +3827,8 @@ APP_JS = r''''use strict';
     function item(r) {
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
+      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') :
+        r.fault_kind ? (FAULT_SHORT[r.fault_kind] || r.fault_kind) + ' · ' : '';     // issue 95 (rank 2)
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
@@ -4138,15 +4251,16 @@ APP_JS = r''''use strict';
   // draws every bar from the numbers of its own label (L17) and never computes a margin.
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
-    setup: 'Margins from a screening model against published limits: not a verdict'};
+    setup: 'Margins from a screening model against published limits: not a verdict',
+    faults: 'Causes from published rules, not a model and not a finding'};      // issue 95 (rank 2)
   // the app's title by way in (finding 9): a set-up check is not a band screening
   var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
   function setTopbar(kind) {
     var k = kind || (S.view === 'front' ? 'front' : way());
     var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
     if (sm) { sm.textContent = TOPBAR_SUB[k]; }
-    if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    S.titleKind = k;
+    if (t) { t.textContent = TOPBAR_TITLE[k] || TOPBAR_TITLE.causes; }
+    S.titleKind = TOPBAR_TITLE[k] ? k : 'causes';       // issue 95 (rank 2): 'faults' is titled as causes
     paintTitle();
   }
   // interface review package 3: "Done - ..." in the tab title until a finished run is opened
@@ -6006,7 +6120,8 @@ APP_JS = r''''use strict';
         textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
     });
     var cmp = ctrlOn(key, 'compare_two');
-    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes'; };
+    // issue 95 (rank 2): a run of holes or edge faults has no band shortlist to compare
+    var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes' && !r.fault_kind; };
     st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
     return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,
       on: !!(fw || fs || String(q || '').trim())};

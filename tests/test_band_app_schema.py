@@ -38,7 +38,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
-REVISIONS = {'summary': 9, 'meta': 5, 'check': 5, 'run': 3, 'runs': 2, 'delete': 1,
+REVISIONS = {'summary': 10, 'meta': 5, 'check': 5, 'run': 4, 'runs': 3, 'delete': 1,
              'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
@@ -54,7 +54,9 @@ REVISIONS = {'summary': 9, 'meta': 5, 'check': 5, 'run': 3, 'runs': 2, 'delete':
 #                                                           package 12: summary 8 (the one-sided
 #                                                           part), check 5 (the header's feed);
 #                                                           issue 95: summary 9 (what changed
-#                                                           before it started)
+#                                                           before it started); rank 2: summary
+#                                                           10, run 4, runs 3 (holes and edge
+#                                                           faults)
 SETUP_DEMOS = {name for name, (_, way) in fixtures.DEMOS.items() if way == 'setup'}
 REFUSAL = 'This run was made by another version of the app. Its report and files are below.'
 NEEDS_VALIDATOR = unittest.skipIf(Draft202012Validator is None,
@@ -118,7 +120,8 @@ class VersionRule(unittest.TestCase):
                  ({'schema': bpl.SCHEMA, 'schema_revision': 7}, True),    # SPEC30 package 11
                  ({'schema': bpl.SCHEMA, 'schema_revision': 8}, True),    # SPEC30 package 12
                  ({'schema': bpl.SCHEMA, 'schema_revision': 9}, True),    # issue 95
-                 ({'schema': bpl.SCHEMA, 'schema_revision': 10}, False),  # a newer app's
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 10}, True),   # issue 95, rank 2
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 11}, False),  # a newer app's
                  ({'schema': bpl.SCHEMA, 'schema_revision': 0}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1.5}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': None}, False),
@@ -242,7 +245,8 @@ class Contract(unittest.TestCase):
         setup = self.status(self.ids['setup-check-demo'])['summary']
         schema = load('summary')
         for label, good, required in (
-                ('causes', cause, schema['required'] + schema['else']['required']),
+                # issue 95 (rank 2): the band summary's keys are the branch without fault_kind
+                ('causes', cause, schema['required'] + schema['else']['else']['required']),
                 ('setup', setup, schema['required'] + schema['then']['required'])):
             for key in required:
                 with self.subTest(path=label, missing=key):

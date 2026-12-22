@@ -1112,3 +1112,13 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .histrows .hlab{font-weight:600}
 .histrows .hsrc{overflow-wrap:anywhere}
 .ticks + .tickhint{margin:.3rem 0 0}
+/* issue 95 (rank 2): holes and edge faults */
+.kindq{margin-top:.2rem}
+.kindq .chips{gap:.3rem}
+.kindq .chip{padding:.25rem .5rem;font-size:.88rem}
+.faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
+.faultrows .fstand.k-within{color:var(--ok);background:var(--ok-bg)}
+.faultrows .fstand.k-close{color:var(--cl);background:var(--cl-bg)}
+.faultrows .fstand.k-outside{color:var(--out);background:var(--out-bg)}
+.fchecks{margin:.3rem 0 0;padding-left:1.4rem}
+.fchecks li{margin:.2rem 0}

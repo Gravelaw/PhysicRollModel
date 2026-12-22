@@ -49,6 +49,7 @@
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults'};      // issue 95 (rank 2)
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -83,11 +84,37 @@
     return out;
   }
 
+  // issue 95 (rank 2): "What kind of fault is it?", one line of choices at the top of step 1
+  // (nothing chosen is bands, the band questions as before)
+  function kindLine() {
+    var q = Q.fault_kind, k = faultKind();
+    return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+          (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+      }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // the questions of another kind of fault than bands, then "Before it started"
+  function stepSeeKind(k) {
+    var qs = M.questions.filter(function (q) { return obsVisible(q); });
+    var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
+    own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    if (hist.length) {
+      h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
+        hist.map(function (q) { return renderQ(q); }).join('') + '</details>';
+    }
+    return h;
+  }
+
   function stepSee() {
     var o = val('orientation');
-    var h = '<h2>1. What do you see?</h2><p class="howto">Start with the direction of the marks. Answer what you know; ' +
+    var fk = faultKind();
+    var h = '<h2>1. What do you see?</h2><p class="howto">' + (fk === 'bands' ? 'Start with the direction of the marks. ' : '') + 'Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
     h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
+    h += kindLine();
+    if (fk !== 'bands') { return h + stepSeeKind(fk); }
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
       pickCard('longitudinal', 'Stripes along the strip', 'Lengthwise bands at fixed places across the width', PICK_ART.longitudinal) +
       pickCard('transverse', 'Marks across the strip', 'Lines across the width, repeating along the strip', PICK_ART.transverse) +
@@ -214,7 +241,11 @@
     var sd = model().side, parts = [];
     if (isSetup()) { return setupSideText(sd); }
     var o = sd.orientation, f = o === 'longitudinal' ? 'lengthwise' : o ? 'transverse' : null;
-    if (f === 'lengthwise') {
+    var fk = faultKind();
+    if (fk !== 'bands') {                 // issue 95 (rank 2)
+      var kl = Q.fault_kind.choices.filter(function (c) { return c.value === fk; })[0];
+      parts.push((kl ? kl.label : fk) + '.');
+    } else if (f === 'lengthwise') {
       var n = sd.band_count, c = sd.continuity;
       var cw = {continuous: 'always there', intermittent: 'come and go', both: 'some always there, some come and go'}[c];
       parts.push('Lengthwise bands' + (n ? ' at ' + n + ' position' + (n > 1 ? 's' : '') : '') + (cw ? ', ' + cw : '') + '.');
@@ -246,8 +277,9 @@
   function updateSide() {
     var box = document.getElementById('side');
     if (!box) { return; }
-    var a = askFirstUnknown();
-    var askLine = isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
+    var a = askFirstUnknown(), fk = faultKind();
+    if (fk !== 'bands') { a = kindUnknown(); }      // issue 95 (rank 2): the kind's own questions
+    var askLine = !isSetup() && fk !== 'bands' ? '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' questions about ' + esc(FAULT_SHORT[fk] || fk) + ' still unknown.</p>' : isSetup() ? '<p>' + (val('product') ? 'Product chosen: the limits come from it.' : '<strong class="need' + (quietErr('product') ? ' quiet' : '') + '">Choose the product</strong> under "What are you rolling?": the limits come from it.') + '</p>' :
       '<p><strong class="num">' + a.unknown + '</strong> of ' + a.total + ' "ask first" questions still unknown.</p>';
     var st = S.generalError ? '<p class="err" role="alert">' + esc(S.generalError) + '</p>' :
       shownErrIds().length ? '<p class="err" role="alert">One answer needs a look: ' + esc(shownErrIds().map(function (k) { return Q[k] ? qWord(Q[k]) : k; }).join(', ')) + '</p>' :
@@ -262,7 +294,7 @@
       // interface review D2: the message leads to the answer marked in red
       if (bad && firstBad) { rb.innerHTML = '<button type="button" class="btn link errlink" data-goto="' + esc(firstBad) + '">Fix the answer marked in red</button> before running.'; }
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
-        (a.unknown ? a.unknown + ' "ask first" questions unknown: you can run now and add them later.' : 'Ready to run.');
+        (a.unknown ? a.unknown + (fk !== 'bands' ? ' questions' : ' "ask first" questions') + ' unknown: you can run now and add them later.' : 'Ready to run.');
     }
     markStepErrors(); paintGroupStates();
   }
@@ -301,7 +333,7 @@
     var front = '<p class="wayline noprint"><span class="small soft">' + esc(wayName ? wayName.title : '') + '</span> <button type="button" class="btn link" data-front="1">Change what you want to solve</button></p>';
     app.innerHTML = '<div class="wrap">' + front + prog + ban + '<div class="inputgrid"><section class="card" aria-label="' + esc(steps[i].label) + '">' + sheetNoteHtml() + stepHtml + nav +
       '</section><aside class="sidepanel"><div class="card" id="side" aria-live="polite"></div>' +
-      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
+      '<p class="screening-note">' + (isSetup() ? esc(M.setup_words.side_note) : faultKind() !== 'bands' ? 'The result will be a list from published rules, not a model and not a finding.' : 'The result will be a shortlist from a screening model that has not been compared with plant data.') + '</p></aside></div></div>' +
       '<div class="runbar"><div class="seg" role="radiogroup" aria-label="Kind of run">' +
       ['quick', 'detailed'].map(function (p) {
         return '<label title="' + esc(M.profiles[p].description) + '"><input type="radio" name="profile" data-profile="' + p + '"' + (S.profile === p ? ' checked' : '') + '>' + esc(M.profiles[p].label) + '</label>';

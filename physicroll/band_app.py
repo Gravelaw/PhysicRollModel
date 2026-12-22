@@ -549,6 +549,9 @@ class RunStore:
                 'product': case['material'].get('product'),
                 'exit_thickness_m': case['pass']['exit_thickness_m'],
                 'orientation': case['observation']['orientation'],
+                # issue 95 (rank 2): the kind of fault, only when it is not bands
+                **({'fault_kind': case['observation']['fault_kind']}
+                   if case['observation'].get('fault_kind') else {}),
                 'synthetic': case['synthetic'], 'changes': changes or [],
                 'leaders': [], 'trust': None, 'error': None, 'way_in': way,
                 # interface review package 3: what makes runs "of the same kind" for the
@@ -877,8 +880,11 @@ class RunStore:
             if base and not setup:
                 try:
                     old = self.read_json(base, 'summary.json')
-                    summary['compared_with_base'] = dict(bpl.compare_summaries(old, summary),
-                                                         base_run_id=base)
+                    # issue 95 (rank 2): a run of holes or edge faults has no band shortlist
+                    # to compare (nor has one made from it)
+                    summary['compared_with_base'] = (
+                        None if old.get('fault_kind') or summary.get('fault_kind') else
+                        dict(bpl.compare_summaries(old, summary), base_run_id=base))
                 except RequestError:
                     summary['compared_with_base'] = None
             self._write(run_id, 'summary.json', _dump_compact(summary))
@@ -893,6 +899,13 @@ class RunStore:
             meta['summary_error'] = summary_error
             meta['report_available'] = report_ok
             if summary is not None and setup:
+                meta['headline'] = summary['headline']['text']
+            elif summary is not None and summary.get('fault_kind'):
+                # issue 95 (rank 2): the one cause that fits best, if any
+                best = summary['fault_view']['best_id']
+                meta['leaders'] = [{'id': r['id'], 'name': r['name']}
+                                   for r in summary['fault_view']['rows'] if r['id'] == best]
+                meta['trust'] = summary['trust']['level']
                 meta['headline'] = summary['headline']['text']
             elif summary is not None:
                 meta['leaders'] = [{'id': c['id'], 'name': c['name']}

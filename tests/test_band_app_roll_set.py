@@ -71,8 +71,9 @@ class CountsTest(unittest.TestCase):
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
         # SPEC30 package 12; issue 95 added the four history questions to step 1 (31 -> 35)
-        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145;
+        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43
+        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)

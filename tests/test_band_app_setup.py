@@ -39,10 +39,11 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # "What do you see?" ("Before it started", under More details; not ask-first, no add-on group):
 # 31 -> 35
 # and the ironing roll's diameter, surface and cover modulus to the add-on group "The coil":
-# 227 -> 230 mill questions and 142 -> 145 group questions
+# 227 -> 230 mill questions and 142 -> 145 group questions; rank 2 of issue 95 the kind of fault
+# and the seven questions of holes and edge faults to step 1: 35 -> 43
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 35, 'rolling': 44, 'mill': 230}
+CAUSES_COUNTS = {'see': 43, 'rolling': 44, 'mill': 230}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 145
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',

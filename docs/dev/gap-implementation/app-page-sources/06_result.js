@@ -189,12 +189,12 @@
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
-  function trustBox(t, where) {
+  function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
       '<div class="meter" role="img" aria-label="Trust level ' + words[t.level] + ', step ' + t.step + ' of 3">' +
       t.levels.map(function (l) { return '<span class="' + (l === t.level ? 'on' : '') + '">' + words[l] + '</span>'; }).join('') + '</div>' +
-      (t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
+      (fixedLow ? '<p class="small">' + esc(fixedLow) + '</p>' : t.level === 'LOW' ? '<p class="small">Low is the normal level until your own mill values and more observations are entered.</p>' : '') +
       '<details' + (S.trustOpen !== false ? ' open' : '') + ' data-trust="1"><summary>Why not higher?</summary><ul class="small">' +
       (t.reasons.length ? t.reasons.map(function (r) {
         var m = /^(.*?): (.{80,})$/.exec(r.text);
@@ -409,10 +409,63 @@
     }).join('') + '</table>';
   }
 
+  // issue 95 (rank 2): the result of holes or edge faults: published rules, no model. The same
+  // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
+  // rows (no score bars), what changed before it started, what to check next, the limitations;
+  // no source ids (the report names them)
+  var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  function faultRow(r) {
+    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
+      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
+      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
+      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+  }
+  function renderFaultResult(st) {
+    var sum = st.summary, run = st.run, fv = sum.fault_view;
+    var low = 'For holes and edge faults the level stays Low: no model runs.';
+    setTopbar('faults');
+    S.summary = sum; S.resultGeometry = null;
+    var bar = [['shortlist', 'Shortlist']];
+    if (sum.history_view) { bar.push(['history', 'Before it started']); }
+    bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
+    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
+    function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    part('The headline', function () {
+      h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
+        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
+    });
+    part('The shortlist', function () {
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(sum.fault_kind_words.split(' (')[0].toLowerCase()) +
+        '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
+        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+    });
+    part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
+    part('What changed before it started', function () { h += historyCard(sum.history_view); });
+    part('What to check next', function () {
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
+        (sum.next_checks.length ? '<ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol>' : '<p class="empty">No further checks listed.</p>') + '</section>';
+    });
+    part('How far to trust this', function () {
+      h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
+        '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+    });
+    part('Take it with you', function () {
+      h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +
+        '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+    });
+    h += '</div>';
+    app.innerHTML = h;
+    barFade();
+  }
+
   function renderResult(st) {
     var sum = st.summary, run = st.run;
     ecDisposeAll();                       // SPEC28 package 10: no instance outlives its drawing
     if (sum.way_in === 'setup') { renderSetupResult(st); return; }
+    if (sum.fault_kind) { renderFaultResult(st); return; }      // issue 95 (rank 2)
     setTopbar('causes');
     S.summary = sum;
     S.resultGeometry = sum.strip_view.available ? {nozzles: sum.strip_view.nozzles, strip_start_m: sum.strip_view.strip_start_m} : null;
@@ -560,7 +613,8 @@
     function item(r) {
       var when = whenWords(r.created);
       var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') : '';
+      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') :
+        r.fault_kind ? (FAULT_SHORT[r.fault_kind] || r.fault_kind) + ' · ' : '';     // issue 95 (rank 2)
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';

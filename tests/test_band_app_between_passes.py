@@ -85,8 +85,9 @@ class Counts(unittest.TestCase):
         # SPEC30 package 12 added the header's feed to "The spray nozzles" (both ways in):
         # 225 -> 227 and 140 -> 142; this package's questions are still not among them
         # issue 95 then added the four history questions to step 1: 31 -> 35
-        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145
-        self.assertEqual(counts, {'see': 35, 'rolling': 44, 'mill': 230})
+        # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145;
+        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43
+        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
@@ -462,10 +463,10 @@ class ResultPart(unittest.TestCase):
     def test_summary_revision_and_schema(self):
         _, s = fixture()
         # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part), issue 95 to 9
-        # (what changed before it started)
-        self.assertEqual(bpl.SCHEMA_REVISION, 9)
-        self.assertEqual(s['schema_revision'], 9)
-        self.assertIn("'physicroll.band_plain.v1': 9", assets.APP_JS)
+        # (what changed before it started), its rank 2 to 10 (holes and edge faults)
+        self.assertEqual(bpl.SCHEMA_REVISION, 10)
+        self.assertEqual(s['schema_revision'], 10)
+        self.assertIn("'physicroll.band_plain.v1': 10", assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         self.assertIn('between_passes_view', schema['properties'])

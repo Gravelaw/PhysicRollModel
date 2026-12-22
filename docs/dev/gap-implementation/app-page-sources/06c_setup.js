@@ -3,15 +3,16 @@
   // draws every bar from the numbers of its own label (L17) and never computes a margin.
   var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
     causes: 'Shortlist of causes from a screening model, not compared with plant data',
-    setup: 'Margins from a screening model against published limits: not a verdict'};
+    setup: 'Margins from a screening model against published limits: not a verdict',
+    faults: 'Causes from published rules, not a model and not a finding'};      // issue 95 (rank 2)
   // the app's title by way in (finding 9): a set-up check is not a band screening
   var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
   function setTopbar(kind) {
     var k = kind || (S.view === 'front' ? 'front' : way());
     var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
     if (sm) { sm.textContent = TOPBAR_SUB[k]; }
-    if (t) { t.textContent = TOPBAR_TITLE[k]; }
-    S.titleKind = k;
+    if (t) { t.textContent = TOPBAR_TITLE[k] || TOPBAR_TITLE.causes; }
+    S.titleKind = TOPBAR_TITLE[k] ? k : 'causes';       // issue 95 (rank 2): 'faults' is titled as causes
     paintTitle();
   }
   // interface review package 3: "Done - ..." in the tab title until a finished run is opened

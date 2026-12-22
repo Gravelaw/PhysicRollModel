@@ -16,7 +16,9 @@ from html import escape
 import math
 import re
 
+from . import band_faults as bfault
 from . import band_history as bhist
+from . import band_products as bprod
 
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
 DASHES = ('', '7 4', '2 3', '9 3 2 3', '4 2', '1 2', '12 4')
@@ -8961,6 +8963,8 @@ def render_band_report(result):
     r = result
     if r.get('path') in SETUP_PATHS:              # SPEC24 package 10: a set-up-path result
         return _setup_path_report(r)
+    if r.get('fault_kind'):                       # issue 95 (rank 2): holes, edge faults
+        return _fault_report(r)
     v1 = r.get('case_schema', V1_SCHEMA) == V1_SCHEMA
     css = CSS
     s = _head_blocks(r)
@@ -9020,6 +9024,63 @@ def render_band_report(result):
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
+            + ''.join(s) + '</body></html>\n')
+
+
+# Issue 95 (rank 2): the report of holes or edge faults (``band_faults``): published rules, no
+# model. The rows with their mechanism, the answers for and against, the separating check, what
+# is computed, and the sources by id with how each was read; the history block; the limitations.
+def _fault_report(r):
+    v = r['fault_view']
+    known = bprod.sources()
+    origin = 'synthetic' if r.get('synthetic') else 'user-supplied (not verified)'
+    s = [f'<h1>{_e(v["kind_words"])}: causes from published rules</h1>',
+         f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>',
+         f'<div class="warn"><strong>{_e(r["status"])}.</strong> {_e(v["statement"])} Inputs: '
+         f'<strong>{_e(origin)}</strong>. Trust level: Low ({_e(bfault.TRUST_REASON)}) The band '
+         'screening (roll gap, scores) was not run for this kind of fault.</div>',
+         f'<p class="small-p">Provenance: {_e(r["inputs"].get("provenance", ""))}</p>',
+         f'<div class="lead"><p><strong>{_e(bfault.headline(v))}</strong></p></div>']
+    rows = []
+    for x in v['rows']:
+        comp = x.get('computed')
+        extra = ''
+        if comp:
+            extra = ('<br><em>Computed:</em> ' + ' '.join(_e(t) for t in comp['lines'])
+                     + (f' {_e(comp["note"])}' if comp.get('note') else ''))
+        rows.append(
+            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)</td>'
+            f'<td>{_e(x["standing_words"])}</td>'
+            f'<td>{_e("; ".join(x["speaks_for"]) or "none")}</td>'
+            f'<td>{_e("; ".join(x["speaks_against"]) or "none")}</td>'
+            f'<td>{_e(x["mechanism"])}</td><td>{_e(x["check"])}{extra}</td><td>'
+            + _e('; '.join(f'{c["id"]} {c["read"]}' for c in x['sources']))
+            + (f'<br>{_e(x["note"])}' if x['note'] else '') + '</td></tr>')
+    s.append('<section><h2>The causes, from published rules</h2><p>Fits: an answer speaks for '
+             'it and none against. Does not fit: an answer speaks against it. Open: no answer '
+             'speaks to it. An unanswered question never counts against a cause.</p>'
+             '<table><thead><tr><th>Cause</th><th>Standing</th><th>Speaks for</th>'
+             '<th>Speaks against</th><th>Mechanism as published</th>'
+             '<th>The check that separates it</th><th>Sources (read as)</th></tr></thead>'
+             f'<tbody>{"".join(rows)}</tbody></table></section>')
+    s += _next_blocks(r)
+    hist = _history_block(r)
+    if hist:
+        s.append(hist)
+    lim = ''.join(f'<li>{_e(x)}</li>' for x in r['limitations'])
+    ids = []
+    for x in v['rows']:
+        ids += [c['id'] for c in x['sources'] if c['id'] not in ids]
+    src = ''.join(f'<li><code>{_e(i)}</code> {_e(known[i].title)}. {_e(known[i].urls[0])} '
+                  f'(read: {_e(known[i].read_status.replace("_", " "))}'
+                  + (f'; {_e(known[i].note)}' if known[i].note else '') + ')</li>'
+                  for i in ids if i in known)
+    s.append(f'<section><h2>Limitations and sources</h2><ul>{lim}</ul><h3>Sources</h3>'
+             f'<ol>{src}</ol></section>')
+    title = f'{v["kind_words"]}: {r["case_name"]}'
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{_e(title)}</title><style>{CSS}{CSS2}</style></head><body>'
             + ''.join(s) + '</body></html>\n')
 
 

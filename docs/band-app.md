@@ -124,8 +124,8 @@ least 32 by 32 pixels to tap (the main buttons 44 pixels high); a tap close to a
 picks the nearest point.
 
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
-else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see; the tool
-shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
+else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see: bands, marks,
+holes or edge faults. The tool shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
 a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
 (`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
 this screen; the answers given so far are kept. A stored run or a worked example opens on its own
@@ -210,6 +210,29 @@ state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The
 no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
 
 ### 2.1 What do you see?
+
+**What kind of fault is it?** (issue 95, rank 2; register L-APP-36 to L-APP-39). The step starts
+with one line of three choices: **Bands, stripes or repeating marks** (the questions below, as
+before; nothing chosen counts as this), **Holes (light shows through)** and **Edge faults
+(cracks, burr, raised edge)**. For holes or edge faults the band questions of the step (the
+pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
+questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
+
+- **Holes**: if the holes repeat, how far apart they are along the strip and at what speed (the
+  mark spacing of the band questions, in the words of holes); did they disappear after a
+  work-roll change; are there more at thinner exit gauge; under a magnifier, is there a particle
+  or a dark rim at the hole; are they larger than 0.2 mm; and, when the thinnest pass is rolled
+  doubled (step 2), are they at the same place on both sheets.
+- **Edge faults**: which is it (cracks, burr, or a raised edge on the coil); on one edge or
+  both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
+  coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
+  mill.
+
+A reused question keeps one answer: changing the kind back to bands shows it in its band words.
+The data sheet lists "What kind of fault is it?" first; on a sheet for bands the questions of
+holes and of edge faults come last, each marked "only if" that kind; a sheet made with a kind
+chosen lists that kind's questions in its words. With these, step 1 asks 43 questions (35
+before).
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -729,6 +752,24 @@ level stays low.
 ## 4. The result, block by block
 
 Each block starts with a one-line "How to read this".
+
+**Holes and edge faults** (issue 95, rank 2). For these kinds no screening model runs: the
+answers are read against published rules (six causes of holes, five of edge faults). The result
+page keeps the same pattern, shorter: the result bar (Shortlist, Before it started when
+something was named there, Check next, Trust, Report); the headline ("What you entered fits best
+with: ..." when one cause fits best, otherwise "Your answers do not single out one cause."),
+the line "A list from published rules, not a model and not a finding" and the trust level,
+always Low ("Published rules, no model; nothing compared with plant data."); the shortlist as
+rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
+for and against it, the one check that separates it, a "Computed" line where the tool has one
+(the hole spacing against one turn of each roll of "Your mill"; the thickness reduction since
+the first pass of the route, a fact and not a threshold) and "From N published sources, named in
+the report" with the row's note; "What changed before it started"; "What to check next" (the
+checks of the causes that fit or are still open, then those of "Before it started"); "How far to
+trust this"; "Take it with you". A cause fits when an answer speaks for it and none against;
+"Don't know" never counts against one. The report names the sources with how each was read and
+the mechanism of each cause. "Where across the width", "Along the strip" and the add-on cards are
+not shown for these kinds. In "Previous runs" such a run is named "holes" or "edge faults".
 
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
@@ -1568,8 +1609,9 @@ with one line saying whether it is filled in ("Between the passes", the second, 
 cause-finding path never shows them, so its steps and question counts are as before (31, 44
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
 roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
-the four history questions and 230 in step 3 with the three ironing-roll questions; 29 asked
-first; 14 groups with 145 questions).
+the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
+step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults; 29
+asked first; 14 groups with 145 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while
