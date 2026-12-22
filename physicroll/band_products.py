@@ -1914,6 +1914,28 @@ _SOURCE_LIST = (
     _S('PG-WANG20', 'Wang (2019/2020), "Causes of strip breaks of aluminium foil in production '
        'and use" (in Chinese), a general engineering journal',
        'http://www.chinaqking.com/yc/2020/2174901.html', _EX, 'EX', 'a low-tier journal'),
+    # ---- issue 95 (rank 7): output, drive energy and the off-gauge length of "Check a set-up"
+    # (``output_energy``), as plant-gaps-changes-breaks-yield.md read them
+    _S('TM-LC20', 'Metals-Tech, "Mass flow control improves aluminium foil rolling quality"',
+       'https://www.metals-tech.com/mass-flow-control-improves-aluminium-foil-rolling-quality/',
+       _VP, 'VP', 'long extract with the tables'),
+    _S('PG-AND81', 'Andou, Saiki (1981), "Methods of reducing off gauge lengths in cold rolling", '
+       'Tetsu-to-Hagane 67(15) 2532 (in Japanese)',
+       'https://doi.org/10.2355/tetsutohagane1955.67.15_2532', _FT, 'FT',
+       'the Japanese text as extracted; steel'),
+    _S('PG-EAA18', 'European Aluminium (2018), "Environmental profile report: life-cycle inventory '
+       'data for aluminium production and transformation processes in Europe"',
+       'https://european-aluminium.eu/wp-content/uploads/2023/01/European-Aluminium_Environmental-'
+       'Profile-Report-2018_full-version.pdf', _FT, 'FT', 'Tables 5-2 and 6-1'),
+    _S('PG-EAA25', 'European Aluminium (2025), "Environmental profile report", version 2.0',
+       'https://european-aluminium.eu/wp-content/uploads/2025/05/European-Aluminium-Environmental-'
+       'Profile-Report_v2.0_May-2025.pdf', _FT, 'FT', 'Tables 5-1 and 6-1'),
+    _S('PG-GB21351', 'GB 21351-2023, norm of energy consumption per unit production of wrought '
+       'aluminium and aluminium alloys, Table 10 (in Chinese)',
+       'https://www.docin.com/p-5019824662.html', _EX, 'EX', 'the official print not obtained'),
+    _S('PG-YUN20', 'A foil division\'s half-year work summary for 2020 (in Chinese), posted on a '
+       'document site', 'https://www.jiaolianx.com/lunwen7/8076.html', _EX, 'EX',
+       'not a publication; unverified'),
     # ---- issue 95 (rank 2): the rule rows of holes and edge faults in "Find causes"
     # (``band_faults``), from other-defects-and-nip.md (OD-) and two earlier ids its rows cite
     # (PQF-SHEN18 of the foil product-requirements report, WE-LU07 of what-else-to-simulate.md);
@@ -8800,7 +8822,7 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes, '
+         '(`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, '
          'edge faults, the coil, thickness and scratches (`band_faults`). A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '

@@ -1524,7 +1524,8 @@ The set-up path has two steps, the existing ones with the same questions:
   value, 2 % and 5 %, the others say the tool needs your value). At its end, under "The stock and
   its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
   edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
-  strip break indicators (section 11.3).
+  strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
+  coils (min), read only by the output (section 11.3).
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1627,6 +1628,20 @@ producers ask of theirs, from the answers "Flatness of the stock", "Crown or wed
 "Edge trim per side", "Thickness when the edge was last trimmed" and "Stock gauge variation" in
 "What the product must meet" (step 2 "What are you rolling?"); all are optional, and nothing else
 in the result reads the first four (register L-SET-14 to L-SET-16).
+
+Below them comes **Output and drive energy** (issue 95), a table of computed figures with no limit:
+for each pass and the whole route the strip length out (m), the rolling time (min), the tonnes per
+hour while rolling and the drive energy per tonne (kWh/t): the mill drive, the rewind reel and the
+two together. With "Handling time between coils" answered (step 2, "What the product must meet") a
+column adds the tonnes per hour with handling; without it the column is not shown. The bold line
+always says that this is energy at the drives only, not the plant's, with the published plant total
+beside it; the notes name the coil, how the time is formed (from "Along the coil" where it ran, else
+length over speed), the foil passes whose friction power reads high, and what is not in the figure.
+Without the coil size the time is per kilometre of strip and the length reads "not assessed"; without
+a limit from the mill's data sheet the tool has no drive power and the energy reads "not assessed".
+Like the break indicators, these figures are in no count, headline, closest margin or sort, not in
+the copied rows or the CSV, and hidden while "Show only" picks one kind of limit (register L-SET-17,
+L-SET-18). The report has the same table with the sources.
 
 Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll

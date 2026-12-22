@@ -5122,12 +5122,13 @@ def _setup_check_block(r):
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
     out.append(_break_part(sc.get('break_indicators'), names))      # issue 95 rank 5
+    out.append(_output_part(sc.get('output_energy'), names))         # issue 95 rank 7
     out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
     out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
     out.append(_along_coil_block(sc.get('along_coil')))
     out.append(_doubled_pass_part(sc.get('doubled_pass')))
-    return ''.join(out) + '</section>'
+    return ''.join(out) + '</section>' + _off_gauge_part(sc.get('off_gauge_length'))
 
 
 def _break_part(b, names):
@@ -5156,6 +5157,67 @@ def _break_part(b, names):
             + '<details class="how"><summary>How the indicators are read, their limits and their '
               'sources</summary>' + _ul([_e(x) for x in b['basis'] + b['limitations']])
             + '<p>Sources:</p>' + _ul(cited) + '</details>')
+
+
+def _figures_table(t):
+    """A table of figures: the first column text, every other a right-aligned number."""
+    def tr(tag, cells):
+        return '<tr>' + ''.join(
+            f'<{tag}' + (' scope="col"' if tag == 'th' else '')
+            + (' style="text-align:right"' if i else '') + f'>{_e(c)}</{tag}>'
+            for i, c in enumerate(cells)) + '</tr>'
+    return (f'<div class="scroll"><table class="num"><thead>{tr("th", t["head"])}</thead><tbody>'
+            + ''.join(tr('td', x['cells']) for x in t['rows']) + '</tbody></table></div>')
+
+
+def _cited(items):
+    src = bprod.sources()
+    return _ul([f'{_e(x["id"])} ({_e(src[x["id"]].title)}; {_e(src[x["id"]].report_tag)}): '
+                f'{_e(x["use"])}' for x in items])
+
+
+def _figures_how(summary, b):
+    """How the figures are formed, their limits and every source by its id."""
+    return (f'<details class="how"><summary>{_e(summary)}</summary>'
+            + _ul([_e(x) for x in list(b['basis']) + list(b['limitations'])])
+            + ('<p>Sources:</p>' + _cited(b['sources']) if b['sources'] else '') + '</details>')
+
+
+def _output_part(b, names):
+    """Issue 95 rank 7: "Output and drive energy" ('' without the block): per checked pass and
+    for the route, computed figures without a status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import output_energy as oe
+    head = f'<h3>{_e(oe.TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    return (head + f'<p>{_e(b["statement"])}</p>'
+            + f'<p><b>{_e(b["drives_only"])}</b></p>' + _figures_table(oe.energy_table(b))
+            + _ul([_e(sc_plain(x, names)) for x in b['notes']])
+            + _figures_how('How output and drive energy are formed, their limits and their '
+                           'sources', b))
+
+
+def _off_gauge_part(b):
+    """Issue 95 rank 7: the strip outside the thickness tolerance at head and tail, a
+    section of its own after "Along the coil" ('' without the block)."""
+    if not isinstance(b, dict) or b.get('not_supplied'):
+        return ''
+    from . import output_energy as oe
+    head = f'<section><h3>{_e(oe.OG_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b)) + '</section>'
+    out = [head, f'<p>{_e(b["statement"])}</p>']
+    for p in b['passes']:
+        out.append(f'<p>{_e(p["sentence"])}</p>')
+        if p['status'] == 'COMPUTED':
+            out.append(f'<p>Tolerance: {_e(p["tolerance_words"])}.</p>'
+                       + _figures_table(oe.off_gauge_table(p)))
+    out.append(_ul([_e(x) for x in b['notes']]) if b['notes'] else '')
+    if any(p['status'] == 'COMPUTED' for p in b['passes']):
+        out.append(_figures_how('How this length is formed, its limits and its sources', b))
+    return ''.join(out) + '</section>'
 
 
 def _full_length_part(b):

@@ -258,6 +258,7 @@
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
+    body += outputPassHtml(v, p);            // issue 95: output and drive energy (06l_output.js)
     return body;
   }
 

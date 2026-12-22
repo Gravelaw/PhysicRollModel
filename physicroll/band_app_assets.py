@@ -1038,6 +1038,15 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .breaks{border-top:2px solid var(--ink);margin-top:.9rem}
 .blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
 .blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
+/* issue 95: output, drive energy and the off-gauge length: plain tables of figures */
+.figs{border-top:2px solid var(--ink);margin-top:.9rem}.figs p{margin:.25rem 0}
+.figs ul{margin:.3rem 0;padding-left:1.1rem}.figs .fkey{font-size:.93rem}
+.figtab{max-width:72rem}.figtab .fg{text-align:right;font-variant-numeric:tabular-nums}
+.figtab tbody th{color:inherit;font-size:inherit}
+.figtab tr.rt th,.figtab tr.rt td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:860px){.figtab tbody th{display:block;border:0;padding:.1rem 0}
+.figtab td.fg{display:flex;justify-content:space-between;gap:.8rem;text-align:right}
+.figtab tr.rt th,.figtab tr.rt td{border-top:0}}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}
@@ -4556,6 +4565,7 @@ APP_JS = r''''use strict';
     body += cannotSayHtml(p.cannot_say, 'The tool cannot say more on this pass about:');
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
+    body += outputPassHtml(v, p);            // issue 95: output and drive energy (06l_output.js)
     return body;
   }
 
@@ -4896,6 +4906,7 @@ APP_JS = r''''use strict';
       if (many) { h += '<h3 class="pname">' + esc(p.pass_name) + '</h3>'; } else { h += '<p class="small lab2">' + esc(p.pass_name) + '</p>'; }
       h += '<ul class="acl">' + p.lines.map(function (l) { return acLineHtml(l, p.label); }).join('') + '</ul>';
     });
+    h += offGaugeHtml(v);                    // issue 95: the strip outside the tolerance (06l_output.js)
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     if (v.ends_note && ENDS.shown) {
       // the box is on the page already (finding 7): one line here, this card's own note folded
@@ -5710,7 +5721,7 @@ APP_JS = r''''use strict';
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
     // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
-    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v);
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -5724,7 +5735,7 @@ APP_JS = r''''use strict';
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>' + breakBlocks(v);
+    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');
@@ -7813,6 +7824,49 @@ APP_JS = r''''use strict';
         return r ? '<span class="bcell mark" tabindex="0" data-tip="' + esc(p.short + ': ' + breakTip(r)) + '" aria-label="' + esc(p.short + ': ' + breakTip(r)) + '"><span class="soft">' + esc(p.short) + '</span> ' + breakCell(r) + '</span>' : '';
       }).join('') + '</div></li>';
     }).join('') + '</ul>' + breakFootHtml(v) + '</div>';
+  }
+  // ------------------------------------------------------------------ output and drive energy
+  // issue 95 rank 7: computed figures after the strip break indicators, and the strip outside
+  // the thickness tolerance in "Along the coil". No mark, no count, no filter, no sort, not in
+  // the copied rows or the CSV. Hidden while the table shows one kind of limit row only.
+  function outputOf(v) { return v.output_energy && !limitsFiltered() ? v.output_energy : null; }
+  function figTable(head, rows) {
+    return '<div class="actabw"><table class="actab figtab"><thead><tr>' + head.map(function (t, i) { return '<th scope="col"' + (i ? ' class="fg"' : '') + '>' + esc(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (r.route ? ' class="rt"' : '') + ' data-fig="' + esc(r.route ? 'route' : r.pass_id || r.id) + '">' + r.cells.map(function (c, i) {
+          return i ? '<td class="fg" data-label="' + esc(head[i]) + '">' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function figNotes(notes, source) {
+    return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  }
+  function outputHtml(b, rows, notes) {
+    return '<div class="figs" data-figs="output"><h4 class="grp">' + esc(b.title) + '</h4>' +
+      (b.available ? '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.drives_only) + '</b></p>' + figTable(b.head, rows) + (notes ? figNotes(b.notes, b.source_line) : '')
+        : '<p class="small soft">' + esc(b.reason) + '</p>') + '</div>';
+  }
+  function outputRouteHtml(v) {
+    var b = outputOf(v);
+    return b ? outputHtml(b, b.rows, true) : '';
+  }
+  // the pass on show; the notes are under the whole-route table where the card shows that too
+  function outputPassHtml(v, p) {
+    var b = outputOf(v);
+    if (!b) { return ''; }
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    if (!b.available) { return alone ? outputHtml(b, [], false) : ''; }
+    var mine = b.rows.filter(function (r) { return r.pass_id === p.pass_id; });
+    return mine.length ? outputHtml(b, mine, alone) : '';
+  }
+  // in "Along the coil": the strip outside the tolerance at head and tail
+  function offGaugeHtml(v) {
+    var b = v.off_gauge;
+    if (!b) { return ''; }
+    return '<div class="figs" data-figs="off-gauge"><h3 class="acch">' + esc(b.title) + '</h3>' + (!b.available ? '<p class="small soft">' + esc(b.reason) + '</p>' :
+      '<p class="fkey">' + esc(b.statement) + '</p>' + b.passes.map(function (p) {
+        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
+      }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }
   // ------------------------------------------------------------------ render and navigation
   function render() {

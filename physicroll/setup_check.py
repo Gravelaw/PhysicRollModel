@@ -74,7 +74,8 @@ SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
         'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
         'between_passes',       # SPEC30 package 6 (kept only when entered, R3)
-        'stock')                # issue 95 rank 5 (kept only when a value is entered)
+        'stock',                # issue 95 rank 5 (kept only when a value is entered)
+        'handling')             # issue 95 rank 7 (kept only when a value is entered)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -242,6 +243,12 @@ def validate(section, case):
         stock = break_indicators.validate_stock(section['stock'])
         if stock is not None:
             out['stock'] = stock
+    # issue 95 rank 7: the handling time between coils, kept only when a value is entered (R3)
+    if section.get('handling') is not None:
+        from . import output_energy
+        handling = output_energy.validate_handling(section['handling'])
+        if handling is not None:
+            out['handling'] = handling
     return out
 
 
@@ -4064,6 +4071,10 @@ def section(case, result, gauge_forces=None, back_out=None):
     # issue 95 rank 5 (added key): the strip break indicators, last; never the headline, never in
     # the counts
     out['break_indicators'] = break_block(ctx, sc, out_passes, along_coil)
+    # issue 95 rank 7 (added keys): output, drive energy and the off-gauge length at head and
+    # tail, after everything else; computed figures, never in the headline or the counts
+    out['output_energy'] = output_block(ctx, sc, out_passes, along_coil)
+    out['off_gauge_length'] = off_gauge_block(ctx, along_coil)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -4248,6 +4259,28 @@ def break_block(ctx, sc, out_passes, along_coil):
         return break_indicators.section(ctx, sc, out_passes, along_coil)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.break_indicators', exc)
+
+
+def output_block(ctx, sc, out_passes, along_coil):
+    """``setup_check.output_energy`` (issue 95 rank 7): output and drive energy per pass and for
+    the route, from the finished rows and the along-coil block, in its own guard (L6). Nothing
+    reads it."""
+    from . import output_energy
+    try:
+        return output_energy.section(ctx, sc, out_passes, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.output_energy', exc)
+
+
+def off_gauge_block(ctx, along_coil):
+    """``setup_check.off_gauge_length`` (issue 95 rank 7): the strip outside the thickness
+    tolerance at head and tail, from the finished along-coil block, in its own guard (L6).
+    Nothing reads it."""
+    from . import output_energy
+    try:
+        return output_energy.off_gauge_section(ctx, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.off_gauge_length', exc)
 
 
 def _sensitivity(ctx, sc):

@@ -16779,6 +16779,256 @@
       ]
     },
     "not_supplied": false,
+    "off_gauge_length": {
+      "not_supplied": true,
+      "reason": "setup_check.along_coil is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
+    "output_energy": {
+      "basis": [
+        "Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where \"Along the coil\" ran for the pass, the strip its timeline rolls (the wraps left on the spool taken off).",
+        "Rolling time = strip length out / the pass's speed; where \"Along the coil\" ran for the pass, its timeline with threading, the speed changes and the tail.",
+        "Output = the mass rolled / the rolling time; with handling, / (the rolling time + the handling time you entered), once per pass.",
+        "Mill drive per tonne = the motor power of the mill-limit check at the pass's speed / the mass rolled per second. With friction held it is the same at every speed.",
+        "Rewind reel per tonne = the exit tension force x the strip speed / the mass rolled per second = the exit tension / the density. The braking power of the unwind reel is given beside and not taken off.",
+        "Whole route: the strip length out of the last checked pass, the rolling times added, the mass of a coil over that time, the energies per tonne added."
+      ],
+      "coil": {
+        "from": "width_model.coil",
+        "mass_kg": 2315.6679449610365,
+        "words": "the wound coil you entered"
+      },
+      "counted_in_the_table": false,
+      "density_kg_m3": 2700.0,
+      "drives_only": "Energy at the drives only, not the plant's energy: published totals of foil plants are about 1000 to 2000 kWh per tonne. At foil gauge the friction power is overstated.",
+      "handling_time_s": null,
+      "limitations": [
+        "Drive energy only: not in it are the annealing, the oil and coolant pumps, the fume and oil cleaning, slitting, the losses of the reel drives and the energy of scrap rolled. The published plant totals count them, so the two are not like for like.",
+        "At foil gauge the roll-gap model has a large forward slip that overstates the friction power: the mill drive is an upper estimate there.",
+        "The coil mass is taken the same on every pass: edge trim, strip lost at the head and tail and breaks are not taken off. The rolling time has no stops, and the output none but the handling time you enter."
+      ],
+      "not_supplied": false,
+      "notes": [
+        "The mill drive therefore reads high on F1 and F2 (foil gauge).",
+        "No drive efficiency is entered, so drive and bearing losses are not in the mill drive.",
+        "The unwind reel brakes: 3.09 to 3.91 kWh per tonne on a pass, not taken off (some drives feed it back).",
+        "Coil: 2320 kg on every pass, from the wound coil you entered.",
+        "Rolling time: the strip length out over the pass's speed, without threading, speed changes or a tail."
+      ],
+      "passes": [
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              16.27186345718927,
+              16.27186345718927
+            ],
+            "motor_power_w": [
+              243412.1072051709,
+              243412.1072051709
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 3.6008230452674894,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              19.87268650245676,
+              19.87268650245676
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.08641975308642,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 9.5,
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 14.959080000000004,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "rolling_time_s": 557.2805681806454,
+          "rolling_time_s_per_km": 105.26315789473684,
+          "short": "S1",
+          "strip_length_out_m": 5294.165397716132,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              12.608690872390524,
+              12.608690872390524
+            ],
+            "motor_power_w": [
+              131257.98502449004,
+              131257.98502449004
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 3.8065843621399185,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              16.41527523453044,
+              16.41527523453044
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.2921810699588487,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 10.5,
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 10.41012,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "rolling_time_s": 800.7981273856335,
+          "rolling_time_s_per_km": 95.23809523809524,
+          "short": "S2",
+          "strip_length_out_m": 8408.380337549152,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              18.93050215085705,
+              18.93050215085705
+            ],
+            "motor_power_w": [
+              126963.09182536804,
+              126963.09182536804
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.012345679012346,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              22.942847829869393,
+              22.942847829869393
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.497942386831276,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 11.5,
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 6.706800000000001,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "rolling_time_s": 1242.9779629420484,
+          "rolling_time_s_per_km": 86.95652173913044,
+          "short": "S3",
+          "strip_length_out_m": 14294.246573833558,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              22.53236218355042,
+              22.53236218355042
+            ],
+            "motor_power_w": [
+              102498.81427848352,
+              102498.81427848352
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.11522633744856,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              26.64758852099898,
+              26.64758852099898
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.6008230452674894,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 13.0,
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 4.548960000000001,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "rolling_time_s": 1832.5957145940458,
+          "rolling_time_s_per_km": 76.92307692307692,
+          "short": "F1",
+          "strip_length_out_m": 23823.744289722596,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              29.2053071664298,
+              29.2053071664298
+            ],
+            "motor_power_w": [
+              61317.126502062696,
+              61317.126502062696
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.320987654320987,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              33.52629482075079,
+              33.52629482075079
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.909465020576131,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 10.0,
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 2.0995200000000005,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "rolling_time_s": 3970.624048287099,
+          "rolling_time_s_per_km": 100.0,
+          "short": "F2",
+          "strip_length_out_m": 39706.24048287099,
+          "time_from": "LENGTH_OVER_SPEED"
+        }
+      ],
+      "published_plant_total_kwh_per_t": [
+        1000.0,
+        2000.0
+      ],
+      "route": {
+        "energy": {
+          "mill_drive_kwh_per_t": [
+            99.54872583041706,
+            99.54872583041706
+          ],
+          "reason": "",
+          "rewind_reel_kwh_per_t": 19.855967078189302,
+          "status": "COMPUTED",
+          "together_kwh_per_t": [
+            119.40469290860636,
+            119.40469290860636
+          ],
+          "unwind_reel_braking_kwh_per_t": 17.386831275720166
+        },
+        "mass_rolled_kg": 2315.6679449610365,
+        "output_t_per_h": 0.9919241328906077,
+        "output_with_handling_t_per_h": null,
+        "rolling_time_s": 8404.276421389472,
+        "strip_length_out_m": 39706.24048287099
+      },
+      "sources": [
+        {
+          "id": "PG-EAA18",
+          "use": "foil production in Europe, 2014 data: 1173 kWh of purchased electricity per tonne, 2793 kWh per tonne with the fuels"
+        },
+        {
+          "id": "PG-EAA25",
+          "use": "foil stock and foil in Europe, 2022 data: 1523 kWh of electricity per tonne"
+        },
+        {
+          "id": "PG-GB21351",
+          "use": "the limits of a Chinese standard for foil below 0.01 mm, all energy carriers: 976, 1221 and 1871 kWh per tonne (grades 1 to 3)"
+        },
+        {
+          "id": "PG-YUN20",
+          "use": "one foil plant: 1749 kWh per tonne, against 1200 at the plant it compares itself with (unverified)"
+        }
+      ],
+      "statement": "Computed figures, no limits: not counted in the marks above.",
+      "status": "COMPUTED_FIGURES_NOT_LIMITS",
+      "title": "Output and drive energy"
+    },
     "passes": [
       {
         "estimate_names": {

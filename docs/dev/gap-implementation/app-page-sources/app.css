@@ -1006,6 +1006,15 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .breaks{border-top:2px solid var(--ink);margin-top:.9rem}
 .blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
 .blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
+/* issue 95: output, drive energy and the off-gauge length: plain tables of figures */
+.figs{border-top:2px solid var(--ink);margin-top:.9rem}.figs p{margin:.25rem 0}
+.figs ul{margin:.3rem 0;padding-left:1.1rem}.figs .fkey{font-size:.93rem}
+.figtab{max-width:72rem}.figtab .fg{text-align:right;font-variant-numeric:tabular-nums}
+.figtab tbody th{color:inherit;font-size:inherit}
+.figtab tr.rt th,.figtab tr.rt td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:860px){.figtab tbody th{display:block;border:0;padding:.1rem 0}
+.figtab td.fg{display:flex;justify-content:space-between;gap:.8rem;text-align:right}
+.figtab tr.rt th,.figtab tr.rt td{border-top:0}}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}

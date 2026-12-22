@@ -395,7 +395,7 @@
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
     // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
-    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v);
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -409,7 +409,7 @@
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>' + breakBlocks(v);
+    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');

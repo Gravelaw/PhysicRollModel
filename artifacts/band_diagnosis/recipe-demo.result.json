@@ -20404,6 +20404,446 @@
       ]
     },
     "not_supplied": false,
+    "off_gauge_length": {
+      "basis": [
+        "Outside = the thickness change of the speed states of \"Along the coil\" at that speed, the screw at its run position, is larger than the tolerance; a change at the tolerance is within it. A range covers the two gauge responses (roll gap open, work rolls touching).",
+        "Between two computed speeds the change is a straight line; a ramp from u1 to u2 at the rate a holds (u2^2 - u1^2) / (2 a) of strip. Threading includes the time the tension comes on. The run is at the run thickness by definition, so it adds nothing.",
+        "Per cent = of the strip the timeline rolls (the wraps left on the spool taken off)."
+      ],
+      "counted_in_the_table": false,
+      "limitations": [
+        "Each speed is taken as if steady: no gauge control over time, no operator, no delay. A mill with its control on should have less strip outside than the speed law alone gives.",
+        "The friction-against-speed law is not fitted to a plant, and the friction ends are two model assumptions: a mill can lie outside both.",
+        "Only the change with speed is in it: not the falling entry tension at the tail, the tension errors of the reels, the warming of the rolls or the stock's own thickness variation, each of which has its own row."
+      ],
+      "not_supplied": false,
+      "notes": [
+        "It rests on how friction changes with speed, and the tool's law for that is not fitted to a plant.",
+        "With friction held, speed does not reach the roll gap, so the thickness does not change.",
+        "No thickness: at those speeds the roll-gap model gives no result, so that strip is counted neither inside nor outside.",
+        "Published beside it: one foil-stock coil rolled with thickness control, 49.5 m of 20 677 m (0.24 %); a six-stand steel mill with thickness control, 0.5 to 0.7 % of the coil."
+      ],
+      "passes": [
+        {
+          "ends": [
+            {
+              "by_response": {
+                "gap_open": {
+                  "no_thickness_m": 0.0,
+                  "outside_m": 0.0
+                },
+                "rolls_touch": {
+                  "no_thickness_m": 0.0,
+                  "outside_m": 0.0
+                }
+              },
+              "end": "friction_held",
+              "no_thickness_m": 0.0,
+              "no_thickness_share": 0.0,
+              "outside_m": [
+                0.0,
+                0.0
+              ],
+              "outside_share": [
+                0.0,
+                0.0
+              ],
+              "phases": [
+                {
+                  "id": "threading",
+                  "no_thickness_m": 0.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "id": "ramp_up",
+                  "no_thickness_m": 0.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "id": "ramp_down",
+                  "no_thickness_m": 0.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "id": "tail",
+                  "no_thickness_m": 0.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              ],
+              "reason": "",
+              "status": "COMPUTED",
+              "words": "friction held"
+            },
+            {
+              "by_response": {
+                "gap_open": {
+                  "no_thickness_m": 40.81999999999999,
+                  "outside_m": 165.48510845232758
+                },
+                "rolls_touch": {
+                  "no_thickness_m": 40.81999999999999,
+                  "outside_m": 154.57690157923187
+                }
+              },
+              "end": "placeholder_law",
+              "no_thickness_m": 40.81999999999999,
+              "no_thickness_share": 0.0010285264843257244,
+              "outside_m": [
+                154.57690157923187,
+                165.48510845232758
+              ],
+              "outside_share": [
+                0.0038948171763657745,
+                0.004169667241664227
+              ],
+              "phases": [
+                {
+                  "id": "threading",
+                  "no_thickness_m": 18.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "id": "ramp_up",
+                  "no_thickness_m": 3.9099999999999966,
+                  "outside_m": [
+                    77.28845078961594,
+                    82.74255422616379
+                  ]
+                },
+                {
+                  "id": "ramp_down",
+                  "no_thickness_m": 3.9099999999999966,
+                  "outside_m": [
+                    77.28845078961594,
+                    82.74255422616379
+                  ]
+                },
+                {
+                  "id": "tail",
+                  "no_thickness_m": 15.0,
+                  "outside_m": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              ],
+              "reason": "",
+              "status": "COMPUTED",
+              "words": "friction from the tool's unfitted placeholder law"
+            }
+          ],
+          "held_words": "if the screw stays at its run position",
+          "label": "P4 35.1\u219218 \u00b5m (proposed)",
+          "pass_name": "P4, 35.1 \u2192 18 \u00b5m",
+          "phases": [
+            {
+              "exit_length_m": 18.0,
+              "id": "threading",
+              "words": "Threading"
+            },
+            {
+              "exit_length_m": 99.91,
+              "id": "ramp_up",
+              "words": "Speeding up"
+            },
+            {
+              "exit_length_m": 99.91,
+              "id": "ramp_down",
+              "words": "Slowing down"
+            },
+            {
+              "exit_length_m": 15.0,
+              "id": "tail",
+              "words": "Tail"
+            }
+          ],
+          "reason": "",
+          "sentence": "P4, 35.1 \u2192 18 \u00b5m, outside \u00b13 % at the head and tail: with friction held, 0 m of strip (0 % of the coil); with friction from the tool's unfitted placeholder law, 155 to 165 m of strip (0.389 to 0.417 % of the coil), and for 40.8 m more the tool has no thickness.",
+          "short": "P4",
+          "status": "COMPUTED",
+          "strip_rolled_m": 39687.84530304102,
+          "tolerance": {
+            "class": "thickness",
+            "judged_by": "not_stated",
+            "limit_fraction": 0.03,
+            "name": "GB/T 33143 ultra-high precision (catalogue)",
+            "origin": "catalogue",
+            "read_tag": "excerpt",
+            "sources": [
+              "BF-S2"
+            ],
+            "status": "COMPARED",
+            "unit": "fraction",
+            "value": 0.03
+          },
+          "tolerance_words": "\u00b13 %, the tightest published class that applies (GB/T 33143 ultra-high precision catalogue); you entered no tolerance"
+        }
+      ],
+      "published": [
+        {
+          "coil_m": 20677.0,
+          "id": "one_foil_stock_coil",
+          "off_gauge_m": 49.5,
+          "sentence": "one foil-stock coil rolled with thickness control, 49.5 m of 20 677 m (0.24 %)",
+          "share": [
+            0.0023939643081684965,
+            0.0023939643081684965
+          ],
+          "source": "TM-LC20"
+        },
+        {
+          "coil_m": null,
+          "id": "steel_tandem_mill",
+          "off_gauge_m": null,
+          "sentence": "a six-stand steel mill with thickness control, 0.5 to 0.7 % of the coil",
+          "share": [
+            0.005,
+            0.007
+          ],
+          "source": "PG-AND81"
+        }
+      ],
+      "sources": [
+        {
+          "id": "TM-LC20",
+          "use": "one foil-stock pass, 0.152 to 0.128 mm: 49.5 m outside the tolerance of 20 677 m, above 150 m/min, with 46 m ramps; a supplier's page"
+        },
+        {
+          "id": "PG-AND81",
+          "use": "steel, a six-stand tandem mill with thickness control: 0.5 to 0.7 % of the hot coil at head and tail; a carry-over from steel"
+        }
+      ],
+      "statement": "Computed figures, if the control did not correct it: the tool has no gauge control over time, and the screw is taken to stay at its run position. No limit, and not counted anywhere.",
+      "status": "COMPUTED_FIGURES_NOT_LIMITS",
+      "title": "Head and tail outside the thickness tolerance"
+    },
+    "output_energy": {
+      "basis": [
+        "Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where \"Along the coil\" ran for the pass, the strip its timeline rolls (the wraps left on the spool taken off).",
+        "Rolling time = strip length out / the pass's speed; where \"Along the coil\" ran for the pass, its timeline with threading, the speed changes and the tail.",
+        "Output = the mass rolled / the rolling time; with handling, / (the rolling time + the handling time you entered), once per pass.",
+        "Mill drive per tonne = the motor power of the mill-limit check at the pass's speed / the mass rolled per second. With friction held it is the same at every speed.",
+        "Rewind reel per tonne = the exit tension force x the strip speed / the mass rolled per second = the exit tension / the density. The braking power of the unwind reel is given beside and not taken off.",
+        "Whole route: the strip length out of the last checked pass, the rolling times added, the mass of a coil over that time, the energies per tonne added."
+      ],
+      "coil": {
+        "from": "setup_check.along_coil",
+        "mass_kg": 2315.667944961037,
+        "words": "the entry coil of P4 under \"How a coil is run\""
+      },
+      "counted_in_the_table": false,
+      "density_kg_m3": 2700.0,
+      "drives_only": "Energy at the drives only, not the plant's energy: published totals of foil plants are about 1000 to 2000 kWh per tonne. At foil gauge the friction power is overstated.",
+      "handling_time_s": null,
+      "limitations": [
+        "Drive energy only: not in it are the annealing, the oil and coolant pumps, the fume and oil cleaning, slitting, the losses of the reel drives and the energy of scrap rolled. The published plant totals count them, so the two are not like for like.",
+        "At foil gauge the roll-gap model has a large forward slip that overstates the friction power: the mill drive is an upper estimate there.",
+        "The coil mass is taken the same on every pass: edge trim, strip lost at the head and tail and breaks are not taken off. The rolling time has no stops, and the output none but the handling time you enter."
+      ],
+      "not_supplied": false,
+      "notes": [
+        "The mill drive therefore reads high on P3 and P4 (foil gauge).",
+        "No drive efficiency is entered, so drive and bearing losses are not in the mill drive.",
+        "The unwind reel brakes: 1.44 to 3.91 kWh per tonne on a pass, not taken off (some drives feed it back).",
+        "Coil: 2320 kg on every pass, from the entry coil of P4 under \"How a coil is run\".",
+        "Rolling time on P4: from \"Along the coil\", with threading, the speed changes and the tail; on the other passes: the strip length out over the pass's speed."
+      ],
+      "passes": [
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              17.766962228739782,
+              17.766962228739782
+            ],
+            "motor_power_w": [
+              262562.3390035583,
+              262562.3390035583
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 1.59746276631797,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              19.364424995057753,
+              19.364424995057753
+            ],
+            "unwind_reel_braking_kwh_per_t": 1.4360425225694449,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 9.5,
+          "label": "P1 0.26\u21920.133 mm (proposed)",
+          "mass_rolled_kg": 2315.667944961037,
+          "output_t_per_h": 14.778122203627944,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "P1, 0.26 \u2192 0.133 mm",
+          "rolling_time_s": 564.1044570475398,
+          "rolling_time_s_per_km": 105.26315789473684,
+          "short": "P1",
+          "strip_length_out_m": 5358.992341951628,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              22.168330794900406,
+              22.168330794900406
+            ],
+            "motor_power_w": [
+              185734.56368997248,
+              185734.56368997248
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 3.114267798065956,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              25.282598592966362,
+              25.282598592966362
+            ],
+            "unwind_reel_braking_kwh_per_t": 2.799577604553222,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 10.5,
+          "label": "P2 0.133\u21920.0684 mm (proposed)",
+          "mass_rolled_kg": 2315.667944961037,
+          "output_t_per_h": 8.3783738797645,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "P2, 0.133 \u2192 0.0684 mm",
+          "rolling_time_s": 994.9907609152976,
+          "rolling_time_s_per_km": 95.23809523809524,
+          "short": "P2",
+          "strip_length_out_m": 10447.402989610626,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              27.966309112528275,
+              27.966309112528275
+            ],
+            "motor_power_w": [
+              148807.1272792745,
+              148807.1272792745
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.580955212045803,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              32.54726432457408,
+              32.54726432457408
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.5566251328798963,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 13.0,
+          "label": "P3 68.4\u219235.1 \u00b5m (proposed)",
+          "mass_rolled_kg": 2315.667944961037,
+          "output_t_per_h": 5.320942662849,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "P3, 68.4 \u2192 35.1 \u00b5m",
+          "rolling_time_s": 1566.715736304544,
+          "rolling_time_s_per_km": 76.92307692307692,
+          "short": "P3",
+          "strip_length_out_m": 20367.30457195907,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              33.788635404280626,
+              33.788635404280626
+            ],
+            "motor_power_w": [
+              70939.91580399527,
+              70939.91580399527
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 8.93061272040752,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              42.71924812468815,
+              42.71924812468815
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.909465020576131,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 10.0,
+          "label": "P4 35.1\u219218 \u00b5m (proposed)",
+          "mass_rolled_kg": 2314.5951380733522,
+          "output_t_per_h": 2.0351555449042924,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "P4, 35.1 \u2192 18 \u00b5m",
+          "rolling_time_s": 4094.3025303041013,
+          "rolling_time_s_per_km": 103.1626307510925,
+          "short": "P4",
+          "strip_length_out_m": 39687.84530304102,
+          "time_from": "ALONG_THE_COIL_TIMELINE"
+        }
+      ],
+      "published_plant_total_kwh_per_t": [
+        1000.0,
+        2000.0
+      ],
+      "route": {
+        "energy": {
+          "mill_drive_kwh_per_t": [
+            101.69023754044909,
+            101.69023754044909
+          ],
+          "reason": "",
+          "rewind_reel_kwh_per_t": 18.22329849683725,
+          "status": "COMPUTED",
+          "together_kwh_per_t": [
+            119.91353603728635,
+            119.91353603728635
+          ],
+          "unwind_reel_braking_kwh_per_t": 11.701710280578695
+        },
+        "mass_rolled_kg": 2314.5951380733522,
+        "output_t_per_h": 1.1540736187692495,
+        "output_with_handling_t_per_h": null,
+        "rolling_time_s": 7220.113484571482,
+        "strip_length_out_m": 39687.84530304102
+      },
+      "sources": [
+        {
+          "id": "PG-EAA18",
+          "use": "foil production in Europe, 2014 data: 1173 kWh of purchased electricity per tonne, 2793 kWh per tonne with the fuels"
+        },
+        {
+          "id": "PG-EAA25",
+          "use": "foil stock and foil in Europe, 2022 data: 1523 kWh of electricity per tonne"
+        },
+        {
+          "id": "PG-GB21351",
+          "use": "the limits of a Chinese standard for foil below 0.01 mm, all energy carriers: 976, 1221 and 1871 kWh per tonne (grades 1 to 3)"
+        },
+        {
+          "id": "PG-YUN20",
+          "use": "one foil plant: 1749 kWh per tonne, against 1200 at the plant it compares itself with (unverified)"
+        }
+      ],
+      "statement": "Computed figures, no limits: not counted in the marks above.",
+      "status": "COMPUTED_FIGURES_NOT_LIMITS",
+      "title": "Output and drive energy"
+    },
     "passes": [
       {
         "estimate_names": {

@@ -85,6 +85,7 @@ from . import between_passes as bpw
 from . import break_indicators as brk
 from . import coil_course as ccourse
 from . import mill_limits as mlim
+from . import output_energy as outen
 from . import band_roll_stack as brs
 from . import spray_rows as bsr
 from . import recipe_record as rrec
@@ -2112,6 +2113,13 @@ SETUP_QUESTIONS = (
             'Thickness when the edge was last trimmed',
             'The result then shows, pass by pass, the reduction since that trim. "Don\'t know": '
             'it is left out.', unit='mm', lo_si=1e-9, hi_si=0.1),
+    # issue 95 rank 7: the time the mill stands between two coils, for the output with handling
+    _target('handling_time', 'setup_check.handling.time_s', 'number',
+            'Handling time between coils',
+            'How long the mill stands between two coils: coil change and threading. With "How a '
+            'coil is run" entered, leave out the threading, it is counted there. "Don\'t know": '
+            'the output with handling is not shown.',
+            unit='min', lo_si=0.0, hi_si=outen.HANDLING_MAX_S),
 )
 
 
@@ -2244,17 +2252,20 @@ SETUP_ADDON_GROUPS = (
      'What the order asks of the product: the thickness class or your own tolerance, the '
      'flatness limit, the pinhole standard and grade, and how large the disturbances along the '
      'coil are. Without them the tool uses the catalogue\'s classes of the product and says '
-     'which. The stock and its edge trim are only set beside published figures.',
+     'which. The stock and its edge trim are only set beside published figures, and the '
+     'handling time only gives the output.',
      ('thickness_class', 'thickness_tolerance', 'flatness_limit', 'flatness_measured_as',
       'pinhole_standard', 'pinhole_grade', 'weighed_piece_length', 'disturbance_hardness',
       'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
       'disturbance_speed', 'disturbance_stock_gauge',
-      'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness')),
+      'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness',
+      'handling_time')),
 )
 SETUP_ADDON_SUBHEADINGS = {
     'product_targets': (('The stock and its edge trim',
                          ('stock_flatness', 'stock_crown', 'stock_trim',
-                          'stock_trim_thickness')),)}
+                          'stock_trim_thickness')),
+                        ('Between two coils', ('handling_time',)))}
 for _q_ in SETUP_ADDON_GROUPS[0][3]:
     ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
 
@@ -2914,6 +2925,7 @@ SECTIONS = {
                                            ('value_i_units', 'measured_as'), APP_PROV),
     'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
     'setup_check.stock': ('the stock', (), APP_PROV),
+    'setup_check.handling': ('the handling time', (), APP_PROV),
     # SPEC25 package 9: how a coil is run, the reel drives, the speed law
     'setup_check.along_coil': ('how a coil is run', (), APP_PROV),
     'mill_limits.entry_reel_drive': ('the unwind reel drive', (), APP_PROV),
@@ -11582,6 +11594,8 @@ def _setup_line(vals):
         bits.append(f'{n} disturbance size{"s" if n > 1 else ""}')
     if any(not _empty(vals.get(q)) for q in SETUP_ADDON_GROUPS[0][3] if q.startswith('stock_')):
         bits.append('the stock')
+    if not _empty(vals.get('handling_time')):
+        bits.append('the handling time')
     return ', '.join(bits) or None
 
 
@@ -13938,6 +13952,9 @@ def setup_view(result):
         # issue 95 rank 5 (added key): the strip break indicators, apart from every row, count
         # and mark above (None in a result made before them)
         'break_indicators': break_view(sc_, names_case),
+        # issue 95 rank 7 (added key): output and drive energy, computed figures apart from every
+        # row, count and mark above (None in a result made before them)
+        'output_energy': output_view(sc_, names_case),
     })
 
 
@@ -13996,6 +14013,50 @@ def break_view(sc_, names):
                                for r in st['rows'] if r['status'] != 'NOT_ENTERED'],
                       'missing': [r['name'] for r in st['rows'] if r['status'] == 'NOT_ENTERED'],
                       'source_line': _sources_line(st['sources'], st['note'])}}
+
+
+def output_view(sc_, names):
+    """``setup_check.output_energy`` for the page (issue 95 rank 7): the table (a row per checked
+    pass and the whole route), the sentence on what the energy is, and the notes. No status and no
+    mark of the limits. None without the block."""
+    b = sc_.get('output_energy')
+    if not isinstance(b, dict):
+        return None
+    if breport._bad(b):
+        return {'available': False, 'title': outen.TITLE,
+                'reason': 'Output and drive energy could not be computed; nothing else in the '
+                          'result depends on them.'}
+    t = outen.energy_table(b)
+    return {'available': True, 'title': b['title'], 'statement': b['statement'],
+            'drives_only': b['drives_only'], 'head': t['head'],
+            'rows': [{'pass_id': None if x['id'] == 'route' else pass_id(x['id']),
+                      'route': x['id'] == 'route', 'cells': x['cells']} for x in t['rows']],
+            'notes': [clean(breport.sc_plain(x, names)) for x in b['notes']],
+            'source_line': _sources_line(b['sources'], 'the plant totals')}
+
+
+def off_gauge_view(sc_):
+    """``setup_check.off_gauge_length`` for the card "Along the coil" (issue 95 rank 7): per pass
+    its table or the reason it is not assessed. None without the block."""
+    b = sc_.get('off_gauge_length')
+    if not isinstance(b, dict) or b.get('not_supplied'):
+        return None
+    if breport._bad(b):
+        return {'available': False, 'title': outen.OG_TITLE,
+                'reason': 'This part could not be computed; nothing else in the result depends '
+                          'on it.'}
+    passes = []
+    for p in b['passes']:
+        done = p['status'] == 'COMPUTED'
+        t = outen.off_gauge_table(p) if done else {'head': [], 'rows': []}
+        passes.append({
+            'label': p['label'], 'pass_id': pass_id(p['label']), 'pass_name': p['pass_name'],
+            'assessed': done, 'head': t['head'], 'rows': t['rows'],
+            'text': clean(f'{p["pass_name"]}. Tolerance: {p["tolerance_words"]}.' if done
+                          else p['sentence'])})
+    return {'available': True, 'title': b['title'], 'statement': b['statement'],
+            'passes': passes, 'notes': [clean(x) for x in b['notes']],
+            'source_line': _sources_line(b['sources'], 'the two figures beside it')}
 
 
 def _estimate_note(sc_, passes):
@@ -15294,6 +15355,8 @@ def along_coil_view(result):
            'inputs': inputs, 'limitations': lims,
            'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
            'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
+    # issue 95 rank 7 (added key): the strip outside the tolerance at head and tail
+    out['off_gauge'] = off_gauge_view(sc_)
     out['recipe_states'] = recipe_states_view(result)        # SPEC27 package 7: its first fold
     w = recipe_waits_line(result) if out['recipe_states'].get('available') else ''
     if w:                                     # SPEC30 package 11 (only with waits entered)
