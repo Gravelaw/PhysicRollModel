@@ -1,5 +1,7 @@
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
+  // issue 99: "Find causes" shows the kinds of fault of step 1's kind question, each a button that
+  // starts there with that kind chosen; "Check a set-up" what a check covers (band_plain.SETUP_COVERS)
   var WAY_ART = {
     causes: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="4" width="98" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<rect x="26" y="4" width="6" height="72" fill="var(--ink)"/><rect x="62" y="4" width="5" height="72" fill="var(--ink)" opacity=".7"/>' +
@@ -14,11 +16,15 @@
     S.view = 'front';
     setTopbar();
     var keep = S.wayIn ? '<p class="small soft">Your answers are kept: choose a card to go on.</p>' : '';
-    app.innerHTML = '<div class="wrap front"><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
+    app.innerHTML = '<div class="wrap front"><p class="front-lead">' + esc(M.engine.app.sentence) + '</p><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
       M.ways_in.map(function (w) {
-        return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
-          '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+        var on = S.wayIn === w.id;
+        return '<section class="way" data-way-card="' + esc(w.id) + '" aria-labelledby="way-t-' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><div class="wayhead"><div><h3 class="t" id="way-t-' + esc(w.id) + '">' + esc(w.title) + '</h3>' +
+          '<p class="s">' + esc(w.sentence) + '</p></div>' + (WAY_ART[w.id] || '') + '</div>' + (w.kinds_question ? frontKinds(Q[w.kinds_question], on) : '') +
+          (w.covers.length ? '<p class="wayh" id="way-c-' + esc(w.id) + '">What it covers</p><ul class="waycovers" aria-labelledby="way-c-' + esc(w.id) + '">' + w.covers.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="waygo"><button type="button" class="btn primary" data-way="' + esc(w.id) + '" aria-describedby="way-t-' + esc(w.id) + '">' + esc(w.button) + '</button>' +
+          (w.kinds_question ? '<span class="small soft">Not sure of the kind? Start here and choose it in step 1.</span>' : '') + '</p></section>';
+      }).join('') + '</div>' + frontExamples() + '</div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
     // the question takes the focus when the person came from another screen; on a fresh page the
@@ -26,6 +32,18 @@
     var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
     if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
+  }
+  // the groups, order and words of the kind question itself; what stands in brackets goes on a
+  // second, quieter line of the button
+  function frontKinds(q, on) {
+    var k = val(q.id) || 'bands', given = on && S.touched[q.id];
+    return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
+      return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
+        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
+          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
   // a worked example on its own way in (no third card)

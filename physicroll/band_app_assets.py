@@ -12,14 +12,14 @@ PAGE_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="band-app-token" content="{token}">
-<title>Band screening</title>
+<title>PhysicRoll</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/vendor/echarts.min.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#app">Skip to the content</a>
-<main id="app" tabindex="-1"><p>Loading the band screening tool.</p></main>
+<main id="app" tabindex="-1"><p>Loading PhysicRoll.</p></main>
 <noscript><p>This page needs JavaScript (it runs only on this computer).</p></noscript>
 </body>
 </html>
@@ -58,8 +58,11 @@ white-space:nowrap}
 /* layout */
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:12px 16px;
 border-bottom:1px solid var(--line);background:var(--card)}
-.topbar .brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.topbar .brand{display:flex;flex-direction:column;min-width:0}
 .topbar .brand small{color:var(--soft)}
+.topbar h1{margin:0}
+.topbar .appline{flex:1 1 17rem;max-width:25rem;margin:0 auto 0 0;font-size:.82rem;line-height:1.35;color:var(--soft);
+border-left:3px solid var(--orange);padding:.05rem .6rem}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
 .btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);
 background:var(--card);border-radius:6px;padding:.45rem .8rem;min-height:40px}
@@ -325,7 +328,8 @@ svg .spray{opacity:.11}
 @media print{.noprint{display:none!important}.trust details{display:block}.trust details>summary{display:none}
 .trust details>*{display:block!important}.detail{display:none}}
 @media (max-width:860px){.runbar{padding:8px 12px;gap:.4rem .6rem}.runbar .msg{flex-basis:100%;font-size:.82rem;order:3}
-.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small{display:none}
+.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small,.topbar .appline{display:none}
+.topbar .brand{margin-right:auto}
 .wrap{padding:12px}.card{padding:12px}}
 .progress .short{display:none}
 @media (max-width:860px){.runbar .seg label{padding:.3rem .5rem}.runbar .btn.primary{padding:.45rem .7rem}
@@ -439,14 +443,25 @@ svg .bender{fill:none;stroke:var(--orange);stroke-width:2.4}
 --out:#fca5a5;--out-bg:#3a1414;--dep:#fdba74;--dep-bg:#3a1f0b;--na:#d1d8e3;--na-bg:#242c39;
 --more:#7fb0ff;--less:#ff9a62;--free:#5fd4e6;--end:#fbbf24;--track:#465163;--now:#f3f4f6;
 --ends:#2a1d0c;--ends-line:#b77412}}
-.front{max-width:900px}
-.front-q{font-size:1.6rem;margin:1.2rem 0 .8rem}
-.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:.4rem 0 1rem}
-.way{display:flex;flex-direction:column;gap:.5rem;text-align:left;border:2px solid var(--line);border-radius:10px;
-padding:14px;background:var(--card);min-height:100%}
-.way:hover{border-color:var(--ink)}.way[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--orange) inset}
-.way svg{width:100%;max-width:320px;height:auto;display:block}
-.way .t{font-weight:700;font-size:1.15rem}.way .s{color:var(--soft)}
+.front{max-width:1180px}
+.front-lead{font-size:1.1rem;max-width:56rem;margin:.5rem 0 .2rem;text-wrap:pretty}
+.front-q{font-size:1.45rem;margin:.9rem 0 .6rem}
+.ways{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:.4rem 0 .8rem}
+.way{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;
+padding:16px 18px;background:var(--card);min-width:0}
+.way[aria-current=true]{border-color:var(--ink)}
+.wayhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.wayhead svg{flex:none;width:112px;height:auto;display:block;margin-top:.15rem}
+.way .t{font-size:1.2rem;margin:0}.way .s{color:var(--soft);margin:.25rem 0 0;text-wrap:pretty}
+.wayh{margin:.75rem 0 .3rem;font-size:.86rem;font-weight:600;color:var(--soft)}
+.wayrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.waykind{text-align:left;padding:.35rem .75rem;min-height:52px;background:var(--paper);line-height:1.3}
+.waykind .wk{display:block;font-weight:600}.waykind .wkh{display:block;font-size:.84rem;color:var(--soft)}
+.waykind:hover{border-color:var(--ink)}.waykind[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.waycovers{margin:0;padding:0;list-style:none}
+.waycovers li{border-top:1px solid var(--line);padding:.68rem 0}
+.waycovers li:first-child{border-top:0}
+.waygo{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin:auto 0 0;padding-top:1rem}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
@@ -723,6 +738,7 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
 .runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
 .front-ex{font-size:.95rem}
+.wayhead svg{display:none}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
 /* interface review package 4: the input steps. Where a value comes from as one small control at
@@ -1183,19 +1199,19 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 /* issue 96: the laptop view for variable resolution. Up to 1366 px wide nothing changes. Wider,
    the content column grows with the window (1180 px at 1366, about 1600 at 1920, at most 1880);
    the top bar and the run bar line up with it (on the front screen and the input steps the column
-   stops at 1120 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
+   stops at 1400 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
    drawings up to a calm width), running text keeps a readable line length; from 1600 px "Take it with you" sits beside
    "How far to trust this"; from 2200 px the type is one step larger. Screen only: print as before */
 @media screen and (min-width:1367px){
 :root{--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1880px);--measure:42em}
 :root:has(#app .inputgrid){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1600px)}
-:root:has(#app .front){--col:clamp(900px,calc(900px + (100vw - 1366px) * .4),1120px)}
+:root:has(#app .front){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .4),1400px)}
 .wrap,.front{max-width:var(--col)}
 .topbar,.runbar{padding-left:max(16px,calc((100% - var(--col)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--col)) / 2 + 16px))}
 .connbar p,.errbar p{max-width:calc(var(--col) - 32px)}
 .appfoot{max-width:var(--col)}
 /* running text: a readable line, never the whole column */
-.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
+.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
 .acdet>summary .act,.evid,.flags{max-width:var(--measure)}
 .wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
 /* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
@@ -1216,10 +1232,11 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .wrap.result>#trust+section.card.noprint{grid-column:2}
 }
 @media screen and (min-width:2200px){html{font-size:17px}body{font-size:17px}}
+@media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}
 '''
 
 APP_JS = r''''use strict';
-/* Band screening page. Vanilla JavaScript, no external assets. Everything a person reads
+/* The PhysicRoll page. Vanilla JavaScript, no external assets. Everything a person reads
    comes from the plain-language layer (physicroll.band_plain) through the API. */
 (function () {
   var TOKEN = document.querySelector('meta[name="band-app-token"]').content;
@@ -2935,6 +2952,8 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ front screen
   // SPEC24 package 10: "What do you want to solve?", one card per way in (band_plain.WAYS_IN)
+  // issue 99: "Find causes" shows the kinds of fault of step 1's kind question, each a button that
+  // starts there with that kind chosen; "Check a set-up" what a check covers (band_plain.SETUP_COVERS)
   var WAY_ART = {
     causes: '<svg viewBox="0 0 160 80" aria-hidden="true"><rect x="6" y="4" width="98" height="72" fill="var(--strip)" stroke="var(--strip-edge)"/>' +
       '<rect x="26" y="4" width="6" height="72" fill="var(--ink)"/><rect x="62" y="4" width="5" height="72" fill="var(--ink)" opacity=".7"/>' +
@@ -2949,11 +2968,15 @@ APP_JS = r''''use strict';
     S.view = 'front';
     setTopbar();
     var keep = S.wayIn ? '<p class="small soft">Your answers are kept: choose a card to go on.</p>' : '';
-    app.innerHTML = '<div class="wrap front"><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
+    app.innerHTML = '<div class="wrap front"><p class="front-lead">' + esc(M.engine.app.sentence) + '</p><h2 class="front-q">What do you want to solve?</h2>' + keep + '<div class="ways">' +
       M.ways_in.map(function (w) {
-        return '<button type="button" class="way" data-way="' + esc(w.id) + '"' + (S.wayIn === w.id ? ' aria-current="true"' : '') + '>' + (WAY_ART[w.id] || '') +
-          '<span class="t">' + esc(w.title) + '</span><span class="s">' + esc(w.sentence) + '</span></button>';
-      }).join('') + '</div>' + frontExamples() + '<p class="screening-note">Both ways use a screening model that has not been compared with plant data.</p></div>';
+        var on = S.wayIn === w.id;
+        return '<section class="way" data-way-card="' + esc(w.id) + '" aria-labelledby="way-t-' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><div class="wayhead"><div><h3 class="t" id="way-t-' + esc(w.id) + '">' + esc(w.title) + '</h3>' +
+          '<p class="s">' + esc(w.sentence) + '</p></div>' + (WAY_ART[w.id] || '') + '</div>' + (w.kinds_question ? frontKinds(Q[w.kinds_question], on) : '') +
+          (w.covers.length ? '<p class="wayh" id="way-c-' + esc(w.id) + '">What it covers</p><ul class="waycovers" aria-labelledby="way-c-' + esc(w.id) + '">' + w.covers.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+          '<p class="waygo"><button type="button" class="btn primary" data-way="' + esc(w.id) + '" aria-describedby="way-t-' + esc(w.id) + '">' + esc(w.button) + '</button>' +
+          (w.kinds_question ? '<span class="small soft">Not sure of the kind? Start here and choose it in step 1.</span>' : '') + '</p></section>';
+      }).join('') + '</div>' + frontExamples() + '</div>';
     renderDrawer();
     histSet({screen: 'front'}); schedulePersist();
     // the question takes the focus when the person came from another screen; on a fresh page the
@@ -2961,6 +2984,18 @@ APP_JS = r''''use strict';
     var q = app.querySelector('.front-q'), here = document.activeElement && document.activeElement !== document.body;
     if (q) { q.setAttribute('tabindex', '-1'); if (here) { q.focus({preventScroll: true}); } }
     window.scrollTo(0, 0);
+  }
+  // the groups, order and words of the kind question itself; what stands in brackets goes on a
+  // second, quieter line of the button
+  function frontKinds(q, on) {
+    var k = val(q.id) || 'bands', given = on && S.touched[q.id];
+    return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
+      return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
+        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
+          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
   }
   // interface review package 3 (finding 5): one line of links under the two cards, each opening
   // a worked example on its own way in (no third card)
@@ -3717,7 +3752,7 @@ APP_JS = r''''use strict';
     var bar = [['shortlist', 'Shortlist']];
     if (sum.history_view) { bar.push(['history', 'Before it started']); }
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
-    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
+    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
     part('The headline', function () {
       h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
@@ -3766,7 +3801,7 @@ APP_JS = r''''use strict';
     else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
-    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
+    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ' summary</strong> — ' + esc(sum.case_name) + '</p>';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
@@ -4322,22 +4357,17 @@ APP_JS = r''''use strict';
   // ------------------------------------------------------------------ the set-up path (SPEC24 package 10)
   // Words, order and status marks are the report's set-up part, sent by band_plain; the page
   // draws every bar from the numbers of its own label (L17) and never computes a margin.
-  var TOPBAR_SUB = {front: 'A screening model, not compared with plant data',
-    causes: 'Shortlist of causes from a screening model, not compared with plant data',
-    setup: 'Margins from a screening model against published limits: not a verdict',
-    faults: 'Causes from published rules, not a model and not a finding'};      // issue 95 (rank 2)
-  // the app's title by way in (finding 9): a set-up check is not a band screening
-  var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', setup: 'Set-up check'};
+  // issue 99: the header is the same on every screen (the app's name, its subtitle and one
+  // standing line true for both ways in; each result carries its own statement); the tab's
+  // title says which way in is open
+  var TITLE_WAY = {front: '', causes: 'Find causes - ', setup: 'Set-up check - '};
   function setTopbar(kind) {
     var k = kind || (S.view === 'front' ? 'front' : way());
-    var sm = document.querySelector('.topbar .brand small'), t = document.querySelector('.topbar .brand h1');
-    if (sm) { sm.textContent = TOPBAR_SUB[k]; }
-    if (t) { t.textContent = TOPBAR_TITLE[k] || TOPBAR_TITLE.causes; }
-    S.titleKind = TOPBAR_TITLE[k] ? k : 'causes';       // issue 95 (rank 2): 'faults' is titled as causes
+    S.titleKind = TITLE_WAY[k] === undefined ? 'causes' : k;       // issue 95 (rank 2): 'faults' is titled as causes
     paintTitle();
   }
   // interface review package 3: "Done - ..." in the tab title until a finished run is opened
-  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TOPBAR_TITLE[S.titleKind || 'front']; }
+  function paintTitle() { document.title = (S.doneRun ? 'Done - ' : '') + TITLE_WAY[S.titleKind || 'front'] + M.engine.app.name; }
   // the status marks of the report (one mark per kind; the words beside it carry the meaning)
   var SC_MARK = {
     within: '<circle cx="6" cy="6" r="5"/><path d="M3.3 6.2l1.9 1.9 3.6-3.9" class="k"/>',
@@ -8150,10 +8180,11 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
+    var t = e.target.closest('[data-way],[data-way-kind],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
+    else if (d.wayKind) { chooseKind(d.wayKind); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
       pickPassTab(d.pass); rerenderResult();
@@ -8912,6 +8943,14 @@ APP_JS = r''''use strict';
     if (changed) { touch(); scheduleCheck(); }
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
+  // issue 99: a kind of fault on the front page is the answer of step 1's kind question, given as
+  // its own choice there gives it (bands is "nothing chosen"), and opens that step
+  function chooseKind(kind) {
+    var v = kind === 'bands' ? null : kind;
+    if (!same(val('fault_kind') || null, v)) { setVal('fault_kind', v); }
+    S.step = 'see';
+    chooseWay('causes');
+  }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
@@ -8991,14 +9030,15 @@ APP_JS = r''''use strict';
     var b = d.build || {}, bits = [];
     if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
     if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
-    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+    return M.engine.app.name + ' ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
   }
 
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
-    bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
+    bar.innerHTML = '<div class="brand"><h1>' + esc(M.engine.app.name) + '</h1><small>' + esc(M.engine.app.subtitle) + '</small></div>' +
+      '<p class="appline">' + esc(M.engine.app.line) + '</p>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';

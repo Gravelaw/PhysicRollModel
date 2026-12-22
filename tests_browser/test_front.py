@@ -19,7 +19,7 @@ class FrontScreen(BrowserCase):
                 cards = page.locator('#app [data-way]')
                 self.assertEqual(cards.count(), 2)
                 for way, title in WAYS.items():
-                    self.assertIn(title, page.inner_text(f'[data-way="{way}"]'))
+                    self.assertIn(title, page.inner_text(f'[data-way-card="{way}"]'))
                 links = page.eval_on_selector_all(
                     '#app [data-example]', 'els => els.map(e => e.dataset.example)')
                 self.assertEqual(tuple(links), FRONT_EXAMPLES)
@@ -29,9 +29,9 @@ class FrontScreen(BrowserCase):
                         page.set_viewport_size({'width': w, 'height': h})
                         self.screenshot(page, f'i95-kinds3-front-{w}', full_page=False)
                     page.set_viewport_size(VIEWPORTS[vp])
-                # the keyboard reaches both cards
+                # the keyboard reaches both cards (issue 99: the ten kinds of fault come before)
                 reached = set()
-                for _ in range(12):
+                for _ in range(20):
                     page.keyboard.press('Tab')
                     w = page.evaluate("document.activeElement.getAttribute('data-way')")
                     if w:

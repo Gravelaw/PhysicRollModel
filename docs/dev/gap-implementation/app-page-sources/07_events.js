@@ -266,10 +266,11 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-way],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
+    var t = e.target.closest('[data-way],[data-way-kind],[data-front],[data-pass],[data-sens],[data-step],[data-run],[data-cause],[data-answer],[data-check],[data-update],[data-discard],[data-open-run],[data-rerun],[data-cancel],[data-back-input],[data-goto],[data-report],[data-download],[data-print],[data-drawer],[data-trywhatif],[data-wstep],[data-list-add],[data-list-del],[data-route-use],[data-band-add],[data-band-del],[data-band-clear],[data-noz],[data-noz-reset],[data-noz-init],[data-defaults],[data-new],[data-mark],[data-clear-group],[data-open-section],[data-est-row],[data-est-all],[data-jump],[data-example],[data-prov],[data-prov-reset],[data-reload],[data-runs-retry],[data-del-ask],[data-del-keep],[data-del-yes],[data-quit],[data-open-folder],[data-sheet-get],[data-sheet-fill],[data-sheet-note-close]');
     if (!t) { var m = e.target.closest('.mark'); if (m) { showTip(m); } return; }
     var d = t.dataset;
     if (d.way) { chooseWay(d.way); }
+    else if (d.wayKind) { chooseKind(d.wayKind); }
     else if (d.front) { stopPoll(); renderFront(); }
     else if (d.pass) {
       pickPassTab(d.pass); rerenderResult();
@@ -1028,6 +1029,14 @@
     if (changed) { touch(); scheduleCheck(); }
     goStep(changed || stepIds().indexOf(S.step) < 0 ? w.first_step : S.step);
   }
+  // issue 99: a kind of fault on the front page is the answer of step 1's kind question, given as
+  // its own choice there gives it (bands is "nothing chosen"), and opens that step
+  function chooseKind(kind) {
+    var v = kind === 'bands' ? null : kind;
+    if (!same(val('fault_kind') || null, v)) { setVal('fault_kind', v); }
+    S.step = 'see';
+    chooseWay('causes');
+  }
 
   document.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('rb-chips')) { barFade(); } }, true);
   // SPEC28 5.4: the skip link (the first element of the page) puts the focus on the content; the
@@ -1107,14 +1116,15 @@
     var b = d.build || {}, bits = [];
     if (b.commit && b.commit !== 'unknown') { bits.push('build ' + String(b.commit).slice(0, 7)); }
     if (b.build_date) { bits.push(String(b.build_date).slice(0, 10)); }
-    return 'Band Screening ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+    return M.engine.app.name + ' ' + (d.version || pkg) + (bits.length ? ' (' + bits.join(', ') + ')' : '');
   }
 
   // ------------------------------------------------------------------ start
   function topbar() {
     var bar = document.createElement('header');
     bar.className = 'topbar';
-    bar.innerHTML = '<div class="brand"><h1>Band screening</h1><small>A screening model, not compared with plant data</small></div>' +
+    bar.innerHTML = '<div class="brand"><h1>' + esc(M.engine.app.name) + '</h1><small>' + esc(M.engine.app.subtitle) + '</small></div>' +
+      '<p class="appline">' + esc(M.engine.app.line) + '</p>' +
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';

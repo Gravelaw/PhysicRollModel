@@ -489,8 +489,10 @@ class Questions(unittest.TestCase):
         _, title, text = bpl.WAYS_IN[0][:3]
         self.assertEqual(title, 'Find causes of a fault on the strip or coil')
         self.assertEqual(text.count('. ') + text.endswith('.'), 1, 'one short sentence')
+        # issue 99: the kinds are the card's buttons, drawn from the kind question
+        labels = ' '.join(w for _, w in bpl.QUESTION_BY_ID['fault_kind'].choices).lower()
         for w in ('stains', 'wrinkles'):
-            self.assertIn(w, text)
+            self.assertIn(w, labels)
 
 
 class AppRun(ServerCase):

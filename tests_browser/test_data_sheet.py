@@ -89,7 +89,7 @@ class DataSheet(BrowserCase):
                     elif form == 'json':
                         self.assertEqual(json.loads(data)['sheet'], bs.FORMAT)
                     else:
-                        self.assertIn(b'Data sheet for the band screening app', data)
+                        self.assertIn(b'Data sheet for PhysicRoll', data)
                         self.assertNotIn(b'<script', data.lower())
                     # the focus is back on the link the dialog was opened from
                     self.assertTrue(page.evaluate(

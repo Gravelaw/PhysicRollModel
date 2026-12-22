@@ -26,8 +26,11 @@ white-space:nowrap}
 /* layout */
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:12px 16px;
 border-bottom:1px solid var(--line);background:var(--card)}
-.topbar .brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.topbar .brand{display:flex;flex-direction:column;min-width:0}
 .topbar .brand small{color:var(--soft)}
+.topbar h1{margin:0}
+.topbar .appline{flex:1 1 17rem;max-width:25rem;margin:0 auto 0 0;font-size:.82rem;line-height:1.35;color:var(--soft);
+border-left:3px solid var(--orange);padding:.05rem .6rem}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
 .btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);
 background:var(--card);border-radius:6px;padding:.45rem .8rem;min-height:40px}
@@ -293,7 +296,8 @@ svg .spray{opacity:.11}
 @media print{.noprint{display:none!important}.trust details{display:block}.trust details>summary{display:none}
 .trust details>*{display:block!important}.detail{display:none}}
 @media (max-width:860px){.runbar{padding:8px 12px;gap:.4rem .6rem}.runbar .msg{flex-basis:100%;font-size:.82rem;order:3}
-.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small{display:none}
+.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small,.topbar .appline{display:none}
+.topbar .brand{margin-right:auto}
 .wrap{padding:12px}.card{padding:12px}}
 .progress .short{display:none}
 @media (max-width:860px){.runbar .seg label{padding:.3rem .5rem}.runbar .btn.primary{padding:.45rem .7rem}
@@ -407,14 +411,25 @@ svg .bender{fill:none;stroke:var(--orange);stroke-width:2.4}
 --out:#fca5a5;--out-bg:#3a1414;--dep:#fdba74;--dep-bg:#3a1f0b;--na:#d1d8e3;--na-bg:#242c39;
 --more:#7fb0ff;--less:#ff9a62;--free:#5fd4e6;--end:#fbbf24;--track:#465163;--now:#f3f4f6;
 --ends:#2a1d0c;--ends-line:#b77412}}
-.front{max-width:900px}
-.front-q{font-size:1.6rem;margin:1.2rem 0 .8rem}
-.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:.4rem 0 1rem}
-.way{display:flex;flex-direction:column;gap:.5rem;text-align:left;border:2px solid var(--line);border-radius:10px;
-padding:14px;background:var(--card);min-height:100%}
-.way:hover{border-color:var(--ink)}.way[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--orange) inset}
-.way svg{width:100%;max-width:320px;height:auto;display:block}
-.way .t{font-weight:700;font-size:1.15rem}.way .s{color:var(--soft)}
+.front{max-width:1180px}
+.front-lead{font-size:1.1rem;max-width:56rem;margin:.5rem 0 .2rem;text-wrap:pretty}
+.front-q{font-size:1.45rem;margin:.9rem 0 .6rem}
+.ways{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:.4rem 0 .8rem}
+.way{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;
+padding:16px 18px;background:var(--card);min-width:0}
+.way[aria-current=true]{border-color:var(--ink)}
+.wayhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.wayhead svg{flex:none;width:112px;height:auto;display:block;margin-top:.15rem}
+.way .t{font-size:1.2rem;margin:0}.way .s{color:var(--soft);margin:.25rem 0 0;text-wrap:pretty}
+.wayh{margin:.75rem 0 .3rem;font-size:.86rem;font-weight:600;color:var(--soft)}
+.wayrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.waykind{text-align:left;padding:.35rem .75rem;min-height:52px;background:var(--paper);line-height:1.3}
+.waykind .wk{display:block;font-weight:600}.waykind .wkh{display:block;font-size:.84rem;color:var(--soft)}
+.waykind:hover{border-color:var(--ink)}.waykind[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.waycovers{margin:0;padding:0;list-style:none}
+.waycovers li{border-top:1px solid var(--line);padding:.68rem 0}
+.waycovers li:first-child{border-top:0}
+.waygo{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin:auto 0 0;padding-top:1rem}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
@@ -691,6 +706,7 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
 .runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
 .front-ex{font-size:.95rem}
+.wayhead svg{display:none}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
 /* interface review package 4: the input steps. Where a value comes from as one small control at
@@ -1151,19 +1167,19 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 /* issue 96: the laptop view for variable resolution. Up to 1366 px wide nothing changes. Wider,
    the content column grows with the window (1180 px at 1366, about 1600 at 1920, at most 1880);
    the top bar and the run bar line up with it (on the front screen and the input steps the column
-   stops at 1120 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
+   stops at 1400 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
    drawings up to a calm width), running text keeps a readable line length; from 1600 px "Take it with you" sits beside
    "How far to trust this"; from 2200 px the type is one step larger. Screen only: print as before */
 @media screen and (min-width:1367px){
 :root{--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1880px);--measure:42em}
 :root:has(#app .inputgrid){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1600px)}
-:root:has(#app .front){--col:clamp(900px,calc(900px + (100vw - 1366px) * .4),1120px)}
+:root:has(#app .front){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .4),1400px)}
 .wrap,.front{max-width:var(--col)}
 .topbar,.runbar{padding-left:max(16px,calc((100% - var(--col)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--col)) / 2 + 16px))}
 .connbar p,.errbar p{max-width:calc(var(--col) - 32px)}
 .appfoot{max-width:var(--col)}
 /* running text: a readable line, never the whole column */
-.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
+.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
 .acdet>summary .act,.evid,.flags{max-width:var(--measure)}
 .wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
 /* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
@@ -1184,3 +1200,4 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .wrap.result>#trust+section.card.noprint{grid-column:2}
 }
 @media screen and (min-width:2200px){html{font-size:17px}body{font-size:17px}}
+@media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}

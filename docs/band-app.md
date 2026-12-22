@@ -1,6 +1,8 @@
-# Band app: guided band screening in your browser
+# PhysicRoll: screening for aluminium cold and foil rolling
 
-The band app is a front door to the band screening tool (`docs/band-diagnosis.md`) for people who
+PhysicRoll is the guided app of this repository. It was called "Band Screening" up to version
+0.3.0rc1; this guide, the module names and some file names still say "band app". It is a front door
+to the screening engine (`docs/band-diagnosis.md`) for people who
 know the mill and the product but not the model: a plant supervisor, a quality engineer, an
 operator. It asks three short sets of questions, runs the screening on this computer and shows
 the result as pictures: which few causes fit what you saw, what to check next, and how far to
@@ -33,30 +35,37 @@ uses only the Python standard library and opens in the web browser you already h
 ### Installing on Windows
 
 **Where to get the installer.** Once a version is published, download
-`band-screening-setup-<version>.exe` from the repository's Releases page (GitHub, "Releases");
+`physicroll-setup-<version>.exe` from the repository's Releases page (GitHub, "Releases");
 `SHA256SUMS.txt` beside it holds its checksum. Until then, and for a build of a change not yet
 released, the installer is built on GitHub by the workflow "Windows app" (its job "Windows
 frozen app, installer and smoke test") on every change to the app. Open a finished run of that
-workflow under "Actions" and download the artifact `band-screening-setup-<version>-<commit>`; it
+workflow under "Actions" and download the artifact `physicroll-setup-<version>-<commit>`; it
 is kept for 90 days for a build of `main` and 14 days for a build of a branch or a pull request.
 The download is a zip file with the installer in it. The artifact is there only when GitHub
 could keep it: when GitHub refuses the upload (for example because the artifact storage is
 full), the run shows a warning "Not kept as a workflow artifact" and has no installer to
 download.
 
-**Install (Windows 10 or 11).** Run `band-screening-setup-<version>.exe`. It installs for you
+**Install (Windows 10 or 11).** Run `physicroll-setup-<version>.exe`. It installs for you
 only and does not ask for an administrator. While the installer is not signed, Windows may show
 "Windows protected your PC": choose "More info", then "Run anyway" (or ask your IT department to
-allow it). Start the app from the Start menu, "Band Screening". It opens in its own window (or
+allow it). Start the app from the Start menu, "PhysicRoll". It opens in its own window (or
 in your browser) and runs on this computer only.
 
-**Your runs** are kept in `%LOCALAPPDATA%\Band Screening\runs`, and the app's log in
-`…\logs`. "Previous runs" has buttons that open both folders.
+**Your runs** are kept in `%LOCALAPPDATA%\PhysicRoll\runs`, and the app's log in
+`…\logs`. "Previous runs" has buttons that open both folders. **If you used the app when it was
+called Band Screening** (0.3.0rc1), your runs, log and settings stay in
+`%LOCALAPPDATA%\Band Screening` and the app goes on using that folder: nothing is copied, moved or
+deleted, and the log says so at the start. Read "Band Screening" for "PhysicRoll" in the folder
+names below.
 
-**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks).
+**Update.** Run the newer installer; your runs stay. Quit the app first (the installer asks). An
+update of 0.3.0rc1 replaces it: the Start menu and Windows Settings then show "PhysicRoll" only,
+and the program stays in the folder it was installed in
+(`%LOCALAPPDATA%\Programs\Band Screening`).
 
-**Remove.** Windows Settings, Apps, "Band Screening", Uninstall. Your runs, logs and settings
-stay in `%LOCALAPPDATA%\Band Screening`; delete that folder yourself if you no longer need them.
+**Remove.** Windows Settings, Apps, "PhysicRoll", Uninstall. Your runs, logs and settings
+stay in `%LOCALAPPDATA%\PhysicRoll`; delete that folder yourself if you no longer need them.
 
 **Stop the app.** "Quit the app" in the top bar. If you just close the window, the app stops by
 itself after 15 minutes without a page and without a run.
@@ -67,19 +76,19 @@ More about the installed app:
   opens in an Edge window of its own, without an address bar; without Edge, in your default
   browser. Closing the Edge window stops the app 10 seconds later, or, if a run is going, once it
   has finished. To use the default browser instead, write `{"window": "browser"}` into
-  `%LOCALAPPDATA%\Band Screening\settings.json`.
+  `%LOCALAPPDATA%\PhysicRoll\settings.json`.
 - **Once at a time.** Starting the app while it runs opens a window on the app already running;
   there is never a second one.
 - **"Quit the app"** stops it at once. With a run going it asks first ("A run is going.
   Quitting stops it; it will be listed as interrupted."); the page then says "The app has
   stopped. You can close this window." In the Python command (below) there is no such button:
   Ctrl-C stops it, as before.
-- **The version** is the small line at the foot of every screen, for example "Band Screening
+- **The version** is the small line at the foot of every screen, for example "PhysicRoll
   0.3.0 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
 - **The port.** The installed app uses the port it used last when it is free, so a page left open
   finds it again after a restart.
-- It writes nothing outside `%LOCALAPPDATA%\Band Screening` (runs, logs, settings) and its
-  program folder (`%LOCALAPPDATA%\Programs\Band Screening`), and sends nothing anywhere
+- It writes nothing outside `%LOCALAPPDATA%\PhysicRoll` (runs, logs, settings) and its
+  program folder (`%LOCALAPPDATA%\Programs\PhysicRoll`), and sends nothing anywhere
   (register L-APP-16 to L-APP-18 and L-APP-27).
 
 ### The Python command and the launchers
@@ -128,14 +137,29 @@ this guide; on a wider window the page grows with it (up to about 1880 pixels), 
 and the shortlist use the room while paragraphs keep a readable line length, and the top bar lines
 up with the page.
 
-**What do you want to solve?** The first screen asks one question, with two cards and nothing
-else to fill in: **Find causes of a fault on the strip or coil** ("You see bands, marks,
-scratches, stains, wrinkles, holes, edge faults, uneven thickness or a bad coil: the tool
-shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
-a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
-(`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
-this screen; the answers given so far are kept. A stored run or a worked example opens on its own
-path (a run stored before this screen existed opens on the cause-finding path). This section
+**The header** is the same on every screen: the name PhysicRoll, under it "Screening for aluminium
+cold and foil rolling", and beside it one standing line: "Screening from models and published rules,
+not compared with plant data: for checking, not a finding". It holds for both ways in; each result
+adds its own statement. The browser tab says which way in is open ("Find causes - PhysicRoll",
+"Set-up check - PhysicRoll"). On a phone the header shows the name only.
+
+**What do you want to solve?** The first screen opens with one sentence on what the tool does and
+does not do, then asks one question, with two cards:
+
+- **Find causes of a fault on the strip or coil.** The ten kinds of fault stand on the card as
+  buttons, in the three groups of the first question of step 1 (on the surface; holes, shape and
+  thickness; the coil and after). Choosing one opens step 1 (section 2.1) with that kind chosen and
+  its questions shown. "Start" opens step 1 without a choice. The card draws the groups, their
+  order and their words from the question itself (`fault_kind`).
+- **Check a set-up.** The card lists what a check covers: the limits of the mill and the product
+  pass by pass, strip break indicators, output and drive energy, the coil from thread to tail, and a
+  recipe from the route or passes proposed for you (`band_plain.SETUP_COVERS`; some parts need
+  their own answers, section 11). "Check a set-up" opens the set-up path of section 11.
+
+The cards come from one list in the plain layer (`band_plain.WAYS_IN`). A small "Change what you
+want to solve" link above the steps returns to this screen; the answers given so far are kept, and
+choosing another kind there changes only that answer. A stored run or a worked example opens on its
+own path (a run stored before this screen existed opens on the cause-finding path). This section
 and sections 3 to 10 describe the cause-finding path.
 
 Under the two cards one line of links opens a worked example on its own path, ready to run: "or
@@ -780,7 +804,7 @@ You can leave the running view. While any run is going, the **Previous runs** bu
 small mark, "running, 45 s" (or "waiting"), on every screen; on the running view the big counter
 and the mark show the same second. When it ends while you are elsewhere,
 or in another tab, the mark reads "done", the tab title starts with "Done - " (for example "Done
-- Band screening") and a notice "The run ... is done. Open the result" appears at the bottom of
+- PhysicRoll") and a notice "The run ... is done. Open the result" appears at the bottom of
 the screen, above the run bar; all three stay until that result is opened. Screen readers hear
 them as polite announcements; none of them takes the keyboard focus. A finished second step of a
 set-up check ("What moves it") opens at the card "What moves the closest limits". If a run fails, the page says what happened and which
@@ -1359,8 +1383,9 @@ higher?" lists the reasons for this case.
 
 Every run gets a folder under the runs folder, named by a random 32-character id. The runs
 folder is `band-app-runs` for the launchers, the one named by `--runs-dir` for the Python
-command, and `%LOCALAPPDATA%\Band Screening\runs` for the installed app on Windows (its log is
-in `%LOCALAPPDATA%\Band Screening\logs`; "Previous runs" has the buttons "Open the runs folder"
+command, and `%LOCALAPPDATA%\PhysicRoll\runs` for the installed app on Windows (its log is
+in `%LOCALAPPDATA%\PhysicRoll\logs`; both under `Band Screening` for a person who used 0.3.0rc1,
+section 1; "Previous runs" has the buttons "Open the runs folder"
 and "Open the log folder"; uninstalling the app keeps both):
 
 | File | What it is |
@@ -1512,7 +1537,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **The app is already running** (the installed app). Starting it again opens a window on the
   app already running. If nothing opens, the running app did not answer within 15 seconds; its
   log says "does not answer". Wait a minute and start it again; if that does not help, end
-  "BandScreening" in the Task Manager and start it again (a run it was computing is then listed
+  "PhysicRoll" (`BandScreening.exe`) in the Task Manager and start it again (a run it was
+  computing is then listed
   as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.

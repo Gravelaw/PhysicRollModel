@@ -1,4 +1,4 @@
-"""Plain-language layer of the band screening interface (SPEC16 Part 1; standard library only).
+"""Plain-language layer of the PhysicRoll app (SPEC16 Part 1; standard library only).
 
 Pure functions, no file or network I/O and no server. The band app (``physicroll.band_app``)
 uses this module to (1) ask the questions of the guided form, (2) turn the answers into a
@@ -12881,14 +12881,33 @@ def _complete_cards(cards):
 # a literature or entered limit.
 WAYS_IN = (
     ('causes', 'Find causes of a fault on the strip or coil',
-     'You see bands, marks, scratches, stains, wrinkles, holes, edge faults, uneven thickness '
-     'or a bad coil: the tool shortlists the causes that fit and what to check next.',
+     'Pick what you see: the tool shortlists the causes that fit and says what to check next.',
      'see'),
     ('setup', 'Check a set-up',
-     'Enter the product, the passes and the mill, or let the tool propose the passes; the '
-     'tool shows, pass by pass, how close each published limit is, from a screening model. It '
-     'is not a verdict.', 'rolling'),
+     'Enter the product, the passes and the mill, or let the tool propose the passes: it shows '
+     'how close each limit is, from a screening model. It is not a verdict.', 'rolling'),
 )
+# issue 99: what a front card shows under its sentence, and the words of its main button. The
+# kinds of fault are not listed again: the card draws the groups and the answers of the question
+# named here. What a set-up check covers: the words, and the view of ``setup_summary`` each is
+# read from (a test checks that a set-up result has it).
+WAY_KINDS_QUESTION = {'causes': 'fault_kind'}
+SETUP_COVERS = (
+    ('The limits of the mill and the product, pass by pass', ('setup_view',)),
+    ('Strip break indicators', ('setup_view', 'break_indicators')),
+    ('Output and drive energy', ('setup_view', 'output_energy')),
+    ('The coil from thread to tail', ('along_coil_view',)),
+    ('A recipe from the route, or passes proposed for you', ('setup_recipe_view',)),
+)
+WAY_BUTTONS = {'causes': 'Start', 'setup': 'Check a set-up'}
+
+
+def way_front(way_id):
+    """The front page's data of one way in, beside its title and sentence (``/api/meta``)."""
+    return {'button': WAY_BUTTONS[way_id], 'kinds_question': WAY_KINDS_QUESTION.get(way_id),
+            'covers': [w for w, _ in SETUP_COVERS] if way_id == 'setup' else []}
+
+
 WAY_IDS = tuple(w[0] for w in WAYS_IN)
 SETUP_STEPS = ('rolling', 'mill')
 SETUP_EXAMPLES = (

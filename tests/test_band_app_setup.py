@@ -821,8 +821,8 @@ class ReviewPageFixesTest(unittest.TestCase):
         self.assertIn("bn.scrollIntoView({block: 'start'})", js)
         # finding 9: title, wordings and helps by way in; the product first; the spray header
         # folded; the run bar in one short line
-        self.assertIn("var TOPBAR_TITLE = {front: 'Band screening', causes: 'Band screening', "
-                      "setup: 'Set-up check'};", js)
+        self.assertIn("var TITLE_WAY = {front: '', causes: 'Find causes - ', "
+                      "setup: 'Set-up check - '};", js)
         self.assertIn('function qWord(q)', js)
         self.assertIn('function qHelp(q)', js)
         rolling = js[js.index('function stepRolling()'):js.index('function stepMill()')]

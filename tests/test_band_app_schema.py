@@ -286,7 +286,7 @@ class Contract(unittest.TestCase):
         self.assertEqual(st, 200)
         self.valid('meta', meta)
         desktop = band_app.page_meta(self.server.store, {
-            'version': '0', 'build': None, 'data_folder_name': 'Band Screening',
+            'version': '0', 'build': None, 'data_folder_name': 'PhysicRoll',
             'window': 'browser', 'other': 'not passed on'})
         self.valid('meta', desktop)
         for key in ('questions', 'presets', 'ways_in'):
@@ -443,7 +443,7 @@ class DesktopContract(unittest.TestCase):
         self.opened = []
         self.server = band_app.make_server(
             self.root / 'runs', 0, worked_examples={}, quiet=True,
-            desktop={'version': '0', 'build': None, 'data_folder_name': 'Band Screening',
+            desktop={'version': '0', 'build': None, 'data_folder_name': 'PhysicRoll',
                      'window': 'none', 'logs_folder': self.root, 'open_folder':
                      self.opened.append})
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

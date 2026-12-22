@@ -60,6 +60,15 @@ Decisions taken on the open decisions of `SPEC17.md` section 3: all as the plann
 addition, the flag `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` stays set in the battery-foil demo (the
 brief's sentence that no conditional flag is set there was wrong).
 
+## The app's name and front page (issue 99)
+
+The app was renamed from "Band Screening" to **PhysicRoll**, "Screening for aluminium cold and foil
+rolling". The name and its standing lines are in `physicroll/app_name.py` only; the page reads them
+from `/api/meta` (`engine.app`). Module, schema and API names, the program file, the installer's
+`AppId` and mutex, and the stored formats did not change. The front page was rebuilt with the same
+two ways in: the kinds of fault as buttons (from the question `fault_kind`), and what a set-up check
+covers (`band_plain.SETUP_COVERS`). The briefs in this folder keep the earlier name as written.
+
 ## Standing requirement for the guided app (owner, 2026-11-20)
 
 The app must stay streamlined and simple as the gap add-ons are attached, and its outputs (graphs,

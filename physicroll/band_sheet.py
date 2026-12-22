@@ -32,6 +32,7 @@ from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_plain as bpl
 from . import band_products as bprod
+from .app_name import APP_NAME
 
 FORMAT = 'physicroll.band_sheet.v1'
 RENAMED_IDS = {}                       # ids renamed since v1: old id -> new id (none yet)
@@ -833,7 +834,7 @@ def _list_block(ls, r, lists):
 
 def _about(sheet, lists):
     ab = _Sheet('About', [16, 34, 52, 26] + [34] * max(0, len(lists.cols) - 3))
-    ab.add([(None, S_PLAIN), ('Data sheet for the band screening app', S_TITLE)], 24)
+    ab.add([(None, S_PLAIN), (f'Data sheet for {APP_NAME}', S_TITLE)], 24)
     ab.add([(None, S_PLAIN), ('How to fill this in', S_GROUP), (None, S_GROUP)])
     for i, line in enumerate(HOW_TO, 1):
         ab.add([(None, S_PLAIN), (f'{i}. {line}', S_TEXT)])
@@ -956,9 +957,9 @@ def to_html(sheet):
     prod = (sheet['product'] or {}).get('name') or 'not chosen'
     out = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-           f'<title>Data sheet: {e(sheet["way_title"])}</title><style>{PAGE_CSS}</style>'
+           f'<title>{APP_NAME} data sheet: {e(sheet["way_title"])}</title><style>{PAGE_CSS}</style>'
            '</head><body><main>',
-           '<h1>Data sheet for the band screening app</h1>',
+           f'<h1>Data sheet for {APP_NAME}</h1>',
            '<div class="head"><p><strong>How to fill this in</strong></p><ol class="how">' +
            ''.join(f'<li>{e(x)}</li>' for x in HOW_TO[:4]) +
            '<li>Back at the computer, type the values into the app or into the Excel sheet of '

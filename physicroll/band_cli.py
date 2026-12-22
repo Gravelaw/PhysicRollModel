@@ -22,6 +22,7 @@ import re
 import sys
 
 from .__main__ import _save_complete
+from .app_name import APP_NAME
 from .band_diagnosis import diagnose, load_case, result_json
 from .band_report import render_band_report
 
@@ -34,7 +35,8 @@ def slug(name):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='Band / chatter-mark root-cause screening (unvalidated, SI units)')
+        description=f'{APP_NAME}: band / chatter-mark root-cause screening (unvalidated, SI '
+                    'units)')
     parser.add_argument('case', type=Path, nargs='?',
                         help='band case JSON (physicroll.band_case.v1 or v2)')
     parser.add_argument('--out', type=Path, required=True, help='output directory')

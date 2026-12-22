@@ -130,7 +130,10 @@ class VersionAndNotesTest(unittest.TestCase):
             self.skipTest('a development version between two releases needs no notes yet')
         text = (ROOT / 'docs' / 'releases' / f'{version}.md').read_text(encoding='utf-8')
         info = RI.info(version)
-        for want in (info['setup'] + '.exe', info['wheel'], 'SHA256SUMS.txt', 'More info',
+        # issue 99: 0.3.0rc1 is published; its notes name the file it was released with, under the
+        # app's earlier name. Every later version is held to the new one
+        setup = info['setup'] if version != '0.3.0rc1' else 'band-screening-setup-0.3.0rc1'
+        for want in (setup + '.exe', info['wheel'], 'SHA256SUMS.txt', 'More info',
                      'Run anyway', 'Python 3.10', 'pip install ' + info['wheel'],
                      'python -m physicroll.band_desktop', 'docs/limitations.md',
                      'compared with plant data'):
@@ -157,9 +160,9 @@ class VersionAndNotesTest(unittest.TestCase):
     def test_info(self):
         self.assertEqual(RI.info('0.3.0rc1'), {
             'version': '0.3.0rc1', 'tag': 'v0.3.0rc1', 'notes': 'docs/releases/0.3.0rc1.md',
-            'prerelease': 'true', 'title': 'Band Screening 0.3.0rc1',
+            'prerelease': 'true', 'title': 'PhysicRoll 0.3.0rc1',
             'wheel': 'physicroll-0.3.0rc1-py3-none-any.whl',
-            'setup': 'band-screening-setup-0.3.0rc1'})
+            'setup': 'physicroll-setup-0.3.0rc1'})
         self.assertEqual(RI.info('0.3.0')['prerelease'], 'false')
 
 
@@ -343,8 +346,8 @@ class WorkflowTest(unittest.TestCase):
         for line in ('"BUILD_PY=$py" >> $env:GITHUB_ENV',
                      '"APP_VERSION=$($info.version)" >> $env:GITHUB_ENV',
                      '"FILE_VERSION=$($info.file_version)" >> $env:GITHUB_ENV',
-                     '"SETUP_NAME=band-screening-setup-$($info.version)" >> $env:GITHUB_ENV',
-                     '"SETUP_NAME=band-screening-setup-$($info.version)-$short" >> '
+                     '"SETUP_NAME=physicroll-setup-$($info.version)" >> $env:GITHUB_ENV',
+                     '"SETUP_NAME=physicroll-setup-$($info.version)-$short" >> '
                      '$env:GITHUB_ENV',
                      '"INSTALLER_PATH=$($setup.FullName)" >> $env:GITHUB_ENV'):
             self.assertIn(line, act)
@@ -356,9 +359,9 @@ class WorkflowTest(unittest.TestCase):
             self.assertIn(f'  {output}:\n', act[:act.index('\nruns:\n')])
             self.assertIn(f'    value: ${{{{ {source} }}}}\n', act)
         # the installer's name: without the commit on a tag, with it otherwise
-        self.assertIn('"setup_name=band-screening-setup-$($info.version)" >> $env:GITHUB_OUTPUT',
+        self.assertIn('"setup_name=physicroll-setup-$($info.version)" >> $env:GITHUB_OUTPUT',
                       act)
-        self.assertIn('"setup_name=band-screening-setup-$($info.version)-$short" >> '
+        self.assertIn('"setup_name=physicroll-setup-$($info.version)-$short" >> '
                       '$env:GITHUB_OUTPUT', act)
         self.assertIn('$short = $env:BAND_BUILD_COMMIT.Substring(0, 7)', act)
 

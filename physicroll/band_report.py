@@ -19,6 +19,7 @@ import re
 from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_products as bprod
+from .app_name import APP_NAME, APP_SUBTITLE
 
 COLOURS = ('#0b62a4', '#c2410c', '#15803d', '#7e22ce', '#a16207', '#0e7490', '#374151')
 DASHES = ('', '7 4', '2 3', '9 3 2 3', '4 2', '1 2', '12 4')
@@ -8719,6 +8720,10 @@ def _runners_up(r, family):
 
 
 # ------------------------------------------------------------------------------ phase-1 blocks
+# issue 99: the first line of every report of the app: its name
+NAME_LINE = (f'<p class="small-p"><strong>{_e(APP_NAME)}</strong> · {_e(APP_SUBTITLE)}</p>')
+
+
 def _head_blocks(r):
     synthetic = r['synthetic']
     s = [f'<h1>Band / chatter-mark root-cause screening</h1>'
@@ -9139,11 +9144,11 @@ def render_band_report(result):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
     if any('<div class="rcp">' in x for x in s):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'Band screening: {r["case_name"]}'
+    title = f'{APP_NAME}: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + ''.join(s) + '</body></html>\n')
+            + NAME_LINE + ''.join(s) + '</body></html>\n')
 
 
 # Issue 95 (ranks 2 and 6): the report of another kind of fault than bands (``band_faults``): published rules, no
@@ -9197,11 +9202,11 @@ def _fault_report(r):
                   for i in ids if i in known)
     s.append(f'<section><h2>Limitations and sources</h2><ul>{lim}</ul><h3>Sources</h3>'
              f'<ol>{src}</ol></section>')
-    title = f'{v["kind_words"]}: {r["case_name"]}'
+    title = f'{APP_NAME}: {v["kind_words"]}: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{CSS}{CSS2}</style></head><body>'
-            + ''.join(s) + '</body></html>\n')
+            + NAME_LINE + ''.join(s) + '</body></html>\n')
 
 
 # SPEC24 package 10: the report of a result of the set-up path (``diagnose(path='setup')``, as
@@ -9234,11 +9239,11 @@ def _setup_path_report(r):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
     if any('<div class="rcp">' in x for x in s if x):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'Set-up check: {r["case_name"]}'
+    title = f'{APP_NAME}: Set-up check: {r["case_name"]}'
     return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + ''.join(x for x in s if x) + '</body></html>\n')
+            + NAME_LINE + ''.join(x for x in s if x) + '</body></html>\n')
 
 
 def _speed_envelope(result):

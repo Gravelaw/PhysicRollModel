@@ -22,7 +22,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_NAME = 'Band Screening'
+APP_NAME = 'PhysicRoll'                 # as physicroll.app_name (tested)
 PACKAGE = 'physicroll'
 
 # canonical PEP 440 public versions only: what the wheel name and the tag must spell the same
@@ -85,7 +85,7 @@ def info(version):
             'prerelease': 'true' if is_prerelease(version) else 'false',
             'title': f'{APP_NAME} {version}',
             'wheel': f'{PACKAGE}-{version}-py3-none-any.whl',
-            'setup': f'band-screening-setup-{version}'}
+            'setup': f'physicroll-setup-{version}'}
 
 
 def notes_problems(version, root=None):

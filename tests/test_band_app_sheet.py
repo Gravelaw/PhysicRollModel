@@ -222,7 +222,7 @@ class DesktopLog(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root, True)
         server = band_app.make_server(root / 'runs', 0, worked_examples=EXAMPLES, quiet=True,
                                       desktop={'version': '0', 'build': None,
-                                               'data_folder_name': 'Band Screening',
+                                               'data_folder_name': 'PhysicRoll',
                                                'window': 'none'})
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()

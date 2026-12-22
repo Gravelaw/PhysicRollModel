@@ -1,5 +1,5 @@
 'use strict';
-/* Band screening page. Vanilla JavaScript, no external assets. Everything a person reads
+/* The PhysicRoll page. Vanilla JavaScript, no external assets. Everything a person reads
    comes from the plain-language layer (physicroll.band_plain) through the API. */
 (function () {
   var TOKEN = document.querySelector('meta[name="band-app-token"]').content;

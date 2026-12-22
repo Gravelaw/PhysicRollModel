@@ -512,7 +512,9 @@ class Questions(unittest.TestCase):
                                            else set()))
 
     def test_front_page_names_the_kinds(self):
-        text = bpl.WAYS_IN[0][2]
+        # issue 99: the card draws the kinds from the kind question, no longer in its sentence
+        self.assertEqual(bpl.way_front('causes')['kinds_question'], 'fault_kind')
+        text = ' '.join(w for _, w in bpl.QUESTION_BY_ID['fault_kind'].choices).lower()
         for w in ('bands', 'marks', 'scratches', 'holes', 'edge faults', 'thickness', 'coil'):
             self.assertIn(w, text)
 
