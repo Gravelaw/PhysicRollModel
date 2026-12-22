@@ -994,6 +994,23 @@ OFF_CENTRE_THICKNESS_REASON = (
     'solved')
 # SPEC30 package 8: the rows that read the half roll model carry the one-sided facts of the
 # full-length model beside them (added key ``one_sided``, only where that model applies)
+# issue 95: the rows a flatness target with loose edges bears on. What each compares stays as it
+# is; its sentence says that the loose edges are meant
+TARGET_NOTE_TAILS = {
+    'flatness': 'what this row compares stays as it is',
+    'edge_tension': 'loose edges carry less tension than the middle',
+    'profile_flatness_mismatch': 'what this row compares stays as it is'}
+
+
+def _target_note(ctx, row):
+    n = bw.loose_edge_target_of(ctx.case)
+    cid = row['class_id']
+    if n is None or cid not in TARGET_NOTE_TAILS or row['status'] == 'CASE_PASS_ONLY':
+        return
+    row['target_note'] = (f'Your flatness target is loose on purpose ({bw.loose_edge_words(n)}); '
+                          f'{TARGET_NOTE_TAILS[cid]}.')
+
+
 ONE_SIDED_IDS = ('bending_range', 'roll_kiss', 'flatness', 'edge_tension', 'profile')
 FULL_LENGTH_REASON_WORDS = {
     'tilt': 'a tilt is entered', 'wedge': 'an entry wedge is entered',
@@ -3652,6 +3669,8 @@ def sentence(row):
     else:
         raise ValueError(f'row status {st!r} has no sentence')
     s += note
+    if row.get('target_note'):                                       # issue 95
+        s += ' ' + row['target_note']
     if row.get('doubtful'):
         s = s[:-1] + DOUBTFUL_SUFFIX + '.'
     return s
@@ -3745,6 +3764,7 @@ def _pass_row(ctx, reg, p, doubled):
             _one_sided(ctx, row, p)               # SPEC30 package 8
     except bproc.SECTION_ERRORS as exc:
         _not_assessable(row, 'the row could not be formed', bproc.failed(cid, exc)['error'])
+    _target_note(ctx, row)                        # issue 95
     if ctx.model_ranges[p['label']]['status'] == MODEL_RANGE[1]:
         row['doubtful'] = True
     if doubled == 'not_known' and _is_last(ctx, p):

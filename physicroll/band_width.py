@@ -312,6 +312,11 @@ FC_DEFAULTS = {'initial_level': None, 'control_zone_nozzles': None, 'integral_ga
                'bending_from_roll_stack': False}
 
 
+# issue 95: how much looser than the middle the target's edges are; written out only when given,
+# so a case without it stays as it was
+FC_TARGET_EDGE = 'target_edge_i_units'
+
+
 def _fc_num(key, value, lo, hi, lo_open=False):
     where = f'{FC_WHERE}.{key}'
     words = f'in {"(" if lo_open else "["}{lo:g}, {hi:g}]'
@@ -330,7 +335,7 @@ def validate_flatness_control(fc, local_coupling=None):
     if fc is None:
         return None
     w = FC_WHERE
-    keys(w, fc, FC_REQUIRED, tuple(FC_DEFAULTS))
+    keys(w, fc, FC_REQUIRED, tuple(FC_DEFAULTS) + (FC_TARGET_EDGE,))
     out = dict(FC_DEFAULTS)
     lv = fc['valve_levels']
     msg = f'{w}.valve_levels must be 2 to 41 strictly increasing values in [0, 1]'
@@ -396,6 +401,11 @@ def validate_flatness_control(fc, local_coupling=None):
         except ValueError:
             raise ValueError(tm) from None
     out['target_i_units'] = tg
+    if fc.get(FC_TARGET_EDGE) is not None:                   # issue 95
+        if tg is not None:
+            raise ValueError(f'{w}: give target_i_units (one value per zone) or {FC_TARGET_EDGE} '
+                             '(one number for loose edges), not both')
+        out[FC_TARGET_EDGE] = _fc_num(FC_TARGET_EDGE, fc[FC_TARGET_EDGE], 0.0, 200.0, True)
     acts = fc.get('supplied_actuators')
     if acts is not None:
         am = (f'{w}.supplied_actuators must be null or 1-4 of {{"name", '
@@ -4526,6 +4536,60 @@ def _oil_supply_note(w, local, th=None):
 
 
 
+TARGET_LEFT_TOL_I_UNITS = 0.01      # [D, issue 95: analyst choice] below it: nothing for the sprays
+
+
+def loose_edge_words(n):
+    """The words of a loose-edge target, the same in every result (issue 95)."""
+    return f'loose edges, {n:.4g} I-units at the edge'
+
+
+# on the cause "Profile and flatness mismatch", and beside the modelled flatness-roll readings
+LOOSE_TARGET_CAUSE = ('Your flatness target is loose on purpose ({words}): smooth loose edges up to '
+                      'that are meant, not this fault. The score does not read the target.')
+LOOSE_TARGET_READINGS = ('Your flatness target ({words}) is not in these readings: they show the '
+                         'bands only, not the whole shape of the strip.')
+
+
+def loose_edge_target_of(case):
+    """The entered loose-edge target of a case, I-units at the edge against the middle, or None
+    (issue 95)."""
+    w = (case or {}).get('width_model')
+    fc = w.get('flatness_control') if isinstance(w, dict) else None
+    return fc.get(FC_TARGET_EDGE) if isinstance(fc, dict) else None
+
+
+def _fc_target(fc, centres, weights, sp, bender=False):
+    """(one target per zone or None, the ``target`` block of the result or None). Issue 95."""
+    from . import flatness_control as flc
+    n = fc.get(FC_TARGET_EDGE)
+    if n is None:
+        if fc['target_i_units'] is None:
+            return None, None
+        tg, words = fc['target_i_units'], 'one value per zone'
+        kind, basis = 'per_zone', 'entered per shapemeter zone'
+    else:
+        tg = flc.loose_edge_target(centres, weights, sp['strip_centre_m'], sp['strip_width_m'], n)
+        words, kind = loose_edge_words(n), 'loose_edges'
+        basis = ('a parabola from the middle of the strip to its edges, read at the zone '
+                 'middles, mean removed [D, issue 95: analyst choice; smooth bow as in SS-S31 '
+                 'Fig. 14]; a real target curve is the plant\'s own value per zone')
+    order = fc['low_order_removed']
+    left = flc.remove_low_order(tg, flc.low_order_basis(centres, weights, order), weights)[0]
+    big = max((abs(v) for v, wt in zip(left, weights) if wt > 0), default=0.0)
+    if bender:
+        split = ('The bender aims at this target, starting from a flat strip; what it cannot '
+                 'shape is left to the tilt and the sprays.')
+    elif big <= TARGET_LEFT_TOL_I_UNITS:
+        split = ('The shape of this target is smooth, so it is left to the bender and the tilt: '
+                 'the sprays do the same as for a flat target.')
+    else:
+        split = f'Up to {big:.3g} I-units of this target are left to the sprays.'
+    return tg, {'kind': kind, 'words': words, 'edge_i_units': n, 'i_units': list(tg),
+                'left_to_sprays_i_units': big, 'split_sentence': split, 'basis': basis,
+                'sign': 'positive: longer, loose'}
+
+
 FC_MIN_ZONES = 2      # a zone reading is relative to the strip mean: one zone reads zero
 
 
@@ -4671,6 +4735,8 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
         if bend_act is not None:
             actuators = list(actuators or []) + [bend_act]
     centres = [(lo + hi) / 2 for lo, hi in zip(edges, edges[1:])]
+    targets, target_block = _fc_target(fc, centres, weights, sp,
+                                       bend_act is not None)
     infl = flc.influence_matrix(readings_at, u0, groups)
     diag = []
     for k, g in enumerate(groups):
@@ -4706,7 +4772,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
         ctrl = flc.ZoneController(
             infl, weights, groups, fc['valve_levels'], init, fc['minimum_on_time_s'],
             fc['minimum_off_time_s'], fc['dead_band_i_units'], integral_gain=fc['integral_gain'],
-            low_order=fc['low_order_removed'], targets=fc['target_i_units'],
+            low_order=fc['low_order_removed'], targets=targets,
             supplied_actuators=actuators, zone_centres_m=centres)
     except flc.NoAuthorityError:
         blocked = all(why_dead(g) == 'blocked' for g in groups)
@@ -4856,6 +4922,7 @@ def flatness_control_section(case, w, th, sp, healthy, actual, local=None, roll_
         'status_sentence': sentence, 'what_it_is': FC_WHAT_IT_IS,
         'end_state_note': None if out['status'] == 'SETTLED' else FC_UNSETTLED_NOTE,
         'provenance': fc['provenance'],
+        **({'target': target_block} if target_block else {}),       # issue 95
         'reading_basis': (
             'as measured hot: linear exit-tension-feedback transfer of the radius difference '
             'from the healthy reference plus the film and flow-stress terms'

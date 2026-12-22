@@ -339,8 +339,9 @@ questions (31 before).
   "not filled in"), and a **Clear** button when filled that sets every answer of the group back to
   "Don't know" in one action. None of these answers is "ask first", none changes the shortlist or
   the trust level unless a model choice says so, and each stays "Don't know" until you answer it.
-  The fourteen groups (145 questions; 140 before SPEC30 package 12 added the header's feed, 142
-  before issue 95 added the ironing roll's diameter, surface and cover stiffness to "The coil"):
+  The fourteen groups (147 questions; 140 before SPEC30 package 12 added the header's feed, 142
+  before issue 95 added the ironing roll's diameter, surface and cover stiffness to "The coil",
+  145 before it added the flatness target and how loose its edges are):
   - **A flatness roll (shapemeter)** (7): the width of one measuring zone and the number of zones
     (both needed), narrower edge zones if any, the share of a zone's signal that spreads to each
     neighbour (only if your vendor states it; otherwise none), the smallest flatness difference
@@ -404,14 +405,22 @@ questions (31 before).
     under the list as the run lays them out. With more than one row, nozzle marks, valve events,
     a step test and valve groups would have to be given row by row, which the app does not ask:
     the page then asks you to set them back to "Don't know" or to give the rows in a case file;
-  - **A flatness control on the sprays, or a zone step test** (12; the line says "needs: a
+  - **A flatness control on the sprays, or a zone step test** (14; the line says "needs: a
     flatness roll" until the flatness roll is described, because the loop reads its zones): how the
     valves are switched (on or off, three steps, 5 % steps), the shortest on and off times, the dead
-    band, the nozzles one valve switches (drawn as brackets over the nozzle row, from the engine's
+    band, whether the flatness target is flat or set for loose edges and, for loose edges, how
+    loose (the edge against the middle, in I-units; foil is often rolled so on purpose, against
+    edge cracks and strip breaks: one mill used 30 I-units on two layers of 6.5 µm foil), the
+    nozzles one valve switches (drawn as brackets over the nozzle row, from the engine's
     own grouping), the control cycle, the distance to the flatness roll and its filter; a test you
     ran with one zone closed (its nozzles, how long, the filter); and whether the loop also moves
     the bender (this needs the bending range of "The mill's data sheet" and "Roll drawings and
-    grinding", and the question says so when they are missing);
+    grinding", and the question says so when they are missing). A loose-edge target is one number;
+    the tool draws a parabola from the middle of the strip to its edges (an analyst choice,
+    `docs/limitations.md` part 4). "Flat" and "Don't know" leave the case without a target, so
+    after a run is reopened "Flat" reads "Don't know". The plant's own target for every zone can
+    be given in a case file only (`width_model.flatness_control.target_i_units`), and the app
+    keeps it unless you answer the target question;
   - **The coil: build-up, stack press test, ironing roll, cooling, product rules** (18): how stiff a stack of
     your foil is (a press test: one stiffness, a fraction of the foil's own stiffness, or two
     numbers of a stiffening law). This has **no preset value**: the question says what to measure,
@@ -986,7 +995,14 @@ takeaway states the range first.
   shade over time) and the largest zone error under it; a row that keeps changing shade is a zone
   that keeps switching. "The control law is this tool's own, not your system's." Whether such a
   loop settles or keeps trimming depends on choices of the control law nobody has measured; the
-  slow overall shape is left to bending and tilt, which the tool does not model.
+  slow overall shape is left to bending and tilt, which the tool does not model. With a
+  loose-edge target the zone error is "against your target (loose edges, 30 I-units at the edge)".
+  Such a target is smooth, so without the bender in the loop the sprays do the same as for a flat
+  one, and the card says so; with the bender in the loop the bending it ends at moves. The same
+  answer adds one line to the cause "Profile and flatness mismatch" (loose edges up to the target
+  are meant; the score does not read the target), one to the card of the flatness roll, and, on
+  the set-up path, "your target has loose edges on purpose" beside the rows of flatness, edge
+  tension and profile mismatch, whose comparisons stay as they are.
 - **Your zone step test in the model** (the reading over time) and **Response time against the
   test length** (a range): a fit that changes with the test length is not one time constant; a
   match with the published 20 s is not evidence.
@@ -1615,8 +1631,9 @@ cause-finding path never shows them, so its steps and question counts are as bef
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
 roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
 the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
-step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults; 29
-asked first; 14 groups with 145 questions).
+step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 232
+in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
   pass; a case file that names passes keeps its list as one more choice), the speed while

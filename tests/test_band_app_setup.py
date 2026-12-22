@@ -40,12 +40,13 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # 31 -> 35
 # and the ironing roll's diameter, surface and cover modulus to the add-on group "The coil":
 # 227 -> 230 mill questions and 142 -> 145 group questions; rank 2 of issue 95 the kind of fault
-# and the seven questions of holes and edge faults to step 1: 35 -> 43
+# and the seven questions of holes and edge faults to step 1: 35 -> 43; its rank 4 the flatness
+# target and how loose its edges are to the flatness control group: 230 -> 232 and 145 -> 147
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 43, 'rolling': 44, 'mill': 230}
+CAUSES_COUNTS = {'see': 43, 'rolling': 44, 'mill': 232}
 CAUSES_ASK_FIRST = 29
-CAUSES_GROUP_QUESTIONS = 145
+CAUSES_GROUP_QUESTIONS = 147
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
              'reason', 'details', 'items', 'statement', 'scope_sentence', 'doubled_sentence',
              'rule', 'doubled_words', 'words', 'how', 'note', 'amount', 'ends_it', 'end_words',

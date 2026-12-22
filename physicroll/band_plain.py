@@ -1466,6 +1466,10 @@ STACK_HELP = (' One measured law for oily aluminium foil is published (13 µm fo
               'MPa, one measurement); for other foil use your own press test of a stack of your '
               'foil. The tool never fills in a number of a press test.')
 FC_NEEDS = ' Needs a flatness roll (the loop reads its zones).'
+# issue 95: the flatness target. The first answer is an app-only key: "Loose edges" with its number
+# becomes ``target_edge_i_units``, the other answers leave the case without a target
+TARGET_SHAPE_KEY = 'target_shape'
+TARGET_SHAPE_WORDS = {'flat': 'Flat', 'loose_edges': 'Loose edges'}
 PHASE2_QUESTIONS = (
     # the flatness control on the sprays, and a zone step test (both read the shapemeter)
     _meas('valve_levels_kind', 'width_model.flatness_control.valve_levels', 'choice',
@@ -1483,6 +1487,17 @@ PHASE2_QUESTIONS = (
     _meas('flatness_dead_band', 'width_model.flatness_control.dead_band_i_units', 'number',
           'Flatness error the control leaves alone (its dead band)',
           'From the flatness control settings, in I-units.', unit='i_units'),
+    _meas('flatness_target', 'width_model.flatness_control.' + TARGET_SHAPE_KEY, 'choice',
+          'Is the flatness target flat, or set for loose edges?',
+          'Foil is often rolled with loose edges on purpose, against edge cracks and strip '
+          'breaks. From the target curve of the flatness control.',
+          choices=_choices(('flat', 'loose_edges'), TARGET_SHAPE_WORDS)),
+    _meas('flatness_target_edge', 'width_model.flatness_control.' + bw.FC_TARGET_EDGE, 'number',
+          'How loose are the edges in the target?',
+          'The edge against the middle of the strip, in I-units. One foil mill used 30 on two '
+          'layers of 6.5 µm. The tool draws a smooth curve from the middle to the edges.',
+          unit='i_units', lo_si=1e-9, hi_si=200.0,
+          show_if=('flatness_target', ('loose_edges',))),
     _meas('control_zone_size', 'width_model.flatness_control.' + ZONE_SIZE_KEY, 'number',
           'Nozzles switched together by one valve',
           'Leave it at "Don\'t know" when each nozzle has its own valve. The drawing shows the '
@@ -2073,7 +2088,7 @@ ADDON_GROUPS = (
      'How the flatness control switches the spray valves, or a test with one zone closed: the '
      'result shows what such a loop would do and the response time a test would give.',
      ('valve_levels_kind', 'valve_min_on', 'valve_min_off', 'flatness_dead_band',
-      'control_zone_size', 'flatness_control_interval', 'shapemeter_distance',
+      'flatness_target', 'flatness_target_edge', 'control_zone_size', 'flatness_control_interval', 'shapemeter_distance',
       'flatness_display_filter', 'step_test_nozzles', 'step_test_hold', 'step_test_filter',
       'bending_in_loop')),
     ('coil', 'The coil: build-up, stack press test, ironing roll, cooling, product rules',
@@ -3669,6 +3684,10 @@ def case_from_answers(answers, preset):
     values"), 'name': text}. Raises ``ValueError`` naming the question in plain words."""
     values, origins, own, name = _norm_answers(answers)
     values = _feed_hidden(values)                 # SPEC30 package 12
+    flat_target = values.get('flatness_target') == 'flat'
+    if values.get('flatness_target') != 'loose_edges':     # issue 95: the case of before
+        values = {k: v for k, v in values.items()
+                  if k not in ('flatness_target', 'flatness_target_edge')}
     if values.get('fault_kind') == bfault.BANDS:  # issue 95 (rank 2): bands is "not chosen"
         values = dict(values, fault_kind=None)
     pre = _preset_of(preset)
@@ -3718,7 +3737,7 @@ def case_from_answers(answers, preset):
                 dict.fromkeys(q.wording.rstrip('?') for q in qs)) + '.',
                 (qs[0] if qs else QUESTIONS[0]).id)
     _roll_set_tidy(case, base, values)           # SPEC30 package 10
-    _phase2_to_case(case)
+    _phase2_to_case(case, flat_target)
     _tidy_optional(case, values)
     _phase2_tidy(case)
     _phase3a_tidy(case)
@@ -4523,9 +4542,18 @@ def typical_headers():
     return out
 
 
-def _phase2_to_case(case):
-    """The valve size (nozzles per valve) becomes the engine's groups of nozzle indices."""
+def _phase2_to_case(case, flat_target=False):
+    """The valve size (nozzles per valve) becomes the engine's groups of nozzle indices; the
+    flatness target (issue 95) one number for loose edges, or nothing."""
     fc = (case.get('width_model') or {}).get('flatness_control')
+    if isinstance(fc, dict):
+        loose = fc.pop(TARGET_SHAPE_KEY, None) == 'loose_edges'
+        if loose and fc.get(bw.FC_TARGET_EDGE) is None:
+            _need('flatness_target_edge', CHOICE_NEED_LABELS['flatness_target_edge'])
+        if not loose:
+            fc.pop(bw.FC_TARGET_EDGE, None)
+        if (loose or flat_target) and fc.get('target_i_units') is not None:
+            fc['target_i_units'] = None       # an opened case's curve, answered over
     if isinstance(fc, dict) and ZONE_SIZE_KEY in fc:
         n, count = fc.pop(ZONE_SIZE_KEY), _nozzle_count(case)
         if n is not None and count:
@@ -4592,6 +4620,7 @@ def _phase2_tidy(case):
 # issue 73: the answers a choice makes necessary that ``_need`` asks for (question id -> what
 # the choice is called); with the other rules of ``needed_with_choice``
 CHOICE_NEED_LABELS = {'gap_mill_stiffness': 'the gauge control with a mill stiffness you enter',
+                      'flatness_target_edge': 'a flatness target with loose edges',
                       'rs_work_crown': 'a ground work-roll crown',
                       'rs_entry_crown': 'a crown of the incoming strip',
                       'reel_regulator_bandwidth': 'a tension regulator on the entry reel'}
@@ -5031,6 +5060,8 @@ def answers_from_case(case):
         if values.get('stack_law_kind') == kind:
             values['stack_law_kind'] = app_kind
     values['control_zone_size'] = _control_zone_size(case)
+    if values.get('flatness_target_edge') is not None:                 # issue 95
+        values['flatness_target'] = 'loose_edges'
     rs = case.get('roll_set')                     # SPEC30 package 10: the two backup rolls
     if isinstance(rs, dict) and rs.get('backup_roll_diameters_m'):
         top, other = rs['backup_roll_diameters_m']
@@ -8364,6 +8395,7 @@ def _shapemeter_view(result):
     if steady is None:
         return {'available': False}
     zl = s['zone_layout']
+    loose = bw.loose_edge_target_of(result.get('inputs'))
     sh = ((result.get('width') or {}).get('shape') or {}).get('steady') or {}
     widths = sorted({_f3(z['width_m'] * 1000) for z in s['zones']}, key=float)
     return {'available': True,
@@ -8388,6 +8420,8 @@ def _shapemeter_view(result):
                               + (' (the resolution you gave)' if s.get('threshold_basis', '')
                                  .startswith('resolution') else
                                  " (the tool's own band level)")) + '.'),
+            **({'target_text': bw.LOOSE_TARGET_READINGS.format(
+                words=bw.loose_edge_words(loose))} if loose is not None else {}),   # issue 95
             'what_words': SHAPEMETER_WHAT, 'caveat': SHAPEMETER_NO_CONTROLLER}
 
 
@@ -8869,6 +8903,7 @@ def _control_loop_view(result):
     hist = fc.get('history') or {}
     dead = fc.get('control_zones_without_authority') or []
     nk = len((fc['valve_map'].get('levels') or [[]])[0])
+    tgt = fc.get('target') or {}                                       # issue 95
     dead_ix = {x['control_zone'] for x in dead}
     return {'available': True, 'status_text': clean(fc.get('status_sentence')),
             'no_authority': [k in dead_ix for k in range(nk)],
@@ -8879,7 +8914,8 @@ def _control_loop_view(result):
                 'started, not a valve the loop chose to leave' for x in dead) + '.')
             if dead else None,
             'valve_changes': fc.get('valve_changes'), 'horizon_s': fc.get('horizon_s'),
-            'error_text': (f'The zone error went from {_f3(ini.get("max_abs_residual_i_units"))} '
+            'error_text': ((f'Against your target ({tgt["words"]}) the' if tgt else 'The')
+                           + f' zone error went from {_f3(ini.get("max_abs_residual_i_units"))} '
                            f'to {_f3(fin.get("max_abs_residual_i_units"))} I-units.'),
             'zones_text': ('Zones where switching made a band: '
                            + (', '.join(str(z) for z in made) or 'none') + '; zones where it '
@@ -8891,6 +8927,8 @@ def _control_loop_view(result):
             'end_text': clean(fc.get('end_state_note')),
             'low_order_text': clean((fc.get('low_order') or {}).get('sentence')),
             'fixed': list(LOOP_FIXED),
+            **({'target_text': clean(tgt.get('split_sentence')),
+                'target_words': tgt.get('words')} if tgt else {}),
             'valve_map': {'time_s': fc['valve_map']['time_s'],
                           'levels': fc['valve_map']['levels']},
             'error': {'time_s': hist.get('time_s') or [],
@@ -10622,7 +10660,8 @@ def _cards_from_views(views, result):
                     (_mk('profile', 'modelled flatness', 'line', 'solid', 'orange'), True))
                  if used],
                 [_ref('band_level', 'band level')]),
-            [v['setup_text'], v['what_words']] + [b['text'] for b in v['bands']] + [
+            [v['setup_text'], v['what_words']]
+            + [x for x in (v.get('target_text'),) if x] + [b['text'] for b in v['bands']] + [
                 f'{p["label"]}: largest zone reading {_f3(p["max_reading_i_units"])} I-units'
                 for p in v['other_profiles'] if p.get('max_reading_i_units') is not None],
             [f'Zone {z["index"] + 1}, {_mmx(z["start_m"], start)} to {_mmx(z["end_m"], start)} '
@@ -10961,9 +11000,12 @@ def _phase2_cards(views):
                                                    'categories': True},
                   [_mk('level', 'valve level (the fuller the colour, the more open)', 'bar', 'solid',
                        'blue'),
-                   _mk('error', 'largest zone error, I-units', 'line', 'solid', 'orange')]),
+                   _mk('error', 'largest zone error' + (' against your target'
+                        if v.get('target_words') else '') + ', I-units', 'line', 'solid',
+                       'orange')]),
             [x for x in (v['no_authority_text'],) if x]
-            + [v['error_text'], v['zones_text'], v['depends_text'], v['end_text'],
+            + [x for x in (v['error_text'], v.get('target_text')) if x]
+            + [v['zones_text'], v['depends_text'], v['end_text'],
                v['fixed'][1], v['low_order_text']],
             [v['error_text'], v['zones_text'], f'{v["valve_changes"]} valve changes.'],
             caveat=v['fixed'][0]))
@@ -11329,6 +11371,8 @@ def _group_line(gid, vals, origins=None):
                 'valve_levels_kind'].choices)[tuple(vals['valve_levels_kind'])].lower())
         if has('step_test_nozzles'):
             bits.append('a zone step test')
+        if vals.get('flatness_target') == 'loose_edges':
+            bits.append('a target with loose edges')
         if vals.get('bending_in_loop'):
             bits.append('the bender in the loop')
         return ', '.join(bits) or None
@@ -16476,6 +16520,11 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                for e in c[k]):
             if rsv['cause_lines']:
                 c['roll_lines'] = list(rsv['cause_lines'])
+    loose = bw.loose_edge_target_of(result['inputs'])
+    for c in causes if loose is not None else ():
+        if c['id'] == 'profile_flatness_mismatch':       # issue 95: a fact line, no score
+            c['roll_lines'] = c.get('roll_lines', []) + [bw.LOOSE_TARGET_CAUSE.format(
+                words=bw.loose_edge_words(loose))]
     names = {c['id']: c['name'] for c in causes}
     obs = result['inputs']['observation']
     fam = _observed_family(result)

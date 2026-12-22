@@ -159,6 +159,36 @@ def remove_low_order(values, basis, weights):
     return [None if v is None else r for v, r in zip(values, res)], coef
 
 
+# ============================================================================= loose-edge target
+LOOSE_EDGE_TARGET_SHAPE = 'parabola'   # [D, issue 95: analyst choice] no source prints a curve
+
+
+def loose_edge_target(zone_centres_m, weights, strip_centre_m, strip_width_m, edge_i_units):
+    """One target per shapemeter zone from one number, how much looser the strip edges are than
+    the middle (issue 95). Positive I-units are longer, loose fibres, as everywhere here, so a
+    loose edge is a POSITIVE target.
+
+    ``edge*((x - centre)/half width)^2`` at each zone's middle, less its mean over the strip
+    (``weights``: the zones' coverage), because a zone reads its flatness minus the strip mean.
+    Zones without strip under them (weight 0) get 0.0; the loop does not read them.
+
+    The one held example [SS-S31, Fig. 14: 2 x 6.5 um foil, "target wavy edges of 30 I-UNIT"]
+    shows the reading as a smooth bow around its mean, about 12 at the middle and 15 the other
+    way at the edges: the 30 is the edge against the middle. The paper gives no formula; the
+    parabola is an analyst choice [D]. It is read at the zone middles because the loop splits
+    its error into bending and sprays there (``low_order_basis``)."""
+    half = _finite('strip_width_m', strip_width_m) / 2
+    if half <= 0:
+        raise ValueError('strip_width_m must be > 0')
+    c, n = _finite('strip_centre_m', strip_centre_m), _finite('edge_i_units', edge_i_units)
+    if len(zone_centres_m) != len(weights):
+        raise ValueError('zone_centres_m and weights need the same length')
+    raw = [n * ((x - c) / half) ** 2 for x in zone_centres_m]
+    total = math.fsum(weights)
+    mean = math.fsum(w * v for w, v in zip(weights, raw)) / total if total > 0 else 0.0
+    return [v - mean if w > 0 else 0.0 for w, v in zip(weights, raw)]
+
+
 # ============================================================================= influence, gain
 def influence_matrix(readings_at, base_levels, groups, *, step=0.2):
     """``B[j][k]``: change of the steady zone reading ``j`` per unit INCREASE of the level of

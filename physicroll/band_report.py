@@ -503,6 +503,15 @@ def _candidate_pitch_table(h):
             + _table(['radius in the case', 'radius', 'candidate pitch'], rows))
 
 
+def _loose_target_p(result, h):
+    """Issue 95: on the profile / flatness cause, that the entered target has loose edges."""
+    from . import band_width as bw
+    n = bw.loose_edge_target_of(result.get('inputs'))
+    if n is None or h.get('id') != 'profile_flatness_mismatch':
+        return ''
+    return f'<p>{_e(bw.LOOSE_TARGET_CAUSE.format(words=bw.loose_edge_words(n)))}</p>'
+
+
 def _hypothesis_rows(result, family=None):
     """Hypothesis table; with ``family`` (v2) a family column, observed family first."""
     out = []
@@ -523,6 +532,7 @@ def _hypothesis_rows(result, family=None):
                      ev_rows, 'evidence fixed', ('16%', '31%', '26%', '11%', '8%', '8%'))
             + f'<p><strong>Model prediction.</strong> {_e(_val(_mp_shown(h)))}</p>'
             + (_candidate_pitch_table(h) if family is not None else '')
+            + _loose_target_p(result, h)
             + f'<p><strong>Confirming test.</strong> {_e(h["confirming_test"])}</p>'
             f'<p><strong>Levers if this is the cause.</strong> {_e("; ".join(h["levers"]))}</p>'
             + (f'<p><strong>Computed lever directions.</strong> '
@@ -4638,6 +4648,8 @@ def _sc_condition(row, sc, label):
         out.append('against a threshold the tool sets itself')
     if st == 'NOT_ASSESSABLE':
         out.append(_sc_reason(row))
+    if row.get('target_note'):                                  # issue 95: a loose-edge target
+        out.append('your target has loose edges on purpose')
     return '; '.join(x for x in out if x)
 
 
@@ -8081,8 +8093,9 @@ def _loop_chart(fc):
     t, y = h.get('time_s') or [], h.get('max_abs_residual_i_units') or []
     if len(t) < 2:
         return ''
-    key_parts, rows = _key2([('largest zone error after the low-order part [I-units]', C_FB, '',
-                              'thick'), ('dead band', C_THR, '7 4', 'line')])
+    against = ' against the target' if fc.get('target') else ''            # issue 95
+    key_parts, rows = _key2([(f'largest zone error{against} after the low-order part [I-units]',
+                              C_FB, '', 'thick'), ('dead band', C_THR, '7 4', 'line')])
     top = 14 + 15 * rows + 10
     bot = top + 180
     sx = _Axis(0.0, t[-1], ML, W - MR)
@@ -8179,6 +8192,13 @@ def _flatness_loop_block(r):
                f'{_f(num.get("control_interval_s"), 1, 3)} s over {_f(fc.get("horizon_s"), 1, 4)} '
                f's. The loop reads: {_e(fc.get("reading_basis"))}. Source: '
                f'{_e(fc.get("provenance"))}.</p>')
+    tgt = fc.get('target')
+    if isinstance(tgt, dict):                                              # issue 95
+        out.append(f'<p>The loop aims at your target ({_e(tgt.get("words"))}), so every zone '
+                   'error here is against that target, not against a flat strip. '
+                   f'{_e(tgt.get("split_sentence"))} Target per zone [I-units, + loose, - tight]: '
+                   + _e(', '.join(_f(v, 1, 3) for v in tgt.get('i_units') or []))
+                   + f'. Where it comes from: {_e(tgt.get("basis"))}.</p>')
     out.append(f'<p><strong>{_e(fc.get("status_sentence"))}</strong> Largest zone error '
                f'{_f(fc["initial"]["max_abs_residual_i_units"], 1, 3)} I-units at the start; in '
                'the last window '
@@ -8215,7 +8235,9 @@ def _flatness_loop_block(r):
                    '):</p>' + _table(['start [s]', 'duration [s]', 'nozzles', 'mean valve level',
                                       'valve changes'], erows))
     lo = fc.get('low_order') or {}
-    out.append(f'<p class="warn">Low-order part at the end: edge minus centre '
+    out.append('<p class="warn">Low-order part'
+               + (' (against the target)' if isinstance(tgt, dict) else '')
+               + ' at the end: edge minus centre '
                f'{_f(lo.get("edge_to_centre_i_units"), 1, 3)} I-units. '
                f'{_e(lo.get("sentence"))}'
                + (f' {_e(lo["low_order_with_bending"])}' if lo.get('low_order_with_bending')
@@ -8481,6 +8503,12 @@ def _measurement_section(r):
         view = dict(sm, _nozzle_positions_m=lay_noz)
         out.append(_shapemeter_chart(view, steady, {'z_m': model['z_m'],
                                                     'i_units': model['i_units_with_feedback']}))
+    from . import band_width as bw
+    loose = bw.loose_edge_target_of(r.get('inputs'))
+    if loose is not None:                                                 # issue 95
+        out.append('<p class="note">'
+                   + _e(bw.LOOSE_TARGET_READINGS.format(words=bw.loose_edge_words(loose)))
+                   + '</p>')
     thr = sm.get('threshold_i_units')
     if profs:
         out.append(f'<p class="note">Threshold {_f(thr)} I-units: '

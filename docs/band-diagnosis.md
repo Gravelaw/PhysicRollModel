@@ -3314,7 +3314,10 @@ whether the shapemeter corrects for strip temperature.
 `measurement.shapemeter`): `valve_levels` (the steps a valve can take: two for on / off, 21 for
 5 % steps), `initial_level`, `minimum_on_time_s`, `minimum_off_time_s`, `dead_band_i_units`,
 optional `control_zone_nozzles`, `integral_gain`, `control_interval_s`, `low_order_removed`,
-`target_i_units`, `supplied_actuators` (influence vectors of bender or tilt, measured or from a
+`target_i_units` (one value per shapemeter zone, positive = longer, loose) or, instead of it,
+`target_edge_i_units` (above 0 to 200: how much looser the strip edges are than the middle; the
+engine makes the zone values of it, a parabola with its mean removed, and reports them under
+`target`; an analyst choice), `supplied_actuators` (influence vectors of bender or tilt, measured or from a
 roll-stack model; not modelled here), `horizon_s`, `shapemeter_distance_m`,
 `display_time_constant_s`, `include_local_sources`, `bending_from_roll_stack` (true / false,
 default false; SPEC23 package 4, section 7.12: the bender as a computed actuator from
