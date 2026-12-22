@@ -11,7 +11,7 @@ stays in view while the shortlist is read (above it at 1366, beside it at 1920, 
 the model beside the questions); the three fixed views, the fold of the part colours, the one
 label outside its part and the rolls the strip turns are checked the same way. Without WebGL the toggle says one sentence and nothing else
 changes. The state is read from the panel's data attributes, never from pixels (apart from the
-one "not blank" check). Headless Chromium draws WebGL in software (SwiftShader); no flag needed.
+one "not blank" check). Package 2: the card on a set-up result (the class SetupOnTheMill). Headless Chromium draws WebGL in software (SwiftShader); no flag needed.
 """
 from physicroll import band_plain as bpl
 
@@ -467,3 +467,261 @@ class View3D(BrowserCase):
         page.wait_for_load_state('networkidle')
         # the check of the answers refuses a row while it is half typed, with or without the 3D view
         self.problems[:] = [p for p in self.problems if '/api/case/check' not in p]
+
+
+def expected_status(sv, label):
+    """{place: kind} of a pass, worked out from the summary the page is sent: a part takes the
+    worst kind among its rows (``band_plain.MILL_ROW_PLACES`` and ``MILL_ROW_KINDS``)."""
+    order = [k[0] for k in bpl.MILL_ROW_KINDS]
+    p = next(x for x in sv['passes'] if x['label'] == label)
+    rows = [r for g in p['groups'] for r in g['rows']]
+    if p['is_last']:
+        rows += sv['route_rows']
+    out = {}
+    for r in rows:
+        for place in bpl.MILL_ROW_PLACES[r['id']]:
+            if r['kind'] in order and place != bpl.MILL_PLACE_OFF:
+                out[place] = min(out.get(place, r['kind']), r['kind'], key=order.index)
+    return out
+
+
+SETUP = 'along-coil-demo'
+M3D = '#onmill .m3d'
+
+
+class SetupOnTheMill(BrowserCase):
+    """Package 2: "Check a set-up" on the model."""
+    engine_demo = SETUP
+
+    def _open(self, size=SIZE, demo=SETUP, on=True, **media):
+        page = self.open_page(size)
+        if media:
+            page.emulate_media(**media)
+        self.goto(page)
+        if on:
+            page.set_checked('#t3d', True)
+        self.open_run(page, self.ids[demo])
+        if on:
+            page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]', timeout=60000)
+        self.view = self.summary_of(self.ids[demo])
+        return page
+
+    def _status(self, page):
+        got = page.get_attribute(M3D, 'data-m3ds-status')
+        return dict(x.split(':') for x in got.split())
+
+    def _num(self, page, name):
+        return float(page.get_attribute(M3D, 'data-m3ds-' + name))
+
+    def _seek(self, page, v):
+        page.evaluate("""v => { const e = document.getElementById('m3ds-time'); e.value = v;
+            e.dispatchEvent(new Event('input', {bubbles: true})); }""", v)
+
+    def _box(self, page, sel):
+        return page.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); "
+                             "return [r.left, r.top, r.right, r.bottom]; }", sel)
+
+    def test_off_changes_nothing(self):
+        page = self._open(on=False)
+        page.wait_for_selector('#setup-table')
+        # (the first opening's focus mark on the headline goes with any redraw, as in DOM_JS)
+        off = page.evaluate(DOM_JS).replace('<h2 tabindex="-1">', '<h2>')
+        for word in ('m3d', 'onmill'):
+            self.assertNotIn(word, off)
+        page.set_checked('#t3d', True)
+        page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]', timeout=60000)
+        self.assertEqual(page.evaluate("document.querySelector('.setup-top').nextElementSibling.id"), 'onmill')
+        page.set_checked('#t3d', False)
+        page.wait_for_selector('#onmill', state='detached')
+        self.assertEqual(page.evaluate(DOM_JS), off)
+        self.assertEqual(page.locator('.m3ds-now').count(), 0)
+        self.assert_clean()
+
+    def test_pass_and_status_match_the_table(self):
+        page = self._open()
+        sv = self.view['setup_view']
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), sv['default_pass'])
+        self.assertEqual(self._status(page), expected_status(sv, sv['default_pass']))
+        seen = set()
+        for i, p in enumerate(sv['passes']):
+            page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()       # card -> table
+            self.assertEqual(page.get_attribute('.ptab[aria-selected="true"]', 'data-pass'), p['label'])
+            self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), p['label'])
+            self.assertEqual(page.locator('.m3ds-bar [aria-pressed="true"][data-m3ds-pass]').count(), 1)
+            st = expected_status(sv, p['label'])
+            self.assertEqual(self._status(page), st)
+            seen |= set(st.values())
+            # and the rows drawn in the table say the same
+            rows = page.eval_on_selector_all('#passpanel .srow', """els => els.map(e => [e.dataset.m3dsRow,
+                [...e.classList].find(c => /^r-(outside|close|depends|within)$/.test(c)).slice(2)])""")
+            for rid, kind in rows:
+                for place in bpl.MILL_ROW_PLACES[rid]:
+                    if place != bpl.MILL_PLACE_OFF:
+                        order = [k[0] for k in bpl.MILL_ROW_KINDS]
+                        self.assertLessEqual(order.index(st[place]), order.index(kind), (rid, place))
+            # a mark on every part that is not within its limits and in sight, in its own kind
+            for place, kind in page.eval_on_selector_all('.m3d-stat', 'els => els.map(e => [e.dataset.for, e.dataset.kind])'):
+                self.assertEqual(st[place], kind)
+        self.assertEqual(seen, {'outside', 'close', 'within'})
+        page.click('.ptab >> nth=0')                                        # table -> card
+        page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), sv['passes'][0]['label'])
+        self.assertEqual(self._status(page), expected_status(sv, sv['passes'][0]['label']))
+        self.assert_clean()
+
+    def test_a_part_lists_its_rows(self):
+        page = self._open()
+        sv = self.view['setup_view']
+        page.click('#m3d-side [data-m3d-place="work_rolls"]')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'work_rolls')
+        want = {rid for rid, pl in bpl.MILL_ROW_PLACES.items() if 'work_rolls' in pl}
+        got = page.eval_on_selector_all('#m3d-side [data-m3ds-of]', 'els => els.map(e => [e.dataset.m3dsOf, e.dataset.kind])')
+        rows = {r['id']: r for g in sv['passes'][-1]['groups'] for r in g['rows']}
+        self.assertEqual({r for r, _ in got}, {r for r in rows if r in want})
+        for rid, kind in got:
+            self.assertEqual(rows[rid]['kind'], kind)
+            self.assertIn(rows[rid]['value'], page.inner_text(f'#m3d-side [data-m3ds-of="{rid}"]'))
+        self.assertEqual(got[0][1], 'outside')                              # the worst first
+        self.assertEqual(set(page.eval_on_selector_all('.srow.m3ds-here', 'els => els.map(e => e.dataset.m3dsRow)')),
+                         {r for r, _ in got})
+        # a row of the panel leads to the row of the table, clear of the card
+        page.click('#m3d-side [data-m3ds-go="mill_speed"]')
+        page.wait_for_timeout(200)
+        row = self._box(page, '.srow[data-m3ds-row="mill_speed"]')
+        self.assertGreaterEqual(row[1], self._box(page, '#onmill')[3] - 1)
+        self.assertLess(row[3], SIZE['height'])
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'work_rolls')
+        # a row of the table lights its part
+        page.click('.srow[data-m3ds-row="reel_tension_entry"] .nm')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'unwind')
+        page.focus('.srow[data-m3ds-row="mill_power"] .s2')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'drive')
+        # a row that is no part of the mill: said so, nothing lit
+        page.click('.srow[data-m3ds-row="model_domain"] .nm')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), '')
+        self.assertEqual(page.inner_text('#m3d-side h3'), bpl.MILL_PLACE_OFF_LABEL)
+        page.click('#m3d-side [data-m3ds-act="back"]')
+        self.assertGreater(page.locator('#m3d-side [data-m3ds-part-of]').count(), 5)
+        self.assert_clean()
+
+    def test_legend_and_colours_by_part(self):
+        page = self._open()
+        kinds = "els => els.map(e => e.dataset.kind)"
+        self.assertEqual(page.eval_on_selector_all('#onmill .m3d-legend li', kinds),
+                         [k[0] for k in bpl.MILL_ROW_KINDS] + [bpl.MILL_NEUTRAL[0], 'selected'])
+        self.assertGreater(page.locator('.m3d-stat').count(), 2)
+        page.click('[data-m3ds-by="part"]')
+        self.assertEqual(page.eval_on_selector_all('#onmill .m3d-legend li', kinds),
+                         [k[0] for k in bpl.MILL_PART_KINDS] + ['selected'])
+        self.assertEqual(page.locator('.m3d-stat').count(), 0)
+        page.click('[data-m3ds-by="limit"]')
+        self.assertGreater(page.locator('.m3d-stat').count(), 2)
+        honest = page.inner_text('#onmill .m3d-honest')
+        self.assertIn('not a simulation of your mill', honest)
+        self.assertIn('not a verdict on the product', honest)
+        self.assert_clean()
+
+    def test_the_coil_played(self):
+        page = self._open()
+        c = self.view['along_coil_view']['passes'][0]['coils']
+        ph = c['phases']
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-playing'), 'no')    # nothing by itself
+        self._seek(page, 0)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-phase'), 'threading')
+        self.assertAlmostEqual(self._num(page, 'unwind'), ph[0]['unwind0'], places=3)
+        self.assertAlmostEqual(self._num(page, 'rewind'), ph[0]['rewind0'], places=3)
+        lines = "els => els.map(e => e.dataset.m3dsLineOf)"
+        self.assertNotIn('tail', page.eval_on_selector_all('[data-m3ds-line-of]', lines))
+        self._seek(page, 500)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-phase'), 'steady')
+        mid = self._num(page, 'unwind'), self._num(page, 'rewind')
+        self.assertTrue(ph[-1]['unwind1'] < mid[0] < ph[0]['unwind0'])
+        # the strip that left one coil is on the other: the areas of the two coils add up
+        total = ph[0]['unwind0'] ** 2 + ph[0]['rewind0'] ** 2
+        self.assertAlmostEqual(mid[0] ** 2 + mid[1] ** 2, total, places=2)
+        self.assertEqual(self._num(page, 'speed'), max(x['v1'] for x in ph))
+        side = page.inner_text('#m3d-side')
+        for word in ('Run at speed', '%.2f m across' % (2 * mid[0]), '%.2f m across' % (2 * mid[1]),
+                     'm/min', 'compressed'):
+            self.assertIn(word, side)
+        self._seek(page, 1000)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3ds-phase'), 'tailout')
+        self.assertAlmostEqual(self._num(page, 'unwind'), ph[-1]['unwind1'], places=3)
+        self.assertAlmostEqual(self._num(page, 'rewind'), ph[-1]['rewind1'], places=3)
+        self.assertIn('tail', page.eval_on_selector_all('[data-m3ds-line-of]', lines))
+        # the marker on the chart moves with the slider, a click on the chart moves the slider
+        chart = '[data-chart-id="along-0-timeline"]'
+        page.evaluate("s => document.querySelector(s).scrollIntoView({block: 'center'})", chart)
+        page.wait_for_selector(f'{chart} .m3ds-now')
+        self._seek(page, 400)
+        a = page.evaluate("s => parseFloat(document.querySelector(s + ' .m3ds-now').style.left)", chart)
+        t0 = self._num(page, 'time')
+        self._seek(page, 600)
+        b = page.evaluate("s => parseFloat(document.querySelector(s + ' .m3ds-now').style.left)", chart)
+        t1 = self._num(page, 'time')
+        self.assertGreater(b, a + 50)
+        page.click(chart, position={'x': (a + b) / 2, 'y': 120})
+        self.assertAlmostEqual(self._num(page, 'time'), (t0 + t1) / 2, delta=(t1 - t0) * 0.03)
+        self.assertAlmostEqual(float(page.input_value('#m3ds-time')), 500, delta=6)
+        # another pass has no coil to play, and says which has
+        page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+        self.assertEqual(page.locator('#m3ds-time').count(), 0)
+        self.assertFalse(page.is_visible(f'{chart} .m3ds-now'))
+        page.click('.m3ds-play [data-m3ds-pass]')
+        self.assertEqual(page.locator('#m3ds-time').count(), 1)
+        self.assert_clean()
+
+    def test_play_and_pause(self):
+        for motion in ('no-preference', 'reduce'):
+            page = self._open(reduced_motion=motion)
+            page.wait_for_timeout(400)
+            self.assertEqual(page.get_attribute(M3D, 'data-m3d-playing'), 'no')
+            t = page.get_attribute(M3D, 'data-m3ds-time')
+            page.wait_for_timeout(300)
+            self.assertEqual(page.get_attribute(M3D, 'data-m3ds-time'), t)
+            self._seek(page, 700)
+            self.assertNotEqual(page.get_attribute(M3D, 'data-m3ds-time'), t)
+        self._seek(page, 0)
+        page.click('.m3ds-play [data-m3d-act="play"]')
+        self.assertEqual(page.inner_text('.m3ds-play [data-m3d-act="play"]'), 'Pause')
+        self.expect_js(page, "Number(document.getElementById('m3ds-time').value) > 60", 30000, 'the coil played')
+        page.click('.m3ds-play [data-m3d-act="play"]')
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-playing'), 'no')
+        v = page.input_value('#m3ds-time')
+        page.wait_for_timeout(300)
+        self.assertEqual(page.input_value('#m3ds-time'), v)
+        self.assertLess(self._num(page, 'unwind'), 0.5)
+        self.assert_clean()
+
+    def test_layout(self):
+        for size in (SIZE, WIDE):
+            page = self._open(size)
+            for step in ('.m3ds-bar [data-m3ds-pass] >> nth=2', '#m3d-side [data-m3d-place="gap"]'):
+                page.click(step)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                out = page.evaluate("""() => { const c = document.getElementById('onmill').getBoundingClientRect();
+                    return [...document.querySelectorAll('#onmill button, #onmill p, #onmill li, #onmill input')].filter(e => {
+                      const r = e.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map(e => e.outerHTML.slice(0, 80)); }""")
+                self.assertEqual(out, [])
+            page.evaluate("document.querySelector('#passpanel .srow:last-child').scrollIntoView()")
+            page.wait_for_timeout(100)
+            card, stage, table = (self._box(page, s) for s in ('#onmill', '#onmill .m3d-stage', '#setup-table'))
+            self.assertGreaterEqual(stage[1], self._box(page, '.resbar')[3] - 1)
+            self.assertLessEqual(card[3], size['height'])
+            if size is SIZE:
+                self.assertLess(card[3], 500)                       # above the table, with room for it
+            else:
+                self.assertGreaterEqual(card[0], table[2])          # beside it
+            page.close()
+
+    def test_light_enough(self):
+        page = self._open()
+        tris, calls = map(int, page.get_attribute(M3D, 'data-m3d-cost').split())
+        self.assertLess(tris, 40000)
+        self.assertLess(calls, 260)
+
+    def test_without_the_coil(self):
+        page = self._open(demo='setup-check-demo')
+        self.assertEqual(page.inner_text('.m3ds-play').strip(), '')
+        self.assertEqual(self._status(page), expected_status(self.view['setup_view'], self.view['setup_view']['default_pass']))
+        self.assert_clean()

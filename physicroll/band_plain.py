@@ -6342,6 +6342,62 @@ MILL_CAUSE_PLACES = {
 }
 # the causes whose highlight also marks the nozzles the result names (weak or blocked ones)
 MILL_CAUSE_NOZZLES = ('nozzle_thermal_stripe', 'cooling_zone_switching_transient')
+# the set-up check's card "On the mill": each row of the check (its class id, the whole reject
+# register: ``reject_register.CLASS_IDS``) -> the places it concerns, or ``MILL_PLACE_OFF`` alone (a
+# property the mill does not show, or a check of the model itself)
+MILL_ROW_PLACES = {
+    # what the product must meet
+    'thickness': ('gauge',), 'flatness': ('strip',), 'profile': ('strip',),
+    'pinholes': ('strip',), 'roll_holes': ('work_rolls',), 'strength_elongation': ('strip',),
+    'softening_in_coil': ('rewind',), 'surface_oil_wettability': ('oil',),
+    'surface_roughness': ('work_rolls',), 'stripes_gloss': ('strip',),
+    'surface_marks': ('strip',), 'torn_surface': ('strip',), 'roll_marks': ('work_rolls',),
+    'pick_up_rolled_in': ('work_rolls',), 'earing': ('strip',), 'sag': ('strip',),
+    'cube_texture': ('strip',), 'corrosion_rate': ('strip',), 'coil_build': ('rewind',),
+    # set before or after rolling, or in the doubled pass
+    'strength_after_heating': (MILL_PLACE_OFF,), 'bright_spots_doubling': (MILL_PLACE_OFF,),
+    'splices': (MILL_PLACE_OFF,), 'slit_edge': (MILL_PLACE_OFF,), 'stickiness': (MILL_PLACE_OFF,),
+    'burst': (MILL_PLACE_OFF,), 'dead_fold': (MILL_PLACE_OFF,), 'forming': (MILL_PLACE_OFF,),
+    'clad_ratio': (MILL_PLACE_OFF,), 'conductivity': (MILL_PLACE_OFF,),
+    'coating_seal': (MILL_PLACE_OFF,), 'side_camber': (MILL_PLACE_OFF,),
+    'temper': (MILL_PLACE_OFF,), 'core_erosion': (MILL_PLACE_OFF,),
+    'graining_streaks': (MILL_PLACE_OFF,),
+    # the pass and the mill
+    'mill_force': ('stand', 'gap'), 'mill_torque': ('drive',), 'mill_power': ('drive',),
+    'mill_speed': ('work_rolls',), 'reel_tension_entry': ('unwind',),
+    'reel_tension_exit': ('rewind',), 'bending_range': ('work_rolls',),
+    'roll_kiss': ('work_rolls',), 'edge_tension': ('strip',), 'fire': ('oil',),
+    'model_domain': (MILL_PLACE_OFF,), 'off_gauge_speed_change': ('gauge',),
+    'telescoping': ('rewind',), 'threading_wrinkle_break': ('strip',),
+    # marks and defects on the strip
+    'chatter_marks': ('stand',), 'herringbone': ('gap',), 'skidding': ('gap',),
+    'heat_stripes': ('sprays',), 'troughs_creases': ('strip',), 'coil_ridges': ('rewind',),
+    'coil_locked_gauge_marks': ('rewind',), 'profile_flatness_mismatch': ('strip',),
+    'tension_lines': ('strip',), 'rolling_stripes': ('work_rolls',), 'grooves': ('work_rolls',),
+}
+# the kinds of status a part can take, the worst first (a part takes the first kind any of its rows
+# has; a part without one is drawn neutral, ``MILL_NEUTRAL``): kind, legend words, the
+# CSS token of its colour, those of the table. "Depends on the estimate" shares the amber of "close"
+# (its own colour in the table is too near the red to be told apart on a lit model) and keeps its mark
+MILL_ROW_KINDS = (
+    ('outside', 'outside the limit', '--out'),
+    ('depends', 'depends on the estimate', '--cl'),
+    ('close', 'within, less than 10 % left', '--cl'),
+    ('within', 'within the limit', '--ok'),
+)
+MILL_NEUTRAL = ('not_assessed', 'not assessed', '--m3-none')
+# "Along the coil" played on the model: each row -> the phases of the coil it speaks of (the
+# phases of ``coil_course``; the tail row is the entry tension falling away, the rolls the strip
+# turns matter while the speed changes, the reels carry tension from "tension on" on)
+MILL_ALONG_PHASES = {
+    'timeline': ('threading', 'tension_on', 'ramp_up', 'steady', 'deceleration', 'tailout'),
+    'speed_states': ('threading', 'tension_on', 'ramp_up', 'deceleration', 'tailout'),
+    'reels': ('tension_on', 'ramp_up', 'steady', 'deceleration', 'tailout'),
+    'idle_rolls': ('ramp_up', 'deceleration'),
+    'main_drive': ('threading', 'tension_on', 'ramp_up', 'steady', 'deceleration', 'tailout'),
+    'crown': ('threading', 'tension_on', 'ramp_up', 'steady', 'deceleration', 'tailout'),
+    'tail': ('tailout',),
+}
 # the kinds of part of the drawing: id, its words in the legend, the CSS token of its colour (light
 # and dark in app.css); orange is none of them, it only ever marks the selected place
 MILL_PART_KINDS = (
@@ -6370,6 +6426,13 @@ MILL_VIEW_WORDS = {
     'legend': 'Part colours',
     'legend_selected': 'Selected part',
     'legend_band': 'Band you saw',
+    'by_limit': 'by limit',
+    'by_part': 'by part',
+    'limits': 'The colours are margins from a screening model against published or entered limits, '
+              'or limits the tool computes itself; not a verdict on the product.',
+    'compressed': 'Time is compressed, the start and the end less than the run.',
+    'no_coils': 'This result was stored by an earlier version of the app and has no coil sizes to '
+                'play. Run the set-up check again to play the coil on the model.',
 }
 
 
@@ -6397,6 +6460,11 @@ def mill_places():
             'causes': dict(MILL_CAUSE_PLACES), 'cause_nozzles': list(MILL_CAUSE_NOZZLES),
             'kinds': [{'id': i, 'label': lab, 'token': tok} for i, lab, tok in MILL_PART_KINDS],
             'place_kinds': dict(MILL_PLACE_KINDS),
+            'rows': {k: list(v) for k, v in MILL_ROW_PLACES.items()},
+            'row_kinds': [{'id': i, 'label': lab, 'token': tok}
+                          for i, lab, tok in MILL_ROW_KINDS],
+            'neutral': dict(zip(('id', 'label', 'token'), MILL_NEUTRAL)),
+            'along_phases': {k: list(v) for k, v in MILL_ALONG_PHASES.items()},
             'words': dict(MILL_VIEW_WORDS)}
 
 # engine evidence criterion -> (plain label, question ids that would answer it)
@@ -14786,6 +14854,26 @@ def ac_timeline_chart(tl):
             'total_words': cc.time_words(pts[-1][0]) if pts else ''}
 
 
+def ac_coil_course(tl):
+    """The two coils along the coil, for the playback of the 3D view (issue 97): per rolled phase
+    its times, exit speeds and both coil radii at its start and end, and the core radii, as the
+    timeline of the result gives them (SI). Between the ends of a phase the speed is a straight
+    line and the square of a radius follows the strip length. None without a timeline."""
+    from . import coil_course as cc
+    coil = tl.get('coil') or {}
+    if tl.get('status') not in cc.TIMELINE_STATUSES or not _isnum(coil.get('exit_core_radius_m')):
+        return None
+    keys = (('t0', 'start_time_s'), ('t1', 'end_time_s'), ('v0', 'start_exit_speed_m_s'),
+            ('v1', 'end_exit_speed_m_s'), ('unwind0', 'start_entry_coil_radius_m'),
+            ('unwind1', 'end_entry_coil_radius_m'), ('rewind0', 'start_exit_coil_radius_m'),
+            ('rewind1', 'end_exit_coil_radius_m'))
+    return {'unwind_core_m': r6(coil.get('entry_core_radius_m')),
+            'rewind_core_m': r6(coil['exit_core_radius_m']),
+            'phases': [dict({'id': ph['phase'], 'name': breport.AC_PHASE_SHORT.get(
+                ph['phase'], ph['phase'])}, **{k: ph[src] for k, src in keys})
+                for ph in tl.get('phases') or [] if ph['rolled']]}
+
+
 def ac_crown_charts(cr, tl=None):
     """One crown-and-bending chart per friction end formed (points: the level rows), an end not
     formed named with its reason; the bender range ends drawn in sight or stated with their
@@ -15242,6 +15330,7 @@ def along_coil_view(result):
         tl = p.get('timeline') or {}
         passes.append({'label': lab, 'pass_name': p.get('pass_name') or lab,
                        'short': _short(lab), 'pass_id': pass_id(lab), 'lines': lines,
+                       'coils': ac_coil_course(tl),
                        'charts': ac_chart_descriptions(
                            {'timeline': ac_timeline_chart(tl),
                             'crown': ac_crown_charts(p.get('crown') or {}, tl)

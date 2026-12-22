@@ -157,7 +157,7 @@
   }
   function rowHtml(r, open) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
-    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
+    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"' + m3dsRowMark(r) + '><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
       (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
       (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
       '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
@@ -450,9 +450,12 @@
     if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
+      h += m3dPairOpen(sum);              // issue 97: the frame and the card only with the 3D view on
       part('Set-up check', function () { h += setupTop(sum, run); });
+      part('On the mill', function () { h += m3dsCard(sum); });
       // SPEC27 package 7: the proposed passes above the per-pass tables (one part: drawn together)
       part(rv && rv.available ? 'The proposed passes, and how close each limit is' : 'How close each limit is', function () { h += recipeCard(sum) + passCard(v); });
+      h += m3dPairClose(sum);
       // SPEC29 package 18: the doubled last pass, an estimate, under the per-pass tables
       if (v.doubled_part) { part(v.doubled_part.title, function () { h += doubledCard(v); }); }
       // SPEC30 package 11: the waits between the passes, only when they are entered (06j_waits.js)

@@ -23,6 +23,8 @@ import unittest
 from physicroll import band_app
 from physicroll import band_app_assets as assets
 from physicroll import band_plain as bpl
+from physicroll import band_report as breport
+from physicroll import reject_register
 from tests.test_band_app import Client, ServerCase, fake_engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +133,99 @@ class PlaceMappingTest(unittest.TestCase):
         self.assertEqual([w for w in bpl.FORBIDDEN if w in labels], [])
         # nothing of it is a question: the questions and their counts are unchanged
         self.assertEqual(len(meta['questions']), len(bpl.QUESTIONS))
+
+
+class SetupMappingTest(unittest.TestCase):
+    """Package 2: a row of the set-up check colours a part; the coil played on the model."""
+
+    js = assets.APP_JS
+
+    def test_every_row_has_a_place(self):
+        self.assertEqual(set(bpl.MILL_ROW_PLACES), set(reject_register.CLASS_IDS))
+        for rid, places in bpl.MILL_ROW_PLACES.items():
+            self.assertIsInstance(places, tuple, rid)
+            self.assertTrue(places, rid)
+            self.assertEqual(len(places), len(set(places)), rid)
+            if places != (bpl.MILL_PLACE_OFF,):            # else explicitly "not on the mill"
+                self.assertLessEqual(set(places), set(bpl.MILL_PLACE_IDS), rid)
+        for rid, places in (('mill_force', ('stand', 'gap')), ('mill_torque', ('drive',)),
+                            ('mill_power', ('drive',)), ('mill_speed', ('work_rolls',)),
+                            ('reel_tension_entry', ('unwind',)),
+                            ('reel_tension_exit', ('rewind',)), ('edge_tension', ('strip',)),
+                            ('flatness', ('strip',)), ('profile', ('strip',)),
+                            ('thickness', ('gauge',)), ('chatter_marks', ('stand',)),
+                            ('herringbone', ('gap',)), ('skidding', ('gap',)),
+                            ('heat_stripes', ('sprays',)), ('coil_ridges', ('rewind',)),
+                            ('model_domain', (bpl.MILL_PLACE_OFF,))):
+            self.assertEqual(bpl.MILL_ROW_PLACES[rid], places, rid)
+
+    def test_the_worst_status_wins(self):
+        kinds = [k[0] for k in bpl.MILL_ROW_KINDS]
+        self.assertEqual(kinds, ['outside', 'depends', 'close', 'within'])
+        # every other kind of the check says nothing: such a part is neutral
+        rest = set(breport.SC_KINDS) - set(kinds)
+        self.assertEqual(rest, {'not_assessed', 'no_comparison'})
+        self.assertIn(bpl.MILL_NEUTRAL[0], rest)
+        # the colours are the table's, red for "outside" alone
+        tokens = {k: tok for k, _, tok in bpl.MILL_ROW_KINDS}
+        css = assets.APP_CSS
+        for k in ('outside', 'close', 'within'):
+            self.assertIn('.k-%s{color:var(%s)' % (k, tokens[k]), css)
+        self.assertEqual([k for k, tok in tokens.items() if tok == '--out'], ['outside'])
+        self.assertEqual(tokens['depends'], tokens['close'])
+        self.assertIn(bpl.MILL_NEUTRAL[2] + ':#', css)
+        # the page takes the order from the table
+        rank = self.js[self.js.index('function m3dsRank('):].split('\n')[0]
+        self.assertIn('M.mill_places.row_kinds', rank)
+
+    def test_served(self):
+        store = band_app.RunStore.__new__(band_app.RunStore)
+        store.presets = {}
+        mp = band_app.page_meta(store)['mill_places']
+        self.assertEqual({k: tuple(v) for k, v in mp['rows'].items()}, bpl.MILL_ROW_PLACES)
+        self.assertEqual([(k['id'], k['label'], k['token']) for k in mp['row_kinds']],
+                         list(bpl.MILL_ROW_KINDS))
+        self.assertEqual((mp['neutral']['id'], mp['neutral']['label'], mp['neutral']['token']),
+                         bpl.MILL_NEUTRAL)
+        self.assertIn('not a verdict on the product', mp['words']['limits'])
+        self.assertIn('not a verdict on the product', bpl.SETUP_STATEMENT)
+        self.assertIn('compressed', mp['words']['compressed'])
+        words = ' '.join(k['label'] for k in mp['row_kinds']).lower()
+        self.assertEqual([w for w in bpl.FORBIDDEN if w in words], [])
+
+    def test_coil_course_is_the_timeline(self):
+        res = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
+                          'along-coil-demo.result.json').read_text(encoding='utf-8'))
+        res['path'] = 'setup'
+        view = bpl.setup_summary(res)['along_coil_view']
+        for p in view['passes']:
+            tl = res['setup_check']['along_coil']['passes'][p['label']]['timeline']
+            rolled = [ph for ph in tl['phases'] if ph['rolled']]
+            got = p['coils']['phases']
+            self.assertEqual([x['id'] for x in got], [ph['phase'] for ph in rolled])
+            for x, ph in zip(got, rolled):
+                self.assertEqual((x['t0'], x['t1'], x['v0'], x['v1']),
+                                 (ph['start_time_s'], ph['end_time_s'],
+                                  ph['start_exit_speed_m_s'], ph['end_exit_speed_m_s']))
+                self.assertEqual((x['unwind0'], x['unwind1'], x['rewind0'], x['rewind1']),
+                                 (ph['start_entry_coil_radius_m'], ph['end_entry_coil_radius_m'],
+                                  ph['start_exit_coil_radius_m'], ph['end_exit_coil_radius_m']))
+                self.assertIn(x['id'], bpl.MILL_ALONG_PHASES['timeline'])
+            lines = {ln['id'] for ln in p['lines']}
+            self.assertLessEqual(lines, set(bpl.MILL_ALONG_PHASES))
+        self.assertIsNone(bpl.ac_coil_course({'status': 'NOT_COMPUTED_NEEDS_INPUT'}))
+
+    def test_nothing_with_the_switch_off(self):
+        src = (SOURCES / '06l_mill3d_setup.js').read_text(encoding='utf-8')
+        self.assertIn(src, self.js)
+        card = src[src.index('function m3dsCard(sum)'):].split('\n')
+        self.assertTrue(card[1].strip().startswith('if (!V3.on') and "return ''; }" in card[1])
+        self.assertIn("return V3.on ? ' data-m3ds-row=", src)         # the table's rows as before
+        for fn in ('function m3dsLive()', 'function m3dsChartRun(r)'):
+            self.assertIn('V3.on', ''.join(src[src.index(fn):].split('\n')[:2]), fn)
+        # it plays only when asked to
+        self.assertEqual(src.count('V3.playing = on;'), 1)
+        self.assertNotIn('V3.playing = true', src)
 
 
 def _rgb(hexa):

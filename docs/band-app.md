@@ -1251,6 +1251,44 @@ motion is only illustrative. **Pause** stops it; with "reduce motion" set on the
 starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
 not a computed location. The report, the print and the other cards stay as they are.
 
+**On the mill (the result of Check a set-up).** The set-up result gets the same card after its
+headline, in view while the table is read (beside it in a window of 1600 pixels or wider). **Pass**
+chooses the pass shown; it is the pass of "Pass by pass" and the other way round. Each part has the
+colour of its closest limit on that pass, with the table's own colours and marks: red for outside
+the limit, amber for within with less than 10 % left and for "depends on the estimate" (each with
+its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
+row; the entry side of the strip and the rolls outside the stand have no row and stay grey.
+**Colours** switches to the colours of the parts and back. Select a part, on the model or in the
+list beside it, to see its rows with their values and limits; each leads to its row in the table, and
+a row clicked or reached with Tab in the table lights its part. The colours are margins from a
+screening model against published or entered limits, or limits the tool computes itself; they are
+not a verdict on the product.
+
+| Part | Rows of the check |
+|---|---|
+| Stand and housing | roll force, chatter marks |
+| Roll gap and gap cylinders | roll force, herringbone, skidding |
+| Work rolls | roll and strip speed, bending range, work rolls touching, roll holes, roughness, roll marks, rolling stripes, grooves, pick-up |
+| Main drive and spindles | torque, drive power |
+| Unwind reel, rewind reel | the tension of each reel; on the rewind also coil build, telescoping, ridges, coil-locked gauge marks, softening in the coil |
+| The strip (exit side) | flatness, profile, strip-edge tension, strength, troughs and creases, edge waves, pinholes and the other marks of the strip |
+| Thickness gauge | thickness, thickness at a speed change |
+| Spray header | heat stripes |
+| Rolling oil | flash point, oil left on the surface |
+| Not on the mill | the roll-gap model's range, and what is set after rolling (slitting, heating, forming, sealing) |
+
+The table is `band_plain.MILL_ROW_PLACES`; the order of the statuses is `MILL_ROW_KINDS`.
+
+**The coil played.** When the result has "Along the coil", a slider under the model follows the coil
+from threading to the tail; **Play** runs it in about 25 seconds, whatever its real length. Time is
+compressed, and the start and the end less than the run, so that they can be followed. The unwind
+coil shrinks and the rewind coil grows to the sizes of the result, the rolls and coils turn in
+proportion to the strip speed, and the panel gives the phase, the time, the speed, both diameters and
+the rows of "Along the coil" that apply at that moment. A line on the chart "The coil: speed
+against time" moves with the slider; click the chart to move the slider. Nothing plays by itself. The
+colours of the parts stay those of the pass at its set speed. A result stored by an earlier version
+has no coil sizes: run the check again to play it.
+
 Three fixed views: **Whole line** (the first one), **The stand** and **From above** (the strip runs
 left to right, the edge nearest nozzle 1 at the top). Drag the model to turn it; **+** and **−**
 zoom, and so does the wheel once you have clicked the model (before that the wheel scrolls the
@@ -1258,8 +1296,7 @@ page); **Reset view** goes back to the first view. The view moves smoothly from 
 or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
 the places below the model are buttons.
 
-Not in the 3D view yet: the set-up check on the model, "Along the coil" played on the model, steps
-1 and 2 and the results of holes and edge faults in 3D, and exaggerated shapes (roll crown,
+Not in the 3D view yet: steps 1 and 2 and the results of holes and edge faults in 3D, and exaggerated shapes (roll crown,
 vibration, strip waves). See L-APP-40 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
