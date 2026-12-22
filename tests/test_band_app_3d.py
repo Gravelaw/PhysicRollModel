@@ -1,9 +1,11 @@
-"""Issue 97: the 3D view of the band app (a prototype).
+"""Issue 97: the 3D view of the band app.
 
 The places of the schematic mill are data (``band_plain.MILL_PLACES``): every question group of
 step 3 "Your mill" (an add-on group, a fold of the set-up path, a recipe fold) and every question
 of step 3 outside a group belongs to exactly one place or to "not on the mill"; every cause id of
-``band_plain.CAUSES`` points at a place; the tables reach the page in ``/api/meta``. The 3D
+``band_plain.CAUSES`` points at a place; the tables reach the page in ``/api/meta``. The kinds of
+part have a colour each (``band_plain.MILL_PART_KINDS``: a name for the legend and a CSS token
+with a light and a dark value), none of them near the orange of the selected part. The 3D
 library is three.js, vendored as ECharts is: one file built by ``packaging/three/build.py`` from
 the npm package three@0.183.2, its checksum pinned here, its MIT licence beside it, in the wheel
 check and the third-party notices, served from ``/vendor/three.min.js``. The page ships the
@@ -120,8 +122,66 @@ class PlaceMappingTest(unittest.TestCase):
         words = ' '.join([p['label'] + ' ' + p['help'] for p in mp['places']] +
                          list(mp['words'].values())).lower()
         self.assertEqual([w for w in bpl.FORBIDDEN if w in words], [])
+        self.assertEqual([(k['id'], k['label'], k['token']) for k in mp['kinds']],
+                         list(bpl.MILL_PART_KINDS))
+        self.assertEqual(mp['place_kinds'], bpl.MILL_PLACE_KINDS)
+        for k in ('legend', 'legend_selected', 'legend_band'):
+            self.assertTrue(mp['words'][k].strip(), k)
+        labels = ' '.join(k['label'] for k in mp['kinds']).lower()
+        self.assertEqual([w for w in bpl.FORBIDDEN if w in labels], [])
         # nothing of it is a question: the questions and their counts are unchanged
         self.assertEqual(len(meta['questions']), len(bpl.QUESTIONS))
+
+
+def _rgb(hexa):
+    return [int(hexa[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+class PartColoursTest(unittest.TestCase):
+    """One colour per kind of part, in light and dark; orange only for the selected part."""
+
+    css = assets.APP_CSS
+
+    def _tokens(self, dark):
+        i = self.css.index('/* issue 97: the 3D view')
+        block = self.css[i:self.css.index('.t3d{', i)]
+        light, night = block.split('@media (prefers-color-scheme:dark)')
+        return dict(re.findall(r'(--m3-[a-z]+):(#[0-9A-F]{6})', night if dark else light))
+
+    def test_every_place_has_a_kind(self):
+        kinds = [k[0] for k in bpl.MILL_PART_KINDS]
+        self.assertEqual(len(kinds), len(set(kinds)))
+        self.assertEqual(set(bpl.MILL_PLACE_KINDS), set(bpl.MILL_PLACE_IDS))
+        self.assertEqual(set(bpl.MILL_PLACE_KINDS.values()), set(kinds))    # none unused
+        for place, kind in (('sprays', 'spray'), ('oil', 'spray'), ('gauge', 'measure'),
+                            ('shapemeter', 'measure'), ('work_rolls', 'work'),
+                            ('backup_rolls', 'backup'), ('unwind', 'strip'), ('stand', 'frame')):
+            self.assertEqual(bpl.MILL_PLACE_KINDS[place], kind)
+
+    def test_colours_told_apart(self):
+        for dark in (False, True):
+            tok = self._tokens(dark)
+            orange = _rgb('#E0702A')
+            seen = []
+            for kid, _, token in bpl.MILL_PART_KINDS:
+                self.assertIn(token, tok, (kid, dark))
+                c = _rgb(tok[token])
+                self.assertGreater(sum(abs(a - b) for a, b in zip(c, orange)), 90, (kid, dark))
+                for other, o in seen:
+                    self.assertGreater(sum(abs(a - b) for a, b in zip(c, o)), 45,
+                                       (kid, other, dark))
+                seen.append((kid, c))
+            for extra in ('--m3-bg', '--m3-floor', '--m3-edge', '--m3-core', '--m3-band'):
+                self.assertIn(extra, tok)
+            # a band stands out on the strip in both schemes
+            gap = sum(_rgb(tok['--m3-strip'])) - sum(_rgb(tok['--m3-band']))
+            self.assertGreater(gap, 450, dark)
+        self.assertEqual(self._tokens(False)['--m3-spray'],
+                         re.search(r'--blue:(#[0-9A-F]{6})', self.css).group(1))   # the app's blue
+        # the "!" marks are not orange: orange is the selected part only
+        for cls in ('.m3d-pin{', '.m3d-mark{', '.m3d-warn{'):
+            rule = self.css[self.css.index(cls):].split('}')[0]
+            self.assertNotIn('--orange', rule, cls)
 
 
 class VendoredThreeTest(unittest.TestCase):
@@ -247,6 +307,22 @@ class PageTest(unittest.TestCase):
         self.assertIn("part('On the mill', function () { h += m3dCard(sum); });", res)
         self.assertLess(res.index("part('The headline'"), res.index("part('On the mill'"))
         self.assertLess(res.index("part('On the mill'"), res.index("part('The shortlist'"))
+
+    def test_views_and_what_is_shown(self):
+        views = self.js[self.js.index('var M3D_VIEWS = {'):self.js.index('function m3dCamera()')]
+        for label in ("'Whole line'", "'The stand'", "'From above'"):
+            self.assertIn(label, views)
+        # a move of the camera is skipped under reduced motion
+        self.assertIn('move && !m3dReduce()', self.js)
+        # one function takes what to show as data; a cause result and step 3 both use it
+        self.assertEqual(self.js.count('function m3dShow(slot, show)'), 1)
+        self.assertIn('m3dShow(slot, m3dShowCause(sum));', self.js)
+        self.assertIn('m3dShow(slot, {place: V3.sel});', self.js)
+        # the frames round the form and the shortlist are drawn only with the view on
+        for fn in ('function m3dMillEnd()', 'function m3dPairOpen(sum)'):
+            line = self.js[self.js.index(fn):].split('\n')[0]
+            self.assertIn('return V3.on && ', line)
+            self.assertIn(": '';", line)
 
     def test_motion_and_labels(self):
         self.assertIn("prefers-reduced-motion: reduce", self.js[self.js.index('function m3dReduce()'):][:200])

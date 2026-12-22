@@ -483,6 +483,7 @@
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    h += m3dPairOpen(sum);                // issue 97: a frame only with the 3D view on
     part('The headline', function () {
       h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
@@ -502,6 +503,7 @@
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
     });
+    h += m3dPairClose(sum);
     // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {

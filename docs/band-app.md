@@ -15,7 +15,7 @@ trust level is never higher than "fair".
 1. [Starting it](#1-starting-it)
 2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls); 2.7: [Where the spray header is fed, and the one-sided part](#27-where-the-spray-header-is-fed-and-the-one-sided-part))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart); 4.3: [The 3D view (a prototype)](#43-the-3d-view-a-prototype))
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart); 4.3: [The 3D view](#43-the-3d-view))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
@@ -1193,7 +1193,7 @@ no value is lost. The strip and mill drawings, the shortlist and the table of li
 the page itself and still show. A result stored by a much older version of the app may lack a
 chart's description; the place of that chart then says so and points to the full report.
 
-### 4.3 The 3D view (a prototype)
+### 4.3 The 3D view
 
 A switch **3D view** in the top bar (laptop windows only) shows the mill in 3D. It is off when
 the app starts; once turned on it stays on in that browser tab, also over a reload, as the
@@ -1213,17 +1213,28 @@ the distances to the gauge and the flatness roll); everything else has typical p
 The free strip lengths are drawn between 1.2 and 2.6 m so that the stand stays readable, and
 the strip thickness is not to scale. A line on the panel says so every time: "A schematic drawn
 from your answers: to scale only where you gave sizes. It is not a simulation of your mill."
-Hovering a part, or a place below the model, names it on the model; a selected place shows
-its drawn size beside the model.
+Each roll you enter under "rolls the strip turns" (set-up check, with its side and diameter) is
+drawn between the entry or exit roll and the coil, with the strip lying on it; how far apart they
+stand is typical, not yours.
+
+**Colours.** Each kind of part has its own colour, listed under **Part colours** (press it to fold
+the list away): the strip and coils, work rolls, backup rolls, guide rolls, housing and frames,
+sprays and oil, the gauge and flatness roll, and the main drive. Orange is used only for the
+selected part. The near side of the housing is drawn see-through so that the rolls can be seen.
+The colours follow the light or dark setting of the computer.
+
+Hovering a part, or a place below the model, names it on the model, beside the part with a thin line
+to it; a selected place shows its drawn size next to the model.
 
 **Questions by place (step 3, "Your mill").** With the switch on, the model sits at the top of
-the step with the places of the mill listed below it (Unwind reel and coil, Entry rolls, Work
+the step (in a window of 1600 pixels or wider: beside the questions, where it stays in view while
+you scroll) with the places of the mill listed below it (Unwind reel and coil, Entry rolls, Work
 rolls, Backup rolls, Stand and housing, Roll gap and gap cylinders, Spray header and nozzles,
 Rolling oil, Thickness gauge, Flatness roll, Exit rolls, Ironing roll, Rewind reel and coil,
 Main drive and spindles, The strip, and "Not on the mill" for model settings). Select a part on
-the model or a place in the list: its question groups open in the form below, are marked at
+the model or a place in the list: its question groups open in the form, are marked at
 their left edge, and are listed beside the model; each item of the list leads to its group. A
-place marked "!" has key values still at the typical ones. The form itself is unchanged: the
+place marked with an amber "!" has key values still at the typical ones. The form itself is unchanged: the
 answers are typed there as before. Which group belongs to which place is one table of the plain
 layer (`band_plain.MILL_GROUP_PLACES` and `MILL_QUESTION_PLACES`).
 
@@ -1232,16 +1243,22 @@ headline: the same model with the part where the selected cause sits highlighted
 (the best-fitting cause until you select another one in the shortlist; selecting another bar
 moves the highlight), the weak or blocked nozzles marked for a nozzle cause, and the bands you
 saw drawn on the strip after the roll gap and on the rewind coil at their places across the
-width (the positions of "Where across the width"). The rolls, coils and strip move gently; the
+width (the positions of "Where across the width"), each with its distance from the strip edge
+nearest nozzle 1 in mm. The bands are drawn wider than to scale so that they can be seen. The card
+stays in view under the bar at the top while you read the shortlist, and names the cause it shows;
+in a window of 1600 pixels or wider it stands beside the shortlist. The rolls, coils and strip move gently; the
 motion is only illustrative. **Pause** stops it; with "reduce motion" set on the computer it
 starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
 not a computed location. The report, the print and the other cards stay as they are.
 
-Drag the model to turn it; the wheel or **+** and **−** zoom; **Reset view** goes back to the
-first view. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
+Three fixed views: **Whole line** (the first one), **The stand** and **From above** (the strip runs
+left to right, the edge nearest nozzle 1 at the top). Drag the model to turn it; **+** and **−**
+zoom, and so does the wheel once you have clicked the model (before that the wheel scrolls the
+page); **Reset view** goes back to the first view. The view moves smoothly from one to the next,
+or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
 the places below the model are buttons.
 
-Not in this prototype: the set-up check on the model, "Along the coil" played on the model, steps
+Not in the 3D view yet: the set-up check on the model, "Along the coil" played on the model, steps
 1 and 2 and the results of holes and edge faults in 3D, and exaggerated shapes (roll crown,
 vibration, strip waves). See L-APP-40 in [limitations.md](limitations.md).
 

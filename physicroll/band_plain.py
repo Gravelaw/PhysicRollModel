@@ -6267,7 +6267,8 @@ MILL_GROUP_PLACES = {
 }
 # a fold that also concerns another place, listed there as well ("also asked under")
 MILL_PLACE_ALSO = {'ironing': ('coil',), 'unwind': ('reel_drives',),
-                   'exit_rolls': ('alignment',), 'work_rolls': ('roll_drawings',),
+                   'entry_rolls': ('reel_drives',),
+                   'exit_rolls': ('alignment', 'reel_drives'), 'work_rolls': ('roll_drawings',),
                    'shapemeter': ('flatness_control',)}
 # the questions of step 3 outside any fold group -> place
 MILL_QUESTION_PLACES = {
@@ -6341,12 +6342,34 @@ MILL_CAUSE_PLACES = {
 }
 # the causes whose highlight also marks the nozzles the result names (weak or blocked ones)
 MILL_CAUSE_NOZZLES = ('nozzle_thermal_stripe', 'cooling_zone_switching_transient')
+# the kinds of part of the drawing: id, its words in the legend, the CSS token of its colour (light
+# and dark in app.css); orange is none of them, it only ever marks the selected place
+MILL_PART_KINDS = (
+    ('strip', 'Strip and coils', '--m3-strip'),
+    ('work', 'Work rolls', '--m3-work'),
+    ('backup', 'Backup rolls', '--m3-backup'),
+    ('guide', 'Guide rolls', '--m3-guide'),
+    ('frame', 'Housing and frames', '--m3-frame'),
+    ('spray', 'Sprays and oil', '--m3-spray'),
+    ('measure', 'Gauge and flatness roll', '--m3-measure'),
+    ('drive', 'Main drive', '--m3-drive'),
+)
+# the kind each place is drawn as (its main part; pedestals are frames)
+MILL_PLACE_KINDS = {
+    'unwind': 'strip', 'entry_rolls': 'guide', 'work_rolls': 'work', 'backup_rolls': 'backup',
+    'stand': 'frame', 'gap': 'frame', 'sprays': 'spray', 'oil': 'spray', 'gauge': 'measure',
+    'shapemeter': 'measure', 'exit_rolls': 'guide', 'ironing': 'guide', 'rewind': 'strip',
+    'drive': 'drive', 'strip': 'strip',
+}
 MILL_VIEW_WORDS = {
     'toggle': '3D view',
     'unavailable': '3D is not available on this computer.',
     'honest': 'A schematic drawn from your answers: to scale only where you gave sizes. It is '
               'not a simulation of your mill.',
     'motion': 'The motion is only illustrative.',
+    'legend': 'Part colours',
+    'legend_selected': 'Selected part',
+    'legend_band': 'Band you saw',
 }
 
 
@@ -6372,6 +6395,8 @@ def mill_places():
             'groups': dict(MILL_GROUP_PLACES), 'questions': dict(MILL_QUESTION_PLACES),
             'also': {k: list(v) for k, v in MILL_PLACE_ALSO.items()},
             'causes': dict(MILL_CAUSE_PLACES), 'cause_nozzles': list(MILL_CAUSE_NOZZLES),
+            'kinds': [{'id': i, 'label': lab, 'token': tok} for i, lab, tok in MILL_PART_KINDS],
+            'place_kinds': dict(MILL_PLACE_KINDS),
             'words': dict(MILL_VIEW_WORDS)}
 
 # engine evidence criterion -> (plain label, question ids that would answer it)
