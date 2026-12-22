@@ -6237,6 +6237,19 @@ def coil_beside_fault(case):
     return {'winding': winding, 'air': air}
 
 
+def spans_beside_fault(case):
+    """Issue 95 (rank 8): the trough check of the two free spans for wrinkles, without the band
+    model: ``_troughs`` itself (it needs no roll gap) on a validated case, ``{'entry_span',
+    'exit_span'}``; None without the width inputs."""
+    w = case.get('width_model')
+    if not isinstance(w, dict):
+        return None
+    try:
+        return _troughs(case, w, case['observation'])
+    except SECTION_ERRORS:
+        return None
+
+
 def wr_poisson():
     """Hoop-radial Poisson ratio of the stack (the strip's, as the shape chain)."""
     return STRIP_POISSON_RATIO

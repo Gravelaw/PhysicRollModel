@@ -129,9 +129,9 @@ and the shortlist use the room while paragraphs keep a readable line length, and
 up with the page.
 
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
-else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see: bands, marks,
-scratches, holes, edge faults, uneven thickness or a badly wound coil. The tool shortlists the
-causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
+else to fill in: **Find causes of a fault on the strip or coil** ("You see bands, marks,
+scratches, stains, wrinkles, holes, edge faults, uneven thickness or a bad coil: the tool
+shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
 a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
 (`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
 this screen; the answers given so far are kept. A stored run or a worked example opens on its own
@@ -217,11 +217,13 @@ no longer repeat "Answer yes, no, or leave it at ..." in their help (the three c
 
 ### 2.1 What do you see?
 
-**What kind of fault is it?** (issue 95, ranks 2 and 6; register L-APP-36 to L-APP-43). The step
-starts with one question, its six choices in two rows of three: **Bands, stripes or repeating
-marks** (the questions below, as before; nothing chosen counts as this), **Holes (light shows
-through)**, **Edge faults (cracks, burr, raised edge)**, **A badly wound coil (loose, stepped,
-towered, collapsed)**, **Thickness that varies** and **Scratches or rub marks**. For any kind but
+**What kind of fault is it?** (issue 95, ranks 2, 6 and 8; register L-APP-36 to L-APP-46). The step
+starts with one question, its ten choices under three small headings. On the surface: **Bands,
+stripes or repeating marks** (the questions below, as before; nothing chosen counts as this),
+**Scratches or rub marks**, **Spots, dirt or stains**, **Matt side of doubled foil**. Holes, shape
+and thickness: **Holes (light shows through)**, **Edge faults (cracks, burr, raised edge)**,
+**Thickness that varies**, **Wrinkles or creases**. The coil and after: **A badly wound coil
+(loose, stepped, towered, collapsed)**, **After annealing (stain, sticking, poor wetting)**. For any kind but
 bands the band questions of the step (the
 pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
 questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
@@ -247,13 +249,28 @@ questions, all yes / no / don't know or a short choice, and "Before it started" 
   of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
   facing lap; a ladder pattern inside the scratch; are they mostly near the core; how far apart
   are they if they repeat.
+- **Spots, dirt or stains**: what does it look like (a dark film, scattered black spots, drops or
+  comets, yellow-black points that leave a pit when scraped, a white, grey or iridescent stain,
+  stripes along the strip, an oily film or poor wetting); does it wipe off; is it at one place
+  across the width under something above the strip; did it change after the roll wipers were
+  cleaned; on both faces or one; does it follow the mother coil.
+- **Wrinkles or creases**: does the fold run along, across or at an angle; is it ironed bright;
+  does the strip tension or the ironing-roll pressure change the wrinkles; are they stronger
+  toward the outside of the coil; are they there only after annealing.
+- **Matt side of doubled foil**: bright spots, two kinds of gloss or light and dark stripes; at the
+  same place on both sheets; does it follow the doubling-oil applicator, the mill speed or the
+  mother coil.
+- **After annealing**: a stain, poor wetting, laps that stick, bumps or a raised band, or wrinkles
+  around the outside; at the edges, in the middle or in one lane; was the coil wound hard or
+  loosely; is it under a known drip; does the ironing-roll pressure change it.
 
 A reused question keeps one answer: changing the kind back to bands shows it in its band words.
-Two of the new questions serve two kinds in the same way (the stop, the core). The data sheet
+Four of the new questions serve two kinds in the same way (the stop, the core, the drip, the
+mother coil). For thickness the spacing column is called "Repeat length". The data sheet
 lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
 come last, each marked "only if" its kind; a sheet made with a kind
-chosen lists that kind's questions in its words. With these, step 1 asks 53 questions
-(43 before rank 6, 35 before rank 2).
+chosen lists that kind's questions in its words. With these, step 1 asks 66 questions
+(53 before rank 8, 43 before rank 6, 35 before rank 2).
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -783,9 +800,10 @@ level stays low.
 
 Each block starts with a one-line "How to read this".
 
-**The kinds that are not bands** (issue 95, ranks 2 and 6). For these kinds no screening model
+**The kinds that are not bands** (issue 95, ranks 2, 6 and 8). For these kinds no screening model
 runs: the answers are read against published rules (six causes of holes, five of edge faults,
-seven of a badly wound coil, six of thickness that varies, seven of scratches). The result
+seven of a badly wound coil, six of thickness that varies, seven of scratches, seven of spots and
+stains, six of wrinkles, four of the matt side, eight of faults after annealing). The result
 page keeps the same pattern, shorter: the result bar (Shortlist, Before it started when
 something was named there, Check next, Trust, Report); the headline ("What you entered fits best
 with: ..." when one cause fits best, otherwise "Your answers do not single out one cause."),
@@ -820,6 +838,16 @@ What the "Computed" lines are. None of them changes a standing:
 - **The coil, air**: with the coil's radii, tension and speed, two bounds for the air per lap
   (none, and all that a smooth strip carries in); with the load, the diameter and the surface of
   the ironing roll, the published formula for the film past it. Neither was checked on foil.
+- **Wrinkles, tension troughs**: with the strip width, the span lengths and the tensions, the
+  sideways stress at which troughs form in the span before and after the roll gap, the formula
+  behind "Troughs and creases in the spans" of "Check a set-up". It is set beside the sideways
+  stress when one is entered or follows from the entered roller alignment. It does not say that
+  the wrinkles are troughs.
+
+Spots, the matt side and faults after annealing have no "Computed" line. For the anneal, two rows
+state a patent's rule: coil width (m) ÷ √(roughness Ra in µm × hours) between 0.1 and 0.6. Above 0.6
+oil stays in the coil, below 0.1 the anneal is too long. The tool does not work it out, because it
+asks neither the hours of the anneal nor Ra.
 
 For the head and the tail the row points to "Check a set-up" ("Thickness change at a speed
 change"); it is not run here. Whether the strip slips on a wrapped roll is not worked out: it
@@ -1709,7 +1737,8 @@ and 227 questions, one more since issue 65, one more since SPEC30 package 10, th
 roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
 the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
 step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
-since its rank 6, ten questions of the coil, thickness and scratches, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+since its rank 6, ten questions of the coil, thickness and scratches, 66 since its rank 8, thirteen
+questions of spots, wrinkles, the matt side and faults after annealing, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
 groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked

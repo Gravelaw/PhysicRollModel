@@ -1164,10 +1164,14 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .histrows .hlab{font-weight:600}
 .histrows .hsrc{overflow-wrap:anywhere}
 .ticks + .tickhint{margin:.3rem 0 0}
-/* issue 95 (ranks 2 and 6): the kinds of fault that are not bands */
+/* issue 95 (ranks 2, 6 and 8): the kinds of fault that are not bands */
 .kindq{margin-top:.2rem}
 .kindq + h3{margin-top:.9rem}
-.kindq .chips{gap:.3rem}
+.kindq .chips{display:block}
+.kindq .kindgroup + .kindgroup{margin-top:.45rem}
+.kindq .kindhead{margin:0 0 .15rem;font-size:.82rem;color:var(--soft)}
+.kindq .kindrow{display:flex;flex-wrap:wrap;gap:.3rem}
+@media (min-width:900px) and (max-width:1699px){.kindq .kindrow{display:grid;grid-template-columns:repeat(2,max-content);justify-items:start}}
 .kindq .chip{padding:.25rem .5rem;font-size:.88rem}
 .kindq .chip:has(input:checked){font-weight:400}   /* same width when chosen: no row jumps */
 .faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
@@ -2244,6 +2248,11 @@ APP_JS = r''''use strict';
   // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
   // for the route, all of them in one fold under the table
   function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  // issue 95 (rank 8): a column of a list in the words of the kind of fault chosen
+  function qFields(q) {
+    var kw = kindWords(q), own = kw && kw.fields;
+    return !own ? q.fields : q.fields.map(function (f) { return own[f.name] ? Object.assign({}, f, {label: own[f.name]}) : f; });
+  }
   function fieldLabel(f) {
     var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
     return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
@@ -2258,12 +2267,13 @@ APP_JS = r''''use strict';
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
     var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
+    var fields = qFields(q);
+    fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
       h += '<tr>';
-      q.fields.forEach(function (f, k) {
+      fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :
@@ -2974,8 +2984,9 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
-  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2 and 6)
-    thickness: 'thickness that varies', scratch: 'scratches or rub marks'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -3010,14 +3021,17 @@ APP_JS = r''''use strict';
     return out;
   }
 
-  // issue 95 (ranks 2 and 6): "What kind of fault is it?", two short rows of three at the top of step 1
-  // (nothing chosen is bands, the band questions as before)
+  // issue 95 (ranks 2, 6 and 8): "What kind of fault is it?", ten answers under three small headings at
+  // the top of step 1, one question (nothing chosen is bands, the band questions as before)
   function kindLine() {
     var q = Q.fault_kind, k = faultKind();
     return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
-      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
+        if (g.values.indexOf(c.value) < 0) { return ''; }
         return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
           (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+        }).join('') + '</div></div>';
       }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
   }
   // the questions of another kind of fault than bands, then "Before it started"
@@ -3710,7 +3724,7 @@ APP_JS = r''''use strict';
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
     });
     part('The shortlist', function () {
-      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(sum.fault_kind_words.split(' (')[0].toLowerCase()) +
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
         '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });

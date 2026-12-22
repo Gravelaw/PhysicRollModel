@@ -482,7 +482,8 @@ class Sheet(unittest.TestCase):
 class Questions(unittest.TestCase):
     def test_questions_of_each_kind(self):
         see = [q.id for q in bpl.QUESTIONS if q.step == 'see']
-        self.assertEqual(see[-14:-4], list(NEW_IDS))
+        # the thirteen of rank 8 follow them, then "Before it started"
+        self.assertEqual(see[-27:-17], list(NEW_IDS))
         for kind in KINDS:
             self.assertEqual(bpl.FAULT_KIND_ORDER[kind], QUESTIONS[kind])
             self.assertTrue(3 <= len(QUESTIONS[kind]) <= 6)

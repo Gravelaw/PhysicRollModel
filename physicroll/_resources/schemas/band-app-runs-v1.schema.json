@@ -77,7 +77,11 @@
               "edge",
               "coil",
               "thickness",
-              "scratch"
+              "scratch",
+              "spots",
+              "wrinkle",
+              "matt_side",
+              "after_anneal"
             ]
           }
         }

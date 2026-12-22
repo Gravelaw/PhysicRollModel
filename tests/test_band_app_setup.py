@@ -41,11 +41,12 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # and the ironing roll's diameter, surface and cover modulus to the add-on group "The coil":
 # 227 -> 230 mill questions and 142 -> 145 group questions; rank 2 of issue 95 the kind of fault
 # and the seven questions of holes and edge faults to step 1: 35 -> 43, its rank 6
-# ten of the coil, thickness and scratches: 43 -> 53; its rank 4 the flatness
+# ten of the coil, thickness and scratches: 43 -> 53, its rank 8 thirteen of spots, wrinkles, the
+# matt side and after annealing: 53 -> 66; its rank 4 the flatness
 # target and how loose its edges are to the flatness control group: 230 -> 232 and 145 -> 147
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 53, 'rolling': 44, 'mill': 232}
+CAUSES_COUNTS = {'see': 66, 'rolling': 44, 'mill': 232}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 147
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
@@ -99,7 +100,7 @@ class WaysInTest(unittest.TestCase):
     def test_two_cards_from_one_list(self):
         self.assertEqual([w[0] for w in bpl.WAYS_IN], ['causes', 'setup'])
         self.assertEqual([w[3] for w in bpl.WAYS_IN], ['see', 'rolling'])
-        self.assertEqual(bpl.WAYS_IN[0][1], 'Find causes of bands or marks on the strip')
+        self.assertEqual(bpl.WAYS_IN[0][1], 'Find causes of a fault on the strip or coil')
         self.assertEqual(bpl.WAYS_IN[1][1], 'Check a set-up')
         self.assertIn('It is not a verdict.', bpl.WAYS_IN[1][2])
         store = band_app.RunStore.__new__(band_app.RunStore)

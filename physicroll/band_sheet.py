@@ -521,7 +521,8 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
                    'origin_asked': q.origin_tracked}
             if q.kind == 'list':
                 start = pre_values.get(q.id)
-                row['fields'] = [{'name': f.name, 'label': f.label, 'kind': f.kind,
+                row['fields'] = [{'name': f.name, 'label': q.field_label(f, _kind(values)),
+                                  'kind': f.kind,
                                   'unit': bpl.unit_label(f.unit) if f.unit else '',
                                   'range': _field_range(f),
                                   'choices': [lab for _, lab in f.choices] if f.kind == 'choice'
@@ -1659,6 +1660,9 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             add(look, rid, q, text, exc.status, exc.reason)
             continue
         accepted[rid] = {'value': v, 'origin': origin, 'text': text, 'q': q}
+    # issue 95 (rank 8): a list's column is named in the words of the kind of fault
+    kind = _kind({'fault_kind': accepted['fault_kind']['value'] if 'fault_kind' in accepted
+                  else form_values.get('fault_kind')})
     for lid, lst in lists.items():
         q = QALL[lid]
         shown_text = f'{len(lst["items"])} entr{"y" if len(lst["items"]) == 1 else "ies"}'
@@ -1671,8 +1675,8 @@ def judge(read_out, answers, preset, way_in=None, check=None):
         try:
             if lst['problems']:
                 rid, _, why = lst['problems'][0]
-                raise _Bad('not_understood', f'{_item_words(q, rid)}: {why}')
-            value = _list_value(q, lst['items'], form_values.get(lid))
+                raise _Bad('not_understood', f'{_item_words(q, rid, kind)}: {why}')
+            value = _list_value(q, lst['items'], form_values.get(lid), kind)
             origin, _ = _origin(lst['origin']) if q.origin_tracked else (None, False)
         except _Bad as exc:
             add(look, lid, q, shown_text, exc.status, exc.reason + ' The list is not used until '
@@ -1766,10 +1770,10 @@ def _shown_value(a):
     return _with_unit(t, _unit(q)) if q.kind == 'number' else t
 
 
-def _item_words(q, rid):
+def _item_words(q, rid, kind=bfault.BANDS):
     _, n, name = rid.rsplit('.', 2)
     f = next((f for f in q.fields if f.name == name), None)
-    return f'entry {n}, {f.label if f else name}'
+    return f'entry {n}, {q.field_label(f, kind) if f else name}'
 
 
 ESTIMATE_KEYS = ('mean_flow_stress_estimated',)
@@ -1777,7 +1781,7 @@ FORCE_KEYS = ('measured_provenance', 'measured_forward_slip_fraction',
               'measured_torque_per_work_roll_n_m')
 
 
-def _list_value(q, items, current):
+def _list_value(q, items, current, kind=bfault.BANDS):
     """The entries of a list in their order (an entry left empty is left out); a field the
     entry needs and does not have needs a look. Keys of the form's entry beside its fields (a
     route row's provenance) are kept while the values they describe stay the same."""
@@ -1790,17 +1794,17 @@ def _list_value(q, items, current):
         before = cur[len(out)] if len(out) < len(cur) and isinstance(cur[len(out)], dict) else {}
         entry = {}
         for f in q.fields:
-            t = texts.get(f.name, '')
+            t, label = texts.get(f.name, ''), q.field_label(f, kind)
             if t:
                 try:
                     entry[f.name] = parse_field(f, t)
                 except _Bad as exc:
-                    raise _Bad(exc.status, f'entry {n}, {f.label}: {exc.reason}.')
+                    raise _Bad(exc.status, f'entry {n}, {label}: {exc.reason}.')
             elif f.kind == 'number' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Fill every column '
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Fill every column '
                            'marked "needed" of an entry, or leave the whole entry empty.')
             elif f.kind == 'choice' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Choose one of the '
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Choose one of the '
                            'choices.')
             else:
                 entry[f.name] = [] if f.kind == 'numbers' else None

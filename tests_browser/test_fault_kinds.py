@@ -1,20 +1,22 @@
-"""Issue 95 (ranks 2 and 6): "What kind of fault is it?" in the browser, every kind but bands.
+"""Issue 95 (ranks 2, 6 and 8): "What kind of fault is it?" in the browser, every kind but bands.
 
-From the front page into "Find causes" (the typical mill): step 1 starts with one question of six
-choices in two rows; picking "Holes" hides the band questions (the pictures, the strip drawing) and shows the
+From the front page into "Find causes" (the typical mill): step 1 starts with one question of ten
+choices under three small headings; picking "Holes" hides the band questions (the pictures, the strip drawing) and shows the
 questions of holes; three answers, a run (the real engine: a hole or edge case runs no band
 screening, only the published rules), and the result: the headline names the one cause that fits
 best, the shortlist is rows (no score bars) with their standing, the answers for and against and
 the check, "What to check next" lists the checks of the causes still open or fitting, no source
 id on the page, trust Low. The same for "Edge faults". Choosing "Bands" again brings the band
 questions back. The same once for each kind of rank 6 (the coil, thickness that varies,
-scratches), and the six choices stay inside the page in two rows of three. No sideways scrolling at 1366 x 900 (the laptop view, the one reviewed).
+scratches) and of rank 8 (spots, wrinkles, the matt side, after annealing), and the ten choices stay
+inside the page in their groups at every laptop and desktop width. No sideways scrolling at 1366 x 900 (the laptop view, the one reviewed).
 Screenshots ``i95-kinds-*``.
 """
 import unittest
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_faults as bf
+from physicroll import band_plain as bpl
 from tests_browser.base import BrowserCase
 
 VP = 'desktop'
@@ -37,8 +39,11 @@ class FaultKinds(BrowserCase):
         page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
         page.wait_for_load_state('networkidle')
         page.wait_for_selector('#f-q-fault_kind')
+        words = dict(bf.KINDS)
         self.assertEqual(page.locator('#f-q-fault_kind label.chip').all_inner_texts(),
-                         [lab for _, lab in bf.KINDS])
+                         [words[k] for _, ks in bf.KIND_GROUPS for k in ks])
+        self.assertEqual(page.locator('#f-q-fault_kind .kindhead').all_inner_texts(),
+                         [t for t, _ in bf.KIND_GROUPS])
         self.assertTrue(page.locator(KIND.format('null')).is_checked())      # bands
         self.assertEqual(page.locator('.picks').count(), 1)
         return page
@@ -52,7 +57,10 @@ class FaultKinds(BrowserCase):
         self.assertEqual(page.locator('[data-q="orientation"]').count(), 0)
 
     def _answer(self, page, qid, value):
-        page.check(CHIP.format(qid, value))
+        if len(bpl.QUESTION_BY_ID[qid].choices or ()) > 6:         # a list, not chips
+            page.select_option(f'#f-q-{qid} select', label=dict(bf.SPOT_LOOKS)[value.strip('"')])
+        else:
+            page.check(CHIP.format(qid, value))
         page.wait_for_load_state('networkidle')
 
     def _run(self, page):
@@ -158,28 +166,44 @@ class FaultKinds(BrowserCase):
     def test_kind_question_fits(self):
         page = self._step1()
         chips = page.locator('#f-q-fault_kind label.chip')
-        self.assertEqual(chips.count(), 6)
-        for w, h in ((1366, 900), (1920, 1080)):
+        self.assertEqual(chips.count(), 10)
+        for w, h in ((1366, 900), (1920, 1080), (2560, 1440)):
             page.set_viewport_size({'width': w, 'height': h})
-            boxes = [chips.nth(i).bounding_box() for i in range(6)]
-            box = page.locator('.kindq').bounding_box()
+            # measured in one step: the page may draw itself again between two readings
+            box, boxes, heads = page.evaluate('''() => {
+                const at = e => { const r = e.getBoundingClientRect();
+                                  return {x: r.x, y: r.y, width: r.width, height: r.height}; };
+                const all = s => [...document.querySelectorAll('#f-q-fault_kind ' + s)].map(at);
+                return [at(document.querySelector('.kindq')), all('label.chip'),
+                        all('.kindgroup .kindhead')]; }''')
+            self.assertEqual(len(boxes), 10)
             with self.subTest(width=w):
                 for b in boxes:
                     self.assertGreaterEqual(b['x'], box['x'])
                     self.assertLessEqual(b['x'] + b['width'], box['x'] + box['width'] + .5)
                     self.assertLess(b['height'], 40, 'one line of text per choice')
-                self.assertEqual(len({round(b['y']) for b in boxes[:3]}), 1)
-                self.assertEqual(len({round(b['y']) for b in boxes[3:]}), 1)
-                self.assertGreater(boxes[3]['y'], boxes[0]['y'])
+                # each group under its own heading, in order: pairs on a laptop, one row wider
+                self.assertEqual(len(heads), len(bf.KIND_GROUPS))
+                at, last = 0, 0
+                for i, (_, ks) in enumerate(bf.KIND_GROUPS):
+                    head = heads[i]
+                    row = boxes[at:at + len(ks)]
+                    at += len(ks)
+                    self.assertGreaterEqual(head['y'], last)
+                    self.assertEqual(len({round(b['y']) for b in row}),
+                                     1 if w > 1366 or len(ks) == 2 else 2)
+                    self.assertGreaterEqual(row[0]['y'], head['y'] + head['height'] - .5)
+                    last = row[-1]['y'] + row[-1]['height']
+                self.assertLess(last, h, 'the whole question is on the first screen')
                 over = page.locator('#f-q-fault_kind').evaluate(
                     'e => [...e.querySelectorAll("*")].filter('
                     'x => x.clientWidth && !x.matches(".sr") && x.scrollWidth > x.clientWidth + 1).length')
                 self.assertEqual(over, 0)
                 self.assertEqual(self.sideways_overflow(page), 0)
                 page.evaluate('window.scrollTo(0, 0)')
-                self.screenshot(page, f'i95-kinds2-step1-{w}', full_page=False)
+                self.screenshot(page, f'i95-kinds3-step1-{w}', full_page=False)
 
-    def _new_kind(self, kind, qids, picks, best, more=None):
+    def _new_kind(self, kind, qids, picks, best, more=None, shots='i95-kinds2'):
         page = self._step1()
         self._pick(page, kind)
         for qid in qids:
@@ -196,7 +220,7 @@ class FaultKinds(BrowserCase):
             page.set_viewport_size({'width': w, 'height': h})
             self.assertEqual(self.sideways_overflow(page), 0)
             page.locator('#f-q-fault_kind').evaluate(TOP)
-            self.screenshot(page, f'i95-kinds2-step1-{kind}-{w}', full_page=False)
+            self.screenshot(page, f'{shots}-step1-{kind}-{w}', full_page=False)
         page.set_viewport_size({'width': 1366, 'height': 900})
         rid = self._run(page)
         self._check_result(page, rid, best)
@@ -204,10 +228,10 @@ class FaultKinds(BrowserCase):
             page.set_viewport_size({'width': w, 'height': h})
             self.assertEqual(self.sideways_overflow(page), 0)
             page.evaluate('window.scrollTo(0, 0)')
-            self.screenshot(page, f'i95-kinds2-result-{kind}-{w}', full_page=False)
+            self.screenshot(page, f'{shots}-result-{kind}-{w}', full_page=False)
             page.locator('.result #shortlist').evaluate(TOP)
-            self.screenshot(page, f'i95-kinds2-result-{kind}-rows-{w}', full_page=False)
-        self.screenshot(page, f'i95-kinds2-result-{kind}-full', full_page=True)
+            self.screenshot(page, f'{shots}-result-{kind}-rows-{w}', full_page=False)
+        self.screenshot(page, f'{shots}-result-{kind}-full', full_page=True)
         page.click('[data-drawer="1"]')
         page.wait_for_selector('#drawer [data-open-run]')
         self.assertIn(f'{bf.KIND_SHORT[kind]} ·', page.inner_text('#drawer'))
@@ -229,6 +253,9 @@ class FaultKinds(BrowserCase):
             page.wait_for_selector('#f-q-pitch_observations input[data-row="0"]')
             f = page.locator('#f-q-pitch_observations input[data-row="0"]')
             self.assertEqual(f.count(), 2)
+            table = page.inner_text('#f-q-pitch_observations')
+            self.assertIn('Repeat length', table)            # its own label, not the bands'
+            self.assertNotIn('Mark spacing', table)
             f.nth(0).fill('600')
             f.nth(1).fill('785')
             f.nth(1).press('Tab')
@@ -249,6 +276,31 @@ class FaultKinds(BrowserCase):
             'scratch', ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside',
                         'near_core', 'pitch_observations'),
             (('scratch_look', '"short_dashes"'), ('mirror_image', 'true')), 'lap_slip')
+
+    def _rank8(self, kind, picks, best):
+        return self._new_kind(kind, bpl.FAULT_KIND_ORDER[kind], picks, best, shots='i95-kinds3')
+
+    def test_spots(self):
+        page, _ = self._rank8('spots', (('spot_look', '"black_spots"'),
+                                        ('wiper_cleaning', 'true')), 'machine_debris')
+        self.assertIn('published for spots, dirt or stains', page.inner_text('.result'))
+
+    def test_wrinkles(self):
+        page, s = self._rank8('wrinkle', (('fold_direction', '"at_angle"'),
+                                          ('fold_ironed', 'true')), 'rolled_over')
+        line = next(r for r in s['fault_view']['rows']
+                    if r['id'] == 'span_troughs')['computed_lines'][0]
+        self.assertIn('Troughs start at a sideways stress of', line)
+        self.assertIn(line, page.inner_text('.result #shortlist'))
+
+    def test_matt_side(self):
+        self._rank8('matt_side', (('matt_look', '"two_gloss"'),
+                                  ('follows_oil_applicator', 'true')), 'gloss_oil')
+
+    def test_after_annealing(self):
+        page = self._rank8('after_anneal', (('anneal_look', '"stuck_laps"'),
+                                            ('anneal_place', '"in_lane"')), 'wound_hard')[0]
+        self.assertIn('published for faults after annealing', page.inner_text('.result'))
 
 
 if __name__ == '__main__':

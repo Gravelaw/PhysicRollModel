@@ -197,9 +197,10 @@ class RoundTrip(unittest.TestCase):
         # questions of step 1 (31 -> 35)
         # and the ironing roll's diameter, surface and cover modulus (226 -> 229); its rank 2
         # the kind of fault and the seven questions of holes and edge faults (35 -> 43); its
-        # rank 6 ten of the coil, thickness and scratches (43 -> 53); its
+        # rank 6 ten of the coil, thickness and scratches (43 -> 53); its rank 8 thirteen of
+        # spots, wrinkles, the matt side and after annealing (53 -> 66); its
         # rank 4 the flatness target and how loose its edges are (229 -> 231)
-        self.assertEqual(by, {'What do you see': 53, 'What are you rolling': 44,
+        self.assertEqual(by, {'What do you see': 66, 'What are you rolling': 44,
                               'Your mill': 231})
         self.assertNotIn('blocked_nozzles', [r['id'] for r in sheet['rows']])
         self.assertEqual(len(bs.group_choices('causes')), 14)

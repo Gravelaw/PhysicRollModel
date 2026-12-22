@@ -3,7 +3,7 @@ import unittest
 
 from tests_browser.base import BrowserCase, VIEWPORTS
 
-WAYS = {'causes': 'Find causes of bands or marks on the strip', 'setup': 'Check a set-up'}
+WAYS = {'causes': 'Find causes of a fault on the strip or coil', 'setup': 'Check a set-up'}
 FRONT_EXAMPLES = ('example_battery_foil', 'example_setup_check', 'example_along_coil')
 
 
@@ -24,6 +24,11 @@ class FrontScreen(BrowserCase):
                     '#app [data-example]', 'els => els.map(e => e.dataset.example)')
                 self.assertEqual(tuple(links), FRONT_EXAMPLES)
                 self.assertEqual(self.sideways_overflow(page), 0)
+                if vp == 'desktop':
+                    for w, h in ((1366, 900), (1920, 1080)):
+                        page.set_viewport_size({'width': w, 'height': h})
+                        self.screenshot(page, f'i95-kinds3-front-{w}', full_page=False)
+                    page.set_viewport_size(VIEWPORTS[vp])
                 # the keyboard reaches both cards
                 reached = set()
                 for _ in range(12):

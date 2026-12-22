@@ -2,7 +2,7 @@
 
 A screening tool for thin-gauge aluminium strip and foil, including battery collector foil, for
 process and quality engineers on a cold mill or foil mill. It has two ways in. **Find causes**:
-you describe the bands or marks, the product and the mill; the tool returns a shortlist of
+you describe the fault on the strip or coil, the product and the mill; the tool returns a shortlist of
 causes that fit and the measurements that would separate them. **Check a set-up**: you enter the
 product, the passes and the mill; the tool shows, pass by pass, how close each published or
 entered limit comes, and can follow one coil run "Along the coil". It can also propose the
@@ -66,7 +66,7 @@ test" in the workflow "Windows app" (GitHub, Actions; kept for 90 days for a bui
 refuses the upload (for example a full artifact store) the run shows a warning and has no
 installer to download.
 
-- The first screen asks "What do you want to solve?": find causes of bands or marks, or check
+- The first screen asks "What do you want to solve?": find causes of a fault, or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
   limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
   say how a coil is run, the reel drives and a law of friction against speed; the result then

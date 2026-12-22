@@ -49,8 +49,9 @@
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
-  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2 and 6)
-    thickness: 'thickness that varies', scratch: 'scratches or rub marks'};
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -85,14 +86,17 @@
     return out;
   }
 
-  // issue 95 (ranks 2 and 6): "What kind of fault is it?", two short rows of three at the top of step 1
-  // (nothing chosen is bands, the band questions as before)
+  // issue 95 (ranks 2, 6 and 8): "What kind of fault is it?", ten answers under three small headings at
+  // the top of step 1, one question (nothing chosen is bands, the band questions as before)
   function kindLine() {
     var q = Q.fault_kind, k = faultKind();
     return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
-      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choices.map(function (c, i) {
+      '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
+        if (g.values.indexOf(c.value) < 0) { return ''; }
         return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
           (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
+        }).join('') + '</div></div>';
       }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
   }
   // the questions of another kind of fault than bands, then "Before it started"

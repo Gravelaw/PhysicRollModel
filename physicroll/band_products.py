@@ -122,7 +122,7 @@ BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
 SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
                    'PG-', 'GP-', 'RG', 'WE-',    # issue 95: the history rows (band_history)
-                   'OD-')                        # issue 95: the kinds of fault (band_faults)
+                   'OD-', 'SS-')                 # issue 95: the kinds of fault (band_faults)
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -2013,6 +2013,39 @@ _SOURCE_LIST = (
     _S('OD-WAN21', 'Wang et al. (2021), strip slip on the bridle roll of a skin-pass mill, '
        'Journal of Physics: Conference Series 1944:012029',
        'https://doi.org/10.1088/1742-6596/1944/1/012029', _EX, 'EX', 'steel'),
+    # ---- issue 95 (rank 8): the rule rows of spots, wrinkles, the matt side and faults after
+    # annealing, from the same note, with two earlier ids its rows cite (SS-S55, SS-S74 of
+    # simulation-coverage-gaps.md) and GP-D2 of plant-gaps-equipment-automation-downstream.md
+    _S('OD-REI96', 'Reich, Epp, Gantzer (1996), debris in the roll bite and its partitioning as '
+       'smudge, Tribology Transactions 39(1):23-32',
+       'https://doi.org/10.1080/10402009608983498', _AB, 'AB', 'laboratory'),
+    _S('OD-MEK20', 'Mekicha et al. (2020), "Understanding the generation of wear particles in cold '
+       'rolling processes", Tribology International',
+       'https://doi.org/10.1016/j.triboint.2020.106789', _EX, 'EX', 'steel, pilot mill'),
+    _S('OD-ZHU11', 'Zhu et al. (2011), comparative study of hot-rolled and twin-roll-cast 1235 on '
+       'foil surface quality, Materials Science and Technology',
+       'https://doi.org/10.1179/174328408x307382', _AB, 'AB'),
+    _S('OD-SCHE04', 'Scheele (2004), dissertation on roughening of pure aluminium in rolling and '
+       'tension, RWTH Aachen', 'https://doi.org/10.18154/rwth-conv-123697', _EX, 'EX',
+       'abstract and summary passages'),
+    _S('OD-LU00', 'Lu De (2000), bright-spot defect on the matt surface in double rolling, Light '
+       'Alloy Fabrication Technology (in Chinese)',
+       'https://en.cnki.com.cn/Article_en/CJFDTOTAL-QHJJ200010006.htm', _AB, 'AB'),
+    _S('OD-US830', 'US 4,844,830, "Lubricant and method of cold-rolling aluminum" (patent)',
+       'https://patents.google.com/patent/US4844830A/en', _EX, 'EX', 'a patent, not a study'),
+    _S('OD-ZHJ08', 'Zhang Jun (2008), "Effect of rolling oil on the surface quality of annealed '
+       'aluminum foils", Journal of University of Science and Technology Beijing',
+       'https://en.cnki.com.cn/Article_en/CJFDTOTAL-BJKD200802005.htm', _AB, 'AB'),
+    _S('SS-S55', 'Walker, Cole, Zagar, Quass (2011), "Wrinkling of foils", International Conference '
+       'on Web Handling', 'https://hdl.handle.net/11244/321981', _EX, 'EX',
+       'copper and aluminium foil below 25 µm'),
+    _S('SS-S74', 'US 4,325,753, degrease annealing (patent); and a TAPPI European PLACE paper '
+       '(2007) on the adhesion of coatings to foil',
+       'https://www.freepatentsonline.com/4325753.html '
+       'https://www.tappi.org/content/events/07europlace/papers/07europl33.pdf', _EX, 'EX'),
+    _S('GP-D2', 'JP H06-108209 A (1994), "Aluminium foil excellent in surface cleanliness and its '
+       'production" (patent, in Japanese)', 'https://patents.google.com/patent/JPH06108209A/en',
+       _EX, 'EX', 'claims and examples through a machine translation; table values not read'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8823,7 +8856,8 @@ def render_reference_markdown():
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
          '(`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, '
-         'edge faults, the coil, thickness and scratches (`band_faults`). A citation such as [PK-S20] shows the '
+         'edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after '
+         'annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

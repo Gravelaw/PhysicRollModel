@@ -8,7 +8,7 @@ This is a literature survey of thin-gauge aluminium products: gauges, alloys, te
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, edge faults, the coil, thickness and scratches (`band_faults`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 322 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 332 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3268,3 +3268,13 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | OD-ZHF16 | Zhang et al. (2016), control system for an aluminium single-stand cold mill, The Journal of Engineering; and (2017), gauge control for a twin-stand mill | excerpt | EX | <https://digital-library.theiet.org/doi/full/10.1049/joe.2016.0182><br><https://doi.org/10.14257/ijca.2017.10.6.06> | — |
 | OD-JON01 | Jones (2001), "Traction in web handling: a review", International Conference on Web Handling | excerpt | EX | <https://hdl.handle.net/20.500.14446/321814> | web handling, mostly film and paper |
 | OD-WAN21 | Wang et al. (2021), strip slip on the bridle roll of a skin-pass mill, Journal of Physics: Conference Series 1944:012029 | excerpt | EX | <https://doi.org/10.1088/1742-6596/1944/1/012029> | steel |
+| OD-REI96 | Reich, Epp, Gantzer (1996), debris in the roll bite and its partitioning as smudge, Tribology Transactions 39(1):23-32 | abstract_or_snippet | AB | <https://doi.org/10.1080/10402009608983498> | laboratory |
+| OD-MEK20 | Mekicha et al. (2020), "Understanding the generation of wear particles in cold rolling processes", Tribology International | excerpt | EX | <https://doi.org/10.1016/j.triboint.2020.106789> | steel, pilot mill |
+| OD-ZHU11 | Zhu et al. (2011), comparative study of hot-rolled and twin-roll-cast 1235 on foil surface quality, Materials Science and Technology | abstract_or_snippet | AB | <https://doi.org/10.1179/174328408x307382> | — |
+| OD-SCHE04 | Scheele (2004), dissertation on roughening of pure aluminium in rolling and tension, RWTH Aachen | excerpt | EX | <https://doi.org/10.18154/rwth-conv-123697> | abstract and summary passages |
+| OD-LU00 | Lu De (2000), bright-spot defect on the matt surface in double rolling, Light Alloy Fabrication Technology (in Chinese) | abstract_or_snippet | AB | <https://en.cnki.com.cn/Article_en/CJFDTOTAL-QHJJ200010006.htm> | — |
+| OD-US830 | US 4,844,830, "Lubricant and method of cold-rolling aluminum" (patent) | excerpt | EX | <https://patents.google.com/patent/US4844830A/en> | a patent, not a study |
+| OD-ZHJ08 | Zhang Jun (2008), "Effect of rolling oil on the surface quality of annealed aluminum foils", Journal of University of Science and Technology Beijing | abstract_or_snippet | AB | <https://en.cnki.com.cn/Article_en/CJFDTOTAL-BJKD200802005.htm> | — |
+| SS-S55 | Walker, Cole, Zagar, Quass (2011), "Wrinkling of foils", International Conference on Web Handling | excerpt | EX | <https://hdl.handle.net/11244/321981> | copper and aluminium foil below 25 µm |
+| SS-S74 | US 4,325,753, degrease annealing (patent); and a TAPPI European PLACE paper (2007) on the adhesion of coatings to foil | excerpt | EX | <https://www.freepatentsonline.com/4325753.html><br><https://www.tappi.org/content/events/07europlace/papers/07europl33.pdf> | — |
+| GP-D2 | JP H06-108209 A (1994), "Aluminium foil excellent in surface cleanliness and its production" (patent, in Japanese) | excerpt | EX | <https://patents.google.com/patent/JPH06108209A/en> | claims and examples through a machine translation; table values not read |
