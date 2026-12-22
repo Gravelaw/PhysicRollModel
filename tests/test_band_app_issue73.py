@@ -434,8 +434,9 @@ class SweepTest(unittest.TestCase):
 
     def test_counts_are_unchanged(self):
         # issue 95 added the four history questions to step 1 (31 -> 35), its rank 2 the kind of
-        # fault and the seven questions of holes and edge faults (35 -> 43)
-        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 43)
+        # fault and the seven questions of holes and edge faults (35 -> 43),
+        # its rank 6 ten of the coil, thickness and scratches (43 -> 53)
+        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 53)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
                               and q.id not in bpl.SETUP_ONLY_IDS]), 232)    # issue 95: +3, +2

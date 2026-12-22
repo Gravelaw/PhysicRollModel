@@ -1,13 +1,14 @@
-"""Issue 95 (rank 2): "What kind of fault is it?" in the browser, holes and edge faults.
+"""Issue 95 (ranks 2 and 6): "What kind of fault is it?" in the browser, every kind but bands.
 
-From the front page into "Find causes" (the typical mill): step 1 starts with one line of three
-choices; picking "Holes" hides the band questions (the pictures, the strip drawing) and shows the
+From the front page into "Find causes" (the typical mill): step 1 starts with one question of six
+choices in two rows; picking "Holes" hides the band questions (the pictures, the strip drawing) and shows the
 questions of holes; three answers, a run (the real engine: a hole or edge case runs no band
 screening, only the published rules), and the result: the headline names the one cause that fits
 best, the shortlist is rows (no score bars) with their standing, the answers for and against and
 the check, "What to check next" lists the checks of the causes still open or fitting, no source
 id on the page, trust Low. The same for "Edge faults". Choosing "Bands" again brings the band
-questions back. No sideways scrolling at 1366 x 900 (the laptop view, the one reviewed).
+questions back. The same once for each kind of rank 6 (the coil, thickness that varies,
+scratches), and the six choices stay inside the page in two rows of three. No sideways scrolling at 1366 x 900 (the laptop view, the one reviewed).
 Screenshots ``i95-kinds-*``.
 """
 import unittest
@@ -153,6 +154,101 @@ class FaultKinds(BrowserCase):
         page.locator('.result #shortlist').evaluate(TOP)
         self.screenshot(page, 'i95-kinds-result-edge-rows', full_page=False)
         self.screenshot(page, 'i95-kinds-result-edge-full', full_page=True)
+
+    def test_kind_question_fits(self):
+        page = self._step1()
+        chips = page.locator('#f-q-fault_kind label.chip')
+        self.assertEqual(chips.count(), 6)
+        for w, h in ((1366, 900), (1920, 1080)):
+            page.set_viewport_size({'width': w, 'height': h})
+            boxes = [chips.nth(i).bounding_box() for i in range(6)]
+            box = page.locator('.kindq').bounding_box()
+            with self.subTest(width=w):
+                for b in boxes:
+                    self.assertGreaterEqual(b['x'], box['x'])
+                    self.assertLessEqual(b['x'] + b['width'], box['x'] + box['width'] + .5)
+                    self.assertLess(b['height'], 40, 'one line of text per choice')
+                self.assertEqual(len({round(b['y']) for b in boxes[:3]}), 1)
+                self.assertEqual(len({round(b['y']) for b in boxes[3:]}), 1)
+                self.assertGreater(boxes[3]['y'], boxes[0]['y'])
+                over = page.locator('#f-q-fault_kind').evaluate(
+                    'e => [...e.querySelectorAll("*")].filter('
+                    'x => x.clientWidth && !x.matches(".sr") && x.scrollWidth > x.clientWidth + 1).length')
+                self.assertEqual(over, 0)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.evaluate('window.scrollTo(0, 0)')
+                self.screenshot(page, f'i95-kinds2-step1-{w}', full_page=False)
+
+    def _new_kind(self, kind, qids, picks, best, more=None):
+        page = self._step1()
+        self._pick(page, kind)
+        for qid in qids:
+            self.assertEqual(page.locator(f'#f-q-{qid}').count(), 1, qid)
+        for qid, v in picks:
+            page.wait_for_selector(f'#f-q-{qid}')
+            self._answer(page, qid, v)
+        if more:
+            more(page)
+        self.assertIn(f'questions about {bf.KIND_SHORT[kind]} still unknown',
+                      page.inner_text('#side'))
+        self.assertEqual(page.locator('#app .q.bad').count(), 0)
+        for w, h in ((1366, 900), (1920, 1080)):
+            page.set_viewport_size({'width': w, 'height': h})
+            self.assertEqual(self.sideways_overflow(page), 0)
+            page.locator('#f-q-fault_kind').evaluate(TOP)
+            self.screenshot(page, f'i95-kinds2-step1-{kind}-{w}', full_page=False)
+        page.set_viewport_size({'width': 1366, 'height': 900})
+        rid = self._run(page)
+        self._check_result(page, rid, best)
+        for w, h in ((1366, 900), (1920, 1080)):
+            page.set_viewport_size({'width': w, 'height': h})
+            self.assertEqual(self.sideways_overflow(page), 0)
+            page.evaluate('window.scrollTo(0, 0)')
+            self.screenshot(page, f'i95-kinds2-result-{kind}-{w}', full_page=False)
+            page.locator('.result #shortlist').evaluate(TOP)
+            self.screenshot(page, f'i95-kinds2-result-{kind}-rows-{w}', full_page=False)
+        self.screenshot(page, f'i95-kinds2-result-{kind}-full', full_page=True)
+        page.click('[data-drawer="1"]')
+        page.wait_for_selector('#drawer [data-open-run]')
+        self.assertIn(f'{bf.KIND_SHORT[kind]} ·', page.inner_text('#drawer'))
+        return page, self.summary_of(rid)
+
+    def test_coil(self):
+        page, s = self._new_kind(
+            'coil', ('coil_look', 'coil_when', 'ironing_roll', 'worse_at_higher_speed',
+                     'followed_stop', 'near_core'),
+            (('coil_look', '"soft"'), ('worse_at_higher_speed', 'true')), 'air_wound_in')
+        # the typical foil mill has the coil's radii, tension and speed: the two bounds of the air
+        line = s['fault_view']['rows'][0]['computed_lines'][0]
+        self.assertIn('Air per lap', line)
+        self.assertIn(line, page.inner_text('.result #shortlist'))
+
+    def test_thickness(self):
+        def pitch(page):
+            page.click('#f-q-pitch_observations [data-list-add]')
+            page.wait_for_selector('#f-q-pitch_observations input[data-row="0"]')
+            f = page.locator('#f-q-pitch_observations input[data-row="0"]')
+            self.assertEqual(f.count(), 2)
+            f.nth(0).fill('600')
+            f.nth(1).fill('785')
+            f.nth(1).press('Tab')
+            page.wait_for_load_state('networkidle')
+
+        page, s = self._new_kind(
+            'thickness', ('thickness_pattern', 'pitch_observations', 'in_entry_trace',
+                          'followed_stop'),
+            (('thickness_pattern', '"regular"'), ('repeat_changes', 'false')),
+            'roll_eccentricity', pitch)
+        line = s['fault_view']['rows'][0]['computed_lines'][0]
+        self.assertIn('fits one turn of a deflector roll', line)
+        self.assertIn('neither the work roll nor the backup roll', line)
+        self.assertIn(line, page.inner_text('.result #shortlist'))
+
+    def test_scratches(self):
+        self._new_kind(
+            'scratch', ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside',
+                        'near_core', 'pitch_observations'),
+            (('scratch_look', '"short_dashes"'), ('mirror_image', 'true')), 'lap_slip')
 
 
 if __name__ == '__main__':

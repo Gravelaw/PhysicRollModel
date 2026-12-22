@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/physicroll/band-app-run-v1.schema.json",
   "title": "Band app run status (GET /api/runs/<id>)",
-  "description": "The state of one run: its record, its place in the queue, the expected time while it waits or runs, the second-step runs started from it, and its summary once done (the summary is described by band-app-summary-v1; it is absent when the summary could not be built). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 4): run.base_deleted, true when the run this one was made from is no longer in the runs folder (deleted); run.elapsed_s is the time so far for a running run, in this status and in the run list alike. Revision 3 (SPEC28 package 9): run.view_pref on a set-up check, how its result is shown (\"pass\", \"route\" or \"both\"; absent: \"both\"), chosen with the answers or on the result; a display choice only. Revision 4 (issue 95, rank 2): run.fault_kind (\"holes\" or \"edge\") on a cause-finding run of holes or edge faults; absent on a run of bands.",
+  "description": "The state of one run: its record, its place in the queue, the expected time while it waits or runs, the second-step runs started from it, and its summary once done (the summary is described by band-app-summary-v1; it is absent when the summary could not be built). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 4): run.base_deleted, true when the run this one was made from is no longer in the runs folder (deleted); run.elapsed_s is the time so far for a running run, in this status and in the run list alike. Revision 3 (SPEC28 package 9): run.view_pref on a set-up check, how its result is shown (\"pass\", \"route\" or \"both\"; absent: \"both\"), chosen with the answers or on the result; a display choice only. Revision 4 (issue 95, rank 2): run.fault_kind (\"holes\", \"edge\", and since rank 6 \"coil\", \"thickness\" or \"scratch\": added values, same shape) on a cause-finding run of that kind of fault; absent on a run of bands.",
   "x-schema-revision": 4,
   "type": "object",
   "additionalProperties": false,
@@ -149,7 +149,10 @@
         "fault_kind": {
           "enum": [
             "holes",
-            "edge"
+            "edge",
+            "coil",
+            "thickness",
+            "scratch"
           ]
         }
       }

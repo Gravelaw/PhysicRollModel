@@ -6159,6 +6159,84 @@ def _cw_deflector(case, w, cw, h0, u_exit, visc, extra):
         extra['deflector_roll'] = block
 
 
+FAULT_COIL_LAW_WORDS = ('the coil reaches a pressure where the stiffness of the foil stack is not '
+                        'known; choose it under "The coil" in "Your mill"')
+
+
+def coil_beside_fault(case):
+    """Issue 95 (rank 6): what the winding model gives for a badly wound coil without the band
+    model: ``{'winding', 'air'}`` of a validated case.
+
+    ``winding`` (None without ``width_model.coil_winding``): ``coil_winding_section`` itself,
+    with the strip even across the width (the entered thickness profile when the case has one)
+    where the band run would take the computed exit profile: per air case whether laps are in
+    hoop compression and over which coil radii. ``air`` (None without ``width_model.coil``): the
+    film past the ironing roll from the published nip formula, else the full entrained film as
+    the upper of two bounds."""
+    w = case.get('width_model')
+    coil = w.get('coil') if isinstance(w, dict) else None
+    if not coil:
+        return {'winding': None, 'air': None}
+    from . import wound_roll as wr
+    cw = w.get('coil_winding')
+    h0, u = case['pass']['exit_thickness_m'], case['pass']['exit_speed_m_s']
+    width = case['pass']['width_m']
+    winding, nip = None, None
+    if cw is not None:
+        even = dict(cw)
+        if cw['thickness_profile'] is None:      # lanes all alike: a few wide ones do
+            even.update(thickness_profile={'positions_m': [0.0, width / 2, width],
+                                           'thickness_deviation_m': [0.0, 0.0, 0.0]},
+                        lane_width_m=0.5)
+        mode = _cw_air_mode(cw)
+        cases, bad = [], None
+        for m in (('none', 'entrained_film') if mode == 'both' else (mode,)):
+            try:
+                sec = coil_winding_section(case, dict(w, coil_winding=even), {}, width / 2, width,
+                                           _air=m)
+            except SECTION_ERRORS as exc:
+                sec = failed('coil_winding', exc)
+            nip = sec.get('nip_film') or nip
+            if sec.get('status') != CW_STATUS:
+                bad = bad or sec
+                continue
+            low = [min(v) for v in zip(*sec['hoop_stress_pa'])]
+            pressed = [r for r, v in zip(sec['radius_m'], low) if v < 0]
+            hoop = CW_FLAG_HOOP in sec['flags']
+            cases.append({
+                'air': 'none' if m == 'none' else 'nip' if sec.get('air_film_source') else 'all',
+                'inner_laps_in_hoop_compression': hoop,
+                'min_hoop_stress_pa': min(x['min_hoop_stress_pa'] for x in sec['per_lane']),
+                # over the sampled radii; None when only a lap between two samples is pressed
+                'from_radius_m': min(pressed, default=None),
+                'to_radius_m': max(pressed, default=None)})
+        if cases:
+            winding = {'status': 'COMPUTED', 'cases': cases, 'provenance': cw['provenance'],
+                       'strip': ('the entered thickness profile' if cw['thickness_profile']
+                                 is not None else 'even across the width')}
+        else:
+            law = isinstance(bad.get('stack_law'), dict)
+            winding = {'status': 'NOT_ASSESSABLE', 'cases': [], 'reason': bad.get('reason')
+                       or bad.get('error'), 'words': FAULT_COIL_LAW_WORDS if law else ''}
+    air = None
+    if nip and nip.get('used'):
+        air = {'kind': 'nip_formula', 'film_at_core_m': nip['film_at_core_m'],
+               'film_at_outer_radius_m': nip['film_at_outer_radius_m'],
+               'outside_source_range': nip['outside_source_range'], 'exit_thickness_m': h0,
+               'source': nip['source']}
+    else:
+        visc = ((cw or {}).get('air') or {}).get('viscosity_pa_s') or wr.AIR_VISCOSITY_PA_S
+        try:
+            full = _cw_air_entrainment(coil, h0, u, visc, bool((cw or {}).get('ironing_roll')))
+        except SECTION_ERRORS as exc:
+            full = failed('air_entrainment', exc)
+        if full.get('film_at_core_m') is not None:
+            air = {'kind': 'bounds', 'film_at_core_m': full['film_at_core_m'],
+                   'film_at_outer_radius_m': full['film_at_outer_radius_m'],
+                   'exit_thickness_m': h0}
+    return {'winding': winding, 'air': air}
+
+
 def wr_poisson():
     """Hoop-radial Poisson ratio of the stack (the strip's, as the shape chain)."""
     return STRIP_POISSON_RATIO

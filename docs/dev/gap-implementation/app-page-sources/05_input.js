@@ -49,7 +49,8 @@
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
-  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults'};      // issue 95 (rank 2)
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2 and 6)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -84,7 +85,7 @@
     return out;
   }
 
-  // issue 95 (rank 2): "What kind of fault is it?", one line of choices at the top of step 1
+  // issue 95 (ranks 2 and 6): "What kind of fault is it?", two short rows of three at the top of step 1
   // (nothing chosen is bands, the band questions as before)
   function kindLine() {
     var q = Q.fault_kind, k = faultKind();

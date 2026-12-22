@@ -9020,7 +9020,7 @@ def render_band_report(result):
     r = result
     if r.get('path') in SETUP_PATHS:              # SPEC24 package 10: a set-up-path result
         return _setup_path_report(r)
-    if r.get('fault_kind'):                       # issue 95 (rank 2): holes, edge faults
+    if r.get('fault_kind'):                       # issue 95 (ranks 2, 6): not bands
         return _fault_report(r)
     v1 = r.get('case_schema', V1_SCHEMA) == V1_SCHEMA
     css = CSS
@@ -9084,7 +9084,7 @@ def render_band_report(result):
             + ''.join(s) + '</body></html>\n')
 
 
-# Issue 95 (rank 2): the report of holes or edge faults (``band_faults``): published rules, no
+# Issue 95 (ranks 2 and 6): the report of another kind of fault than bands (``band_faults``): published rules, no
 # model. The rows with their mechanism, the answers for and against, the separating check, what
 # is computed, and the sources by id with how each was read; the history block; the limitations.
 def _fault_report(r):
@@ -9094,7 +9094,7 @@ def _fault_report(r):
     s = [f'<h1>{_e(v["kind_words"])}: causes from published rules</h1>',
          f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>',
          f'<div class="warn"><strong>{_e(r["status"])}.</strong> {_e(v["statement"])} Inputs: '
-         f'<strong>{_e(origin)}</strong>. Trust level: Low ({_e(bfault.TRUST_REASON)}) The band '
+         f'<strong>{_e(origin)}</strong>. Trust level: Low ({_e(bfault.trust_reason(v["kind"]))}) The band '
          'screening (roll gap, scores) was not run for this kind of fault.</div>',
          f'<p class="small-p">Provenance: {_e(r["inputs"].get("provenance", ""))}</p>',
          f'<div class="lead"><p><strong>{_e(bfault.headline(v))}</strong></p></div>']
@@ -9104,7 +9104,8 @@ def _fault_report(r):
         extra = ''
         if comp:
             extra = ('<br><em>Computed:</em> ' + ' '.join(_e(t) for t in comp['lines'])
-                     + (f' {_e(comp["note"])}' if comp.get('note') else ''))
+                     + (f' {_e(comp["note"])}' if comp.get('note') else '')
+                     + (f' Formula: {_e(comp["source"])}.' if comp.get('source') else ''))
         rows.append(
             f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)</td>'
             f'<td>{_e(x["standing_words"])}</td>'

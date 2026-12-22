@@ -4426,7 +4426,7 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     setup_path = ('setup_lean' if lean else 'setup') if setup else None
     case = validate_case(case)
     if not setup and band_faults.kind_of(case) != band_faults.BANDS:
-        # issue 95 (rank 2): holes and edge faults are answered from published rule rows; the
+        # issue 95 (ranks 2 and 6): every other kind is answered from published rule rows; the
         # band screening (roll gap, scores, standings) is not run for them
         return _fault_result(case)
     flags = []
@@ -5056,13 +5056,15 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
 def _fault_result(case):
     """Issue 95 (rank 2): the result of a case whose fault is not bands (``band_faults``). The
     pitch matcher needs the mill's rolls only; when they cannot be laid out the spacing is not
-    matched (said in the row)."""
+    matched (said in the row). A badly wound coil (rank 6) also gets what the winding model gives
+    without any band section (``band_width.coil_beside_fault``)."""
     try:
         mill = _mill(case, (), with_outside_rolls=True)
         mill.validate()
     except (ValueError, TypeError, KeyError, ArithmeticError):
         mill = None
-    return band_faults.result(case, mill, STATUS)
+    winding = bw.coil_beside_fault(case) if band_faults.kind_of(case) == 'coil' else None
+    return band_faults.result(case, mill, STATUS, winding)
 
 
 def result_json(result):

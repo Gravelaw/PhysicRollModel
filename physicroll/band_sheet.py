@@ -377,7 +377,7 @@ def _plan(way, values, pre_values, groups):
             # issue 95: what changed before it started, the last sub-group of "More details"
             add('see', bpl.HISTORY_GROUP, hist)
             for k, title in bpl.FAULT_KIND_GROUPS.items():
-                add('see', title, [q for q in obs if bpl.fault_kinds_of(q) == (k,)])
+                add('see', title, [q for q in obs if bpl.fault_kinds_of(q)[0] == k])
         else:
             add('see', bpl.FAULT_KIND_GROUPS[kind],
                 [Q[i] for i in bpl.FAULT_KIND_ORDER[kind]])

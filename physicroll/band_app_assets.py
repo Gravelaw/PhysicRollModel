@@ -1155,10 +1155,12 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .histrows .hlab{font-weight:600}
 .histrows .hsrc{overflow-wrap:anywhere}
 .ticks + .tickhint{margin:.3rem 0 0}
-/* issue 95 (rank 2): holes and edge faults */
+/* issue 95 (ranks 2 and 6): the kinds of fault that are not bands */
 .kindq{margin-top:.2rem}
+.kindq + h3{margin-top:.9rem}
 .kindq .chips{gap:.3rem}
 .kindq .chip{padding:.25rem .5rem;font-size:.88rem}
+.kindq .chip:has(input:checked){font-weight:400}   /* same width when chosen: no row jumps */
 .faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
 .faultrows .fstand.k-within{color:var(--ok);background:var(--ok-bg)}
 .faultrows .fstand.k-close{color:var(--cl);background:var(--cl-bg)}
@@ -2963,7 +2965,8 @@ APP_JS = r''''use strict';
 
   // ------------------------------------------------------------------ input view
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
-  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults'};      // issue 95 (rank 2)
+  var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2 and 6)
+    thickness: 'thickness that varies', scratch: 'scratches or rub marks'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -2998,7 +3001,7 @@ APP_JS = r''''use strict';
     return out;
   }
 
-  // issue 95 (rank 2): "What kind of fault is it?", one line of choices at the top of step 1
+  // issue 95 (ranks 2 and 6): "What kind of fault is it?", two short rows of three at the top of step 1
   // (nothing chosen is bands, the band questions as before)
   function kindLine() {
     var q = Q.fault_kind, k = faultKind();
@@ -3670,7 +3673,7 @@ APP_JS = r''''use strict';
     }).join('') + '</table>';
   }
 
-  // issue 95 (rank 2): the result of holes or edge faults: published rules, no model. The same
+  // issue 95 (rank 2): the result of any other kind than bands: published rules. The same
   // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
@@ -3685,7 +3688,7 @@ APP_JS = r''''use strict';
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
-    var low = 'For holes and edge faults the level stays Low: no model runs.';
+    var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
     setTopbar('faults');
     S.summary = sum; S.resultGeometry = null;
     var bar = [['shortlist', 'Shortlist']];
@@ -6175,7 +6178,7 @@ APP_JS = r''''use strict';
         textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
     });
     var cmp = ctrlOn(key, 'compare_two');
-    // issue 95 (rank 2): a run of holes or edge faults has no band shortlist to compare
+    // issue 95 (rank 2): a run of another kind of fault has no band shortlist to compare
     var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes' && !r.fault_kind; };
     st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
     return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,

@@ -45,7 +45,7 @@ VERDICT_WORDS = {
 # against the ids in the document.
 FLAG_REGISTER = {
     'SYNTHETIC_INPUTS': ('L-DATA-01',),
-    # issue 95 (rank 2): holes and edge faults, published rules (band_faults)
+    # issue 95 (ranks 2, 6): the kinds of fault that are not bands (band_faults)
     'FAULT_KIND_PUBLISHED_RULES_NO_MODEL': ('L-APP-36',),
     'USER_SUPPLIED_INPUTS_NOT_VERIFIED': ('L-DATA-03',),
     'EXPERIMENTAL_MATTRESS_FOIL_MODEL': ('L-BITE-02',),

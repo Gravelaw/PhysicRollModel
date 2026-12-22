@@ -8,7 +8,7 @@ This is a literature survey of thin-gauge aluminium products: gauges, alloys, te
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes and edge faults (`band_faults`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes, edge faults, the coil, thickness and scratches (`band_faults`). A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 304 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 316 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3250,3 +3250,15 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | OD-MA06 | Ma, Lu, Li, Wang (2006), "Burr height in shear slitting of aluminum webs", Journal of Manufacturing Science and Engineering 128:46 | abstract_or_snippet | AB | <https://asmedigitalcollection.asme.org/manufacturingscience/article-abstract/128/1/46/476099/> | — |
 | PQF-SHEN18 | Shen, Liu, Xu, Zhao, Yao (2018), "Characteristics and formation mechanism of an isolated aluminium foil pinhole", Journal of Xihua University (in Chinese) | abstract_or_snippet | AB | <https://aj.xhu.edu.cn/xhdxxbzkb/article/doi/10.3969/j.issn.1673-159X.2018.04.015> | — |
 | WE-LU07 | Lu, Ma, Li, Becker (2007), "Shear slitting of aluminum webs using block knives", International Conference on Web Handling | excerpt | EX | <https://hdl.handle.net/11244/321918> | laboratory slitter; sheet 0.2 mm and thicker |
+| OD-EAFA | European Aluminium Foil Association (2020), "Surface characteristics of aluminium foil" | full_text | FT | <https://www.alufoil.org/surface-characteristics> | text only |
+| OD-EP481 | EP 2134481, "Dual pivot ironing roll" (patent) | excerpt | EX | <https://data.epo.org/publication-server/rest/v1.2/patents/EP2134481NWB1/document.html> | a patent, not a study |
+| OD-US448 | US 3,602,448, "Web-winding apparatus" (patent) | excerpt | EX | <https://www.freepatentsonline.com/3602448.html> | a patent, not a study |
+| OD-ZHJY05 | Zhang Jiu-yan (2005), "Solutions for stability of ironing roll for high speed foil mill" | abstract_or_snippet | AB | <https://exa.ai/library/publication/l637t58vp0g> | index record only |
+| OD-ROI19 | Roisum (2019), "Taxonomy of web and winding defects" | excerpt | EX | <https://doi.org/10.15763/11244/320259> | web handling, mostly film and paper |
+| OD-GOOD05 | Good (2005), "Winding and unwinding webs: a review" | excerpt | EX | <https://doi.org/10.15376/frc.2005.1.307> | web handling, mostly film and paper |
+| OD-TOY13 | A producer's technical report (2013, in Japanese) on the annealing quality of aluminium foil | vendor_or_trade_page | VP; FT | <https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/tr_hkm2013_020-ja.pdf> | — |
+| OD-ABB | Supplier articles on the thickness tolerances of a two-stand aluminium cold mill and on quality analysis for cold mills | vendor_or_trade_page | VP | <https://library.e.abb.com/public/5760448a863657428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf> | — |
+| OD-INN | "Thickness control in aluminium rolling" (consultancy page, 2016) | vendor_or_trade_page | VP | <https://www.innovaltec.com/thickness-control-aluminium-rolling-blog/> | — |
+| OD-ZHF16 | Zhang et al. (2016), control system for an aluminium single-stand cold mill, The Journal of Engineering; and (2017), gauge control for a twin-stand mill | excerpt | EX | <https://digital-library.theiet.org/doi/full/10.1049/joe.2016.0182><br><https://doi.org/10.14257/ijca.2017.10.6.06> | — |
+| OD-JON01 | Jones (2001), "Traction in web handling: a review", International Conference on Web Handling | excerpt | EX | <https://hdl.handle.net/20.500.14446/321814> | web handling, mostly film and paper |
+| OD-WAN21 | Wang et al. (2021), strip slip on the bridle roll of a skin-pass mill, Journal of Physics: Conference Series 1944:012029 | excerpt | EX | <https://doi.org/10.1088/1742-6596/1944/1/012029> | steel |

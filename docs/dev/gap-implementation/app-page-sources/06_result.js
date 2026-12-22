@@ -409,7 +409,7 @@
     }).join('') + '</table>';
   }
 
-  // issue 95 (rank 2): the result of holes or edge faults: published rules, no model. The same
+  // issue 95 (rank 2): the result of any other kind than bands: published rules. The same
   // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
@@ -424,7 +424,7 @@
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
-    var low = 'For holes and edge faults the level stays Low: no model runs.';
+    var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
     setTopbar('faults');
     S.summary = sum; S.resultGeometry = null;
     var bar = [['shortlist', 'Shortlist']];

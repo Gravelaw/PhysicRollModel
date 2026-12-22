@@ -184,14 +184,14 @@ class Questions(unittest.TestCase):
                          {'value': 'work_rolls_changed', 'label': LABELS[0]})
 
     def test_counts_old_and_new(self):
-        """43 / 44 / 232 (31 in step 1 before issue 95, 35 before its rank 2, the kind of fault
+        """53 / 44 / 232 (43 in step 1 before issue 95's rank 6; 31 in step 1 before issue 95, 35 before its rank 2, the kind of fault
         and its seven questions; 227 in step 3 before its three ironing-roll questions, 230
         before the two of the flatness target), 29 ask-first, 14 groups, 147 group questions: the four history questions are in step 1,
         not asked first, in no add-on group."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 232})
+        self.assertEqual(counts, {'see': 53, 'rolling': 44, 'mill': 232})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)

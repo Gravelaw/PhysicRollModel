@@ -863,7 +863,7 @@
         textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
     });
     var cmp = ctrlOn(key, 'compare_two');
-    // issue 95 (rank 2): a run of holes or edge faults has no band shortlist to compare
+    // issue 95 (rank 2): a run of another kind of fault has no band shortlist to compare
     var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes' && !r.fault_kind; };
     st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
     return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,

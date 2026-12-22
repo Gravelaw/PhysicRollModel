@@ -70,7 +70,7 @@ def main(argv=None):
     except OSError as exc:
         parser.error(f'could not write complete output: {exc}')
     print(f'{result["status"]}: {result["case_name"]}')
-    if result.get('fault_kind'):                  # issue 95 (rank 2): holes, edge faults
+    if result.get('fault_kind'):                  # issue 95 (ranks 2, 6): not bands
         print('published rules, no model (trust Low)')
         for x in result['fault_view']['rows']:
             print(f'{x["standing_words"]:<14} {x["id"]}')

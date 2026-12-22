@@ -15,7 +15,7 @@ cite ``P4-`` sources of the Phase 4 literature report; the gap report on heat, m
 dynamics adds ``TM-LC18``; the two thin-foil notes add ``LG-`` and ``TF-`` (SPEC29 package 8:
 the two vendor-level products and the battery entry's one-side-bright note); issue 95 adds
 ``PG-``, ``GP-``, ``RG`` and ``WE-`` for the history rows of "Find causes" (``band_history``),
-and ``OD-`` for the rules of holes and edge faults (``band_faults``).
+and ``OD-`` for the rules of the kinds of fault that are not bands (``band_faults``).
 Their tags map FT -> full_text, EX -> excerpt, AB ->
 abstract_or_snippet, VP -> vendor_or_trade_page, CIT -> abstract_or_snippet (seen only as a
 citation); a source printed with two tags takes the weaker. Each
@@ -122,7 +122,7 @@ BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
 SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
                    'PG-', 'GP-', 'RG', 'WE-',    # issue 95: the history rows (band_history)
-                   'OD-')                        # issue 95: holes and edge faults (band_faults)
+                   'OD-')                        # issue 95: the kinds of fault (band_faults)
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1954,6 +1954,43 @@ _SOURCE_LIST = (
        'knives", International Conference on Web Handling',
        'https://hdl.handle.net/11244/321918', _EX, 'EX', 'laboratory slitter; sheet 0.2 mm and '
        'thicker'),
+    # ---- issue 95 (rank 6): the rule rows of the coil, thickness and scratches, from the same
+    # note; a source printed with two tags takes the weaker (OD-TOY13 "VP, FT")
+    _S('OD-EAFA', 'European Aluminium Foil Association (2020), "Surface characteristics of '
+       'aluminium foil"', 'https://www.alufoil.org/surface-characteristics', _FT, 'FT',
+       'text only'),
+    _S('OD-EP481', 'EP 2134481, "Dual pivot ironing roll" (patent)',
+       'https://data.epo.org/publication-server/rest/v1.2/patents/EP2134481NWB1/document.html',
+       _EX, 'EX', 'a patent, not a study'),
+    _S('OD-US448', 'US 3,602,448, "Web-winding apparatus" (patent)',
+       'https://www.freepatentsonline.com/3602448.html', _EX, 'EX', 'a patent, not a study'),
+    _S('OD-ZHJY05', 'Zhang Jiu-yan (2005), "Solutions for stability of ironing roll for high '
+       'speed foil mill"', 'https://exa.ai/library/publication/l637t58vp0g', _AB, 'AB',
+       'index record only'),
+    _S('OD-ROI19', 'Roisum (2019), "Taxonomy of web and winding defects"',
+       'https://doi.org/10.15763/11244/320259', _EX, 'EX', 'web handling, mostly film and paper'),
+    _S('OD-GOOD05', 'Good (2005), "Winding and unwinding webs: a review"',
+       'https://doi.org/10.15376/frc.2005.1.307', _EX, 'EX', 'web handling, mostly film and '
+       'paper'),
+    _S('OD-TOY13', 'A producer\'s technical report (2013, in Japanese) on the annealing quality '
+       'of aluminium foil', 'https://www.toyal.co.jp/assets/rd/tech_report/pdf/haku_material/'
+       'tr_hkm2013_020-ja.pdf', _VP, 'VP; FT'),
+    _S('OD-ABB', 'Supplier articles on the thickness tolerances of a two-stand aluminium cold '
+       'mill and on quality analysis for cold mills', 'https://library.e.abb.com/public/'
+       '5760448a863657428525796500748dea/Improvement_Thickness_Tolerances_3BDD017154EN_final.pdf',
+       _VP, 'VP'),
+    _S('OD-INN', '"Thickness control in aluminium rolling" (consultancy page, 2016)',
+       'https://www.innovaltec.com/thickness-control-aluminium-rolling-blog/', _VP, 'VP'),
+    _S('OD-ZHF16', 'Zhang et al. (2016), control system for an aluminium single-stand cold mill, '
+       'The Journal of Engineering; and (2017), gauge control for a twin-stand mill',
+       'https://digital-library.theiet.org/doi/full/10.1049/joe.2016.0182 '
+       'https://doi.org/10.14257/ijca.2017.10.6.06', _EX, 'EX'),
+    _S('OD-JON01', 'Jones (2001), "Traction in web handling: a review", International Conference '
+       'on Web Handling', 'https://hdl.handle.net/20.500.14446/321814', _EX, 'EX',
+       'web handling, mostly film and paper'),
+    _S('OD-WAN21', 'Wang et al. (2021), strip slip on the bridle roll of a skin-pass mill, '
+       'Journal of Physics: Conference Series 1944:012029',
+       'https://doi.org/10.1088/1742-6596/1944/1/012029', _EX, 'EX', 'steel'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8763,8 +8800,8 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes '
-         'and edge faults (`band_faults`). A citation such as [PK-S20] shows the '
+         '(`band_history`) and the strip break indicators (`break_indicators`); `OD-` the note on other defects of issue 95, for the rules of holes, '
+         'edge faults, the coil, thickness and scratches (`band_faults`). A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

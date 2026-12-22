@@ -130,7 +130,8 @@ up with the page.
 
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
 else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see: bands, marks,
-holes or edge faults. The tool shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
+scratches, holes, edge faults, uneven thickness or a badly wound coil. The tool shortlists the
+causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check
 a set-up** opens the set-up path of section 11. The cards come from one list in the plain layer
 (`band_plain.WAYS_IN`). A small "Change what you want to solve" link above the steps returns to
 this screen; the answers given so far are kept. A stored run or a worked example opens on its own
@@ -216,10 +217,12 @@ no longer repeat "Answer yes, no, or leave it at ..." in their help (the three c
 
 ### 2.1 What do you see?
 
-**What kind of fault is it?** (issue 95, rank 2; register L-APP-36 to L-APP-39). The step starts
-with one line of three choices: **Bands, stripes or repeating marks** (the questions below, as
-before; nothing chosen counts as this), **Holes (light shows through)** and **Edge faults
-(cracks, burr, raised edge)**. For holes or edge faults the band questions of the step (the
+**What kind of fault is it?** (issue 95, ranks 2 and 6; register L-APP-36 to L-APP-43). The step
+starts with one question, its six choices in two rows of three: **Bands, stripes or repeating
+marks** (the questions below, as before; nothing chosen counts as this), **Holes (light shows
+through)**, **Edge faults (cracks, burr, raised edge)**, **A badly wound coil (loose, stepped,
+towered, collapsed)**, **Thickness that varies** and **Scratches or rub marks**. For any kind but
+bands the band questions of the step (the
 pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
 questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
 
@@ -232,12 +235,25 @@ questions, all yes / no / don't know or a short choice, and "Before it started" 
   both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
   coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
   mill.
+- **A badly wound coil**: what does the coil look like (steps both ways, a tower one way, even
+  but soft or loose, a V or a bulge over some laps, out of round or collapsed); did it happen
+  while winding or later; does it change with the ironing-roll pressure; does it get worse as the
+  mill speeds up; did it follow a stop or a strip break; is the damage near the core.
+- **Thickness that varies** (along the coil, not across the width): how does it vary (regular,
+  only at the head and the tail, a slow drift); does the repeat length change through the coil at
+  steady speed (asked for regular); how long is one repeat and at what speed; is it already in
+  the entry gauge trace; did it start at a stop.
+- **Scratches or rub marks**: what do they look like (one continuous line, short dashes, a patch
+  of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
+  facing lap; a ladder pattern inside the scratch; are they mostly near the core; how far apart
+  are they if they repeat.
 
 A reused question keeps one answer: changing the kind back to bands shows it in its band words.
-The data sheet lists "What kind of fault is it?" first; on a sheet for bands the questions of
-holes and of edge faults come last, each marked "only if" that kind; a sheet made with a kind
-chosen lists that kind's questions in its words. With these, step 1 asks 43 questions (35
-before).
+Two of the new questions serve two kinds in the same way (the stop, the core). The data sheet
+lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
+come last, each marked "only if" its kind; a sheet made with a kind
+chosen lists that kind's questions in its words. With these, step 1 asks 53 questions
+(43 before rank 6, 35 before rank 2).
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -767,8 +783,9 @@ level stays low.
 
 Each block starts with a one-line "How to read this".
 
-**Holes and edge faults** (issue 95, rank 2). For these kinds no screening model runs: the
-answers are read against published rules (six causes of holes, five of edge faults). The result
+**The kinds that are not bands** (issue 95, ranks 2 and 6). For these kinds no screening model
+runs: the answers are read against published rules (six causes of holes, five of edge faults,
+seven of a badly wound coil, six of thickness that varies, seven of scratches). The result
 page keeps the same pattern, shorter: the result bar (Shortlist, Before it started when
 something was named there, Check next, Trust, Report); the headline ("What you entered fits best
 with: ..." when one cause fits best, otherwise "Your answers do not single out one cause."),
@@ -776,14 +793,37 @@ the line "A list from published rules, not a model and not a finding" and the tr
 always Low ("Published rules, no model; nothing compared with plant data."); the shortlist as
 rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
 for and against it, the one check that separates it, a "Computed" line where the tool has one
-(the hole spacing against one turn of each roll of "Your mill"; the thickness reduction since
-the first pass of the route, a fact and not a threshold) and "From N published sources, named in
+(listed below) and "From N published sources, named in
 the report" with the row's note; "What changed before it started"; "What to check next" (the
 checks of the causes that fit or are still open, then those of "Before it started"); "How far to
 trust this"; "Take it with you". A cause fits when an answer speaks for it and none against;
 "Don't know" never counts against one. The report names the sources with how each was read and
 the mechanism of each cause. "Where across the width", "Along the strip" and the add-on cards are
-not shown for these kinds. In "Previous runs" such a run is named "holes" or "edge faults".
+not shown for these kinds. In "Previous runs" such a run is named by its kind ("holes", "a badly wound coil").
+
+What the "Computed" lines are. None of them changes a standing:
+
+- **Spacing** (holes, scratches, thickness): the measured spacing against one turn of each roll of
+  "Your mill", within 8 %, forward slip taken as zero. Every roll that fits is named; for thickness the line
+  says when neither the work roll nor the backup roll does.
+- **Edge cracks**: the thickness reduction since the first pass of the route, a fact and not a
+  threshold.
+- **Thickness, a repeat that follows the coil**: whether one turn of the rewind or the unwind coil
+  fits the repeat length, over the whole range from core to full coil where both are given, else
+  at the one coil diameter given. A range fits many lengths, so the line asks for two coil sizes.
+- **The coil, inner laps**: when "Your mill" has the coil build-up (the winding tension and how
+  stiff the foil stack is; also the taper, the core and the ironing roll if given), the winding
+  model runs on its own, without the band model, for a strip that is even across the width. The
+  line says over which coil radii laps are in hoop compression, once without air and once with
+  the air the ironing roll lets through where that is asked. No limit is published for when laps
+  buckle.
+- **The coil, air**: with the coil's radii, tension and speed, two bounds for the air per lap
+  (none, and all that a smooth strip carries in); with the load, the diameter and the surface of
+  the ironing roll, the published formula for the film past it. Neither was checked on foil.
+
+For the head and the tail the row points to "Check a set-up" ("Thickness change at a speed
+change"); it is not run here. Whether the strip slips on a wrapped roll is not worked out: it
+needs the angle of wrap, which the app does not ask.
 
 **The result bar.** A bar stays at the top of both result pages while you scroll: **Change the
 answers**, then one chip per card that is on this result (here: Shortlist, Where, Check next,
@@ -1653,8 +1693,8 @@ cause-finding path never shows them, so its steps and question counts are as bef
 and 227 questions, one more since issue 65, one more since SPEC30 package 10, the other backup
 roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 35 in step 1 with
 the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
-step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 232
-in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
+since its rank 6, ten questions of the coil, thickness and scratches, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
 groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked

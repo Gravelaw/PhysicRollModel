@@ -880,7 +880,7 @@ class RunStore:
             if base and not setup:
                 try:
                     old = self.read_json(base, 'summary.json')
-                    # issue 95 (rank 2): a run of holes or edge faults has no band shortlist
+                    # issue 95 (rank 2): a run of another kind of fault has no band shortlist
                     # to compare (nor has one made from it)
                     summary['compared_with_base'] = (
                         None if old.get('fault_kind') or summary.get('fault_kind') else
