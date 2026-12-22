@@ -951,7 +951,12 @@ follow. On a phone the trust level comes after the shortlist.
    millimetres. The number of each band you saw stands in a round badge at the foot of its bar,
    drawn over the candidate boxes. "The same as a list" gives the
    matches in words. **Along the strip** (marks across the strip) shows instead the spacing you
-   measured against the spacing of the best-fitting candidate with a spacing.
+   measured against the spacing of the best-fitting candidate with a spacing. Where that candidate
+   fits only between no slip and the model's slip (foil, "Do not use the forward slip"), its marks
+   are shaded bands, each from the position without slip to the one with the model's slip, wider
+   from mark to mark, and the line below says so: "Shaded bands: between no slip (848 mm) and the
+   model's slip (1,009 mm, not reliable at this thickness)." Bands stop where they would overlap,
+   and the line says how many are drawn. The report's map is the same.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
    press **Update the result** (or **Discard**), directly under the answer. Items you have

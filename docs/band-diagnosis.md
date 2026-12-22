@@ -3618,6 +3618,10 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   and `signatures.observations` lists `slip_range_matches`. A supplied bite and every bite
   without the flag give the results of before, byte for byte. At a slip of 0.5 or more the
   sharp match stays at zero slip (section below) and the range runs to the model's slip.
+  The strip map block keeps its one `predicted_pitch_m` (with the model's slip); where the cause
+  it draws fits only within the slip range, page and report draw ranges instead
+  (`band_signatures.strip_map_range`: mark k from `k*pi*D/n` to `k*pi*D*(1+f)/n`, up to the
+  first overlap), a view of the result that changes no number in it.
 - **Equal scores: fewer marks per turn first (issue 100, register L-BITE-19).** The order of the
   hypotheses is: not contradicted first, the higher score first, then by id. Where the work-roll
   and the backup-roll marks have an equal score and the spacing item of both supports, the one

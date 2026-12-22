@@ -509,8 +509,8 @@
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
       part('Along the strip', function () {
-        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
-          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one ' + (sum.along_view.predicted_range ? 'where the best-fitting candidate would put its marks. It fits where your marks fall in or close to the shaded bands.' : 'the spacing of the best-fitting candidate with a spacing.') + '</p>' +
+          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' + (sum.along_view.predicted_range ? '<p class="small slipcap">' + esc(sum.along_view.predicted_range.caption) + '</p>' : '') : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
       });
     } else {
       part('Where across the width', function () {

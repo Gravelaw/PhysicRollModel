@@ -715,6 +715,42 @@ def tie_break_words(tb):
             f'mark{"" if n == "one" else "s"} per turn, the other {m}.')
 
 
+def strip_map_range(result):
+    """The predicted marks of the strip map as ranges (issue 100), None where the map has one
+    predicted spacing: the cause it draws fits only between no slip and the model's slip, so
+    mark k lies between k times either spacing. A view of the result, page and report.
+
+    ``bands_m``: the ranges of marks 1, 2, ... up to the end of the strip or, before it, up to
+    the last that does not overlap the next drawn one; ``caption`` and ``text_alternative``."""
+    sm = result.get('strip_map') or {}
+    h = next((h for h in result.get('hypotheses') or []
+              if h['id'] == sm.get('hypothesis_id')), None)
+    sr = next((e['slip_range'] for e in (h or {}).get('evidence') or [] if e.get('slip_range')),
+              None)
+    if not sr or sr['fit'] != FIT_RANGE or not sm.get('strip_length_m'):
+        return None
+    lo, hi = sr['pitch_zero_slip_m'], sr['pitch_model_slip_m']
+    bands, overlap, k = [], False, 1
+    while k * lo <= sm['strip_length_m']:
+        if k > 1 and (k - 1) * hi >= k * lo:
+            overlap = True
+            break
+        bands.append([k * lo, k * hi])
+        k += 1
+    caption = (f'Shaded bands: between no slip ({_mm_words(lo)}) and the model\'s slip '
+               f'({_mm_words(hi)}, not reliable at this thickness).')
+    if overlap:
+        caption += (f' Only the first {len(bands)} are drawn: after that they overlap.'
+                    if len(bands) > 1 else ' Only the first is drawn: after that they overlap.')
+    seen = sm.get('observed_pitch_m')
+    text = ((f'Measured marks every {_mm_words(seen)}. ' if seen else '')
+            + 'Expected marks, counted from the first: '
+            + '; '.join(f'mark {i} from {_mm_words(a)} to {_mm_words(b)}'
+                        for i, (a, b) in enumerate(bands, 1)) + '. ' + caption)
+    return {'range_m': [lo, hi], 'range_words': f'{_mm_words(lo)} to {_mm_words(hi)}',
+            'bands_m': bands, 'caption': caption, 'text_alternative': text}
+
+
 def slip_range_words(sr):
     """The sentences of an evidence item's ``slip_range`` (page and report): ``seen``, ``model``
     (the spacing without slip, the slip, the spacing with it, how the observation lies) and

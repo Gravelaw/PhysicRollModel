@@ -351,6 +351,77 @@ class TheTable(unittest.TestCase):
         self.assertIn('between no slip and the model&#x27;s slip: work_roll_1x', html)
 
 
+class StripMap(unittest.TestCase):
+    """The strip map of a cause that fits only between no slip and the model's slip."""
+    CAPTION = ('Shaded bands: between no slip (848 mm) and the model\'s slip (1,009 mm, not '
+               'reliable at this thickness).')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = _run(('848', RUNS['848']))[1]
+        cls.maps = json.loads((ROOT / 'tests' / 'fixtures' / 'pitch' / 'one-spacing-maps.json')
+                              .read_text(encoding='utf-8'))['maps']
+
+    def test_the_page_draws_a_range(self):
+        av = bpl.plain_summary(self.r)['along_view']
+        self.assertTrue(av['available'])
+        self.assertEqual((av['hypothesis_id'], av['observed_pitch_m']), (WORK, 0.848))
+        self.assertIsNone(av['predicted_pitch_m'])
+        self.assertIsNone(av['predicted_basis'])
+        rg = av['predicted_range']
+        self.assertAlmostEqual(rg['range_m'][0], TURN)
+        self.assertAlmostEqual(rg['range_m'][1], TURN * (1 + F), places=3)
+        self.assertEqual(rg['range_words'], '848 mm to 1,009 mm')
+        self.assertEqual(rg['caption'], self.CAPTION)
+        self.assertEqual(len(rg['bands_m']), 5)
+        for k, (a, b) in enumerate(rg['bands_m'], 1):
+            self.assertAlmostEqual(a, k * rg['range_m'][0])
+            self.assertAlmostEqual(b, k * rg['range_m'][1])
+        self.assertTrue(rg['text_alternative'].startswith(
+            'Measured marks every 848 mm. Expected marks, counted from the first: mark 1 from '
+            '848 mm to 1,009 mm; mark 2 from 1,696 mm to 2,018 mm; '))
+        self.assertTrue(rg['text_alternative'].endswith(self.CAPTION))
+        self.assertNotRegex(rg['text_alternative'], RAW)
+        # the engine's own block is as it was: the range is a view of the result
+        self.assertAlmostEqual(self.r['strip_map']['predicted_pitch_m'], rg['range_m'][1])
+
+    def test_the_report_draws_the_same_range(self):
+        html = brep.render_band_report(self.r)
+        words = self.CAPTION.replace('\'', '&#x27;')
+        self.assertEqual(html.count(words), 2)          # the line below and the description
+        self.assertEqual(html.count('class="slip-range"'), 5)
+        self.assertIn('<desc>Measured marks every 848 mm.', html)
+        self.assertIn('predicted bands: a range, 848 mm to 1,009 mm', html)
+        self.assertNotIn('predicted bands, pitch', html)
+
+    def test_bands_stop_where_they_overlap(self):
+        def bands(lo, hi, length=1.0, fit='within_slip_range'):
+            return bs.strip_map_range({
+                'strip_map': {'hypothesis_id': WORK, 'strip_length_m': length},
+                'hypotheses': [{'id': WORK, 'evidence': [{'slip_range': {
+                    'fit': fit, 'pitch_zero_slip_m': lo, 'pitch_model_slip_m': hi}}]}]})
+        out = bands(0.040, 0.0476)
+        self.assertEqual(len(out['bands_m']), 6)
+        self.assertTrue(all(a[1] < b[0] for a, b in zip(out['bands_m'], out['bands_m'][1:])))
+        self.assertIn('Only the first 6 are drawn: after that they overlap.', out['caption'])
+        self.assertIn('Only the first is drawn: after that they overlap.',
+                      bands(0.1, 0.25)['caption'])
+        self.assertIsNone(bands(0.040, 0.0476, fit='sharp'))
+        self.assertIsNone(bands(0.040, 0.0476, fit='none'))
+        self.assertIsNone(bs.strip_map_range({'strip_map': {'status': 'FAILED'}}))
+
+    def test_one_spacing_is_drawn_as_before(self):
+        """A sharp match (1009), a cause outside the range (1100) and a slip below the mark
+        (848 at friction 0.01): byte for byte as drawn by the code before the range."""
+        self.assertEqual(set(self.maps), {'1009', '1100', '848 at 0.01'})
+        for name, m in self.maps.items():
+            with self.subTest(run=name):
+                got = bpl._along_view(m['result'], {WORK: 'Mark on a work roll'})
+                self.assertEqual(json.dumps(got, sort_keys=True),
+                                 json.dumps(m['page'], sort_keys=True))
+                self.assertEqual(brep._strip_section(m['result']), m['report'])
+
+
 def row(hid, score, count=None, fits=True, standing='CONSISTENT'):
     e = {'criterion': 'pitch = pi*D(1+f)/n', 'verdict': 'SUPPORTS' if fits else 'CONTRADICTS'}
     return {'id': hid, 'score': score, 'standing': standing, 'evidence': [e] if count else [],

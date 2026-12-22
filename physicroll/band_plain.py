@@ -8687,14 +8687,16 @@ def _along_view(result, names):
     sm = result.get('strip_map') or {}
     obs = result['inputs']['observation']
     hid = sm.get('hypothesis_id')
+    ranged = bsig.strip_map_range(result)       # issue 100: a range instead of one spacing
     return {'available': bool(obs.get('pitch_observations')) or sm.get('predicted_pitch_m')
             is not None,
             'observed': [{'exit_speed_m_s': p['exit_speed_m_s'], 'pitch_m': p['pitch_m']}
                          for p in obs.get('pitch_observations') or []],
             'observed_pitch_m': sm.get('observed_pitch_m'),
             'observed_at_exit_speed_m_s': sm.get('observed_at_exit_speed_m_s'),
-            'predicted_pitch_m': sm.get('predicted_pitch_m'),
-            'predicted_basis': sm.get('predicted_pitch_basis'),
+            'predicted_pitch_m': None if ranged else sm.get('predicted_pitch_m'),
+            'predicted_basis': None if ranged else sm.get('predicted_pitch_basis'),
+            **({'predicted_range': ranged} if ranged else {}),
             'hypothesis_id': hid, 'hypothesis_name': names.get(hid),
             'strip_length_m': sm.get('strip_length_m'),
             'operating_speed_m_s': result['inputs']['pass']['exit_speed_m_s']}

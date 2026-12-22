@@ -230,6 +230,34 @@ class MarkSpacing(BrowserCase):
                     self.assertEqual(said.count(), 0)
                 page.locator('.result [data-cause="work_roll_borne_marks"]').evaluate(TOP)
                 self.screenshot(page, f'i100-pitch-{mm}', full_page=False)
+                self.check_strip_map(page, mm)
+
+    def check_strip_map(self, page, mm):
+        """The range is drawn as bands with its caption; one spacing as lines, as before."""
+        card = page.locator('#where')
+        bands, caption = card.locator('svg rect.sliprange'), card.locator('.slipcap')
+        if mm != 848:
+            self.assertEqual((bands.count(), caption.count()), (0, 0))
+            return
+        self.assertEqual(bands.count(), 5)
+        card.evaluate(TOP)
+        self.assertTrue(caption.is_visible())
+        self.assertEqual(caption.inner_text(), "Shaded bands: between no slip (848 mm) and the "
+                         "model's slip (1,009 mm, not reliable at this thickness).")
+        text = card.inner_text()
+        self.assertIn('Mark on a work roll: spacing 848 mm to 1,009 mm (model)', text)
+        self.assertNotIn('spacing 1,009 mm', text)
+        self.assertIn('mark 2 from 1,696 mm to 2,018 mm',
+                      card.locator('.fig svg').get_attribute('aria-label'))
+        boxes = [bands.nth(i).bounding_box() for i in range(5)]
+        for a, b in zip(boxes, boxes[1:]):
+            self.assertLess(a['x'] + a['width'], b['x'])        # apart
+        for a, b in zip(boxes[:4], boxes[1:4]):                 # wider; the fifth ends with
+            self.assertGreater(b['width'], a['width'])          # the strip
+        # the mark measured stands at the no-slip end of the first band
+        line = card.locator('svg line[stroke="var(--ink)"]').nth(1).bounding_box()
+        self.assertLess(abs(line['x'] + line['width'] / 2 - boxes[0]['x']), 3)
+        self.screenshot(page, 'i100-pitch-map-after', full_page=False)
 
 
 if __name__ == '__main__':

@@ -194,11 +194,19 @@ class _Chart:
 
 
 # ------------------------------------------------------------------------------ charts
+RANGE_FILL = '#9fc0e6'            # a predicted range on the strip map (issue 100)
+
+
 def _strip_map(result):
     sm = result['strip_map']
     length = sm['strip_length_m']
     pitch, obs = sm['predicted_pitch_m'], sm['observed_pitch_m']
     key = []
+    ranged = bsig.strip_map_range(result)       # issue 100: a range instead of one spacing
+    if ranged:
+        pitch = None
+        key.append((f'predicted bands: a range, {ranged["range_words"]}', RANGE_FILL, '',
+                    'block'))
     if pitch:
         key.append((f'predicted bands, pitch {_mm(pitch)} ({sm["predicted_pitch_basis"]})',
                     COLOURS[0], '', 'line'))
@@ -219,6 +227,14 @@ def _strip_map(result):
              'the strip</title>',
              f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{bot - top}" fill="#e9edf3" '
              'stroke="#6b7280"/>']
+    if ranged:
+        parts[0] += f'<desc>{_e(ranged["text_alternative"])}</desc>'
+        parts.append(f'<line x1="{sx(0.0):.1f}" y1="{top}" x2="{sx(0.0):.1f}" y2="{bot}" '
+                     f'stroke="{COLOURS[0]}" stroke-width="2"/>')
+        parts += [f'<rect class="slip-range" x="{sx(a):.1f}" y="{top}" '
+                  f'width="{sx(min(b, length)) - sx(a):.1f}" height="{bot - top}" '
+                  f'fill="{RANGE_FILL}" stroke="{COLOURS[0]}" stroke-width="0.8"/>'
+                  for a, b in ranged['bands_m']]
     for value, colour, y_a, y_b in ((pitch, COLOURS[0], top, bot),
                                     (obs, COLOURS[1], bot + 2, bot + 14)):
         if not value:
@@ -8941,6 +8957,13 @@ def _strip_section(r):
     if sm2.get('status') == 'FAILED':
         return ('<section><h2>What the model predicts on the strip</h2>'
                 + _state_p('FAILED: ' + str(sm2.get('error'))) + '</section>')
+    ranged = bsig.strip_map_range(r)
+    if ranged:
+        return ('<section><h2>What the model predicts on the strip</h2>'
+                '<p>Shaded: where the leading vibration-type hypothesis '
+                f'(<code>{_e(sm2["hypothesis_id"])}</code>) puts its marks, each as a range; ticks '
+                'below the strip at the observed pitch. Horizontal axis to scale.</p>'
+                + _strip_map(r) + f'<p>{_e(ranged["caption"])}</p></section>')
     return ('<section><h2>What the model predicts on the strip</h2>'
             f'<p>Bands drawn at the predicted pitch of the leading vibration-type hypothesis '
             f'(<code>{_e(sm2["hypothesis_id"] or "none")}</code>); ticks below the strip at the '
