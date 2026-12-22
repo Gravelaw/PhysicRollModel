@@ -6317,6 +6317,55 @@ MILL_QUESTION_PLACES = {
     'thermal_sensitivity': MILL_PLACE_OFF, 'numerics_cell': MILL_PLACE_OFF,
     'numerics_radial': MILL_PLACE_OFF, 'numerics_step': MILL_PLACE_OFF,
 }
+# steps 1 and 2 ("What do you see?", "What are you rolling?"): each question -> the places it
+# concerns, lit on the model while the question has the focus or the pointer (the first one carries
+# the label), or ``MILL_PLACE_OFF`` alone. A question of step 3 asked in step 2 on the set-up path
+# (what the product must meet) keeps its place above
+MILL_STEP_QUESTION_PLACES = {
+    # 1: what you see
+    'fault_kind': (MILL_PLACE_OFF,), 'orientation': ('strip',), 'band_positions': ('strip',),
+    'positions_repeat': ('strip',), 'positions_move_after_wr_change': ('work_rolls',),
+    'zone_switching': ('sprays',), 'only_after_release': ('rewind',), 'continuity': ('strip',),
+    'appearance': ('strip',), 'worse_at_lower_tension': ('rewind',),
+    'wiper_cleaning': ('work_rolls',), 'tracks_speed': ('work_rolls',),
+    'pitch_observations': ('strip',), 'gauge_variation': ('gauge',),
+    'gone_after_wr_change': ('work_rolls',), 'gone_after_bur_change': ('backup_rolls',),
+    'faces': ('strip',), 'band_width': ('strip',), 'band_spacing': ('strip',),
+    'intermittent_duration': ('strip',), 'worse_outer_wraps': ('rewind',),
+    'changes_with_tension': ('unwind', 'rewind'), 'follows_previous_edges': ('work_rolls',),
+    'worse_at_higher_speed': ('work_rolls',), 'ironing_roll': ('ironing',),
+    'air_blowoff': ('strip',), 'after_narrower_coil': ('unwind', 'strip', 'rewind'),
+    'worse_at_thinner_gauge': ('gap',), 'first_seen': ('strip',),
+    'onset_speed': ('work_rolls',), 'vibration_hz': ('stand',),
+    'gauge_variation_size': ('gauge',),
+    # holes and edge faults
+    'particle_at_hole': ('strip',), 'holes_larger': ('strip',), 'holes_both_sheets': ('strip',),
+    'edge_fault_type': ('strip',), 'edge_sides': ('strip',), 'edge_trimmed': (MILL_PLACE_OFF,),
+    'burr_same_face': ('strip',),
+    # before it started
+    'changed_before': (MILL_PLACE_OFF,), 'after_break': ('work_rolls',),
+    'worse_with_roll_hours': ('work_rolls',), 'swing_after_stop': ('gauge',),
+    # 2: the product and the pass
+    'product': (MILL_PLACE_OFF,), 'entry_gauge': ('unwind',), 'exit_gauge': ('gauge',),
+    'strip_width': ('strip',), 'exit_speed': ('work_rolls',), 'flow_stress': ('gap',),
+    'entry_tension': ('unwind',), 'exit_tension': ('rewind',), 'route': (MILL_PLACE_OFF,),
+    # the material
+    'alloy': ('strip',), 'temper': ('strip',), 'alloy_stated': (MILL_PLACE_OFF,),
+    'yield_stress': ('strip',), 'youngs_modulus': ('strip',), 'luders_strain': ('strip',),
+    'magnesium': ('strip',), 'grain_size': ('strip',), 'doubled': ('gap',),
+    'hardening_law': ('strip',), 'hardening_source': (MILL_PLACE_OFF,),
+    'hardening_prior_strain': ('strip',), 'hardening_reference_gauge': ('strip',),
+    'hardening_use': (MILL_PLACE_OFF,), 'power_yield': ('strip',), 'power_k': ('strip',),
+    'power_n': ('strip',), 'voce_initial': ('strip',), 'voce_saturation': ('strip',),
+    'voce_strain': ('strip',), 'voce_slope': ('strip',), 'tome_scale': ('strip',),
+    'tome_rate': ('strip',),
+    # the incoming coil and the width inputs of the case
+    'incoming_hardness_variation': ('unwind',), 'incoming_once_per_turn': ('unwind',),
+    'bite_heat': ('gap',), 'gap_crown': ('gap',), 'entry_crown': ('unwind',),
+    'incoming_ridges': ('unwind',), 'previous_widths': ('work_rolls',),
+    'lateral_stress': ('strip',), 'shape_stiffness': ('strip',), 'shape_sensitivity': ('gap',),
+    'shape_half_length': ('gap',), 'shape_source': (MILL_PLACE_OFF,),
+}
 # the result's "On the mill" card: cause id -> the place it points at
 MILL_CAUSE_PLACES = {
     'third_octave_self_excited_chatter': 'stand',
@@ -6339,6 +6388,38 @@ MILL_CAUSE_PLACES = {
     'heat_streak_or_film_variation': 'oil',
     'oil_carryover_drips_or_stain': 'sprays',
     'foil_tension_lines': 'strip',
+}
+# the published causes of the other fault kinds (``band_faults.RULES``: every cause id of every
+# kind) -> the place it points at, or ``MILL_PLACE_OFF`` (made at the slitter, which is not drawn)
+MILL_FAULT_CAUSE_PLACES = {
+    'roll_hole': 'work_rolls', 'inclusion': 'strip', 'overload': 'gap', 'matt_valley': 'gap',
+    'scratch_print': 'gap', 'gas_channel': 'unwind',
+    'ductility': 'strip', 'edge_tension': 'work_rolls', 'trim_knife': MILL_PLACE_OFF,
+    'burr_knife': MILL_PLACE_OFF, 'raised_edge': 'rewind',
+}
+# how each of those kinds is drawn on the strip after the gap (every kind of ``band_faults.KINDS``
+# but bands): one of ``MILL_FAULT_DRAWINGS``, the words of the legend, and the question that says
+# on which edges (or None)
+MILL_FAULT_DRAWINGS = ('holes', 'edges', 'none')
+MILL_FAULT_KINDS = {
+    'holes': ('holes', 'Holes', None),
+    'edge': ('edges', 'Edges with the fault', 'edge_sides'),
+}
+# a spacing of holes that fits one turn of a roll: the group of the roll in the pitch matcher's
+# catalogue (``band_signatures.source_catalogue``) -> its place and its plain words
+MILL_ROLL_SOURCES = {
+    'work_roll': ('work_rolls', 'a work roll'), 'backup_roll': ('backup_rolls', 'a backup roll'),
+    'deflector_roll': ('exit_rolls', 'an exit roll (deflector)'),
+    'ironing_roll': ('ironing', 'the ironing roll'),
+    'entry_roll': ('entry_rolls', 'a roll on the entry side'),
+}
+# the defect of a bearing in that catalogue (the last part of its id) -> plain words
+MILL_BEARING_SOURCES = {
+    'bpfo': 'outer ring: one mark for each rolling element that passes',
+    'bpfi': 'inner ring: one mark for each rolling element that passes',
+    '2x_bpfi': 'inner ring: two marks for each rolling element that passes',
+    'bsf': 'one rolling element: one mark for each of its own turns',
+    'ftf': 'cage: one mark for each turn of the cage',
 }
 # the causes whose highlight also marks the nozzles the result names (weak or blocked ones)
 MILL_CAUSE_NOZZLES = ('nozzle_thermal_stripe', 'cooling_zone_switching_transient')
@@ -6427,6 +6508,13 @@ MILL_VIEW_WORDS = {
     'legend': 'Part colours',
     'legend_selected': 'Selected part',
     'legend_band': 'Band you saw',
+    # package 4: steps 1 and 2, holes and edge faults
+    'entered': 'The picture shows what you entered; nothing is computed yet.',
+    'card': 'On the mill',
+    'hide': 'Hide the picture',
+    'open': 'Show the picture',
+    'engine_name': 'The model\'s name for it',
+    'published': 'Published rules name the possible causes; the place shown is our reading, not computed.',
     'by_limit': 'by limit',
     'by_part': 'by part',
     'limits': 'The colours are margins from a screening model against published or entered limits, '
@@ -6482,6 +6570,10 @@ def mill_places():
             'off': {'id': MILL_PLACE_OFF, 'label': MILL_PLACE_OFF_LABEL},
             'groups': dict(MILL_GROUP_PLACES), 'questions': dict(MILL_QUESTION_PLACES),
             'also': {k: list(v) for k, v in MILL_PLACE_ALSO.items()},
+            'step_questions': {k: list(v) for k, v in MILL_STEP_QUESTION_PLACES.items()},
+            'fault_causes': dict(MILL_FAULT_CAUSE_PLACES),
+            'fault_kinds': {k: dict(zip(('draw', 'legend', 'edges'), v))
+                            for k, v in MILL_FAULT_KINDS.items()},
             'causes': dict(MILL_CAUSE_PLACES), 'cause_nozzles': list(MILL_CAUSE_NOZZLES),
             'kinds': [{'id': i, 'label': lab, 'token': tok} for i, lab, tok in MILL_PART_KINDS],
             'place_kinds': dict(MILL_PLACE_KINDS),
@@ -8490,6 +8582,34 @@ def _mill3d_flatness(result):
     return {'available': True, 'z_m': st['z_m'], 'i_units': iu}
 
 
+def _mill3d_source_plain(result, hid, pred):
+    """The turning part a spacing fits, in plain words, from the fields of the match (its id in the
+    catalogue of ``band_signatures`` and the bearing of that name in the inputs; the mark count of
+    a roll; the coil matched). '' when they do not say it; free text is never read."""
+    kin = (result.get('inputs') or {}).get('kinematics') or {}
+    if hid in ('work_roll_borne_marks', 'backup_roll_borne_marks'):
+        n = pred.get('mark_count_used')
+        roll = 'a work roll' if hid == 'work_roll_borne_marks' else 'a backup roll'
+        return f'{roll}, {n} mark{"" if n == 1 else "s"} per turn' if n else ''
+    if hid == 'coil_or_mandrel_locked_marks':
+        coil = {'entry coil': 'the unwind coil', 'exit coil': 'the rewind coil'}.get(
+            pred.get('matched_coil'))
+        return f'{coil}, one mark per turn' if coil else ''
+    sid = (pred.get('best_match') or {}).get('id') or ''
+    if sid == 'work_roll_2x':
+        return 'a work roll or its spindle, two marks per turn'
+    if sid in {f'gear_mesh:{g["name"].strip()}' for g in kin.get('gear_meshes') or []}:
+        return 'a gear of the main drive, one mark for each tooth'
+    for b in kin.get('bearings') or []:
+        head = f'bearing:{b["name"].strip()}:'
+        if sid.startswith(head):
+            part = MILL_BEARING_SOURCES.get(sid[len(head):].split(':')[0])
+            roll = {'work_roll': 'a work-roll bearing',
+                    'backup_roll': 'a backup-roll bearing'}.get(b.get('shaft'))
+            return f'{roll}, {part}' if part and roll else ''
+    return ''
+
+
 def _mill3d_marks(result, names):
     sm = result.get('strip_map') or {}
     hid, seen, pitch = sm.get('hypothesis_id'), sm.get('observed_pitch_m'), \
@@ -8510,10 +8630,41 @@ def _mill3d_marks(result, names):
         return {'available': False, 'reason': 'The spacing you entered fits no turning part.'}
     n = pr.get('mark_count_used')
     return {'available': True, 'cause': hid, 'cause_name': names.get(hid),
-            'place': MILL_CAUSE_PLACES[hid], 'pitch_m': pitch, 'observed_pitch_m': seen,
+            # a spacing that fits the coil being rolled is that coil's, not the wound one's
+            'place': 'unwind' if pr.get('matched_coil') == 'entry coil' else
+            MILL_CAUSE_PLACES[hid], 'pitch_m': pitch, 'observed_pitch_m': seen,
             'observed_at_exit_speed_m_s': sm.get('observed_at_exit_speed_m_s'),
             'source': clean(words(best.get('description') or '')),
+            'source_plain': _mill3d_source_plain(result, hid, pr),
             'marks_per_turn': n if hid != 'order_locked_drive_or_bearing_excitation' else None}
+
+
+def _mill3d_fault(view):
+    """The same for the other fault kinds: the spacing where a cause of the kind has one compared
+    with the rolls (``band_faults.roll_pitch``); nothing to choose for a kind without such a cause."""
+    rule = next((x for x in view['rows']
+                 if bfault.RULE_BY_ID[x['id']].computed == 'roll_pitch'), None)
+    if rule is None:
+        return {}
+    comp = rule.get('computed')
+    if not comp:
+        return {'marks': {'available': False, 'reason':
+                          'You entered no spacing along the strip.'}}
+    for row in comp['rows']:
+        for m in row['matches'][:1]:
+            group = next((g for g in MILL_ROLL_SOURCES if m['id'].startswith(g)), None)
+            if group is None:
+                continue
+            place, plain = MILL_ROLL_SOURCES[group]
+            return {'marks': {
+                'available': True, 'cause': rule['id'], 'cause_name': rule['name'],
+                'place': place, 'pitch_m': m['circumference_m'],
+                'observed_pitch_m': row['pitch_m'],
+                'observed_at_exit_speed_m_s': row['exit_speed_m_s'],
+                'source': clean(words(m['description'])), 'source_plain': plain + ', once per turn',
+                'marks_per_turn': 1, 'shape': MILL_FAULT_KINDS.get(view['kind'], ('none',))[0]}}
+    return {'marks': {'available': False, 'reason':
+                      'The spacing you entered fits one turn of no roll entered.'}}
 
 
 def _mill3d_view(result, names):
@@ -17034,7 +17185,8 @@ def fault_summary(result, case=None):
         'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
         'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
                        'statement': view['statement'], 'best_id': view['best_id'],
-                       'rows': rows},
+                       # mill3d (issue 97): what the 3D view can draw, inside this open view
+                       'mill3d': _mill3d_fault(view), 'rows': rows},
         'next_checks': checks,
         'history_view': bhist.view(obs),
         'trust': {'level': 'LOW', 'levels': list(TRUST_LEVELS), 'step': 1,

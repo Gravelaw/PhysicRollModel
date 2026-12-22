@@ -23,8 +23,10 @@ import unittest
 from physicroll import band_app
 from physicroll import band_app_assets as assets
 from physicroll import band_diagnosis as bdiag
+from physicroll import band_faults as bfault
 from physicroll import band_plain as bpl
 from physicroll import band_report as breport
+from physicroll import band_signatures as bsig
 from physicroll import reject_register
 from tests.test_band_app import Client, ServerCase, fake_engine
 
@@ -107,6 +109,40 @@ class PlaceMappingTest(unittest.TestCase):
                            ('third_octave_self_excited_chatter', 'stand')):
             self.assertEqual(bpl.MILL_CAUSE_PLACES[cid], place)
 
+    def test_every_question_of_steps_1_and_2_has_its_places(self):
+        # package 4: a question added to step 1 or 2 must get a place, or "not on the mill"
+        asked = {q.id for q in bpl.QUESTIONS if q.step != 'mill'}
+        self.assertEqual({q.step for q in bpl.QUESTIONS if q.step != 'mill'}, {'see', 'rolling'})
+        self.assertEqual(set(bpl.MILL_STEP_QUESTION_PLACES), asked)
+        for qid, places in bpl.MILL_STEP_QUESTION_PLACES.items():
+            self.assertIsInstance(places, tuple, qid)
+            self.assertTrue(places, qid)
+            self.assertEqual(len(set(places)), len(places), qid)
+            if places != (bpl.MILL_PLACE_OFF,):
+                self.assertLessEqual(set(places), set(bpl.MILL_PLACE_IDS), qid)
+        for qid, places in (('after_narrower_coil', {'unwind', 'strip', 'rewind'}),
+                            ('gone_after_wr_change', {'work_rolls'}),
+                            ('only_after_release', {'rewind'}), ('entry_tension', {'unwind'})):
+            self.assertEqual(set(bpl.MILL_STEP_QUESTION_PLACES[qid]), places)
+
+    def test_every_cause_of_every_fault_kind_has_a_place(self):
+        # driven by the rules, so that a kind or a cause added later fails here until it is placed
+        self.assertEqual(set(bpl.MILL_FAULT_CAUSE_PLACES), {r.id for r in bfault.RULES})
+        for cid, place in bpl.MILL_FAULT_CAUSE_PLACES.items():
+            self.assertIn(place, self.valid, cid)
+        kinds = {k for k, _ in bfault.KINDS if k != 'bands'}
+        self.assertEqual(set(bpl.MILL_FAULT_KINDS), kinds)
+        for kind, (draw, legend, edges) in bpl.MILL_FAULT_KINDS.items():
+            self.assertIn(draw, bpl.MILL_FAULT_DRAWINGS, kind)
+            self.assertTrue(legend.strip() or draw == 'none', kind)
+            self.assertEqual(draw == 'edges', edges is not None, kind)
+            if edges:
+                self.assertIn(edges, bpl.QUESTION_BY_ID)
+        # the page is driven by those tables: it names no kind and no cause of its own
+        part = (SOURCES / '06n_mill3d_steps.js').read_text(encoding='utf-8')
+        for name in kinds - {'holes'} | {r.id for r in bfault.RULES}:
+            self.assertNotIn(f"'{name}'", part)
+
     def test_served_with_the_questions(self):
         store = band_app.RunStore.__new__(band_app.RunStore)
         store.presets = {}
@@ -118,6 +154,11 @@ class PlaceMappingTest(unittest.TestCase):
         self.assertEqual(mp['groups'], bpl.MILL_GROUP_PLACES)
         self.assertEqual(mp['questions'], bpl.MILL_QUESTION_PLACES)
         self.assertEqual(mp['causes'], bpl.MILL_CAUSE_PLACES)
+        self.assertEqual(mp['step_questions'],
+                         {k: list(v) for k, v in bpl.MILL_STEP_QUESTION_PLACES.items()})
+        self.assertEqual(mp['fault_causes'], bpl.MILL_FAULT_CAUSE_PLACES)
+        self.assertEqual(set(mp['fault_kinds']), set(bpl.MILL_FAULT_KINDS))
+        self.assertIn('nothing is computed', mp['words']['entered'])
         for k in ('toggle', 'unavailable', 'honest', 'motion'):
             self.assertTrue(mp['words'][k].strip(), k)
         self.assertEqual(mp['words']['unavailable'], '3D is not available on this computer.')
@@ -525,7 +566,8 @@ class PageTest(unittest.TestCase):
         self.assertTrue(mount.split('\n')[1].strip().startswith('if (!V3.on) { return; }'))
 
     def test_nothing_drawn_with_the_toggle_off(self):
-        for fn, nxt in (('function m3dMillSlot()', 'function m3dPlaceButtons()'),
+        for fn, nxt in (('function m3dqSlot(step)', 'function m3dqGiven(q)'),
+                        ('function m3dMillSlot()', 'function m3dPlaceButtons()'),
                         ('function m3dCard(sum)', 'function m3dCause(sum)')):
             body = self.js[self.js.index(fn):self.js.index(nxt)]
             self.assertTrue(body.split('\n')[1].strip().startswith('if (!V3.on'), fn)
@@ -564,6 +606,70 @@ class PageTest(unittest.TestCase):
         css = assets.APP_CSS
         self.assertIn('.m3d-honest{', css)
         self.assertIn('@media print{.m3d,.m3dcard{display:none!important}}', css)
+
+
+class PlainMatch(unittest.TestCase):
+    """Package 4: the part a spacing fits, in plain words made from the fields of the match."""
+
+    KIN = {'kinematics': {
+        'bearings': [{'name': 'WR: chock', 'shaft': 'work_roll'}, {'name': 'B', 'shaft': 'backup_roll'}],
+        'gear_meshes': [{'name': 'pinion'}]}}
+
+    def _drive(self, sid):
+        return bpl._mill3d_source_plain({'inputs': self.KIN}, 'order_locked_drive_or_bearing_excitation',
+                                        {'best_match': {'id': sid, 'description': 'free text'}})
+
+    def test_words_from_the_fields(self):
+        self.assertEqual(self._drive('bearing:WR: chock:2x_bpfi'),
+                         'a work-roll bearing, inner ring: two marks for each rolling element that passes')
+        self.assertTrue(self._drive('bearing:B:bpfo:top').startswith('a backup-roll bearing, outer ring'))
+        self.assertIn('each tooth', self._drive('gear_mesh:pinion'))
+        self.assertIn('two marks per turn', self._drive('work_roll_2x'))
+        for sid in ('bearing:unknown:bpfi', 'bearing:B:new_defect', 'something', ''):
+            self.assertEqual(self._drive(sid), '', sid)              # only the engine's name then
+        for hid, pred, words in (
+                ('work_roll_borne_marks', {'mark_count_used': 1}, 'a work roll, 1 mark per turn'),
+                ('backup_roll_borne_marks', {'mark_count_used': 3}, 'a backup roll, 3 marks per turn'),
+                ('coil_or_mandrel_locked_marks', {'matched_coil': 'entry coil'}, 'the unwind coil, one mark per turn'),
+                ('coil_or_mandrel_locked_marks', {'matched_coil': 'exit coil'}, 'the rewind coil, one mark per turn'),
+                ('coil_or_mandrel_locked_marks', {}, '')):
+            self.assertEqual(bpl._mill3d_source_plain({}, hid, pred), words)
+
+    def test_every_drive_source_of_the_catalogue_has_words(self):
+        # driven by the pitch matcher's own catalogue, so that a new defect fails here
+        kin = {'bearings': [{'name': n, 'shaft': s, 'elements': 20, 'element_diameter_m': 0.02,
+                             'pitch_diameter_m': 0.3, 'contact_angle_rad': 0.2}
+                            for n, s in (('A', 'work_roll'), ('B', 'backup_roll'))],
+               'gear_meshes': [{'name': 'g', 'teeth': 30, 'shaft_speed_ratio_to_work_roll': 1.0}]}
+        mill = bsig.MillKinematics(0.3, 0.8, gear_meshes=tuple(kin['gear_meshes']),
+                                   bearings=tuple(kin['bearings']))
+        seen = [e['id'] for e in bsig.source_catalogue(mill, 5.0, 0.0)
+                if e['source_group'] in ('bearing', 'gear_mesh') or e['id'] == 'work_roll_2x']
+        self.assertEqual(len(seen), 12)
+        for sid in seen:
+            self.assertTrue(bpl._mill3d_source_plain(
+                {'inputs': {'kinematics': kin}}, 'order_locked_drive_or_bearing_excitation',
+                {'best_match': {'id': sid}}), sid)
+
+    def _fault(self, matches, pitch=0.85, kind='holes'):
+        rows = [{'id': r.id, 'name': r.name} for r in bfault.rules_of(kind)]
+        if pitch:
+            rows[[r['id'] for r in rows].index('roll_hole')]['computed'] = {'rows': [
+                {'pitch_m': pitch, 'exit_speed_m_s': 10.0, 'matches': matches}]}
+        return bpl._mill3d_fault({'kind': kind, 'rows': rows})
+
+    def test_holes_at_a_roll_pitch(self):
+        for mid, place in (('work_roll_1x', 'work_rolls'), ('backup_roll_1x:top', 'backup_rolls'),
+                           ('deflector_roll:0', 'exit_rolls'), ('ironing_roll', 'ironing'),
+                           ('entry_roll:0', 'entry_rolls')):
+            m = self._fault([{'id': mid, 'description': 'x', 'circumference_m': 0.848}])['marks']
+            self.assertEqual((m['available'], m['cause'], m['place'], m['shape']),
+                             (True, 'roll_hole', place, 'holes'))
+            self.assertIn('once per turn', m['source_plain'])
+        for got in (self._fault([]), self._fault([], pitch=None)):
+            self.assertEqual(set(got['marks']), {'available', 'reason'})
+            self.assertFalse(got['marks']['available'])
+        self.assertEqual(self._fault([], pitch=None, kind='edge'), {})
 
 
 if __name__ == '__main__':

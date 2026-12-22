@@ -13,10 +13,13 @@ label outside its part and the rolls the strip turns are checked the same way. W
 changes. The state is read from the panel's data attributes, never from pixels (apart from the
 one "not blank" check). Package 2: the card on a set-up result (the class SetupOnTheMill). Headless Chromium draws WebGL in software (SwiftShader); no flag needed.
 Package 3 (the class OverlaysOnTheMill): the control "Show", the numbers drawn against the summary's.
+Package 4 (the class StepsAndFaults): the picture in steps 1 and 2, the card on holes and edge faults.
 """
 import json
 import shutil
 
+from physicroll import band_diagnosis as bd
+from physicroll import band_faults as bf
 from physicroll import band_plain as bpl
 
 from tests_browser.base import BrowserCase
@@ -688,7 +691,8 @@ class SetupOnTheMill(BrowserCase):
         self._seek(page, 0)
         page.click('.m3ds-play [data-m3d-act="play"]')
         self.assertEqual(page.inner_text('.m3ds-play [data-m3d-act="play"]'), 'Pause')
-        self.expect_js(page, "Number(document.getElementById('m3ds-time').value) > 60", 30000, 'the coil played')
+        # well into the run: just after the start the unwind coil still rounds to its full size
+        self.expect_js(page, "Number(document.getElementById('m3ds-time').value) > 300", 40000, 'the coil played')
         page.click('.m3ds-play [data-m3d-act="play"]')
         self.assertEqual(page.get_attribute(M3D, 'data-m3d-playing'), 'no')
         v = page.input_value('#m3ds-time')
@@ -999,3 +1003,258 @@ class OverlaysOnTheMill(BrowserCase):
                         self.assertTrue(key[2] <= tools[0] or key[3] <= tools[1], (key, tools))
                         self.assertLessEqual(key[3], stage[3])
                 page.close()
+
+
+class StepsAndFaults(BrowserCase):
+    """Package 4: the mill in steps 1 and 2, and on the result of holes and edge faults."""
+
+    engine_demo = 'bearing-order-demo'
+    CHIP = 'input[data-chip="{}"][data-v=\'{}\']'
+    PITCH = '[data-list="pitch_observations"][data-field="{}"]'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.server.store.engine = bd.diagnose          # the rules of the fault kinds run at once
+
+    def _data(self, page):
+        return page.evaluate("() => Object.assign({}, document.querySelector('.m3d').dataset)")
+
+    def _ready(self, page):
+        page.wait_for_selector('.m3d[data-m3d-state="ready"]')
+
+    def _step1(self, size=SIZE):
+        page = self.open_page(size)
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        page.click('[data-way="causes"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+        self._ready(page)
+        page.mouse.move(2, size['height'] // 2)        # no question under the pointer
+        return page
+
+    def _go(self, page, step):
+        page.click(f'.progress [data-step="{step}"]')
+        page.wait_for_selector(f'.m3d[data-m3d="{step}"][data-m3d-state="ready"]')
+        page.wait_for_load_state('networkidle')
+
+    def _chip(self, page, qid, v):
+        page.check(self.CHIP.format(qid, v))
+        page.wait_for_load_state('networkidle')
+
+    def _pick(self, page, i):
+        page.check(f'.picks input >> nth={i}')
+        page.wait_for_load_state('networkidle')
+
+    def _spacing(self, page, speed, mm):
+        self.allow_refusal(400, 'api/case/check')      # a row of the list with one of its two numbers
+        page.click('[data-list-add="pitch_observations"]')
+        page.fill(self.PITCH.format('exit_speed_m_s'), str(speed))
+        page.fill(self.PITCH.format('pitch_m'), str(mm))
+
+    def _band(self, page, mm):
+        page.fill('#bp-new', str(mm))
+        page.click('[data-band-add]')
+        page.wait_for_load_state('networkidle')
+
+    def test_step1_draws_what_is_seen(self):
+        page = self._step1()
+        self.assertEqual(self._data(page)['m3dqSeen'], '')
+        self.assertIn('nothing is computed yet', page.inner_text('#m3d-side'))
+        self.assertIn('not a simulation of your mill', page.inner_text('.m3d .m3d-honest'))
+        self._pick(page, 0)                            # stripes along the strip
+        page.wait_for_selector('.m3d[data-m3dq-seen="along"]')
+        self._band(page, 300)
+        page.wait_for_selector('.m3d[data-m3d-bands="1"]')
+        self._band(page, 860)
+        page.wait_for_selector('.m3d[data-m3d-bands="2"][data-m3dq-seen=""]')
+        self.assertEqual(sorted(page.locator('.m3d-band').all_inner_texts()), ['300 mm', '860 mm'])
+        self.assertIn('wider than to scale', page.inner_text('#m3d-side'))
+        self._pick(page, 1)                            # marks across: no spacing yet, and it says so
+        page.wait_for_selector('.m3d[data-m3dq-seen="across"][data-m3d-bands="0"]')
+        self.assertNotIn('m3dqSPitch', self._data(page))
+        self.assertIn('means nothing yet', page.inner_text('#m3d-side'))
+        self._spacing(page, 600, 320)
+        page.wait_for_selector('.m3d[data-m3dq-s-pitch="0.32"]')
+        self.assertIn('320 mm at 600 m/min', page.inner_text('#m3d-side'))
+        page.fill(self.PITCH.format('pitch_m'), '25')
+        page.wait_for_selector('.m3d[data-m3dq-s-pitch="0.025"]')
+        st = self._data(page)
+        self.assertAlmostEqual(float(st['m3dqSGap']), 0.025 * int(st['m3dqSEvery']))
+        # the faces
+        self.assertEqual(st['m3dqSFaces'], '1')
+        self._chip(page, 'faces', '"both"')
+        page.wait_for_selector('.m3d[data-m3dq-s-faces="2"]')
+        self.assertIn('Faces\nboth', page.inner_text('#m3d-side'))
+
+    def test_a_question_lights_its_place(self):
+        page = self._step1()
+        self._pick(page, 0)
+        for qid, places in (('zone_switching', 'sprays'), ('only_after_release', 'rewind'),
+                            ('positions_move_after_wr_change', 'work_rolls')):
+            page.focus(f'#f-q-{qid} input')
+            page.wait_for_selector(f'.m3d[data-m3dq-for="{qid}"][data-m3dq-places="{places}"][data-m3d-place="{places}"]')
+            label = next(p['label'] for p in bpl.mill_places()['places'] if p['id'] == places)
+            self.assertEqual(page.locator('.m3d-lab.on').inner_text(), label)
+            # above the questions the picture stays in sight and does not cover the one answered
+            pic, q = page.locator('.m3dq').bounding_box(), page.locator(f'#f-q-{qid} label.chip').first.bounding_box()
+            self.assertGreaterEqual(pic['y'], -1)
+            self.assertGreaterEqual(q['y'], pic['y'] + pic['height'] - 1, qid)
+        # the pointer goes before the focus, and the focus is back when it leaves
+        page.locator('#f-q-zone_switching .lab, #f-q-zone_switching label.chip').first.hover()
+        page.wait_for_selector('.m3d[data-m3dq-for="zone_switching"]')
+        page.mouse.move(2, 450)
+        page.wait_for_selector('.m3d[data-m3dq-for="positions_move_after_wr_change"]')
+        # a question of more than one place, and one that is not on the mill
+        for qid in ('after_narrower_coil', 'changed_before'):
+            loc = page.locator(f'#f-q-{qid} input').first
+            page.evaluate("document.querySelectorAll('.m3dform details').forEach(d => { d.open = true; })")
+            loc.focus()
+            want = ' '.join(p for p in bpl.MILL_STEP_QUESTION_PLACES[qid] if p != bpl.MILL_PLACE_OFF)
+            page.wait_for_selector(f'.m3d[data-m3dq-for="{qid}"][data-m3dq-places="{want}"]')
+        self.assertEqual(self._data(page)['m3dPlace'], '')
+
+    def test_step2_follows_the_numbers(self):
+        page = self._step1()
+        self._go(page, 'rolling')
+        st = self._data(page)
+        tags = page.locator('.m3d-band').all_inner_texts()
+        self.assertTrue(any(t.startswith('Entry ') for t in tags), tags)
+        self.assertTrue(any(t.endswith('% thinner') for t in tags), tags)
+        self.assertTrue(any('m/min' in t for t in tags), tags)
+        page.fill('#f-in-strip_width', '900')          # typed, not left yet
+        page.wait_for_selector('.m3d[data-m3dq-width="900"][data-m3dq-places="strip"]')
+        self.assertNotEqual(st['m3dqWidth'], '900')
+        self.assertTrue(page.evaluate("() => document.activeElement.id === 'f-in-strip_width'"))
+        page.fill('#f-in-exit_gauge', '25')
+        page.wait_for_function("() => /25 µm, too thin to draw/.test(document.getElementById('m3d-side').textContent)")
+        value = page.evaluate("() => Array.from(document.querySelectorAll('#f-in-product option')).map(o => o.value).filter(Boolean)[2]")
+        page.select_option('#f-in-product', value)
+        page.wait_for_load_state('networkidle')
+        name = page.evaluate("() => { const s = document.getElementById('f-in-product'); return s.options[s.selectedIndex].text; }")
+        self._ready(page)
+        self.assertIn(name, page.inner_text('#m3d-side'))
+
+    def test_one_scene_for_the_page(self):
+        page = self._step1()
+        first = self._data(page)
+        page.evaluate("() => { document.querySelector('.m3d canvas').mine = 1; }")
+        for step in ('rolling', 'mill', 'see', 'rolling'):
+            self._go(page, step)
+            st = self._data(page)
+            self.assertEqual((st['m3dScenes'], st['m3dBuilds']), (first['m3dScenes'], first['m3dBuilds']), step)
+            self.assertTrue(page.evaluate("() => document.querySelector('.m3d canvas').mine === 1"), step)
+            tri, calls = map(int, st['m3dCost'].split())
+            self.assertLess(tri, 40000)
+            self.assertLess(calls, 260)
+        self.assertEqual(first['m3dScenes'], '1')
+        page.fill('#f-in-strip_width', '950')          # another size: the model again, not the renderer
+        page.wait_for_selector('.m3d[data-m3dq-width="950"]')
+        st = self._data(page)
+        self.assertEqual((st['m3dScenes'], int(st['m3dBuilds'])), ('1', int(first['m3dBuilds']) + 1))
+
+    def test_first_question_in_sight_and_the_fold(self):
+        page = self._step1()
+        bar = page.locator('.runbar').bounding_box()['y']
+        for step, sel in (('see', '#f-q-fault_kind'), ('rolling', '#f-in-product')):
+            self._go(page, step)
+            page.evaluate('() => scrollTo(0, 0)')
+            b = page.locator(sel).bounding_box()
+            self.assertLessEqual(b['y'] + b['height'], bar, step)
+        # folded away: one line, remembered over a step and a reload, nothing drawn meanwhile
+        page.click('[data-m3dq-fold]')
+        page.wait_for_selector('.m3dq.shut [data-m3dq-fold][aria-expanded="false"]')
+        self.assertFalse(page.locator('.m3dq .m3d-stage').is_visible())
+        page.click('.progress [data-step="see"]')
+        page.wait_for_selector('.m3dq.shut[data-m3d="see"][data-m3d-state="shut"]')
+        page.wait_for_timeout(600)
+        page.reload()
+        page.wait_for_selector('.m3dq.shut')
+        self.assertLess(page.locator('.m3dq').bounding_box()['height'], 50)
+        page.click('[data-m3dq-fold]')
+        self._ready(page)
+        self.assertTrue(page.locator('.m3dq .m3d-stage').is_visible())
+
+    def test_nothing_overflows(self):
+        for size in (SIZE, {'width': 1600, 'height': 900}, WIDE):
+            page = self._step1(size)
+            self._pick(page, 0)
+            self._band(page, 300)
+            for step in ('see', 'rolling'):
+                self._go(page, step)
+                self.assertLessEqual(self.sideways_overflow(page), 0, (size, step))
+                pic, form = (page.locator(x).bounding_box() for x in ('.m3dq', '.m3dform'))
+                if size['width'] < 1600:
+                    self.assertGreaterEqual(form['y'], pic['y'] + pic['height'] - 1)
+                else:
+                    self.assertGreaterEqual(pic['x'], form['x'] + form['width'])
+                    self.assertLess(abs(pic['y'] - form['y']), 40)
+                self.assertTrue(page.evaluate("() => { const s = document.getElementById('m3d-side'); return s.scrollWidth <= s.clientWidth + 1; }"), (size, step))
+                page.evaluate('() => scrollTo(0, 0)')
+            page.close()
+
+    def _fault(self, page, kind, answers, spacing=None):
+        self._chip(page, 'fault_kind', f'"{kind}"')
+        if spacing:
+            self._spacing(page, *spacing)
+        for qid, v in answers:
+            self._chip(page, qid, v)
+        page.click('#runbtn')
+        page.wait_for_selector('.result.faultres #shortlist')
+        self._ready(page)
+
+    def _every_cause(self, page, kind, own=()):
+        own = dict(own)
+        labels = {p['id']: p['label'] for p in bpl.mill_places()['places'] + [bpl.mill_places()['off']]}
+        ids = page.eval_on_selector_all('[data-m3df]', 'els => els.map(e => e.dataset.m3df)')
+        self.assertEqual(sorted(ids), sorted(r.id for r in bf.rules_of(kind)))
+        for cid in ids:
+            page.click(f'[data-m3df="{cid}"]')
+            place = own.get(cid, bpl.MILL_FAULT_CAUSE_PLACES[cid])
+            lit = '' if place == bpl.MILL_PLACE_OFF else place
+            page.wait_for_selector(f'.m3d[data-m3d-cause="{cid}"][data-m3df-at="{place}"][data-m3d-place="{lit}"]')
+            self.assertEqual(page.get_attribute(f'[data-m3df="{cid}"]', 'aria-pressed'), 'true')
+            self.assertEqual(page.locator('[data-m3df][aria-pressed="true"]').count(), 1)
+            self.assertIn(labels[place], page.inner_text('#m3d-side'))
+
+    def test_holes(self):
+        page = self._step1()
+        self._fault(page, 'holes', [('holes_larger', 'true')], (600, 850))
+        self.assertEqual(self._data(page)['m3dqSeen'], 'holes')
+        self._every_cause(page, 'holes')
+        view = self.summary_of(page.url.split('run=')[1].split('&')[0])['fault_view']['mill3d']['marks']
+        page.click('[data-m3dv="marks"]')
+        page.wait_for_selector(f'.m3d[data-m3dv-on="marks"][data-m3d-place="{view["place"]}"][data-m3d-cause="{view["cause"]}"]')
+        self._plain_first(page, view)
+        self.assertLessEqual(self.sideways_overflow(page), 0)
+        page.set_checked('#t3d', False)                # off: the rows as they were
+        self.assertEqual(page.locator('[data-m3df], #onmill').count(), 0)
+        self.assertGreater(page.locator('#shortlist li[data-fault] .hname > strong').count(), 0)
+
+    def _plain_first(self, page, view):
+        text = page.inner_text('#m3d-side')
+        self.assertTrue(view['source_plain'] and view['source'])
+        self.assertIn('The model\'s name for it: ' + view['source'], text)
+        self.assertLess(text.index(view['source_plain']), text.index(view['source']))
+
+    def test_edge_faults(self):
+        page = self._step1()
+        self._fault(page, 'edge', [('edge_fault_type', '"cracks"'), ('edge_sides', '"one"')])
+        st = self._data(page)
+        self.assertEqual((st['m3dqSeen'], st['m3dqSEdges']), ('edges', '1'))
+        self.assertEqual(page.locator('[data-m3dv]').count(), 0)       # no spacing to draw for this kind
+        self._every_cause(page, 'edge')
+        self.assertLessEqual(self.sideways_overflow(page), 0)
+
+    def test_plain_words_before_the_models_name(self):
+        page = self.open_page(SIZE)
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        self.open_run(page, self.ids['bearing-order-demo'])
+        self._ready(page)
+        page.click('[data-m3dv="marks"]')
+        page.wait_for_selector('.m3d[data-m3dv-on="marks"]')
+        view = self.summary_of(self.ids['bearing-order-demo'])['strip_view']['mill3d']['marks']
+        self.assertIn('a work-roll bearing, inner ring', view['source_plain'])
+        self._plain_first(page, view)

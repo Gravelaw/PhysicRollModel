@@ -13,7 +13,7 @@
   // never a computation: sizes come from the answers where given, typical proportions where not.
   var V3 = {on: false, gl: null, lib: null, r: null, canvas: null, scene: null, cam: null, root: null,
     parts: {}, anchors: {}, corners: null, info: {}, spin: [], ticks: null, path: null, key: null, mode: null,
-    az: 0, el: 0, dist: 10, home: null, target: null, view: null, move: null, sel: null, hover: null, hi: null, name: '',
+    also: [], seen: null, seenKey: '', tags: [], shut: false, over: null, fault: null, builds: 0, made: 0, az: 0, el: 0, dist: 10, home: null, target: null, view: null, move: null, sel: null, hover: null, hi: null, name: '',
     noz: [], nozHi: {}, status: null, by: 'limit', subs: {}, coils: {}, strips: [], pb: null, side: 'pass', playing: false, raf: 0, last: 0, t: 0, slot: null, visible: true,
     ov: null, ovKey: '', show: '', why: '', halves: [], shakeRaf: 0, mats: [], entries: [], drag: null, ro: null, io: null, mq: null, legend: true, pin: '', failed: false};
   function m3dWords() { return (M && M.mill_places && M.mill_places.words) || {}; }
@@ -59,6 +59,7 @@
     no.className = 't3d-no small soft noprint'; no.id = 't3d-no'; no.hidden = true;
     bar.insertBefore(lab, bar.querySelector('[data-new]'));
     bar.insertBefore(no, bar.querySelector('[data-new]'));
+    V3.shut = !!saved && saved.view3d_shut === true;
     if (saved && saved.view3d === true) {
       if (m3dGl()) { V3.on = true; lab.querySelector('input').checked = true; } else { m3dNoGl(); }
     }
@@ -85,7 +86,8 @@
     else if (S.view === 'run' && S.run && S.summary && app.querySelector('.result') && m3dHas(S.summary)) { rerenderResult(); }
   }
   function m3dBandResult(sum) { return !!sum && sum.way_in !== 'setup' && !sum.fault_kind; }
-  function m3dHas(sum) { return m3dBandResult(sum) || m3dsResult(sum); }     // a result with the card "On the mill"
+  function m3dHas(sum) { return m3dBandResult(sum) || m3dfResult(sum) || m3dsResult(sum); }     // a result with the card "On the mill"
+  function m3dInput(mode) { return mode === 'mill' || mode === 'see' || mode === 'rolling'; }     // a step: the model is drawn from the answers as they stand
   // off: the renderer and its drawing context are given back; nothing of the 3D view stays
   function m3dOff() {
     m3dStop();
@@ -95,7 +97,7 @@
     V3.r = null; V3.canvas = null; V3.scene = null; V3.root = null; V3.key = null; V3.mode = null; V3.mats = [];
     V3.sel = null; V3.hover = null; V3.slot = null; V3.target = null; V3.view = null; V3.move = null; V3.touched = false; V3.bands = null; V3.corners = null; V3.labAt = null;
     V3.status = null; V3.subs = {}; V3.coils = {}; V3.strips = []; V3.pb = null; V3.side = 'pass'; V3.playing = false;
-    V3.ov = null; V3.ovKey = ''; V3.halves = []; m3dvForget();
+    V3.ov = null; V3.ovKey = ''; V3.halves = []; V3.seen = null; V3.seenKey = ''; V3.tags = []; V3.also = []; V3.over = null; m3dvForget();
     app.querySelectorAll('.m3d-here').forEach(function (n) { n.classList.remove('m3d-here'); });
   }
 
@@ -121,7 +123,7 @@
     function item(token, label, id) { return '<li data-kind="' + id + '"><span class="m3d-sw" style="background:var(' + token + ')" aria-hidden="true"></span>' + esc(label) + '</li>'; }
     return '<details class="m3d-legend" data-m3d-legend="1"' + (V3.legend ? ' open' : '') + '><summary>' + esc(w.legend || '') + '</summary><ul>' +
       M.mill_places.kinds.map(function (k) { return item(k.token, k.label, k.id); }).join('') + item('--orange', w.legend_selected || '', 'selected') +
-      (bands ? item('--m3-band', w.legend_band || '', 'band') : '') + '</ul></details>';
+      (bands ? item('--m3-band', bands === true ? w.legend_band || '' : bands, bands === true ? 'band' : 'seen') : '') + '</ul></details>';
   }
   document.addEventListener('toggle', function (e) {
     if (e.target.getAttribute && e.target.getAttribute('data-m3d-legend')) { V3.legend = e.target.open; m3dPin(); }
@@ -193,7 +195,8 @@
   }
   // the result: the card "On the mill" after the headline (a band cause result only)
   function m3dCard(sum) {
-    if (!V3.on || !M.mill_places || !m3dBandResult(sum)) { return ''; }
+    if (!V3.on || !M.mill_places || !m3dHas(sum) || m3dsResult(sum)) { return ''; }
+    if (sum.fault_kind) { return m3dfCard(sum); }
     var bands = m3dBandsOf(sum).length > 0, rid = String(S.run && S.run.id);
     if (V3.mode !== 'result' || V3.runId !== rid) { V3.runId = rid; m3dvForget(); }      // another result: nothing drawn yet
     return '<section class="card noprint m3dcard" id="onmill"><h2>On the mill</h2>' +
@@ -221,6 +224,7 @@
     return sum.causes.filter(function (c) { return c.id === id; })[0] || null;
   }
   function m3dSideResult(sum) {
+    if (sum.fault_kind) { return m3dfSide(sum); }
     var c = m3dCause(sum);
     if (!c) { return '<p class="small soft">No cause to show.</p>'; }
     var place = m3dPlace(M.mill_places.causes[c.id]), sv = sum.strip_view, h = m3dvPanel(sum);
@@ -264,18 +268,20 @@
   }
   // what the model shows, as data: {place: the highlighted part, name: the words under its label,
   // nozzles: the nozzles drawn dark, bands: [{x_m on the barrel, width_m}], data: attributes of
-  // the panel, status: {place: kind of status} (a set-up result: 06l_mill3d_setup.js), subs: {place:
+  // the panel, also: more places lit with the first, seen: what is drawn on the exit strip besides
+  // bands and tags: its small labels (06n_mill3d_steps.js), status: {place: kind of status} (a set-up result: 06l_mill3d_setup.js), subs: {place:
   // the words under its label}}. A cause result makes it here; step 3 shows only the selected place
   function m3dShowCause(sum) {
+    if (sum.fault_kind) { return m3dfShow(sum); }
     var c = m3dCause(sum);
     return {place: c ? M.mill_places.causes[c.id] : null, name: c ? c.name : '', nozzles: m3dNozzlesOf(sum, c), bands: m3dBandsOf(sum), data: {'data-m3d-cause': c ? c.id : ''}};
   }
   function m3dShow(slot, show) {
-    V3.hi = show.place || null; V3.name = show.name || '';
+    V3.hi = show.place || null; V3.name = show.name || ''; V3.also = show.also || []; V3.tags = show.tags || [];
     V3.status = show.status || null; V3.subs = show.subs || {};
     V3.nozHi = {};
     (show.nozzles || []).forEach(function (n) { V3.nozHi[n.index] = true; });
-    m3dBands(show.bands || []);
+    m3dBands(show.bands || []); m3dqSeen(slot, show.seen || null);
     Object.keys(show.data || {}).forEach(function (k) { slot.setAttribute(k, show.data[k]); });
     m3dvApply(slot);
     slot.setAttribute('data-m3d-place', V3.hi || '');
@@ -431,7 +437,7 @@
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.outputColorSpace = T.SRGBColorSpace;
     r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false;     // drawn once per model: the parts only turn on the spot
-    V3.r = r; V3.canvas = r.domElement;
+    V3.r = r; V3.canvas = r.domElement; V3.made += 1;
     V3.canvas.className = 'm3d-canvas';
     V3.canvas.setAttribute('tabindex', '0');
     V3.canvas.setAttribute('role', 'img');
@@ -464,7 +470,7 @@
   function m3dBuild(d) {
     var T = window.THREE, pal = m3dPal(), kinds = M.mill_places.place_kinds;
     if (V3.root) { V3.scene.remove(V3.root); m3dFree(V3.root); }
-    var root = new T.Group(), cache = {}; V3.coils = {};
+    var root = new T.Group(), cache = {}; V3.coils = {}; V3.seen = null; V3.seenKey = ''; V3.builds += 1;
     V3.root = root; V3.parts = {}; V3.anchors = {}; V3.mats = []; V3.spin = []; V3.info = d.info; V3.nozMeshes = []; V3.bands = null; V3.ov = null; V3.ovKey = ''; V3.halves = []; V3.stripCut = 0;
     // one box and one cylinder for the whole model, scaled; one material per kind and place
     var gBox = new T.BoxGeometry(1, 1, 1), gCyl = new T.CylinderGeometry(1, 1, 1, 56), gBoxE = new T.EdgesGeometry(gBox, 30), gCylE = new T.EdgesGeometry(gCyl, 30);
@@ -713,7 +719,7 @@
   function m3dBands(bands) {
     var T = window.THREE, d = V3.dims, key = JSON.stringify(bands);
     if (V3.bands && V3.bandKey === key) { return; }
-    if (V3.bands) { V3.root.remove(V3.bands); m3dFree(V3.bands); V3.mats = V3.mats.filter(function (x) { return x.role !== 'band'; }); }
+    if (V3.bands) { V3.root.remove(V3.bands); m3dFree(V3.bands); V3.mats = V3.mats.filter(function (x) { return x.role !== 'band' || x.seen; }); }
     V3.bands = null; V3.bandKey = key; V3.bandAt = [];
     if (!bands.length) { return; }
     var g = new T.Group(), m = new T.MeshStandardMaterial({color: m3dPal().band, roughness: 0.75, side: T.DoubleSide});
@@ -761,7 +767,7 @@
     var T = window.THREE, pal = m3dPal(), mx = new T.Matrix4(), bg = new T.Color(pal.bg), hi = V3.hi, hov = V3.hover, striped = [];
     V3.r.setClearColor(bg, 1);
     V3.mats.forEach(function (x) {
-      var c = new T.Color(own(x)), on = x.place && x.place === hi;
+      var c = new T.Color(own(x)), on = x.place && (x.place === hi || (hi && V3.also.indexOf(x.place) >= 0));
       if (x.inst) { c.set(0xffffff); }
       else if (on) { c.lerp(new T.Color(pal.hi), x.role === 'core' ? 0.5 : 0.9); }
       else if (hi && !x.keep && !lim) { c.lerp(bg, x.role === 'strip' ? 0.05 : 0.14); }
@@ -917,7 +923,7 @@
     var pins = V3.mode === 'mill' ? M.mill_places.places.filter(function (p) { return m3dTypical(p.id); }).map(function (p) { return p.id; }) : [];
     // a set-up result: the parts that are not within their limits carry the mark of their status
     var stat = V3.status && V3.by === 'limit' ? Object.keys(V3.status).filter(function (p) { return V3.status[p] && V3.status[p] !== 'within' && V3.anchors[p]; }) : [];
-    var key = [w, h, pl, V3.hi, V3.mode, V3.name, pins.join(), stat.map(function (p) { return p + V3.status[p]; }).join(), V3.coils.unwind ? Math.round(V3.coils.unwind.R * 50) + '/' + Math.round(V3.coils.rewind.R * 50) : '', V3.bandKey, V3.ovKey, V3.az.toFixed(4), V3.el.toFixed(4), V3.dist.toFixed(3), V3.target.x.toFixed(3), V3.target.y.toFixed(3), V3.target.z.toFixed(3)].join('|');
+    var key = [w, h, pl, V3.hi, V3.mode, V3.name, pins.join(), stat.map(function (p) { return p + V3.status[p]; }).join(), V3.coils.unwind ? Math.round(V3.coils.unwind.R * 50) + '/' + Math.round(V3.coils.rewind.R * 50) : '', V3.bandKey, V3.ovKey, V3.tags.map(function (t) { return t.text; }).join(), V3.az.toFixed(4), V3.el.toFixed(4), V3.dist.toFixed(3), V3.target.x.toFixed(3), V3.target.y.toFixed(3), V3.target.z.toFixed(3)].join('|');
     if (lay.getAttribute('data-key') === key) { return; }
     lay.setAttribute('data-key', key);
     var html = '', lines = '', taken = [], tools = V3.slot.querySelector('.m3d-tools');
@@ -1043,17 +1049,19 @@
     if (!V3.r) { m3dCreate(); }
     var view = slot.querySelector('.m3d-view'), mode = slot.getAttribute('data-m3d');
     V3.slot = slot;
+    // folded away (steps 1 and 2 above the questions): nothing is built or drawn until it is opened
+    if (!view.getClientRects().length) { slot.setAttribute('data-m3d-state', 'shut'); m3dStop(); return; }
     if (V3.canvas.parentNode !== view) { view.appendChild(V3.canvas); V3.sizeW = 0; }
     if (V3.ro) { V3.ro.disconnect(); V3.ro.observe(view); if (slot.closest('.m3dcard')) { V3.ro.observe(slot.closest('.m3dcard')); } }
     if (V3.io) { V3.io.disconnect(); V3.io.observe(view); }
-    var sum = mode !== 'mill' ? S.summary : null;
-    var get = mode !== 'mill' ? function (id) { var v = S.runAnswers && S.runAnswers.values ? S.runAnswers.values[id] : null; return v === undefined ? null : v; } : val;
+    var ask = m3dInput(mode), sum = ask ? null : S.summary;
+    var get = !ask ? function (id) { var v = S.runAnswers && S.runAnswers.values ? S.runAnswers.values[id] : null; return v === undefined ? null : v; } : val;
     var d = m3dDims(get, sum ? sum.strip_view : null);
     if (mode === 'setup') { m3dsDims(d, sum); }
-    var key = mode + '|' + JSON.stringify(d) + (sum ? '|' + (S.run && S.run.id) : '');
+    var key = (ask ? 'ask' : mode) + '|' + JSON.stringify(d) + (sum ? '|' + (S.run && S.run.id) : '');
     var fresh = key !== V3.key;
     if (fresh) { V3.dims = d; m3dBuild(d); V3.key = key; }
-    var newMode = mode !== V3.mode;
+    var newMode = mode !== V3.mode, kept = ask && m3dInput(V3.mode) && V3.touched;      // a model the person turned stays turned from step to step
     if (newMode) { V3.sel = null; V3.hover = null; }
     V3.mode = mode;
     slot.setAttribute('data-m3d-idle', ['entry', 'exit'].map(function (s) { return s + ':' + d.idle[s].map(function (o) { return Math.round(o.mm); }).join('+'); }).join(' '));
@@ -1065,6 +1073,8 @@
       V3.playing = V3.playState;
     } else if (mode === 'setup') {
       m3dsMounted(slot);
+    } else if (mode !== 'mill') {
+      V3.playing = false; m3dqMounted(slot);
     } else {
       m3dShow(slot, {place: V3.sel});
       V3.playing = false;
@@ -1073,7 +1083,8 @@
     }
     // a new model or another page starts from the whole line; a view the person chose or turned
     // stays when only the selection changes
-    if (fresh || newMode || !V3.target) { m3dHome(); }
+    if (!V3.target || ((fresh || newMode) && !kept)) { m3dHome(); }
+    slot.setAttribute('data-m3d-builds', V3.builds); slot.setAttribute('data-m3d-scenes', V3.made);
     slot.setAttribute('data-m3d-view', V3.view); slot.setAttribute('data-m3d-moving', V3.move ? 'yes' : 'no');
     m3dViewButtons(); V3.cost = null;
     slot.setAttribute('data-m3d-state', 'ready');

@@ -1231,6 +1231,17 @@ font-size:.7rem;font-weight:700;line-height:1.05rem;text-align:center}
 .q.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 details.m3d-here{box-shadow:inset 4px 0 0 var(--orange)}
 details.m3d-here>summary{padding-left:10px}
+/* steps 1 and 2: the picture above the questions, small and foldable; beside them on a wide window */
+.m3dq{margin:.3rem 0 .6rem}
+.m3dcols .m3dq{--m3h:clamp(176px,21vh,300px)}
+.m3dq-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:28px;margin:0 0 .25rem}
+#app .m3dq-head h3{margin:0;font-size:1rem}
+.m3dq-head .btn.link{min-height:28px;font-size:.88rem}
+.m3dq .m3d-grid{grid-template-columns:minmax(0,1fr) clamp(250px,34%,340px)}
+.m3dq .m3d-side{padding:6px 12px;font-size:.88rem}
+.m3dq .m3d-honest{margin:.25rem 0 0}
+.m3df-pick{text-align:left}
+.faultrows li.m3df-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 /* what the model computed, drawn on the mill ("Show"): the control above the picture, the scale on
    the picture, its words first in the panel. Loose and tight (or hot) have two colours of their own */
 .m3dcard .m3d-grid{grid-template-areas:"bar bar" "stage side";gap:6px 10px}
@@ -1315,5 +1326,18 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dcols>.m3d{grid-column:2;grid-row:1;position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto;--m3h:clamp(260px,36vh,620px)}
 .m3dcols .m3d-grid{grid-template-columns:minmax(0,1fr)}
 .m3dcols .m3d-side{height:clamp(120px,17vh,250px)}
+.m3dcols>.m3dq{--m3h:clamp(300px,42vh,680px)}
+.m3dcols>.m3dq .m3d-grid{grid-template-columns:minmax(0,1fr)}
+.m3dcols>.m3dq .m3d-side{height:auto;min-height:120px;padding:10px 12px;font-size:.92rem}
+.m3dq-head .btn{display:none}
 }
+@media not all and (min-width:1600px){
+.m3dq.shut .m3dq-body{display:none}
+.m3dq .m3ds-dl{margin:0;line-height:1.3}
+}
+/* above the questions the open picture stays in sight while they are answered: the question lights its place */
+@media not all and (min-width:1600px){@media (min-height:800px){
+.m3dq:not(.shut){position:sticky;top:0;z-index:5;background:var(--card);margin-top:0;padding:4px 0 6px;box-shadow:0 1px 0 var(--line)}
+.m3dq:not(.shut)+.m3dform :is(.q,.picks,button,input,select,summary,textarea,a){scroll-margin-top:270px}
+}}
 @media print{.m3d,.m3dcard{display:none!important}}

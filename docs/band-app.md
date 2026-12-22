@@ -1238,6 +1238,24 @@ place marked with an amber "!" has key values still at the typical ones. The for
 answers are typed there as before. Which group belongs to which place is one table of the plain
 layer (`band_plain.MILL_GROUP_PLACES` and `MILL_QUESTION_PLACES`).
 
+**While you answer (steps 1 and 2).** With the switch on, "What do you see?" and "What are you
+rolling?" have a small picture of the mill above the questions; it stays at the top of the window
+while you answer (in a window at least 800 pixels high), and **Hide the picture** folds it to one
+line, which is remembered in that browser tab. In a window of 1600 pixels or wider it stands beside
+the questions and is always open. The picture shows what you entered; nothing is computed yet, and the
+panel says so. The question you are in, or point at, lights its place on the mill in orange with its
+name; a question that has no place there (the product, for example) lights nothing.
+
+- Step 1 draws what you see on the strip after the roll gap: bands at the places you entered (wider
+  than to scale), three stripes when you gave only the direction, marks across, at an angle or
+  V-shaped at the spacing you entered (without a spacing the panel says that the distance drawn
+  means nothing yet), on both faces if you said so, holes, or the edges with the fault.
+- Step 2 draws the strip width and the coils to scale as you type them, with the tensions, the
+  speed and the reduction as small labels. The panel names the product and the alloy and gives the
+  thickness, which is too thin to draw.
+
+Which question belongs to which place is one table (`band_plain.MILL_STEP_QUESTION_PLACES`).
+
 **On the mill (the result of Find causes).** A band result gets the card "On the mill" after the
 headline: the same model with the part where the selected cause sits highlighted in orange
 (the best-fitting cause until you select another one in the shortlist; selecting another bar
@@ -1250,6 +1268,13 @@ in a window of 1600 pixels or wider it stands beside the shortlist. The rolls, c
 motion is only illustrative. **Pause** stops it; with "reduce motion" set on the computer it
 starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
 not a computed location. The report, the print and the other cards stay as they are.
+
+The result of **holes and edge faults** has the same card. Its causes are published rules, so there
+is no model behind the place either: the table is `band_plain.MILL_FAULT_CAUSE_PLACES`. Click the
+name of a cause in the shortlist to see its place; the trim and slitting knives are "Not on the
+mill". Holes are drawn on the strip after the roll gap, and for edge faults the strip edges are drawn
+dark, wider than to scale (one or both, as you said). **Mark spacing** can be chosen for holes when the
+spacing you entered fits one turn of a roll.
 
 **On the mill (the result of Check a set-up).** The set-up result gets the same card after its
 headline, in view while the table is read (beside it in a window of 1600 pixels or wider). **Pass**
@@ -1299,7 +1324,7 @@ result has no numbers for has a dashed edge; click it (or point at it) for the r
 |---|---|---|---|---|
 | Spray and roll heat | Find causes | colour along both work rolls: how much hotter the roll surface is than with every nozzle working (without a stripe: than the coolant); weak nozzles with the share they spray; the backup rolls see-through meanwhile | colour, from 0 to the largest rise in K | the run computed the temperature across the roll |
 | Band at the exit | Find causes | the model's flatness across the width on the exit strip: higher and one colour where it is loose, lower and the other where it is tight; two dark lines enclose each band you saw | "10 I-units drawn N mm high" | the run computed the flatness across the width and it is not a straight line |
-| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil |
+| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it; the panel names the part in plain words first, then the model's own name for it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil; for holes, one turn of a roll |
 | Flatness waves | Check a set-up | the flatness across the width by the roll model as waves where the strip is loose ("loose edges", "loose centre"); the estimate with the larger waves is drawn, the other is given in words | "100 I-units drawn N mm high"; the length of the waves is only for the drawing | the pass under study (the result has no shape across the width for the other passes) |
 | Chatter | Check a set-up | the upper and the lower rolls moving apart and together, with the row's own speed, limit, margin and frequency | "drawn about N times slower and much larger": the model gives no size of the shake | the chatter row of the pass is outside, close to its limit or depends on the estimate |
 
@@ -1314,7 +1339,7 @@ page); **Reset view** goes back to the first view. The view moves smoothly from 
 or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
 the places below the model are buttons.
 
-Not in the 3D view yet: steps 1 and 2 and the results of holes and edge faults. See L-APP-40 in [limitations.md](limitations.md).
+See L-APP-40 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
 

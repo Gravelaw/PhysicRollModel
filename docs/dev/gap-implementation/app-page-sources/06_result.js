@@ -416,7 +416,7 @@
   var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
   function faultRow(r) {
     function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname">' + m3dfName(r) + ' <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
       line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
       '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
       (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
@@ -432,15 +432,18 @@
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
     var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
+    h += m3dPairOpen(sum);                // issue 97: the frame and the card only with the 3D view on
     part('The headline', function () {
       h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
     });
+    part('On the mill', function () { h += m3dCard(sum); });
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(sum.fault_kind_words.split(' (')[0].toLowerCase()) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
         '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
+    h += m3dPairClose(sum);
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {

@@ -10,10 +10,10 @@
     rolls: {az: -1.0, el: 0.3, parts: ['work_rolls']}};       // views only an overlay goes to
   var M3DV_GO = {heat: 'rolls', flat: 'exit', marks: 'whole', chatter: 'stand'};
   var M3DV_HIGH = 0.15, M3DV_WAVE = 0.24, M3DV_HZ = 1.5, M3DV_SHAKE = 0.07;  // metres of the drawing: the highest place, the length of a wave; the slowed shake a second, its opening
-  function m3dvIds(sum) { return m3dsResult(sum) ? ['flat', 'chatter'] : ['heat', 'flat', 'marks']; }
+  function m3dvIds(sum) { return sum.fault_kind ? Object.keys((sum.fault_view || {}).mill3d || {}) : m3dsResult(sum) ? ['flat', 'chatter'] : ['heat', 'flat', 'marks']; }
   function m3dvName(sum, id) { return m3dWords()[id === 'flat' && m3dsResult(sum) ? 'waves' : id]; }
   function m3dvData(sum, id) {
-    var d = m3dsResult(sum) ? m3dsPass().mill3d : (sum.strip_view || {}).mill3d;
+    var d = m3dsResult(sum) ? m3dsPass().mill3d : ((sum.fault_kind ? sum.fault_view : sum.strip_view) || {}).mill3d;
     return d && d[id] || {available: false, reason: m3dWords().show_old};
   }
   // the overlay drawn now: the one asked for, where this result (this pass) has its numbers
@@ -22,6 +22,7 @@
 
   // ------------------------------------------------------------------ the control and the panel
   function m3dvBar(sum) {
+    if (!m3dvIds(sum).length) { return ''; }
     var on = m3dvOn(sum);
     function b(id, label, d) {
       return '<button type="button" class="m3d-pl' + (on === id ? ' cur' : '') + '" data-m3dv="' + id + '" aria-pressed="' + (on === id ? 'true' : 'false') + '"' +
@@ -81,7 +82,7 @@
   function m3dvNth(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'); }
   function m3dvMarksScale(d) {
     var w = m3dvDrawnMarks(d);
-    return w.scale > 1 ? 'not to scale: drawn ' + sig(w.scale, 2) + ' times too close' : 'to scale along the strip' + (w.every > 1 ? ', every ' + m3dvNth(w.every) + ' mark drawn' : '');
+    return w.scale > 1 ? 'not to scale: drawn ' + sig(w.scale, 2) + ' times too close' : 'to scale along the strip' + (w.every > 1 ? ', every ' + m3dvNth(w.every) + ' ' + (d.shape === 'holes' ? 'hole' : 'mark') + ' drawn' : '');
   }
   function m3dvPitch(m) { return m < 1 ? sig(m * 1000, 3) + ' mm' : sig(m, 3) + ' m'; }
   function m3dvHz(d) {
@@ -104,7 +105,8 @@
         ['Tightest', m3dvSigned(least) + ' I-units at ' + m3dvEdge(sum, d.z_m[b])]]) + '<p class="small">Places are from the strip edge nearest nozzle 1.</p>';
     },
     marks: function (sum, d) {
-      return '<p>Marks repeat along the exit strip at the spacing that fits <strong>' + esc(d.cause_name) + '</strong>' + (d.source ? ' (' + esc(d.source) + ')' : '') + '.</p>' + m3dvList([
+      return '<p>' + (d.shape === 'holes' ? 'Holes' : 'Marks') + ' repeat along the exit strip at the spacing that fits <strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
+        (d.source ? '<p class="small soft" data-m3dv-engine="1">' + esc(m3dWords().engine_name) + ': ' + esc(d.source) + '</p>' : '') + (d.shape === 'holes' ? '<p class="small">Drawn in the middle of the strip: their place across the width is not asked.</p>' : '') + m3dvList([
         ['Scale', m3dvMarksScale(d)], ['Model spacing', m3dvPitch(d.pitch_m)], ['You entered', m3dvPitch(d.observed_pitch_m) + (isNum(d.observed_at_exit_speed_m_s) ? ' at ' + sig(d.observed_at_exit_speed_m_s, 3) + ' m/s' : '')],
         d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]);
     },
@@ -218,21 +220,22 @@
       var T = window.THREE, D = V3.dims, w = m3dvDrawnMarks(d), P = V3.path.slice(V3.pathGap), len = m3dLengths(P), n = Math.max(1, Math.floor(len.total / w.gap)), ink = m3dPal().band;
       var mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({color: ink}), n);
       mesh.userData.place = 'strip'; mesh.frustumCulled = false; ov.group.add(mesh);
-      ov.marks = {mesh: mesh, n: n, gap: w.gap, P: P, len: len, t: 0};
+      ov.dot = d.shape === 'holes';
+      ov.marks = {dot: ov.dot, mesh: mesh, n: n, gap: w.gap, P: P, len: len, t: 0};
       // a roll's own marks: that many round it, turning with it
       var k = d.marks_per_turn, rolls = d.place === 'work_rolls' || d.place === 'backup_rolls' ? V3.parts[d.place].slice(0, 2) : [];
       if (rolls.length && k === Math.round(k) && k <= 240) {
         var R = d.place === 'work_rolls' ? [D.rw, D.rw] : [D.rb, D.rb2], len2 = d.place === 'work_rolls' ? D.L : D.Lb;
         rolls.forEach(function (o, j) {
           var im = new T.InstancedMesh(mesh.geometry, mesh.material, k), mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
-          for (var i = 0; i < k; i++) { var a = 2 * Math.PI * i / k; e.set(0, 0, a); q.setFromEuler(e); mx.compose(new T.Vector3(R[j] * Math.cos(a), R[j] * Math.sin(a), 0), q, new T.Vector3(0.008, Math.min(0.014, 2 * Math.PI * R[j] / k / 3), len2 * 0.99)); im.setMatrixAt(i, mx); }
+          for (var i = 0; i < k; i++) { var a = 2 * Math.PI * i / k; e.set(0, 0, a); q.setFromEuler(e); mx.compose(new T.Vector3(R[j] * Math.cos(a), R[j] * Math.sin(a), 0), q, new T.Vector3(0.008, Math.min(ov.dot ? 0.05 : 0.014, 2 * Math.PI * R[j] / k / 3), ov.dot ? 0.05 : len2 * 0.99)); im.setMatrixAt(i, mx); }
           im.userData.place = d.place; o.add(im); ov.extra.push(im);
         });
         ov.data = {round: k};
       }
       ov.place = d.place; ov.name = d.cause_name;
       ov.data = Object.assign(ov.data || {}, {pitch: d.pitch_m, gap: w.gap, every: w.every, place: d.place});
-      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between marks</b><span>' + m3dvMarksScale(d) + '</span>';
+      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between ' + (ov.dot ? 'holes' : 'marks') + '</b><span>' + m3dvMarksScale(d) + '</span>';
       m3dvMarks(ov.marks, 0);
     },
     chatter: function (ov, sum, d) {
@@ -255,7 +258,7 @@
   // called whenever what the model shows is set (m3dShow): the overlay asked for is built when it,
   // the pass or the model changed, the one before it taken off
   function m3dvApply(slot) {
-    var sum = V3.mode === 'mill' ? null : S.summary, on = sum && V3.root ? m3dvOn(sum) : '', kind = on === 'flat' && V3.mode === 'setup' ? 'waves' : on;
+    var sum = m3dInput(V3.mode) ? null : S.summary, on = sum && V3.root ? m3dvOn(sum) : '', kind = on === 'flat' && V3.mode === 'setup' ? 'waves' : on;
     var key = on ? [kind, S.run && S.run.id, V3.mode === 'setup' ? m3dsPass().label : '', V3.key, V3.bandKey, m3dReduce(), m3dTok('--m3-loose')].join('|') : '';
     if (V3.ovKey !== key) {
       m3dvOff();
@@ -270,7 +273,8 @@
     if (o && o.place) { V3.hi = o.place; V3.name = o.name; }
     if (o && o.kind === 'heat') { m3dvWeak(sum).forEach(function (n) { V3.nozHi[n.index] = true; }); }
     if (V3.bands) { V3.bands.children.forEach(function (b) { if (b.userData.flat) { b.visible = !(o && o.sheet); } }); }
-    V3.ticks.mesh.visible = !(o && (o.sheet || o.marks));
+    if (V3.seen) { V3.seen.visible = !(o && o.marks); }
+    V3.ticks.mesh.visible = !V3.seen && !(o && (o.sheet || o.marks));
     Object.keys(slot.dataset).forEach(function (n) { if (/^m3dv/.test(n)) { delete slot.dataset[n]; } });
     slot.setAttribute('data-m3dv-on', on);
     if (o) { Object.keys(o.data).forEach(function (n) { slot.setAttribute('data-m3dv-' + n, String(o.data[n])); }); slot.setAttribute('data-m3dv-shake', o.shake ? 'yes' : 'no'); }
@@ -288,7 +292,7 @@
   }
   // the marks carried on with the strip
   function m3dvMarks(k, adv) {
-    var T = window.THREE, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), size = new T.Vector3(0.016, 0.005, V3.dims.W * 0.96), p = new T.Vector3();
+    var T = window.THREE, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), size = k.dot ? new T.Vector3(0.05, 0.005, 0.05) : new T.Vector3(0.016, 0.005, V3.dims.W * 0.96), p = new T.Vector3();
     k.t = (k.t + adv) % k.gap;
     for (var i = 0; i < k.n; i++) {
       var s = i * k.gap + k.t, j = 0; while (j < k.len.seg.length - 1 && s > k.len.seg[j]) { s -= k.len.seg[j]; j += 1; }
@@ -319,7 +323,7 @@
   document.addEventListener('visibilitychange', function () { if (V3.on && !document.hidden) { m3dvLoop(); } });
   // the labels of an overlay: [{x, y, text, r}] in the picture
   function m3dvTags() {
-    return (V3.ov ? V3.ov.tags : []).map(function (t) { var q = m3dProj(t.p); return {x: q.x, y: q.y, z: q.z, text: t.text, dy: t.dy}; })
+    return (V3.ov ? V3.ov.tags : V3.tags).map(function (t) { var q = m3dProj(t.p); return {x: q.x, y: q.y, z: q.z, text: t.text, dy: t.dy}; })
       .filter(function (q) { return q.z < 1 && q.x > 0 && q.x < V3.sizeW && q.y > 0 && q.y < V3.sizeH; });
   }
 
