@@ -1,4 +1,4 @@
-"""The release step: version 0.3.0rc1, its notes, packaging/release_info.py, the jobs of
+"""The release step: version 0.4.0rc1, its notes, packaging/release_info.py, the jobs of
 .github/workflows/windows-app.yml and the composite action .github/actions/windows-installer that
 they share (read as text: the repository has no YAML parser).
 
@@ -112,6 +112,10 @@ class VersionAndNotesTest(unittest.TestCase):
             with open(ROOT / 'pyproject.toml', 'rb') as f:
                 self.assertEqual(tomllib.load(f)['project']['version'], RI.pyproject_version())
 
+    def test_the_version_is_past_the_published_one(self):
+        # 0.3.0rc1 is published: its tag and its files are taken
+        self.assertGreater(RI.sort_key(RI.pyproject_version()), RI.sort_key('0.3.0rc1'))
+
     def test_the_version_has_its_notes(self):
         version = RI.pyproject_version()
         if '.dev' in version:
@@ -128,6 +132,12 @@ class VersionAndNotesTest(unittest.TestCase):
         version = RI.pyproject_version()
         if '.dev' in version:
             self.skipTest('a development version between two releases needs no notes yet')
+        self.check_installer_notes(version)
+
+    def test_the_published_notes_say_what_an_installer_needs(self):
+        self.check_installer_notes('0.3.0rc1')
+
+    def check_installer_notes(self, version):
         text = (ROOT / 'docs' / 'releases' / f'{version}.md').read_text(encoding='utf-8')
         info = RI.info(version)
         # issue 99: 0.3.0rc1 is published; its notes name the file it was released with, under the
@@ -144,6 +154,22 @@ class VersionAndNotesTest(unittest.TestCase):
     def test_the_first_release_candidate_keeps_its_notes(self):
         # the notes of a published version stay in the repository
         self.assertEqual(RI.notes_problems('0.3.0rc1'), [])
+
+    def test_the_notes_of_the_first_version_of_the_new_name(self):
+        # what a person who has "Band Screening" 0.3.0rc1 installed must read first
+        self.assertEqual(RI.notes_problems('0.4.0rc1'), [])
+        text = (ROOT / 'docs' / 'releases' / '0.4.0rc1.md').read_text(encoding='utf-8')
+        first = ' '.join(text.split('\n\n', 1)[0].split())
+        for want in ('PhysicRoll', 'Band Screening up to 0.3.0rc1', 'replaces it',
+                     r'%LOCALAPPDATA%\Band Screening\runs', 'are kept'):
+            self.assertIn(want, first)
+        # the files of this version carry the new name only
+        self.assertNotIn('band-screening-setup', text)
+        for heading in ('### Find causes', '### Check a set-up', '### Elsewhere',
+                        '## What has not changed', '## Downloads', '## Install on Windows',
+                        '## Install the Python wheel', '## Check a download', '## Known limits',
+                        '## What the release step checks'):
+            self.assertIn('\n' + heading + '\n', text)
 
     def test_notes_problems_finds_what_is_missing(self):
         with tempfile.TemporaryDirectory() as d:
@@ -164,6 +190,11 @@ class VersionAndNotesTest(unittest.TestCase):
             'wheel': 'physicroll-0.3.0rc1-py3-none-any.whl',
             'setup': 'physicroll-setup-0.3.0rc1'})
         self.assertEqual(RI.info('0.3.0')['prerelease'], 'false')
+        self.assertEqual(RI.info('0.4.0rc1'), {
+            'version': '0.4.0rc1', 'tag': 'v0.4.0rc1', 'notes': 'docs/releases/0.4.0rc1.md',
+            'prerelease': 'true', 'title': 'PhysicRoll 0.4.0rc1',
+            'wheel': 'physicroll-0.4.0rc1-py3-none-any.whl',
+            'setup': 'physicroll-setup-0.4.0rc1'})
 
 
 class PreReleaseRuleTest(unittest.TestCase):
@@ -181,7 +212,8 @@ class PreReleaseRuleTest(unittest.TestCase):
 
     def test_pep440_order(self):
         order = ['0.3.0.dev1', '0.3.0a1', '0.3.0b1', '0.3.0rc1.dev1', '0.3.0rc1', '0.3.0rc2',
-                 '0.3.0', '0.3.0.post1', '0.3.1.dev1', '0.3.1', '0.10.0']
+                 '0.3.0', '0.3.0.post1', '0.3.1.dev1', '0.3.1', '0.4.0rc1',
+                 '0.4.0', '0.10.0']
         self.assertEqual(sorted(order, key=RI.sort_key), order)
         self.assertEqual(RI.sort_key('0.3'), RI.sort_key('0.3.0'))
 
@@ -195,7 +227,7 @@ class PreReleaseRuleTest(unittest.TestCase):
             self.assertTrue(all(0 <= int(x) <= 65535 for x in fv.split('.')), fv)
             seen.append(tuple(int(x) for x in fv.split('.')))
         self.assertEqual(seen, sorted(seen))
-        self.assertEqual(BI.file_version(RI.pyproject_version()), '0.3.0.0')
+        self.assertEqual(BI.file_version(RI.pyproject_version()), '0.4.0.0')
         # S11 installs "<version>+s11" over "<version>" and asks only that the uninstall entry's
         # version changes
         self.assertIn('"/DAppVersion=$env:APP_VERSION+s11"', ACTION.read_text(encoding='utf-8'))

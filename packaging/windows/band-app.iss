@@ -1,7 +1,7 @@
 ; Inno Setup script of the band app (SPEC28 package 1): a per-user installer, no administrator
 ; rights. Compiled after the PyInstaller folder build:
 ;
-;   iscc /DAppVersion=0.3.0rc1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
+;   iscc /DAppVersion=0.4.0rc1 /DFileVersion=0.4.0.0 packaging\windows\band-app.iss
 ;
 ; /DDistDir= names another folder build than dist\BandScreening, /DOutDir= another output
 ; folder than build\installer. The AppId below is fixed for good: an installer with the same

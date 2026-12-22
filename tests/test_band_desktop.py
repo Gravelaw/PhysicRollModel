@@ -940,6 +940,7 @@ class PackagingTests(unittest.TestCase):
         # smoke S11 compare neither; packaging/build_info.py says why)
         self.assertEqual(bi.file_version('0.3.0rc1'), '0.3.0.0')
         self.assertEqual(bi.file_version('0.3.0'), '0.3.0.0')
+        self.assertEqual(bi.file_version('0.4.0rc1'), '0.4.0.0')
         self.assertEqual(bi.file_version('0.3.1b2'), '0.3.1.0')
         self.assertEqual(bi.file_version('1.2'), '1.2.0.0')
         self.assertEqual(bi.file_version('1.2.3.4.5'), '1.2.3.4')

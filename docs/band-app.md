@@ -84,7 +84,7 @@ More about the installed app:
   stopped. You can close this window." In the Python command (below) there is no such button:
   Ctrl-C stops it, as before.
 - **The version** is the small line at the foot of every screen, for example "PhysicRoll
-  0.3.0 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
+  0.4.0rc1 (build abc1234, 2026-12-20)"; with the Python command it names the package version only.
 - **The port.** The installed app uses the port it used last when it is free, so a page left open
   finds it again after a restart.
 - It writes nothing outside `%LOCALAPPDATA%\PhysicRoll` (runs, logs, settings) and its

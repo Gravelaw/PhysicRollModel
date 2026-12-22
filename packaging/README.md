@@ -80,8 +80,8 @@ build\venv\Scripts\python -m pip install -r packaging\build-requirements.txt
 build\venv\Scripts\python -m pip install --no-deps .
 build\venv\Scripts\python packaging\build_info.py
 build\venv\Scripts\python -m PyInstaller packaging\windows\band-app.spec --noconfirm --clean
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.0rc1 /DFileVersion=0.3.0.0 packaging\windows\band-app.iss
-python packaging\windows\smoke_installed.py --installer build\installer\physicroll-setup-0.3.0rc1.exe
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.4.0rc1 /DFileVersion=0.4.0.0 packaging\windows\band-app.iss
+python packaging\windows\smoke_installed.py --installer build\installer\physicroll-setup-0.4.0rc1.exe
 ```
 
 The program is `dist\BandScreening\BandScreening.exe`; the installer
@@ -116,7 +116,7 @@ A release puts three files on the repository's Releases page: the installer
 by hand.
 
 1. **Set the version** in `pyproject.toml` (`version = "..."`), in the canonical PEP 440 form:
-   `0.3.0rc1`, `0.3.0`, `0.3.1.dev1` (not `0.3.0-rc1` or `v0.3.0`). A version with `a`, `b`,
+   `0.4.0rc1`, `0.4.0`, `0.4.1.dev1` (not `0.4.0-rc1` or `v0.4.0`). A version with `a`, `b`,
    `rc` or `dev` is published as a pre-release. `python packaging/release_info.py` prints the
    tag, the notes file, the pre-release flag and the file names it gives.
 2. **Write the notes** `docs/releases/<version>.md`: what the version is and has, the downloads,
@@ -137,8 +137,8 @@ by hand.
 
    ```
    git switch main && git pull
-   git tag v0.3.0rc1        # "v" + the pyproject.toml version
-   git push origin v0.3.0rc1
+   git tag v0.4.0rc1        # "v" + the pyproject.toml version
+   git push origin v0.4.0rc1
    ```
 
 What the workflow then does: the job `release` (the only job whose token can write to the
@@ -160,7 +160,7 @@ draft, which nobody but the repository's writers sees.
 Then delete the tag: `git push origin --delete v<version>` and `git tag -d v<version>` (or, on
 GitHub, Tags, the tag, "Delete"). Fix the problem on `main`. For a draft left by a failed run
 the same version can be tagged again on the fixed commit. For a release that was published and
-downloaded, prefer a new version (for example `0.3.0rc2`) over reusing the old one: a file with
+downloaded, prefer a new version (for example `0.4.0rc2`) over reusing the old one: a file with
 the same name and other contents confuses anyone who has the first one.
 
 ## Updating from 0.3.0rc1 ("Band Screening")
