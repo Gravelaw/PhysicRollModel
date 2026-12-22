@@ -40,9 +40,11 @@ from tests.test_band_roll_stack import QUICK
 from tests import run_time
 from tests.run_time import Reference
 
-# apart from the table: the block itself, the flags, and the strip break indicators, which
-# read the block for one of their rows (checked on its own below)
-APART = ('along_coil', 'flags', 'break_indicators')
+# apart from the table: the block itself, the flags, the strip break indicators, which read
+# the block for one of their rows (checked on its own below), and the two computed blocks of
+# issue 95 rank 7: the strip outside the tolerance at head and tail is formed from the block,
+# and the rolling time of its pass comes from its timeline
+APART = ('along_coil', 'flags', 'break_indicators', 'output_energy', 'off_gauge_length')
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -140,6 +142,9 @@ class EngineBlockTests(unittest.TestCase):
             return json.dumps(out, sort_keys=True)
         self.assertEqual(rows(with_block, False), rows(other, False))
         self.assertNotEqual(rows(with_block, True), rows(other, True))
+        # without the block there is no strip outside the tolerance to count
+        self.assertNotEqual(with_block['off_gauge_length'], other['off_gauge_length'])
+        self.assertFalse(other['off_gauge_length'].get('passes'))
 
     def test_the_table_is_the_same_without_the_block(self):
         case = copy.deepcopy(R['case'])
