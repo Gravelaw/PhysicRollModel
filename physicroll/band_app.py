@@ -1060,6 +1060,8 @@ def _page_meta(store):
             'setup_steps': list(bpl.SETUP_STEPS),
             'setup_addon_groups': [{'id': g[0], 'title': g[1], 'help': g[2],
                                     'questions': list(g[3]),
+                                    # issue 95 rank 9: which products some of them are for
+                                    'show_rules': bpl.show_rule_data(),
                                     'subheadings': [{'title': t, 'questions': list(qs)} for t, qs
                                                     in bpl.SETUP_ADDON_SUBHEADINGS.get(g[0],
                                                                                        ())]}

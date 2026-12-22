@@ -871,7 +871,8 @@ What the "Computed" lines are. None of them changes a standing:
 Spots, the matt side and faults after annealing have no "Computed" line. For the anneal, two rows
 state a patent's rule: coil width (m) ÷ √(roughness Ra in µm × hours) between 0.1 and 0.6. Above 0.6
 oil stays in the coil, below 0.1 the anneal is too long. The tool does not work it out, because it
-asks neither the hours of the anneal nor Ra.
+asks neither the hours of the anneal nor Ra on this path; "Check a set-up" works it out for an
+annealed product (section 11.3).
 
 For the head and the tail the row points to "Check a set-up" ("Thickness change at a speed
 change"); it is not run here. Whether the strip slips on a wrapped roll is not worked out: it
@@ -1579,7 +1580,12 @@ The set-up path has two steps, the existing ones with the same questions:
   its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
   edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
   strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
-  coils (min), read only by the output (section 11.3).
+  coils (min), read only by the output (section 11.3). For battery collector foil "Before coating"
+  follows: "Corona treatment at the slitter?" (yes / no) and "Days between rolling and coating". For
+  a product annealed after rolling (temper O entered, or, with no temper entered, a product the
+  catalogue lists in the soft temper only) "Final anneal" follows: the oil's end of distillation
+  (°C), the anneal temperature (°C) and the anneal time (h). Any other product is asked neither; an
+  answer given before the product or temper was changed is kept and not used.
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1696,6 +1702,22 @@ a limit from the mill's data sheet the tool has no drive power and the energy re
 Like the break indicators, these figures are in no count, headline, closest margin or sort, not in
 the copied rows or the CSV, and hidden while "Show only" picks one kind of limit (register L-SET-17,
 L-SET-18). The report has the same table with the sources.
+
+Last come two parts that only some products have (issue 95, rank 9), both published figures with no
+limit, kept out of every count, headline, closest margin, sort, copied row and CSV in the same way:
+
+- **Surface for coating**, battery collector foil only: the wetting tension the product must have,
+  the line that the tool does not predict it, and what is published to move it with the size (the
+  additive level, the first day, 100 days in store, corona, a hold under vacuum, less oil carried
+  over), each with how it was read; the two answers choose which lines are shown. Then the
+  roughness: the foil comes out about as rough as the work roll you entered, and where that lies
+  against the window one patent claims for coating (Ra 0.15 to 2.0 µm), with three notes. Without
+  an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
+- **After the mill: final anneal**, annealed products only: the time range of one published rule for
+  your coil width and roughness, the anneal temperature beside the oil's end of distillation and
+  the anneal time beside the range when you gave them, in words without a mark, and what is
+  published on sticking and stains. Its first line says that it is one patent, read through a
+  translation with its tables missing, and not a furnace recipe (register L-SET-22, L-SET-23).
 
 Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll

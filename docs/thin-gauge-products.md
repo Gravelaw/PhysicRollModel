@@ -8,7 +8,7 @@ This is a literature survey of thin-gauge aluminium products: gauges, alloys, te
 
 Per-pass reductions are computed by `physicroll.band_products` from the published gauge sequences as 1 − h_exit/h_entry (per sheet for a doubled pass); a block of n passes shows its total and the equal-split mean 1 − (h_exit/h_entry)^(1/n). Ranges are kept as ranges, and the reports' disagreements and "not found" lists are kept below.
 
-Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
+Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper by gauge), `PT-` process-temperature report, `PK-` packaging report, `HX-` heat-exchanger and litho report, `TM-` thermal, material and dynamics gap report, `PQF-` and `PQS-` the product-requirements reports for foil and for strip, `P4-` the literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; `PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and `WE-` (what else to simulate) that they cite, for the history rows of "Find causes" (`band_history`), the strip break indicators (`break_indicators`), output and drive energy (`output_energy`), and the surface for coating and the final anneal (`after_mill`); `OD-` the note on other defects of issue 95, for the rules of holes, edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the sources; a fact whose own read status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. Read-status legend:
 
 | Read status | Meaning | Report tags mapped onto it |
 |---|---|---|
@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 332 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 338 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3278,3 +3278,9 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | SS-S55 | Walker, Cole, Zagar, Quass (2011), "Wrinkling of foils", International Conference on Web Handling | excerpt | EX | <https://hdl.handle.net/11244/321981> | copper and aluminium foil below 25 µm |
 | SS-S74 | US 4,325,753, degrease annealing (patent); and a TAPPI European PLACE paper (2007) on the adhesion of coatings to foil | excerpt | EX | <https://www.freepatentsonline.com/4325753.html><br><https://www.tappi.org/content/events/07europlace/papers/07europl33.pdf> | — |
 | GP-D2 | JP H06-108209 A (1994), "Aluminium foil excellent in surface cleanliness and its production" (patent, in Japanese) | excerpt | EX | <https://patents.google.com/patent/JPH06108209A/en> | claims and examples through a machine translation; table values not read |
+| GP-R4 | Mill operators' training material (questions and answers, in Chinese), unnamed plant | vendor_or_trade_page | VP | <https://www.renrendoc.com/paper/124683850.html> | not a publication; unverified |
+| GP-D6 | CN114798771B, improving surface cleanliness and wetting of battery foil (patent) | excerpt | EX | <https://patents.google.com/patent/CN114798771B/en> | through a summary |
+| GP-D7 | CN113385536B, battery foil with a higher surface dyne value (patent) | excerpt | EX | <https://patents.google.com/patent/CN113385536B/en> | the granted form of BF-S14 |
+| GP-D10 | Qin, Li (2020), "Factors affecting the surface wetting tension of lithium battery aluminium foil" (in Chinese) | abstract_or_snippet | AB | <https://www.fx361.com/page/2020/1224/13090269.shtml> | only the introduction is open; its table is an image |
+| GP-D11 | CN114345937B, air nozzles and shields against oil carry-over; CN114381741B, a degreasing agent (patents) | abstract_or_snippet | AB | <https://patents.google.com/patent/CN114345937B/zh> | — |
+| GP-D13 | Li, Rulison, Kiggans, Daniel, Wood (2012), Journal of The Electrochemical Society 159:A1152; ECS abstracts of 2011 and 2015 | abstract_or_snippet | AB | <https://doi.org/10.1149/2.018208jes><br><https://doi.org/10.1149/ma2011-02/7/405><br><https://doi.org/10.1149/ma2015-01/2/552> | laboratory; the figures used are the 2011 abstract's |

@@ -483,7 +483,7 @@ class Questions(unittest.TestCase):
         """66 / 44 / 232 (53 in step 1 before); nothing is asked first that was not."""
         self.assertEqual(sum(q.step == 'see' for q in bpl.QUESTIONS), 66)
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
-        self.assertEqual(len(bpl.SETUP_QUESTIONS), 16)
+        self.assertEqual(len(bpl.SETUP_QUESTIONS), 21)         # 16 before rank 9
 
     def test_front_page(self):
         _, title, text = bpl.WAYS_IN[0][:3]

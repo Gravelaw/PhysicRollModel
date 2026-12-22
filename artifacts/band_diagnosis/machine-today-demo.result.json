@@ -31597,6 +31597,156 @@
       "WITHIN_FOR_EVERY_ESTIMATE": 9,
       "WITHIN_LIMIT": 33
     },
+    "surface_for_coating": {
+      "basis": [
+        "Wetting: the published lines are listed as they stand. The answers \"Corona treatment at the slitter?\" and \"Days between rolling and coating\" only choose which lines are shown; no value is read between the published points.",
+        "The 100 \u00b0C of the vacuum hold is a short hold after rolling, below the temperature at which that patent finds the foil softening (100 to 130 \u00b0C). It is not the coil temperature limit of this check.",
+        "Roughness: the foil is taken to have the roughness of the final-pass work roll (about equal after one pass), and that figure is set beside the patent's window. In the patent, two foils with Ra 0.06 and 0.11 \u00b5m along the rolling direction missed its peel strength of 2.0 N per 25 mm (1.93 and 1.98)."
+      ],
+      "counted_in_the_table": false,
+      "limitations": [
+        "No model of wetting: no source gives the residual oil against the wetting value of battery foil as numbers, and none links the wetting value to temperature, oil grade or winding tension.",
+        "One roughness is entered for the mill; whether it is that of the final pass's rolls is yours to say."
+      ],
+      "not_supplied": false,
+      "roughness": {
+        "caveats": [
+          "You enter Rq and the window is in Ra. Rq is never the smaller of the two, so the foil's Ra lies at or below the figure here.",
+          "The patent asks for the window both along and across the rolling direction; the tool has one roughness, without a direction.",
+          "A patent's claim is not a requirement on your foil. The patent roughens the foil separately: published finishing rolls for battery foil have Ra 0.04 to 0.135 \u00b5m, below its window. One producer's patent gives its foil Ra 0.07 to 0.22 \u00b5m."
+        ],
+        "foil_roughness_m": 1.5e-07,
+        "relation": "INSIDE",
+        "roll_roughness_rq_m": 1.5e-07,
+        "sentence": "Roughness: the work roll you entered has Rq 0.15 \u00b5m. Foil comes out about as rough as the roll, so about 0.15 \u00b5m too: inside the window one patent claims for coating, Ra 0.15 to 2.0 \u00b5m.",
+        "status": "DERIVED",
+        "window_ra_m": [
+          1.5e-07,
+          2e-06
+        ]
+      },
+      "sources": [
+        {
+          "id": "PT-T29",
+          "use": "wetting against additive level and in the first day"
+        },
+        {
+          "id": "PT-T30",
+          "use": "wetting against additive level and in the first day"
+        },
+        {
+          "id": "GP-D7",
+          "use": "wetting at 0 and 100 days; finishing-roll Ra 0.04 to 0.05 \u00b5m (the granted form of BF-S14)"
+        },
+        {
+          "id": "BF-S12",
+          "use": "corona at the slitter adds 1 to 3 mN/m; finishing-roll Ra 0.07 to 0.135 \u00b5m"
+        },
+        {
+          "id": "GP-D13",
+          "use": "surface energy of collector foil before and after corona, in a laboratory (the 2011 abstract)"
+        },
+        {
+          "id": "GP-D6",
+          "use": "light oil and a hold under vacuum; 1070 at 12 \u00b5m and 1235 at 15 \u00b5m"
+        },
+        {
+          "id": "GP-D11",
+          "use": "shields and air nozzles against oil carried out of the mill"
+        },
+        {
+          "id": "GP-D10",
+          "use": "test pens of three makes read differently"
+        },
+        {
+          "id": "PK-S3",
+          "use": "roll roughness about equals foil roughness after one pass"
+        },
+        {
+          "id": "PK-S27",
+          "use": "roll roughness about equals foil roughness after one pass"
+        },
+        {
+          "id": "P4-US974",
+          "use": "the window Ra 0.15 to 2.0 \u00b5m in both directions"
+        },
+        {
+          "id": "BF-S9",
+          "use": "a producer's foil, Ra 0.07 to 0.22 \u00b5m"
+        }
+      ],
+      "statement": "Published figures beside the product's requirements: no limit, and not counted in the marks above.",
+      "status": "PUBLISHED_FIGURES_NO_LIMIT",
+      "title": "Surface for coating",
+      "wetting": {
+        "answers_sentence": "",
+        "lead": "What is published to move it:",
+        "movers": [
+          {
+            "applies": true,
+            "id": "additive",
+            "read": "two patents, from excerpts",
+            "sources": [
+              "PT-T29",
+              "PT-T30"
+            ],
+            "text": "Additive in the rolling oil: 29 to 30 mN/m with 3.5 % additive, 28 mN/m with 8 %."
+          },
+          {
+            "applies": true,
+            "id": "storage_day",
+            "read": "two patents, from excerpts",
+            "sources": [
+              "PT-T29",
+              "PT-T30"
+            ],
+            "text": "The first day after rolling: a foil that starts above 32 mN/m can fall below 30 within 12 to 24 hours."
+          },
+          {
+            "applies": true,
+            "id": "storage_100",
+            "read": "a patent, from an excerpt",
+            "sources": [
+              "GP-D7"
+            ],
+            "text": "100 days in store (25 \u00b0C, 50 % humidity): with the patent's own oil, corona treatment and 5 to 7 hours at 40 to 45 \u00b0C, three foils went from 32 to 31, 33 to 32 and 35 to 35 mN/m; five foils with other oils lost 3 to 6 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "corona",
+            "read": "a patent, from an excerpt; the laboratory figure from an abstract",
+            "sources": [
+              "BF-S12",
+              "GP-D13"
+            ],
+            "text": "Corona treatment at the slitter: 1 to 3 mN/m more. In a laboratory it took untreated foil from 37 to above 72 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "vacuum",
+            "read": "a patent, from a summary",
+            "sources": [
+              "GP-D6"
+            ],
+            "text": "Cleaning with a light oil, then 2 to 10 hours at 100 \u00b0C under vacuum: above 36 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "carry_over",
+            "read": "a patent, from an abstract",
+            "sources": [
+              "GP-D11"
+            ],
+            "text": "Less oil carried out of the mill (shields at the backup roll, air nozzles at the roll gap): no size is given."
+          }
+        ],
+        "no_prediction": "The tool does not predict the wetting value.",
+        "note": "Most of these sizes are from patents, read as excerpts or summaries. They are not measurements on your foil and do not add up.",
+        "pens": "Test pens of three makes read differently on the same foil, so compare values from one make only (a journal article of which only the introduction was read).",
+        "requirement": "\u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)",
+        "requirement_sentence": "Wetting tension the product must have: \u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)."
+      }
+    },
     "targets": null,
     "targets_used": [
       {

@@ -504,6 +504,7 @@
       else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
+    else if (d.text === 'temper' && ctxOf(t) === 'f') { refreshAfterMill(); }      // issue 95 rank 9
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }

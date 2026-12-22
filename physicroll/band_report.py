@@ -5124,6 +5124,8 @@ def _setup_check_block(r):
                   if sc.get('provenance') else '') + '</details>')
     out.append(_break_part(sc.get('break_indicators'), names))      # issue 95 rank 5
     out.append(_output_part(sc.get('output_energy'), names))         # issue 95 rank 7
+    out.append(_coating_part(sc.get('surface_for_coating')))         # issue 95 rank 9
+    out.append(_anneal_part(sc.get('final_anneal')))
     out.append(_between_passes_part(sc.get('between_passes')))      # SPEC30 package 6
     out.append(_full_length_part(sc.get('full_length')))             # SPEC30 package 8
     out.append(_sensitivity_block(sc.get('sensitivity'), sc, r))
@@ -5198,6 +5200,52 @@ def _output_part(b, names):
             + _ul([_e(sc_plain(x, names)) for x in b['notes']])
             + _figures_how('How output and drive energy are formed, their limits and their '
                            'sources', b))
+
+
+def _coating_part(b):
+    """Issue 95 rank 9: "Surface for coating" ('' without the block): the wetting requirement with
+    what is published to move it, and the roughness beside a published window. No status or mark
+    of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import after_mill as am
+    head = f'<h3>{_e(am.COATING_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    w, r = b['wetting'], b['roughness']
+    lines = [f'{_e(m["text"])} ({_e(m["read"])}: {_e(", ".join(m["sources"]))})'
+             for m in w['movers'] if m['applies']]
+    return (head + f'<p class="small">{_e(b["statement"])}</p>'
+            + f'<p><b>{_e(w["requirement_sentence"])}</b> {_e(w["no_prediction"])}</p>'
+            + (f'<p>{_e(w["answers_sentence"])}</p>' if w['answers_sentence'] else '')
+            + f'<p>{_e(w["lead"])}</p>' + _ul(lines)
+            + f'<p class="small">{_e(w["note"])} {_e(w["pens"])}</p>'
+            + f'<p>{_e(r["sentence"])}</p>'
+            + (_ul([_e(x) for x in r['caveats']]) if r['caveats'] else '')
+            + _figures_how('How these lines are chosen, their limits and their sources', b))
+
+
+def _anneal_part(b):
+    """Issue 95 rank 9: "After the mill: final anneal" ('' without the block, so for every hard
+    product): the published rule as a time range, the answers beside it and the stated facts. No
+    status or mark of the limits."""
+    if not isinstance(b, dict):
+        return ''
+    from . import after_mill as am
+    head = f'<h3>{_e(am.ANNEAL_TITLE)}</h3>'
+    if _bad(b):
+        return head + _state_p(_bad(b))
+    rng = b['time_range']
+    beside = [b[k]['sentence'] for k in ('temperature', 'time') if b[k]]
+    return (head + f'<p><b>{_e(b["caveat"])}</b></p>'
+            + f'<p class="small">{_e(b["annealed_sentence"])}</p>'
+            + f'<p>{_e(b["rule_sentence"])}</p><p>{_e(b["time_range_sentence"])}</p>'
+            + (f'<p class="small">{_e(rng["examples_sentence"])}</p>' if rng else '')
+            + (_ul([_e(x) for x in beside]) if beside else '')
+            + '<p>Published beside it:</p>'
+            + _ul([f'{_e(x["text"])} ({_e(x["read"])}: {_e(", ".join(x["sources"]))})'
+                   for x in b['facts']])
+            + _figures_how('How the time range is formed, its limits and its sources', b))
 
 
 def _off_gauge_part(b):

@@ -69,6 +69,7 @@ import math
 import re
 import types
 
+from . import after_mill as amill
 from . import band_diagnosis as bd
 from . import band_faults as bfault
 from . import band_history as bhist
@@ -203,6 +204,7 @@ UNITS = {
     'nm_per_rpm': ('N·m per r/min', 60.0, 2.0 * math.pi, 0.0),  # stored per rad/s
     # SPEC30 package 11: how long the mill stood (shown in minutes, stored in seconds)
     'min': ('min', 60.0, 1.0, 0.0),
+    'days': ('days', 86400.0, 1.0, 0.0),         # issue 95 rank 9: storage before coating
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -282,6 +284,7 @@ class Question:
     lo_si: float | None = None
     hi_si: float | None = None
     show_if: tuple = ()                 # (question id, values): shown only when that answer is one
+    show_rule: str = ''                 # issue 95 rank 9: a name of ``SHOW_RULES`` (product, temper)
     # issue 95 (rank 2): ((fault kind, wording, help), ...) where a reused question of step 1 is
     # asked for another kind of fault in that kind's words (one stored answer)
     kind_words: tuple = ()
@@ -299,6 +302,8 @@ class Question:
             raise ValueError(f'{self.id}: bad unknown rule or family')
         if self.kind in ('number', 'positions', 'numbers') and self.unit not in UNITS:
             raise ValueError(f'{self.id}: unknown unit {self.unit!r}')
+        if self.show_rule and self.show_rule not in SHOW_RULES:
+            raise ValueError(f'{self.id}: unknown rule {self.show_rule!r}')
         if self.kind in ('choice', 'ticks') and not self.choices:
             raise ValueError(f'{self.id}: a choice needs choices')
         if self.kind == 'list':
@@ -326,6 +331,7 @@ class Question:
                 'also_keys': list(self.also_keys), 'lo_si': self.lo_si, 'hi_si': self.hi_si,
                 'show_if': ({'question': self.show_if[0], 'values': list(self.show_if[1])}
                             if self.show_if else None),
+                **({'show_rule': self.show_rule} if self.show_rule else {}),
                 'addon_group': ADDON_BY_QUESTION.get(self.id),
                 # issue 95 (rank 2): the kinds of fault step 1 asks it for (null outside step 1)
                 'fault_kinds': (list(fault_kinds_of(self)) if self.step == 'see' else None),
@@ -2105,6 +2111,27 @@ MEASURED_AS_WORDS = {'in_mill': 'In the mill (the flatness roll under tension)',
 DISTURBANCE_HELP = ' In per cent of the value, plus or minus. "Don\'t know":'
 
 
+# issue 95 rank 9: questions asked only for some products; the page applies the same rules from
+# ``show_rule_data``
+SHOW_RULES = {'battery_foil': 'only for battery collector foil',
+              'annealed': 'only for a product annealed after rolling (temper O)'}
+
+
+def show_rule_holds(rule, vals, origins=None):
+    """Whether a question with this ``show_rule`` applies to the product and temper answered; a
+    temper that is still the starting point's is no answer (``after_mill`` reads the case so)."""
+    if rule == 'battery_foil':
+        return vals.get('product') in amill.BATTERY
+    temper = None if (origins or {}).get('temper') == 'preset' else vals.get('temper')
+    return amill.annealed(vals.get('product'), temper) is not None
+
+
+def show_rule_data():
+    """What the page needs for the same decision (``after_mill.annealed``)."""
+    return {'battery': list(amill.BATTERY), 'always_annealed': list(amill.always_annealed()),
+            'soft_tempers': list(amill.SOFT_WORDS)}
+
+
 def _target(id_, key, kind, wording, help_, **kw):
     kw.setdefault('unknown', 'null')
     return _q(id_, 'mill', SETUP_GROUP, key, kind, wording, help_, **kw)
@@ -2214,6 +2241,29 @@ SETUP_QUESTIONS = (
             'coil is run" entered, leave out the threading, it is counted there. "Don\'t know": '
             'the output with handling is not shown.',
             unit='min', lo_si=0.0, hi_si=outen.HANDLING_MAX_S),
+    # issue 95 rank 9: battery foil before coating (3B); the final anneal of a soft product (3A)
+    _target('corona_treated', 'setup_check.after_mill.corona_at_slitter', 'yesno',
+            'Corona treatment at the slitter?',
+            'Chooses which published lines on the wetting value the result shows. The tool does '
+            'not predict that value.', show_rule='battery_foil'),
+    _target('days_to_coating', 'setup_check.after_mill.time_to_coating_s', 'number',
+            'Days between rolling and coating',
+            'The wetting value falls in store. Chooses which published lines the result shows. '
+            '"Don\'t know": all of them.',
+            unit='days', lo_si=0.0, hi_si=1.0e9, show_rule='battery_foil'),
+    _target('oil_end_point', 'setup_check.after_mill.oil_distillation_end_point_k', 'number',
+            'Oil: end of distillation',
+            'The temperature at which the rolling oil has fully distilled, from its data sheet '
+            '("distillation end point" or "final boiling point").',
+            unit='degc', lo_si=350.0, hi_si=800.0, show_rule='annealed'),
+    _target('anneal_temperature', 'setup_check.after_mill.anneal_temperature_k', 'number',
+            'Anneal temperature',
+            'Of the metal in the final anneal. The result sets it beside the oil\'s end of '
+            'distillation.', unit='degc', lo_si=300.0, hi_si=900.0, show_rule='annealed'),
+    _target('anneal_time', 'setup_check.after_mill.anneal_time_s', 'number', 'Anneal time',
+            'How long the coil is held in the final anneal. The result sets it beside the time '
+            'range of one published rule.', unit='h', lo_si=1.0, hi_si=1.0e8,
+            show_rule='annealed'),
 )
 
 
@@ -2347,19 +2397,24 @@ SETUP_ADDON_GROUPS = (
      'flatness limit, the pinhole standard and grade, and how large the disturbances along the '
      'coil are. Without them the tool uses the catalogue\'s classes of the product and says '
      'which. The stock and its edge trim are only set beside published figures, and the '
-     'handling time only gives the output.',
+     'handling time only gives the output. What follows after the mill is asked where it applies, '
+     'and is only set beside published figures.',
      ('thickness_class', 'thickness_tolerance', 'flatness_limit', 'flatness_measured_as',
       'pinhole_standard', 'pinhole_grade', 'weighed_piece_length', 'disturbance_hardness',
       'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
       'disturbance_speed', 'disturbance_stock_gauge',
       'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness',
-      'handling_time')),
+      'handling_time', 'corona_treated', 'days_to_coating', 'oil_end_point', 'anneal_temperature',
+      'anneal_time')),
 )
 SETUP_ADDON_SUBHEADINGS = {
     'product_targets': (('The stock and its edge trim',
                          ('stock_flatness', 'stock_crown', 'stock_trim',
                           'stock_trim_thickness')),
-                        ('Between two coils', ('handling_time',)))}
+                        ('Between two coils', ('handling_time',)),
+                        ('Before coating', ('corona_treated', 'days_to_coating')),
+                        ('Final anneal', ('oil_end_point', 'anneal_temperature',
+                                          'anneal_time')))}
 for _q_ in SETUP_ADDON_GROUPS[0][3]:
     ADDON_BY_QUESTION.setdefault(_q_, 'product_targets')
 
@@ -3020,6 +3075,7 @@ SECTIONS = {
     'setup_check.disturbances': ('the disturbance sizes', (), APP_PROV),
     'setup_check.stock': ('the stock', (), APP_PROV),
     'setup_check.handling': ('the handling time', (), APP_PROV),
+    'setup_check.after_mill': ('what follows after the mill', (), APP_PROV),
     # SPEC25 package 9: how a coil is run, the reel drives, the speed law
     'setup_check.along_coil': ('how a coil is run', (), APP_PROV),
     'mill_limits.entry_reel_drive': ('the unwind reel drive', (), APP_PROV),
@@ -11669,7 +11725,7 @@ def addon_status(case):
     return out
 
 
-def _setup_line(vals):
+def _setup_line(vals, origins=None):
     """The one-line state of "What the product must meet" (None: nothing filled in)."""
     bits = []
     if not _empty(vals.get('thickness_class')):
@@ -11690,6 +11746,10 @@ def _setup_line(vals):
         bits.append('the stock')
     if not _empty(vals.get('handling_time')):
         bits.append('the handling time')
+    for rule, words in (('battery_foil', 'before coating'), ('annealed', 'the final anneal')):
+        if show_rule_holds(rule, vals, origins) and any(
+                not _empty(vals.get(q.id)) for q in SETUP_QUESTIONS if q.show_rule == rule):
+            bits.append(words)
     return ', '.join(bits) or None
 
 
@@ -11698,7 +11758,7 @@ def setup_input_model(case):
     the thickness tolerance classes of the chosen product (the choice of ``thickness_class``),
     each with its standard, the gauges it applies to and how its source was read."""
     answers = answers_from_case(case)
-    line = _setup_line(answers['values'])
+    line = _setup_line(answers['values'], answers['origins'])
     pid = ((case.get('setup_check') or {}).get('product') if isinstance(
         case.get('setup_check'), dict) else None) or case['material'].get('product')
     classes = []
@@ -14068,6 +14128,11 @@ def setup_view(result):
         # issue 95 rank 7 (added key): output and drive energy, computed figures apart from every
         # row, count and mark above (None in a result made before them)
         'output_energy': output_view(sc_, names_case),
+        # issue 95 rank 9 (added keys): the surface for coating of battery foil and the final
+        # anneal of an annealed product, published figures apart from every row, count and mark
+        # above (None where the block does not apply, and in a result made before them)
+        'surface_for_coating': coating_view(sc_),
+        'final_anneal': anneal_view(sc_),
     })
 
 
@@ -14146,6 +14211,50 @@ def output_view(sc_, names):
                       'route': x['id'] == 'route', 'cells': x['cells']} for x in t['rows']],
             'notes': [clean(breport.sc_plain(x, names)) for x in b['notes']],
             'source_line': _sources_line(b['sources'], 'the plant totals')}
+
+
+def coating_view(sc_):
+    """``setup_check.surface_for_coating`` for the page (issue 95 rank 9): the wetting requirement,
+    the published lines that apply to the answers, and the roughness. No status and no mark of the
+    limits. None without the block."""
+    b = sc_.get('surface_for_coating')
+    if not isinstance(b, dict):
+        return None
+    if breport._bad(b):
+        return {'available': False, 'title': amill.COATING_TITLE,
+                'reason': 'These lines could not be formed; nothing else in the result depends on '
+                          'them.'}
+    w, r = b['wetting'], b['roughness']
+    return {'available': True, 'title': b['title'], 'statement': b['statement'],
+            'requirement': clean(w['requirement_sentence']), 'no_prediction': w['no_prediction'],
+            'answers': w['answers_sentence'], 'lead': w['lead'],
+            'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read']}
+                      for m in w['movers'] if m['applies']],
+            'notes': [w['note'], w['pens']],
+            'roughness': r['sentence'], 'roughness_notes': list(r['caveats']),
+            'source_line': _sources_line(b['sources'], 'patents for the most part')}
+
+
+def anneal_view(sc_):
+    """``setup_check.final_anneal`` for the page (issue 95 rank 9): the rule as a time range, the
+    answers beside it, the stated facts and the line on what the rule is. No status and no mark of
+    the limits. None without the block (every hard product)."""
+    b = sc_.get('final_anneal')
+    if not isinstance(b, dict):
+        return None
+    if breport._bad(b):
+        return {'available': False, 'title': amill.ANNEAL_TITLE,
+                'reason': 'This part could not be formed; nothing else in the result depends on '
+                          'it.'}
+    rng = b['time_range']
+    return {'available': True, 'title': b['title'], 'caveat': b['caveat'],
+            'why': clean(b['annealed_sentence']), 'range': b['time_range_sentence'],
+            'beside': [b[k]['sentence'] for k in ('temperature', 'time') if b[k]],
+            'rule': b['rule_sentence'],
+            'lines': [{'id': x['id'], 'text': x['text'], 'read': x['read']} for x in b['facts']],
+            'notes': ([rng['examples_sentence']] if rng else []) + b['basis'][1:],
+            'source_line': _sources_line(b['sources'], 'two patents, one producer\'s report and a '
+                                                       'training text')}
 
 
 def off_gauge_view(sc_):

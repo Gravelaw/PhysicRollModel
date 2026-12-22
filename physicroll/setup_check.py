@@ -75,7 +75,8 @@ KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_p
         'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
         'between_passes',       # SPEC30 package 6 (kept only when entered, R3)
         'stock',                # issue 95 rank 5 (kept only when a value is entered)
-        'handling')             # issue 95 rank 7 (kept only when a value is entered)
+        'handling',             # issue 95 rank 7 (kept only when a value is entered)
+        'after_mill')           # issue 95 rank 9 (kept only when a value is entered)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -249,6 +250,12 @@ def validate(section, case):
         handling = output_energy.validate_handling(section['handling'])
         if handling is not None:
             out['handling'] = handling
+    # issue 95 rank 9: corona, storage and the final anneal, kept only when a value is entered (R3)
+    if section.get('after_mill') is not None:
+        from . import after_mill
+        after = after_mill.validate_inputs(section['after_mill'])
+        if after is not None:
+            out['after_mill'] = after
     return out
 
 
@@ -4075,6 +4082,13 @@ def section(case, result, gauge_forces=None, back_out=None):
     # tail, after everything else; computed figures, never in the headline or the counts
     out['output_energy'] = output_block(ctx, sc, out_passes, along_coil)
     out['off_gauge_length'] = off_gauge_block(ctx, along_coil)
+    # issue 95 rank 9 (added keys, only where they apply): the surface for coating of battery foil
+    # and the final anneal of an annealed product, last; published figures, never in the headline
+    # or the counts
+    for key, form in (('surface_for_coating', coating_block), ('final_anneal', anneal_block)):
+        block = form(ctx, sc)
+        if block is not None:
+            out[key] = block
     json.dumps(out, allow_nan=False)
     return out
 
@@ -4281,6 +4295,27 @@ def off_gauge_block(ctx, along_coil):
         return output_energy.off_gauge_section(ctx, along_coil)
     except bproc.SECTION_ERRORS as exc:
         return bproc.failed('setup_check.off_gauge_length', exc)
+
+
+def coating_block(ctx, sc):
+    """``setup_check.surface_for_coating`` (issue 95 rank 9): what is published to move the wetting
+    value, and the roughness beside a published window, for battery collector foil (None for any
+    other product), in its own guard (L6). Nothing reads it."""
+    from . import after_mill
+    try:
+        return after_mill.coating_section(ctx, sc)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.surface_for_coating', exc)
+
+
+def anneal_block(ctx, sc):
+    """``setup_check.final_anneal`` (issue 95 rank 9): the published rule for the anneal time of
+    an annealed product (None for a hard one), in its own guard (L6). Nothing reads it."""
+    from . import after_mill
+    try:
+        return after_mill.anneal_section(ctx, sc)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.final_anneal', exc)
 
 
 def _sensitivity(ctx, sc):

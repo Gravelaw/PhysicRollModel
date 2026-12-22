@@ -2073,6 +2073,25 @@ without an energy leaves the route's `NOT_ASSESSED`. On the set-up example the m
 the route, against published foil plant totals of 1000 to 2000 [PG-EAA18, PG-EAA25 FT; PG-GB21351
 EX]; F2 rolls 2.1 t/h.
 
+**Surface for coating** and **final anneal** (issue 95 rank 9; register L-SET-20 to L-SET-23;
+`after_mill.py`). Two blocks formed last, read by nothing else, each present only where it applies:
+
+- `setup_check.surface_for_coating`, for the three battery collector foils. `wetting`: the
+  requirement of the reject register, the published lines that move the wetting value (`movers[]`
+  with `text`, `read`, `sources` and `applies`, which the inputs `corona_at_slitter` and
+  `time_to_coating_s` set), and no predicted value. `roughness`: `foil_roughness_m`, the roll
+  roughness entered (`tribology.surface_finish`, else `lubrication`), taken as about equal after one
+  pass [PK-S3, PK-S27], and its `relation` (`BELOW`, `INSIDE`, `ABOVE`) to the claim Ra 0.15 to 2.0 µm
+  [P4-US974 EX]; `NOT_ENTERED` without one or with a starting point's typical value.
+- `setup_check.final_anneal`, for an annealed product (`annealed_from`: `ENTERED_TEMPER` or
+  `CATALOGUE`). The rule 0.1 <= w / sqrt(Ra t) <= 0.6 [GP-D2 EX], w the width in m, Ra the mean of
+  both faces in µm, t in hours, read as `time_range.time_s` = [w² / (0.36 Ra), w² / (0.01 Ra)] hours
+  in seconds; Ra is the strip roughness entered, else the roll's (both Rq, read as Ra). For w = 1.2 m
+  and Ra = 0.2 µm: 20 to 720 h. `temperature.status` is `BELOW_THE_END_POINT`,
+  `AT_OR_ABOVE_THE_END_POINT`, `MORE_THAN_100_K_ABOVE` or `ONE_NOT_ENTERED`; `time.status` is
+  `SHORTER`, `INSIDE`, `LONGER` or `NO_RANGE`; `facts[]` are the published lines on sticking and
+  stains.
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -3082,6 +3101,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
 | `stock` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Strip break indicators"): `flatness_i_units` [0, 10000], `crown_fraction` [0, 0.5] (the larger of crown and wedge as a share of the thickness), `trim_per_side_m` [0, 1], `trim_thickness_m` (0, 0.1] (the thickness at the last edge trim), each null unless entered, and `provenance` (required with a value). Read only by `setup_check.break_indicators` | I-units, shares, m | the stock's certificate; the trimming line's record |
 | `handling` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Output and drive energy"): `time_s` [0, 100000] (the time the mill stands between two coils, the same for every pass) and `provenance` (required with a value). Read only by `setup_check.output_energy` | s | the production log |
+| `after_mill` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Surface for coating and final anneal"): `corona_at_slitter` (true / false), `time_to_coating_s` [0, 1e9], `oil_distillation_end_point_k` [350, 800], `anneal_temperature_k` [300, 900], `anneal_time_s` (0, 1e8] and `provenance` (required with a value). The first two are read only by `setup_check.surface_for_coating`, the others only by `setup_check.final_anneal` | s, K | the slitter and furnace records; the rolling oil's data sheet |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback

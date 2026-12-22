@@ -400,23 +400,25 @@ class Questions(unittest.TestCase):
     def test_four_questions_in_the_set_up_group_only(self):
         (_, title, _, qs), = bpl.SETUP_ADDON_GROUPS
         self.assertEqual(title, 'What the product must meet')
-        # issue 95 rank 7 added the handling time after them
-        self.assertEqual(qs[-6:], ('disturbance_stock_gauge',) + STOCK_IDS + ('handling_time',))
-        self.assertEqual(len(qs), 18)          # 13 before issue 95 rank 5, 17 before rank 7
-        self.assertEqual(len(bpl.SETUP_QUESTIONS), 16)         # 11 before, 15 before rank 7
+        # issue 95 rank 7 added the handling time after them, rank 9 what follows after the mill
+        self.assertEqual(qs[-11:-5], ('disturbance_stock_gauge',) + STOCK_IDS
+                         + ('handling_time',))
+        self.assertEqual(len(qs), 23)          # 13 before issue 95 rank 5, 17 before 7, 18 before 9
+        self.assertEqual(len(bpl.SETUP_QUESTIONS), 21)         # 11 before, 15 before 7, 16 before 9
         self.assertEqual([bpl.QUESTION_BY_ID[q].wording for q in STOCK_IDS],
                          ['Flatness of the stock', 'Crown or wedge of the stock',
                           'Edge trim per side', 'Thickness when the edge was last trimmed'])
         for q in STOCK_IDS:
             x = bpl.QUESTION_BY_ID[q]
             self.assertEqual((x.ask_first, x.unknown), (False, 'null'))
-        (head, ids), other = bpl.SETUP_ADDON_SUBHEADINGS['product_targets']
+        (head, ids), *others = bpl.SETUP_ADDON_SUBHEADINGS['product_targets']
         self.assertEqual((head, ids), ('The stock and its edge trim', STOCK_IDS))
         store = band_app.RunStore.__new__(band_app.RunStore)
         store.presets = PRESETS
         g, = band_app.page_meta(store)['setup_addon_groups']
         self.assertEqual(g['subheadings'], [{'title': head, 'questions': list(STOCK_IDS)},
-                                            {'title': other[0], 'questions': list(other[1])}])
+                                            *({'title': t, 'questions': list(x)}
+                                              for t, x in others)])
         # the cause-finding path: as before
         only = {q.id for q in bpl.SETUP_QUESTIONS + bpl.SETUP_MILL_QUESTIONS}
         self.assertEqual([sum(q.step == s and q.id not in only for q in bpl.QUESTIONS)

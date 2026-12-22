@@ -41,7 +41,8 @@ compression, and the air wound in. They are shown beside the rule and change no 
 Rank 8, wrinkles: the sideways stress at which troughs form in the two free spans comes from the
 span formula the tool already has (``band_width.spans_beside_fault``), shown the same way. The
 published anneal rule (GP-D2) is stated in its rows and not worked out: it needs the hours of the
-anneal and the roughness Ra of both faces, which the app does not ask.
+anneal and the roughness Ra of both faces, which "Find causes" does not ask ("Check a set-up" works
+it out for an annealed product, ``after_mill``).
 """
 from dataclasses import dataclass
 import math

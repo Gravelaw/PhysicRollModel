@@ -376,9 +376,10 @@ class Questions(unittest.TestCase):
 
     def test_one_question_in_the_set_up_group_only(self):
         (_, _, _, qs), = bpl.SETUP_ADDON_GROUPS
-        self.assertEqual(qs[-1], 'handling_time')
-        self.assertEqual((len(qs), len(bpl.SETUP_QUESTIONS)), (18, 16))      # 17 and 15 before
-        self.assertEqual(bpl.SETUP_ADDON_SUBHEADINGS['product_targets'][-1],
+        # rank 9 added five after it (18 and 16 before)
+        self.assertEqual(qs[-6], 'handling_time')
+        self.assertEqual((len(qs), len(bpl.SETUP_QUESTIONS)), (23, 21))      # 17 and 15 before
+        self.assertEqual(bpl.SETUP_ADDON_SUBHEADINGS['product_targets'][1],
                          ('Between two coils', ('handling_time',)))
         q = bpl.QUESTION_BY_ID['handling_time']
         self.assertEqual((q.wording, q.unit, q.ask_first, q.unknown),

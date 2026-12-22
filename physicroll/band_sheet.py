@@ -281,6 +281,8 @@ def _condition(q, way, values):
         if dep is not None:
             parts.append(f'only if "{_wording(dep, way)}" is ' + ' or '.join(f'"{x}"'
                                                                            for x in labs))
+    if q.show_rule:
+        parts.append(bpl.SHOW_RULES[q.show_rule])         # issue 95 rank 9
     kinds = bpl.fault_kinds_of(q) if q.step == 'see' else ()
     if kinds and bfault.BANDS not in kinds and _kind(values) not in kinds:
         # issue 95 (rank 2): a question of another kind of fault, on the band sheet
@@ -481,6 +483,14 @@ def _bp_route(way_in, preset, answers, pre_answers):
     return bpl.bp_route(case)
 
 
+def _may_apply(rule, product):
+    """Whether a question asked for some products only can be asked for this one (None: any). The
+    temper may still be filled in on the sheet, so an annealed product's rows say their
+    condition."""
+    battery = product in bpl.amill.BATTERY
+    return product is None or battery == (rule == 'battery_foil')
+
+
 def make(way_in, preset, product=None, groups=(), answers=None, tool_version='', made=None):
     """The data sheet for a way in, a starting point (an entry of ``band_plain.presets()`` or
     ``file_preset``) and a product, with the add-on groups to include. ``answers`` (the form's,
@@ -509,6 +519,8 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
     rows = []
     for step, group, qs in _plan(way_in, values, pre_values, groups):
         for q in qs:
+            if q.show_rule and not _may_apply(q.show_rule, product or values.get('product')):
+                continue                 # issue 95 rank 9
             d, src = _default(q, pre_values, preset['label'], literature, way_in)
             row = {'id': q.id, 'step': STEP_TITLES[step], 'sheet': SHEET_NAMES[step],
                    'group': group, 'kind': q.kind,
@@ -1689,11 +1701,15 @@ def judge(read_out, answers, preset, way_in=None, check=None):
     # hidden by the other answers (show_if, the kind of band, the starting point)
     merged = dict(form_values)
     merged.update({k: a['value'] for k, a in accepted.items()})
+    origins = dict(answers.get('origins') or {})
+    origins.update({k: a['origin'] for k, a in accepted.items()})
     for rid in list(accepted):
         q = accepted[rid]['q']
         reason = None
         if q.show_if and merged.get(q.show_if[0]) not in q.show_if[1]:
             reason = 'asked ' + _condition(q, way, merged).split('; ')[0]
+        elif q.show_rule and not bpl.show_rule_holds(q.show_rule, merged, origins):
+            reason = 'asked ' + bpl.SHOW_RULES[q.show_rule]
         elif q.step == 'see' and not _obs_ok(q, merged):
             reason = 'asked ' + FAMILY_WORDS[q.family] + ', and your answers say otherwise'
         elif not _shown(q, pre_values):

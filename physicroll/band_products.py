@@ -2046,6 +2046,27 @@ _SOURCE_LIST = (
     _S('GP-D2', 'JP H06-108209 A (1994), "Aluminium foil excellent in surface cleanliness and its '
        'production" (patent, in Japanese)', 'https://patents.google.com/patent/JPH06108209A/en',
        _EX, 'EX', 'claims and examples through a machine translation; table values not read'),
+    # ---- issue 95 (rank 9): the surface of battery foil and the final anneal in "Check a set-up"
+    # (``after_mill``), as plant-gaps-equipment-automation-downstream.md read them; its GP-D1 and
+    # GP-D3 are OD-TOY13 and SS-S74 above
+    _S('GP-R4', 'Mill operators\' training material (questions and answers, in Chinese), unnamed '
+       'plant', 'https://www.renrendoc.com/paper/124683850.html', _VP, 'VP',
+       'not a publication; unverified'),
+    _S('GP-D6', 'CN114798771B, improving surface cleanliness and wetting of battery foil (patent)',
+       'https://patents.google.com/patent/CN114798771B/en', _EX, 'EX', 'through a summary'),
+    _S('GP-D7', 'CN113385536B, battery foil with a higher surface dyne value (patent)',
+       'https://patents.google.com/patent/CN113385536B/en', _EX, 'EX',
+       'the granted form of BF-S14'),
+    _S('GP-D10', 'Qin, Li (2020), "Factors affecting the surface wetting tension of lithium battery '
+       'aluminium foil" (in Chinese)', 'https://www.fx361.com/page/2020/1224/13090269.shtml', _AB,
+       'AB', 'only the introduction is open; its table is an image'),
+    _S('GP-D11', 'CN114345937B, air nozzles and shields against oil carry-over; CN114381741B, a '
+       'degreasing agent (patents)', 'https://patents.google.com/patent/CN114345937B/zh', _AB,
+       'AB'),
+    _S('GP-D13', 'Li, Rulison, Kiggans, Daniel, Wood (2012), Journal of The Electrochemical Society '
+       '159:A1152; ECS abstracts of 2011 and 2015', 'https://doi.org/10.1149/2.018208jes '
+       'https://doi.org/10.1149/ma2011-02/7/405 https://doi.org/10.1149/ma2015-01/2/552', _AB,
+       'AB', 'laboratory; the figures used are the 2011 abstract\'s'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8855,7 +8876,7 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`), the strip break indicators (`break_indicators`) and output and drive energy (`output_energy`); `OD-` the note on other defects of issue 95, for the rules of holes, '
+         '(`band_history`), the strip break indicators (`break_indicators`), output and drive energy (`output_energy`), and the surface for coating and the final anneal (`after_mill`); `OD-` the note on other defects of issue 95, for the rules of holes, '
          'edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after '
          'annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '

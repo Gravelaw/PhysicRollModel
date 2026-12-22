@@ -1704,7 +1704,16 @@ APP_JS = r''''use strict';
   function val(id) { var v = S.answers.values[id]; return v === undefined ? null : v; }
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
-  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0); }
+  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
+  // issue 95 rank 9: battery foil only, or an annealed product only (the engine's own lists; a
+  // temper that is still the starting point's is no answer)
+  function showRule(rule) {
+    var R = M.setup_addon_groups[0].show_rules, p = val('product'), battery = R.battery.indexOf(p) >= 0;
+    if (rule === 'battery_foil') { return battery; }
+    if (battery) { return false; }
+    var t = S.answers.origins.temper === 'preset' ? '' : String(val('temper') || '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
+    return t ? R.soft_tempers.indexOf(t) >= 0 : R.always_annealed.indexOf(p) >= 0;
+  }
   function shown(q) {
     if (q.unknown !== 'preset') { return true; }
     var vals = preset().answers.values;
@@ -4399,16 +4408,26 @@ APP_JS = r''''use strict';
   function setupGroupArea() {
     var g = M.setup_addon_groups[0];
     var open = S.openMore && S.openMore.setup_targets;
-    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && visible(q); });
+    var qs = g.questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && !q.show_rule && visible(q); });
+    return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
+      '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
+      qsHtml(qs, setupSubheads(qs)) + '<div data-aftermill="1">' + afterMillQs() + '</div></details>';
+  }
+  function setupSubheads(qs) {
     var sub = {};
-    (g.subheadings || []).forEach(function (sh) {
+    (M.setup_addon_groups[0].subheadings || []).forEach(function (sh) {
       var first = qs.filter(function (q) { return sh.questions.indexOf(q.id) >= 0; })[0];
       if (first) { sub[first.id] = sh.title; }
     });
-    return '<details class="addons setup-targets" data-more="setup_targets"' + (open ? ' open' : '') + '><summary><span class="a-title">' + esc(g.title) +
-      '</span> <span data-view="setupline">' + setupLineHtml() + '</span></summary><p class="help">' + gloss(g.help) + '</p>' +
-      qsHtml(qs, sub) + '</details>';
+    return sub;
   }
+  // issue 95 rank 9: what follows after the mill, asked only for the products it applies to; drawn
+  // again when the temper changes (the product draws the whole step again)
+  function afterMillQs() {
+    var qs = M.setup_addon_groups[0].questions.map(function (id) { return Q[id]; }).filter(function (q) { return q && q.show_rule && visible(q); });
+    return qs.length ? qsHtml(qs, setupSubheads(qs)) : '';
+  }
+  function refreshAfterMill() { var box = app.querySelector('[data-aftermill]'); if (box) { box.innerHTML = afterMillQs(); markErrors(); } }
   function tclassView() {
     var m = model().setup || {}, cs = m.thickness_classes || [], v = val('thickness_class');
     if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
@@ -4610,6 +4629,7 @@ APP_JS = r''''use strict';
     if (p.is_last) { body += cannotSayHtml(v.route_cannot_say, 'For the route and the final gauge:'); }
     body += breakPassHtml(v, p);             // issue 95: the strip break indicators (06k_breaks.js)
     body += outputPassHtml(v, p);            // issue 95: output and drive energy (06l_output.js)
+    body += afterMillPassHtml(v, p);         // issue 95: coating and final anneal (06m_aftermill.js)
     return body;
   }
 
@@ -5765,7 +5785,7 @@ APP_JS = r''''use strict';
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
     // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
-    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v);
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -5779,7 +5799,7 @@ APP_JS = r''''use strict';
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v);
+    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');
@@ -7912,6 +7932,46 @@ APP_JS = r''''use strict';
         return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
       }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }
+  // ------------------------------------------------------------------ after the mill
+  // issue 95 rank 9: "Surface for coating" (battery foil) and "After the mill: final anneal" (an
+  // annealed product), after output and drive energy. Published figures: no mark, no count, no
+  // filter, no sort, not in the copied rows or the CSV. Hidden while the table shows one kind of
+  // limit row only.
+  function readLines(ls) {
+    return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
+  }
+  function afterMillFold(b, notes) {
+    return '<details class="rdet"><summary>details</summary>' + notes.concat([b.source_line]).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
+  }
+  function afterMillPart(kind, b, body) {
+    return '<div class="figs after" data-figs="' + kind + '"><h4 class="grp">' + esc(b.title) + '</h4>' + (b.available ? body() : '<p class="small soft">' + esc(b.reason) + '</p>') + '</div>';
+  }
+  function coatingHtml(b) {
+    return afterMillPart('coating', b, function () {
+      return '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.requirement) + '</b> ' + esc(b.no_prediction) + '</p>' +
+        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
+        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
+        '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="small soft">' + esc(b.source_line) + '</p>';
+    });
+  }
+  function annealHtml(b) {
+    return afterMillPart('anneal', b, function () {
+      return '<p class="fkey"><b>' + esc(b.caveat) + '</b></p><p class="small soft">' + esc(b.why) + '</p><p data-line="range">' + esc(b.range) + '</p>' +
+        (b.beside.length ? '<ul data-line="beside">' + b.beside.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p>' + esc(b.rule) + '</p><p>Published beside it:</p>' + readLines(b.lines) + afterMillFold(b, b.notes);
+    });
+  }
+  function afterMillHtml(v) {
+    if (limitsFiltered()) { return ''; }
+    return (v.surface_for_coating ? coatingHtml(v.surface_for_coating) : '') + (v.final_anneal ? annealHtml(v.final_anneal) : '');
+  }
+  // with the last pass where the card shows the passes alone (else it is under the route's table)
+  function afterMillPassHtml(v, p) {
+    var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
+    return p.is_last && alone ? afterMillHtml(v) : '';
+  }
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;
@@ -8418,6 +8478,7 @@ APP_JS = r''''use strict';
       else { pickPreset(pv_, t); }
     }
     else if (d.profile) { S.profile = d.profile; updateSide(); }
+    else if (d.text === 'temper' && ctxOf(t) === 'f') { refreshAfterMill(); }      // issue 95 rank 9
     else if (t.id === 'ownmill') { S.answers.own_mill = t.checked; touch(); scheduleCheck(); }
     else if (t.id === 'casename') { S.answers.name = t.value; touch(); scheduleCheck(); }
     else if (t.id === 'casefile') { openCaseFile(t.files[0]); t.value = ''; }
