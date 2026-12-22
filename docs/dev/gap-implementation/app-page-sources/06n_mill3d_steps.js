@@ -33,11 +33,12 @@
     return rows.length ? {pitch_m: rows[0].pitch_m / 1000, speed: rows[0].exit_speed_m_s, n: rows.length} : null;
   }
   function m3dqBandsMm() { var W = val('strip_width'), v = m3dqVal('band_positions'); return (Array.isArray(v) ? v : []).filter(function (x) { return isNum(x) && x >= 0 && (!isNum(W) || x <= W); }); }
-  // what is drawn of a fault kind: {kind, pitch_m, sides}; get: the answers it is read from
+  // what is drawn of a fault kind: {kind, pitch_m, sides, shape}; get: the answers it is read from
   function m3dqFault(k, get, pitch) {
     var f = M.mill_places.fault_kinds[k];
     if (!f || f.draw === 'none') { return null; }
-    return {kind: f.draw, pitch_m: f.draw === 'holes' && pitch ? pitch.pitch_m : null, sides: f.edges ? get(f.edges) || null : null};
+    return {kind: f.draw, pitch_m: f.draw === 'holes' && pitch ? pitch.pitch_m : null, sides: f.edges ? get(f.edges) || null : null,
+      shape: f.shape ? f.shape[1][get(f.shape[0])] || null : null};
   }
   function m3dqWhat() {
     var fk = faultKind(), p = m3dqPitch(m3dqVal('pitch_observations'), val('exit_speed'));
@@ -73,7 +74,7 @@
     }
     if (m3dqGiven(Q.pitch_observations) && (fk !== 'bands' || o !== 'longitudinal')) {
       rows.push(['Spacing', p ? esc(m3dvPitch(p.pitch_m)) + (isNum(p.speed) ? ' at ' + esc(sig(p.speed, 3)) + ' m/min' : '') : 'not entered']);
-      if (w && (w.kind !== 'irregular')) { note.push(p ? 'Drawn ' + m3dvMarksScale({pitch_m: p.pitch_m, shape: w.kind}) + '.' : holes ? 'The holes are drawn anywhere.' : 'The spacing drawn means nothing yet.'); }
+      if (w && w.kind !== 'irregular' && (fk === 'bands' || holes)) { note.push(p ? 'Drawn ' + m3dvMarksScale({pitch_m: p.pitch_m, shape: w.kind}) + '.' : holes ? 'The holes are drawn anywhere.' : 'The spacing drawn means nothing yet.'); }
     }
     if (m3dqGiven(Q.faces) && o !== 'longitudinal' && val('faces')) {
       rows.push(['Faces', val('faces') === 'both' ? 'both' : 'one']);
@@ -84,6 +85,8 @@
       rows.push(['Edges', w.sides === 'one' ? 'one' : w.sides === 'both' ? 'both' : 'not entered']);
       if (w.sides === 'one') { note.push('Drawn on the near edge: which one is not asked.'); }
     }
+    var own = fk !== 'bands' && M.mill_places.fault_kinds[fk];
+    if (own && own.note) { note.push(own.note); }
     return m3dvList(rows) + (note.length ? '<p class="small">' + esc(note.join(' ')) + '</p>' : '');
   }
   function m3dqSideRolling() {
@@ -104,7 +107,7 @@
     if (!id || !Q[id]) { return {id: id || '', at: []}; }
     det = node.closest('details[data-group]');
     // a question of step 3 asked in step 2 (what the product must meet): its own place, or its group's
-    var at = mp.step_questions[id] || [mp.questions[id] || (det && mp.groups[det.getAttribute('data-group')]) || mp.off.id];
+    var at = mp.step_questions[id] || [mp.target_questions[id] || mp.questions[id] || (det && mp.groups[det.getAttribute('data-group')]) || mp.off.id];
     return {id: id, at: at.filter(function (p) { return p !== mp.off.id; })};
   }
   function m3dqAsk(n) { var q = n && n.closest && n.closest('.m3dform .q[data-q],.m3dform .picks'); return q && app.contains(q) ? q : null; }
@@ -173,6 +176,16 @@
     im.frustumCulled = false;
     return im;
   }
+  // flat dark strokes on the strip: {s, z, len, wide, high, turn (from along the strip)}
+  function m3dqStrokes(list, mat) {
+    var T = window.THREE, P = V3.path.slice(V3.pathGap), len = m3dLengths(P), im = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 18), mat, list.length), mx = new T.Matrix4(), q = new T.Quaternion(), r = new T.Quaternion(), e = new T.Euler();
+    list.forEach(function (p, i) {
+      var o = m3dqAt(P, len, p.s); e.set(0, 0, o.t); q.setFromEuler(e); e.set(0, p.turn || 0, 0); q.multiply(r.setFromEuler(e));
+      im.setMatrixAt(i, mx.compose(new T.Vector3(o.x - Math.sin(o.t) * 0.008, o.y + Math.cos(o.t) * 0.008, p.z), q, new T.Vector3(p.len / 2, p.high || 0.003, p.wide / 2)));
+    });
+    im.frustumCulled = false;
+    return im;
+  }
   function m3dqSeen(slot, w) {
     var key = w ? JSON.stringify(w) : '';
     if (V3.seenKey !== key) {
@@ -198,7 +211,25 @@
       var e = Math.max(0.03, 0.08 * d.W);
       along(hi - e, hi); if (w.sides !== 'one') { along(lo, lo + e); }
       at.edges = w.sides === 'one' ? 1 : 2;
-    } else if (w.kind === 'holes' || w.kind === 'irregular') {
+    } else if (w.kind === 'rings') {
+      // three rings on each end face of the coil after the mill
+      [-1, 1].forEach(function (s) { [0.3, 0.6, 0.9].forEach(function (f) {
+        var tube = Math.max(0.008, 0.045 * (d.Rr - d.cr)), t = new T.Mesh(new T.TorusGeometry(d.cr + (d.Rr - d.cr) * f, tube, 8, 64), m);
+        t.scale.z = 0.4; t.position.set(R.xR, R.yR, d.zo + s * (d.W / 2 + 0.006)); t.userData.place = 'rewind'; g.add(t);
+      }); });
+      at.lines = 3;
+    } else if (w.kind === 'dots' && w.shape === 'along') {
+      [0.2, 0.36, 0.55, 0.78].forEach(function (u) { var z = lo + u * d.W; along(z - 0.006 * d.W, z + 0.006 * d.W); }); at.lines = 4;
+    } else if (w.kind === 'scratches' && w.shape === 'line') {
+      along(d.zo + 0.18 * d.W - 0.006, d.zo + 0.18 * d.W + 0.006); at.lines = 1;
+    } else if (w.kind === 'scratches' || w.kind === 'folds') {
+      // short strokes, few of them, spread over the strip; the same places every time
+      var fold = w.kind === 'folds', many = fold ? 5 : 16, turn = w.shape === 'angled' ? 0.6 : w.shape === 'across' ? Math.PI / 2 : 0, size = fold ? (w.shape === 'across' ? 0.7 * d.W : 0.34) : 0.13, list = [];
+      for (var i = 0; i < many; i++) {
+        list.push({s: len * (fold ? 0.12 + 0.68 * (i + 0.5) / many : 0.06 + 0.86 * ((i * 0.618034 + 0.2) % 1)), z: w.shape === 'across' ? d.zo : lo + d.W * (0.16 + 0.68 * ((i * 0.754878 + 0.3) % 1)), len: size * (fold ? 1 : 0.7 + 0.6 * ((i * 0.41) % 1)), wide: fold ? 0.024 : 0.011, high: fold ? 0.012 : 0.003, turn: turn});
+      }
+      put(m3dqStrokes(list, m)); at.lines = many;
+    } else if (w.kind === 'holes' || w.kind === 'irregular' || w.kind === 'dots') {
       var spots = [], k;
       if (w.kind === 'holes' && sc) { for (k = 0; k < n; k++) { spots.push([(k + 0.5) * gap, d.zo]); } }
       else { for (k = 0; k < 46; k++) { spots.push([len * ((k * 0.618034 + 0.13) % 1), lo + d.W * (0.06 + 0.88 * ((k * 0.754878 + 0.3) % 1))]); } }
@@ -208,6 +239,7 @@
       [0.008].concat(w.faces === 'both' ? [-0.008] : []).forEach(function (lift) { put(new T.Mesh(m3dqLines(n, w.kind === 'across' ? 2 : 17, function (k, u) { return (k + 0.5) * gap + f(u); }, lift), m)); });
       at.lines = n; at.faces = w.faces === 'both' ? 2 : 1;
     }
+    if (w.shape) { at.shape = w.shape; }
     if (sc) { at.pitch = w.pitch_m; at.gap = gap; at.every = sc.every; }
     V3.seenAt = at; V3.seen = g; V3.root.add(g);
   }
@@ -230,19 +262,20 @@
     var rid = String(S.run && S.run.id), k = M.mill_places.fault_kinds[sum.fault_kind], w = m3dWords(), bar = m3dvBar(sum);
     if (V3.mode !== 'result' || V3.runId !== rid) { V3.runId = rid; V3.fault = null; m3dvForget(); bar = m3dvBar(sum); }
     return '<section class="card noprint m3dcard" id="onmill"><h2>' + esc(w.card) + '</h2>' +
-      '<p class="howto">How to read this: orange is the part where the selected cause sits' + (k && k.draw !== 'none' ? ', dark is the fault on the strip' : '') + '. Select a cause in the shortlist to move it.</p>' +
+      '<p class="howto">How to read this: orange is the part where the selected cause sits' + (k && k.draw !== 'none' ? ', dark is the fault' : '') + '. Select a cause in the shortlist to move it.</p>' +
       '<div class="m3d m3df" data-m3d="result" data-m3d-state="loading" role="group" aria-label="The mill in 3D with the selected cause">' + m3dLegend(k && k.draw !== 'none' ? k.legend : false) +
       '<div class="m3d-grid">' + (bar ? '<div class="m3ds-bar" data-m3dv-part="bar">' + bar + '</div>' : '') + m3dStage(true) + '<div class="m3d-side" id="m3d-side">' + m3dfSide(sum) + '</div></div>' + m3dHonest(w.motion) + '</div></section>';
   }
   function m3dfSide(sum) {
     var c = m3dfCause(sum), h = m3dvPanel(sum), s = m3dfSeen(sum);
-    if (!c) { return h + '<p>Your answers do not single out one cause. Select one in the shortlist to see its place.</p>'; }
+    var own = M.mill_places.fault_kinds[sum.fault_kind], drawn = own && own.note ? '<p class="small">' + esc(own.note) + '</p>' : '';
+    if (!c) { return h + '<p>Your answers do not single out one cause. Select one in the shortlist to see its place.</p>' + drawn; }
     var id = m3dfPlace(sum, c), p = id && m3dPlace(id);
     h += '<p class="small soft m3d-for">' + (V3.fault === c.id || c.id !== sum.fault_view.best_id ? 'Selected cause' : 'Best-fitting cause') + '</p><h3>' + esc(c.name) + '</h3><p>' + esc(c.standing_words) + '</p>' +
-      '<p>Where on the mill: <strong>' + esc(p ? p.label : 'not placed') + '</strong>.' + (id === M.mill_places.off.id ? ' It is made at a machine that is not drawn here.' : '') + '</p>';
+      '<p>Where on the mill: <strong>' + esc(p ? p.label : 'not placed') + '</strong>.' + (id === M.mill_places.off.id ? ' It comes from a place that is not drawn here.' : '') + '</p>';
     if (s && s.kind === 'edges') { h += '<p class="small">' + (s.sides === 'one' ? 'One edge is drawn dark: which one is not asked.' : s.sides ? 'Both edges are drawn dark.' : 'Both edges are drawn dark: you did not say which.') + ' Wider than to scale.' + '</p>'; }
     if (s && s.kind === 'holes') { h += '<p class="small">' + (s.pitch_m ? 'Holes drawn at the spacing you entered, in the middle of the strip.' : 'The holes are drawn anywhere on the strip.') + '</p>'; }
-    return h + '<p class="small soft">' + esc(m3dWords().published) + '</p>';
+    return h + drawn + '<p class="small soft">' + esc(m3dWords().published) + '</p>';
   }
   function m3dfSeen(sum) {
     var v = S.runAnswers && S.runAnswers.values || {};

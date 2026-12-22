@@ -39,7 +39,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
 REVISIONS = {'summary': 10, 'meta': 6, 'check': 5, 'run': 4, 'runs': 3, 'delete': 1,
-             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1,
+             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 2,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
 #                                                           package 10: summary, meta;
@@ -286,7 +286,7 @@ class Contract(unittest.TestCase):
         self.assertEqual(st, 200)
         self.valid('meta', meta)
         desktop = band_app.page_meta(self.server.store, {
-            'version': '0', 'build': None, 'data_folder_name': 'Band Screening',
+            'version': '0', 'build': None, 'data_folder_name': 'PhysicRoll',
             'window': 'browser', 'other': 'not passed on'})
         self.valid('meta', desktop)
         for key in ('questions', 'presets', 'ways_in'):
@@ -443,7 +443,7 @@ class DesktopContract(unittest.TestCase):
         self.opened = []
         self.server = band_app.make_server(
             self.root / 'runs', 0, worked_examples={}, quiet=True,
-            desktop={'version': '0', 'build': None, 'data_folder_name': 'Band Screening',
+            desktop={'version': '0', 'build': None, 'data_folder_name': 'PhysicRoll',
                      'window': 'none', 'logs_folder': self.root, 'open_folder':
                      self.opened.append})
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

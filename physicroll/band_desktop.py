@@ -11,9 +11,11 @@ has neither.
 
 What it adds for a program without a console window:
 
-* a data folder of its own (``data_folder``): on Windows ``%LOCALAPPDATA%\\Band Screening``,
-  elsewhere ``$XDG_DATA_HOME/band-screening`` or ``~/.local/share/band-screening``; the runs are
-  kept in its ``runs`` folder unless ``--runs-dir`` names another;
+* a data folder of its own (``data_folder``): on Windows ``%LOCALAPPDATA%\\PhysicRoll``,
+  elsewhere ``$XDG_DATA_HOME/physicroll`` or ``~/.local/share/physicroll``; the runs are kept in
+  its ``runs`` folder unless ``--runs-dir`` names another. Up to 0.3.0rc1 the app was called
+  "Band Screening" and its folder too: where that folder exists and the new one holds no runs,
+  the old folder is used in place (nothing copied, moved or deleted) and the log says so;
 * a log file ``<data>/logs/band-app.log`` (1 MB, five old files kept) with the start line, every
   page load, every uncaught exception of any thread, the warnings of the engine (a process pool
   that could not start, SPEC28 O7) and the stop; ``faulthandler`` writes a hard crash to
@@ -58,8 +60,9 @@ import threading
 import time
 import webbrowser
 
-APP_NAME = 'Band Screening'             # SPEC28 O1: the page's own title
-POSIX_DATA_NAME = 'band-screening'
+from .app_name import (APP_NAME, APP_SUBTITLE, OLD_APP_NAME, OLD_POSIX_DATA_NAME,
+                       POSIX_DATA_NAME)
+
 WINDOWS = ('auto', 'edge', 'browser', 'none')
 AUTO_WINDOW = 'edge'                    # [SPEC28 A7] the trial passed: Edge, else the browser
 SETTING_WINDOWS = ('edge', 'browser')   # what "window" in settings.json may name
@@ -82,7 +85,8 @@ LOG_BACKUPS = 5
 LOG_NAME = 'band-app.log'
 CRASH_NAME = 'crash.log'
 EDGE_REG_KEY = r'Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe'
-# held while the program runs; band-app.iss AppMutex: Setup and the uninstaller refuse to go on
+# held while the program runs; band-app.iss AppMutex: Setup and the uninstaller refuse to go on.
+# Kept over the new name (issue 99): the installer must see a running 0.3.0rc1 too
 APP_MUTEX = 'BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA'
 WORKER_GRACE_S = 3                      # a pool worker asked to end gets this long, then is killed
 log = logging.getLogger('physicroll.band_desktop')
@@ -91,16 +95,46 @@ _HANDLES = []                           # Windows handles kept until the process
 
 
 # ============================================================================= folders
-def data_folder(environ=None, system=None, home=None):
-    """The program's own folder for runs, logs and (package 7) settings."""
+def data_folders(environ=None, system=None, home=None):
+    """(the folder of the app's name, the folder of its name up to 0.3.0rc1); neither is made."""
     environ = os.environ if environ is None else environ
     system = sys.platform if system is None else system
     home = Path.home() if home is None else Path(home)
     if system == 'win32':
         base = environ.get('LOCALAPPDATA')
-        return (Path(base) if base else home / 'AppData' / 'Local') / APP_NAME
+        base = Path(base) if base else home / 'AppData' / 'Local'
+        return base / APP_NAME, base / OLD_APP_NAME
     base = environ.get('XDG_DATA_HOME')
-    return (Path(base) if base else home / '.local' / 'share') / POSIX_DATA_NAME
+    base = Path(base) if base else home / '.local' / 'share'
+    return base / POSIX_DATA_NAME, base / OLD_POSIX_DATA_NAME
+
+
+def holds_runs(data):
+    """True when the data folder's ``runs`` folder holds at least one run (a folder)."""
+    try:
+        return any(p.is_dir() for p in (Path(data) / 'runs').iterdir())
+    except OSError:
+        return False
+
+
+def data_folder(environ=None, system=None, home=None):
+    """The program's own folder for runs, logs and (package 7) settings. Issue 99: the folder of
+    the app's earlier name where it exists and the new one holds no runs, so a person who used
+    0.3.0rc1 finds their runs; it is used in place, nothing is copied, moved or deleted."""
+    new, old = data_folders(environ, system, home)
+    return old if old.is_dir() and not holds_runs(new) else new
+
+
+def data_folder_note(data, environ=None, system=None, home=None):
+    """The start-up line about the folder of the earlier name, or None when there is none."""
+    new, old = data_folders(environ, system, home)
+    if data == old:
+        return (f'{APP_NAME} was called {OLD_APP_NAME} before: your runs, logs and settings stay '
+                f'in the folder of that name, {old}')
+    if holds_runs(old):
+        return (f'runs made under the earlier name {OLD_APP_NAME} are in {old / "runs"}; this '
+                f'start uses {new}, which holds runs too')
+    return None
 
 
 def free_port():
@@ -617,8 +651,8 @@ def end_workers(grace=WORKER_GRACE_S):
 # ============================================================================= main
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
-        prog='band-screening',
-        description=f'{APP_NAME}: guided band screening on this computer (screening results '
+        prog=APP_NAME,
+        description=f'{APP_NAME}: {APP_SUBTITLE}, on this computer (screening results '
                     'are not validated against plant data)')
     parser.add_argument('--runs-dir', type=Path, default=None,
                         help='folder where runs are kept (default: the "runs" folder of the '
@@ -711,6 +745,11 @@ def main(argv=None):
              os.getpid(), platform.python_version(), bool(getattr(sys, 'frozen', False)),
              (info or {}).get('commit', '-'))
     print(f'{APP_NAME} running at {url}  (this computer only; log: {log_path})', flush=True)
+    note = data_folder_note(data)
+    if note:
+        log.info('%s', note)
+        if not isinstance(sys.stdout, _LogStream):
+            print(note, flush=True)
 
     def stop(reason):
         if not server.quit_requested.is_set():

@@ -32,6 +32,7 @@ from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_plain as bpl
 from . import band_products as bprod
+from .app_name import APP_NAME
 
 FORMAT = 'physicroll.band_sheet.v1'
 RENAMED_IDS = {}                       # ids renamed since v1: old id -> new id (none yet)
@@ -83,8 +84,10 @@ UNUSED = ('hidden', 'unknown_id', 'not_for_way')
 OTHER_FORMAT_TEXT = 'This sheet was made by another version of the tool; get a new sheet.'
 NOT_A_SHEET_TEXT = ('This file is not a data sheet of this app. Choose the Excel workbook or '
                     'the JSON file you got with "Get a data sheet".')
-MACRO_TEXT = ('This workbook holds macros, so the app does not open it. Save it as a plain Excel '
-              'workbook (.xlsx) and choose it again.')
+# a macro-enabled workbook (.xlsm) is read like any other: only the cell values of the known
+# columns, never the macro part (owner's word of 2026-12-22: a filled sheet saved by an Excel
+# that saves macro-enabled by default must still upload); the review says so
+MACRO_NOTE = 'This workbook holds macros. The app read only the values and ran nothing.'
 TOO_LARGE_TEXT = 'A data sheet is normally far smaller: check that you chose the right file.'
 
 
@@ -278,6 +281,8 @@ def _condition(q, way, values):
         if dep is not None:
             parts.append(f'only if "{_wording(dep, way)}" is ' + ' or '.join(f'"{x}"'
                                                                            for x in labs))
+    if q.show_rule:
+        parts.append(bpl.SHOW_RULES[q.show_rule])         # issue 95 rank 9
     kinds = bpl.fault_kinds_of(q) if q.step == 'see' else ()
     if kinds and bfault.BANDS not in kinds and _kind(values) not in kinds:
         # issue 95 (rank 2): a question of another kind of fault, on the band sheet
@@ -375,7 +380,7 @@ def _plan(way, values, pre_values, groups):
             # issue 95: what changed before it started, the last sub-group of "More details"
             add('see', bpl.HISTORY_GROUP, hist)
             for k, title in bpl.FAULT_KIND_GROUPS.items():
-                add('see', title, [q for q in obs if bpl.fault_kinds_of(q) == (k,)])
+                add('see', title, [q for q in obs if bpl.fault_kinds_of(q)[0] == k])
         else:
             add('see', bpl.FAULT_KIND_GROUPS[kind],
                 [Q[i] for i in bpl.FAULT_KIND_ORDER[kind]])
@@ -478,6 +483,14 @@ def _bp_route(way_in, preset, answers, pre_answers):
     return bpl.bp_route(case)
 
 
+def _may_apply(rule, product):
+    """Whether a question asked for some products only can be asked for this one (None: any). The
+    temper may still be filled in on the sheet, so an annealed product's rows say their
+    condition."""
+    battery = product in bpl.amill.BATTERY
+    return product is None or battery == (rule == 'battery_foil')
+
+
 def make(way_in, preset, product=None, groups=(), answers=None, tool_version='', made=None):
     """The data sheet for a way in, a starting point (an entry of ``band_plain.presets()`` or
     ``file_preset``) and a product, with the add-on groups to include. ``answers`` (the form's,
@@ -506,6 +519,8 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
     rows = []
     for step, group, qs in _plan(way_in, values, pre_values, groups):
         for q in qs:
+            if q.show_rule and not _may_apply(q.show_rule, product or values.get('product')):
+                continue                 # issue 95 rank 9
             d, src = _default(q, pre_values, preset['label'], literature, way_in)
             row = {'id': q.id, 'step': STEP_TITLES[step], 'sheet': SHEET_NAMES[step],
                    'group': group, 'kind': q.kind,
@@ -519,7 +534,8 @@ def make(way_in, preset, product=None, groups=(), answers=None, tool_version='',
                    'origin_asked': q.origin_tracked}
             if q.kind == 'list':
                 start = pre_values.get(q.id)
-                row['fields'] = [{'name': f.name, 'label': f.label, 'kind': f.kind,
+                row['fields'] = [{'name': f.name, 'label': q.field_label(f, _kind(values)),
+                                  'kind': f.kind,
                                   'unit': bpl.unit_label(f.unit) if f.unit else '',
                                   'range': _field_range(f),
                                   'choices': [lab for _, lab in f.choices] if f.kind == 'choice'
@@ -830,7 +846,7 @@ def _list_block(ls, r, lists):
 
 def _about(sheet, lists):
     ab = _Sheet('About', [16, 34, 52, 26] + [34] * max(0, len(lists.cols) - 3))
-    ab.add([(None, S_PLAIN), ('Data sheet for the band screening app', S_TITLE)], 24)
+    ab.add([(None, S_PLAIN), (f'Data sheet for {APP_NAME}', S_TITLE)], 24)
     ab.add([(None, S_PLAIN), ('How to fill this in', S_GROUP), (None, S_GROUP)])
     for i, line in enumerate(HOW_TO, 1):
         ab.add([(None, S_PLAIN), (f'{i}. {line}', S_TEXT)])
@@ -953,9 +969,9 @@ def to_html(sheet):
     prod = (sheet['product'] or {}).get('name') or 'not chosen'
     out = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-           f'<title>Data sheet: {e(sheet["way_title"])}</title><style>{PAGE_CSS}</style>'
+           f'<title>{APP_NAME} data sheet: {e(sheet["way_title"])}</title><style>{PAGE_CSS}</style>'
            '</head><body><main>',
-           '<h1>Data sheet for the band screening app</h1>',
+           f'<h1>Data sheet for {APP_NAME}</h1>',
            '<div class="head"><p><strong>How to fill this in</strong></p><ol class="how">' +
            ''.join(f'<li>{e(x)}</li>' for x in HOW_TO[:4]) +
            '<li>Back at the computer, type the values into the app or into the Excel sheet of '
@@ -1096,9 +1112,6 @@ def _open_zip(data):
                          'far fewer. The app does not open it.')
     total = 0
     for i in infos:
-        low = i.filename.lower()
-        if 'vbaproject' in low or low.endswith('.bin'):
-            raise SheetError(MACRO_TEXT)
         if i.flag_bits & 0x1:
             raise SheetError('This workbook is protected with a password; save it without one.')
         if i.file_size > ZIP_MAX_PART:
@@ -1146,10 +1159,10 @@ def read_xlsx(data):
     if '[Content_Types].xml' not in names or 'xl/workbook.xml' not in names:
         raise SheetError(NOT_A_SHEET_TEXT)
     ct = _check_xml('[Content_Types].xml', _part(z, '[Content_Types].xml'))
-    for el in ct.iter():
-        if 'macroenabled' in (el.get('ContentType') or '').lower() or \
-                'vba' in (el.get('ContentType') or '').lower():
-            raise SheetError(MACRO_TEXT)
+    # macros are never read or run; their presence is only noted (MACRO_NOTE)
+    macros = any('vbaproject' in n.lower() or n.lower().endswith('.bin') for n in names) or any(
+        'macroenabled' in (el.get('ContentType') or '').lower()
+        or 'vba' in (el.get('ContentType') or '').lower() for el in ct.iter())
     wb = _check_xml('xl/workbook.xml', _part(z, 'xl/workbook.xml'))
     rels = {}
     if 'xl/_rels/workbook.xml.rels' in names:
@@ -1193,7 +1206,10 @@ def read_xlsx(data):
                 cells[col] = _cell(c, shared, dates)
             table.append(cells)
         rows.extend(_rows_of(table))
-    return {'form': 'xlsx', 'rows': rows}
+    out = {'form': 'xlsx', 'rows': rows}
+    if macros:
+        out['note'] = MACRO_NOTE
+    return out
 
 
 def _cell(c, shared, dates):
@@ -1657,6 +1673,9 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             add(look, rid, q, text, exc.status, exc.reason)
             continue
         accepted[rid] = {'value': v, 'origin': origin, 'text': text, 'q': q}
+    # issue 95 (rank 8): a list's column is named in the words of the kind of fault
+    kind = _kind({'fault_kind': accepted['fault_kind']['value'] if 'fault_kind' in accepted
+                  else form_values.get('fault_kind')})
     for lid, lst in lists.items():
         q = QALL[lid]
         shown_text = f'{len(lst["items"])} entr{"y" if len(lst["items"]) == 1 else "ies"}'
@@ -1669,8 +1688,8 @@ def judge(read_out, answers, preset, way_in=None, check=None):
         try:
             if lst['problems']:
                 rid, _, why = lst['problems'][0]
-                raise _Bad('not_understood', f'{_item_words(q, rid)}: {why}')
-            value = _list_value(q, lst['items'], form_values.get(lid))
+                raise _Bad('not_understood', f'{_item_words(q, rid, kind)}: {why}')
+            value = _list_value(q, lst['items'], form_values.get(lid), kind)
             origin, _ = _origin(lst['origin']) if q.origin_tracked else (None, False)
         except _Bad as exc:
             add(look, lid, q, shown_text, exc.status, exc.reason + ' The list is not used until '
@@ -1682,11 +1701,15 @@ def judge(read_out, answers, preset, way_in=None, check=None):
     # hidden by the other answers (show_if, the kind of band, the starting point)
     merged = dict(form_values)
     merged.update({k: a['value'] for k, a in accepted.items()})
+    origins = dict(answers.get('origins') or {})
+    origins.update({k: a['origin'] for k, a in accepted.items()})
     for rid in list(accepted):
         q = accepted[rid]['q']
         reason = None
         if q.show_if and merged.get(q.show_if[0]) not in q.show_if[1]:
             reason = 'asked ' + _condition(q, way, merged).split('; ')[0]
+        elif q.show_rule and not bpl.show_rule_holds(q.show_rule, merged, origins):
+            reason = 'asked ' + bpl.SHOW_RULES[q.show_rule]
         elif q.step == 'see' and not _obs_ok(q, merged):
             reason = 'asked ' + FAMILY_WORDS[q.family] + ', and your answers say otherwise'
         elif not _shown(q, pre_values):
@@ -1710,7 +1733,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
                       'way_in': (head.get('sheet_way_in') or {}).get('value') or '',
                       'preset': (head.get('sheet_start') or {}).get('value') or '',
                       'product': (head.get('sheet_product') or {}).get('value') or ''},
-            'made_for': made_for, 'case_name': case_name,
+            'made_for': made_for, 'case_name': case_name, 'note': read_out.get('note') or '',
             'counts': {'read': len(acc) + len(look) + len(unused), 'accepted': len(acc),
                        'look': len(look), 'unused': len(unused), 'empty': empty},
             'accepted': acc, 'look': look, 'unused': unused}
@@ -1764,10 +1787,10 @@ def _shown_value(a):
     return _with_unit(t, _unit(q)) if q.kind == 'number' else t
 
 
-def _item_words(q, rid):
+def _item_words(q, rid, kind=bfault.BANDS):
     _, n, name = rid.rsplit('.', 2)
     f = next((f for f in q.fields if f.name == name), None)
-    return f'entry {n}, {f.label if f else name}'
+    return f'entry {n}, {q.field_label(f, kind) if f else name}'
 
 
 ESTIMATE_KEYS = ('mean_flow_stress_estimated',)
@@ -1775,7 +1798,7 @@ FORCE_KEYS = ('measured_provenance', 'measured_forward_slip_fraction',
               'measured_torque_per_work_roll_n_m')
 
 
-def _list_value(q, items, current):
+def _list_value(q, items, current, kind=bfault.BANDS):
     """The entries of a list in their order (an entry left empty is left out); a field the
     entry needs and does not have needs a look. Keys of the form's entry beside its fields (a
     route row's provenance) are kept while the values they describe stay the same."""
@@ -1788,17 +1811,17 @@ def _list_value(q, items, current):
         before = cur[len(out)] if len(out) < len(cur) and isinstance(cur[len(out)], dict) else {}
         entry = {}
         for f in q.fields:
-            t = texts.get(f.name, '')
+            t, label = texts.get(f.name, ''), q.field_label(f, kind)
             if t:
                 try:
                     entry[f.name] = parse_field(f, t)
                 except _Bad as exc:
-                    raise _Bad(exc.status, f'entry {n}, {f.label}: {exc.reason}.')
+                    raise _Bad(exc.status, f'entry {n}, {label}: {exc.reason}.')
             elif f.kind == 'number' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Fill every column '
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Fill every column '
                            'marked "needed" of an entry, or leave the whole entry empty.')
             elif f.kind == 'choice' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {f.label}: empty. Choose one of the '
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Choose one of the '
                            'choices.')
             else:
                 entry[f.name] = [] if f.kind == 'numbers' else None

@@ -63,7 +63,7 @@ it behaves when the server goes away, not in its drawing (FS §1, §3).
 |---|---|---|
 | D1 | The engine stays standard library only. The wheel and `python -m physicroll.band_app` keep working as they do for developers. | The engine's portability and the developers' workflow are not traded for a packaging choice. A frozen app is one more way to start the same code. |
 | D2 | The app keeps its two ways in on the front screen and stays simple: no third way in. The cause-finding path keeps its three steps and its pinned counts (31 / 44 / 223 questions, 29 ask-first, 14 groups, 139 group questions). Every package that changes what a user sees is accepted only after desktop (1366×900) and phone (390×844) screenshots have been reviewed. | The owner's standing requirement (`docs/dev/gap-implementation/README.md`, "Standing requirement"). Interaction is added to results that exist; nothing new is asked. |
-| D3 | No build chain and no framework. Interaction is written by hand first: one shared chart interaction layer and one table helper. A vendored single-file library is allowed only by a written exception in this brief, one at a time, with licence and size stated; the named fallbacks are uPlot (time charts), Apache ECharts and Tabulator. The owner sees a clickable prototype first, with one chart drawn both by hand and with a library, and chooses. **Amended by A1 to A3:** the owner chose ECharts for every plot (the written exception is package 10.2) and the hand-written helper for every table. | The tables are small (at most 14 rows) and made of sentences; the charts already exist and half are specific to this tool (FS §1 findings 1 to 3). A rewrite under a framework would redo 5 800 lines with no browser test to catch a regression (FS §5.1). The prototype lets the owner judge the look, not a description of it. |
+| D3 | No build chain and no framework. Interaction is written by hand first: one shared chart interaction layer and one table helper. A vendored single-file library is allowed only by a written exception in this brief, one at a time, with licence and size stated; the named fallbacks are uPlot (time charts), Apache ECharts and Tabulator. The owner sees a clickable prototype first, with one chart drawn both by hand and with a library, and chooses. **Amended by A1 to A3:** the owner chose ECharts for every plot (the written exception is package 10.2) and the hand-written helper for every table. **Amended by A13:** a second written exception, three.js, for the 3D view only. | The tables are small (at most 14 rows) and made of sentences; the charts already exist and half are specific to this tool (FS §1 findings 1 to 3). A rewrite under a framework would redo 5 800 lines with no browser test to catch a regression (FS §5.1). The prototype lets the owner judge the look, not a description of it. |
 | D4 | Stability before interaction: browser tests in CI (Playwright as a test-only tool, never a runtime dependency, in a separate CI job so the existing jobs, about 80 minutes each, do not get longer), then a schema for the view-model with a version rule, then the stability fixes. | Every later package changes the page; without a test in a browser each one risks a regression no text test sees (FS §3.2 FS-I6). |
 | D5 | Installer: Windows first. PyInstaller folder build (not one-file) inside an Inno Setup per-user installer (no administrator rights), built in GitHub Actions on the Windows runner and kept as a workflow artifact; a release build on a version tag. Python 3.12 inside. Unsigned for the pilot, with the signing step written so it can be switched on later. Runs and settings live in the user's local application folder; uninstall keeps the runs. Updates: a new installer over the old; no automatic update. macOS and Linux later, as their own package. | The PyInstaller trial worked with one new entry file (FS §1 finding 6); the folder form starts faster and draws fewer antivirus alarms than one file (FS §6.1); Inno Setup gives a per-user install from one script (FS §6.2); plant PCs have no internet, so no self-update. |
 | D6 | The window: package 1 tries Edge in app mode as an own window, with the default browser as the fallback; this brief says how the choice is made from that trial (package 1, "The Edge trial"). A Quit control and an idle stop either way. No console window. | Edge is on every Windows 10 and 11 PC and needs nothing installed; whether it behaves is not verified (FS §6.3). |
@@ -185,8 +185,8 @@ it behaves when the server goes away, not in its drawing (FS §1, §3).
   `docs/dev/gap-implementation/verify_tests.sh` (the test `test_verify_helper_lists_every_module`
   in `tests/test_setup_check.py` fails otherwise). Browser tests live in `tests_browser/`, which
   `python -m unittest discover -s tests` never collects.
-- **R8 Vendored files** (only by a written exception; the one exception granted is ECharts, package
-  10.2, A1): one file per library
+- **R8 Vendored files** (only by a written exception; two are granted: ECharts, package 10.2, A1,
+  and three.js for the 3D view, A13): one file per library
   under `physicroll/_resources/vendor/`, its licence file beside it, its version and size in this
   brief's amendments, served by a fixed list of names at `/vendor/<name>`, listed in
   `packaging/THIRD-PARTY-NOTICES.md`, checked present in the installed wheel.
@@ -1221,7 +1221,7 @@ the owner might call a stayed item a plot, an open point offers to move it (O24,
   file for every plot of the result pages. Licence Apache-2.0; its `NOTICE` and the licences of
   the code it bundles (zrender, BSD-3-Clause; tslib, 0BSD; the D3 parts it carries, BSD-3-Clause)
   ship beside it. Size 701,191 bytes. No other chart library is allowed while this exception
-  holds.*
+  holds.* (The second exception, three.js for the 3D view, is A13; it draws no chart.)
 - **Licence files.** `physicroll/_resources/vendor/` holds `echarts.min.js`,
   `echarts.LICENSE`, `echarts.NOTICE`, `zrender.LICENSE`, `tslib.LICENSE`,
   `echarts.LICENSE-d3`; `pyproject.toml` package data gains `_resources/vendor/*` (the wheel
@@ -1786,3 +1786,22 @@ The owner's choice 5 of package 6 (controls that are noise): keep all. The 17 ro
 `band_plain.RESULT_CONTROLS` stay as built (11 table controls; `readout`, `series_toggle`, `zoom`,
 `export_png`, `export_svg`, `export_csv` for charts). No code changes. Open point O23 is closed
 with its default. A control can still be dropped later by deleting its row and the code behind it.
+
+### A13 — A second vendored library: three.js, for the 3D view (issue 97, 2026-12-22)
+
+- **The written exception** (R8, decision D3): *three.js 0.183.2 is vendored as one file for the 3D
+  view of the mill and for nothing else. Licence MIT; its licence file ships beside it. Size 519,569
+  bytes. No other 3D library is allowed while this exception holds, and no chart is drawn with it.*
+- **The file.** `physicroll/_resources/vendor/three.min.js`, SHA-256
+  `3a7ba10cbc3f4eccc4db8004e4bc9ef18b7efdbbb753e4c4db7bf56d04eca107` (pinned in
+  `tests/test_band_app_3d.py`), with `three.LICENSE`.
+- **The recipe to remake it** (committed): `packaging/three/` (three 0.183.2 and esbuild 0.25.0 pinned
+  in `package-lock.json`; `entry.js` lists the parts the view uses). `packaging/three/build.py --check`
+  rebuilds it and compares. Node is needed only for this.
+- **Licence files.** The wheel and the installer carry both files as they carry the chart library's
+  (`pyproject.toml` package data, the PyInstaller spec takes `_resources`);
+  `packaging/THIRD-PARTY-NOTICES.md` names the library; `scripts/check_installed_wheel.py` checks both
+  files and the checksum in the installed wheel.
+- **Content policy.** No `eval(` and no `new Function` in the file; the policy stays as it is.
+- **Serving.** `/vendor/three.min.js`, from the same fixed list of names. The page asks for it only when
+  the switch "3D view" is turned on; with the switch off, or without WebGL, it is never loaded.

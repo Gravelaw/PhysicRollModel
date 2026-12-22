@@ -73,7 +73,10 @@ STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
 KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_pass_workers',
         'sensitivity', 'along_coil', 'provenance', 'recipe', 'doubled_inputs',
-        'between_passes')       # SPEC30 package 6 (kept only when entered, R3)
+        'between_passes',       # SPEC30 package 6 (kept only when entered, R3)
+        'stock',                # issue 95 rank 5 (kept only when a value is entered)
+        'handling',             # issue 95 rank 7 (kept only when a value is entered)
+        'after_mill')           # issue 95 rank 9 (kept only when a value is entered)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -235,6 +238,24 @@ def validate(section, case):
         out['between_passes'] = between_passes.validate(
             section['between_passes'], _route_label_list(out['route_labels'],
                                                          case.get('schedule') or []))
+    # issue 95 rank 5: the stock and its edge trim, kept only when a value is entered (R3)
+    if section.get('stock') is not None:
+        from . import break_indicators
+        stock = break_indicators.validate_stock(section['stock'])
+        if stock is not None:
+            out['stock'] = stock
+    # issue 95 rank 7: the handling time between coils, kept only when a value is entered (R3)
+    if section.get('handling') is not None:
+        from . import output_energy
+        handling = output_energy.validate_handling(section['handling'])
+        if handling is not None:
+            out['handling'] = handling
+    # issue 95 rank 9: corona, storage and the final anneal, kept only when a value is entered (R3)
+    if section.get('after_mill') is not None:
+        from . import after_mill
+        after = after_mill.validate_inputs(section['after_mill'])
+        if after is not None:
+            out['after_mill'] = after
     return out
 
 
@@ -994,6 +1015,23 @@ OFF_CENTRE_THICKNESS_REASON = (
     'solved')
 # SPEC30 package 8: the rows that read the half roll model carry the one-sided facts of the
 # full-length model beside them (added key ``one_sided``, only where that model applies)
+# issue 95: the rows a flatness target with loose edges bears on. What each compares stays as it
+# is; its sentence says that the loose edges are meant
+TARGET_NOTE_TAILS = {
+    'flatness': 'what this row compares stays as it is',
+    'edge_tension': 'loose edges carry less tension than the middle',
+    'profile_flatness_mismatch': 'what this row compares stays as it is'}
+
+
+def _target_note(ctx, row):
+    n = bw.loose_edge_target_of(ctx.case)
+    cid = row['class_id']
+    if n is None or cid not in TARGET_NOTE_TAILS or row['status'] == 'CASE_PASS_ONLY':
+        return
+    row['target_note'] = (f'Your flatness target is loose on purpose ({bw.loose_edge_words(n)}); '
+                          f'{TARGET_NOTE_TAILS[cid]}.')
+
+
 ONE_SIDED_IDS = ('bending_range', 'roll_kiss', 'flatness', 'edge_tension', 'profile')
 FULL_LENGTH_REASON_WORDS = {
     'tilt': 'a tilt is entered', 'wedge': 'an entry wedge is entered',
@@ -3652,6 +3690,8 @@ def sentence(row):
     else:
         raise ValueError(f'row status {st!r} has no sentence')
     s += note
+    if row.get('target_note'):                                       # issue 95
+        s += ' ' + row['target_note']
     if row.get('doubtful'):
         s = s[:-1] + DOUBTFUL_SUFFIX + '.'
     return s
@@ -3745,6 +3785,7 @@ def _pass_row(ctx, reg, p, doubled):
             _one_sided(ctx, row, p)               # SPEC30 package 8
     except bproc.SECTION_ERRORS as exc:
         _not_assessable(row, 'the row could not be formed', bproc.failed(cid, exc)['error'])
+    _target_note(ctx, row)                        # issue 95
     if ctx.model_ranges[p['label']]['status'] == MODEL_RANGE[1]:
         row['doubtful'] = True
     if doubled == 'not_known' and _is_last(ctx, p):
@@ -4034,6 +4075,20 @@ def section(case, result, gauge_forces=None, back_out=None):
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
         out['doubled_pass'] = doubled_pass_block(case, passes[-1], doubled_from)
+    # issue 95 rank 5 (added key): the strip break indicators, last; never the headline, never in
+    # the counts
+    out['break_indicators'] = break_block(ctx, sc, out_passes, along_coil)
+    # issue 95 rank 7 (added keys): output, drive energy and the off-gauge length at head and
+    # tail, after everything else; computed figures, never in the headline or the counts
+    out['output_energy'] = output_block(ctx, sc, out_passes, along_coil)
+    out['off_gauge_length'] = off_gauge_block(ctx, along_coil)
+    # issue 95 rank 9 (added keys, only where they apply): the surface for coating of battery foil
+    # and the final anneal of an annealed product, last; published figures, never in the headline
+    # or the counts
+    for key, form in (('surface_for_coating', coating_block), ('final_anneal', anneal_block)):
+        block = form(ctx, sc)
+        if block is not None:
+            out[key] = block
     json.dumps(out, allow_nan=False)
     return out
 
@@ -4207,6 +4262,60 @@ def along_coil_block(case, checked=None, ctx=None):
         for ent in (block.get('passes') or {}).values():
             ent['tail'] = dict(err, sentences=[], sentence='')
     return block
+
+
+def break_block(ctx, sc, out_passes, along_coil):
+    """``setup_check.break_indicators`` (issue 95 rank 5): rules of thumb beside the table, from
+    the finished rows and the along-coil block, in its own guard (L6). It is formed last and
+    nothing reads it: no tally, flag, weakest margin or sentence of the section."""
+    from . import break_indicators
+    try:
+        return break_indicators.section(ctx, sc, out_passes, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.break_indicators', exc)
+
+
+def output_block(ctx, sc, out_passes, along_coil):
+    """``setup_check.output_energy`` (issue 95 rank 7): output and drive energy per pass and for
+    the route, from the finished rows and the along-coil block, in its own guard (L6). Nothing
+    reads it."""
+    from . import output_energy
+    try:
+        return output_energy.section(ctx, sc, out_passes, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.output_energy', exc)
+
+
+def off_gauge_block(ctx, along_coil):
+    """``setup_check.off_gauge_length`` (issue 95 rank 7): the strip outside the thickness
+    tolerance at head and tail, from the finished along-coil block, in its own guard (L6).
+    Nothing reads it."""
+    from . import output_energy
+    try:
+        return output_energy.off_gauge_section(ctx, along_coil)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.off_gauge_length', exc)
+
+
+def coating_block(ctx, sc):
+    """``setup_check.surface_for_coating`` (issue 95 rank 9): what is published to move the wetting
+    value, and the roughness beside a published window, for battery collector foil (None for any
+    other product), in its own guard (L6). Nothing reads it."""
+    from . import after_mill
+    try:
+        return after_mill.coating_section(ctx, sc)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.surface_for_coating', exc)
+
+
+def anneal_block(ctx, sc):
+    """``setup_check.final_anneal`` (issue 95 rank 9): the published rule for the anneal time of
+    an annealed product (None for a hard one), in its own guard (L6). Nothing reads it."""
+    from . import after_mill
+    try:
+        return after_mill.anneal_section(ctx, sc)
+    except bproc.SECTION_ERRORS as exc:
+        return bproc.failed('setup_check.final_anneal', exc)
 
 
 def _sensitivity(ctx, sc):

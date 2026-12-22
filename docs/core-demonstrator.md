@@ -143,7 +143,7 @@ on another build can have a different hierarchy and requires corresponding verif
 | `docs/research.md`, `docs/sensors.md`, `docs/traceability.md`, `docs/capabilities.md`, `docs/next_modules.md` | Sources, sensors, equations, capability boundary and next research modules |
 | `docs/verification.md` | Actual commands/results, dependency versions and transfer checks |
 | `physicroll/band_*.py` | Band screening: case engine, CLI, report, product catalogue, product survey; uses the physics modules `chatter.py`, `band_signatures.py`, `roll_thermal.py`, `strip_shape.py`, `bite_tribology.py`, `mill_dynamics.py` and `foil_bite.py` |
-| `physicroll/band_plain.py`, `physicroll/band_app.py`, `physicroll/band_app_assets.py`, `start-band-app.*`, `docs/band-app.md` | Band screening: the guided local app (plain-language layer, loopback server, page), its launchers and its guide |
+| `physicroll/band_plain.py`, `physicroll/band_app.py`, `physicroll/band_app_assets.py`, `physicroll/app_name.py`, `start-band-app.*`, `docs/band-app.md` | PhysicRoll: the guided local app (plain-language layer, loopback server, page), its launchers and its guide |
 | `scenarios/band_diagnosis_*.json`, `scenarios/band_survey_overrides_example.json` | Band screening: six synthetic demos, the case template and a synthetic survey overrides example |
 | `artifacts/band_diagnosis/` | Band screening: committed demo and product-survey results and HTML reports |
 | `docs/band-diagnosis.md`, `docs/thin-gauge-products.md`, `docs/simulation-coverage-gaps.md` | Band screening guide, generated thin-gauge product reference, literature gap study |

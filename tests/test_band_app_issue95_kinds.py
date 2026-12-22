@@ -10,9 +10,12 @@ Pinned here: the rule rows, their sources and read levels; the standings (an una
 question never counts against a cause); the band path unchanged when the kind is absent or
 "bands" (the case, the validated case, one engine run, the summaries of the committed results);
 case validation; the engine bypass; the summary (revision 10), the report, the data sheet and
-its round trip; the counts of the cause-finding path (43 / 44 / 230, 35 in step 1 before; 29
-ask-first, 14 groups, 145 group questions); one run of each kind through the app. Software
-verification of the interface; nothing here is a claim about the physics.
+its round trip; the counts of the cause-finding path (66 / 44 / 232, 53 in step 1
+before the four kinds of rank 8, 43 before the three of rank 6, 35 before rank 2; 29
+ask-first, 14 groups, 147 group questions); one run of each kind through the app. Software
+verification of the interface; nothing here is a claim about the physics. The three kinds of rank
+6 (the coil, thickness that varies, scratches) are in ``test_band_app_issue95_kinds2``,
+the four of rank 8 in ``test_band_app_issue95_kinds3``.
 """
 import copy
 import itertools
@@ -53,7 +56,11 @@ WORDINGS = {
     'edge_trimmed': 'Was the edge trimmed since the last anneal?',
     'burr_same_face': 'Is the burr on the same face along the whole coil?'}
 KIND_LABELS = ['Bands, stripes or repeating marks', 'Holes (light shows through)',
-               'Edge faults (cracks, burr, raised edge)']
+               'Edge faults (cracks, burr, raised edge)',
+               'A badly wound coil (loose, stepped, towered, collapsed)',
+               'Thickness that varies', 'Scratches or rub marks',
+               'Spots, dirt or stains', 'Wrinkles or creases', 'Matt side of doubled foil',
+               'After annealing (stain, sticking, poor wetting)']
 
 
 def answers(pid=START, **values):
@@ -77,7 +84,9 @@ def ans(**kw):
 class Rules(unittest.TestCase):
     def test_kinds_and_rows_are_data(self):
         self.assertEqual([lab for _, lab in bf.KINDS], KIND_LABELS)
-        self.assertEqual(bf.KIND_IDS, ('bands', 'holes', 'edge'))
+        self.assertEqual(bf.KIND_IDS,
+                         ('bands', 'holes', 'edge', 'coil', 'thickness', 'scratch', 'spots',
+                          'wrinkle', 'matt_side', 'after_anneal'))
         self.assertEqual(tuple(r.id for r in bf.rules_of('holes')), HOLE_IDS)
         self.assertEqual(tuple(r.id for r in bf.rules_of('edge')), EDGE_IDS)
         self.assertEqual(bf.rules_of('bands'), ())
@@ -90,7 +99,7 @@ class Rules(unittest.TestCase):
                 self.assertIn(r.computed, ('',) + bf.COMPUTED)
         self.assertEqual(bf.RULE_BY_ID['roll_hole'].computed, 'roll_pitch')
         self.assertEqual(bf.RULE_BY_ID['ductility'].computed, 'route_reduction')
-        self.assertEqual([r.id for r in bf.RULES if r.computed], ['roll_hole', 'ductility'])
+        self.assertEqual([r.id for r in bf.HOLES + bf.EDGES if r.computed], ['roll_hole', 'ductility'])
 
     def test_sources_registered_levels_never_stronger(self):
         known = bprod.sources()
@@ -101,7 +110,7 @@ class Rules(unittest.TestCase):
                     reg = bf.READ_OF_STATUS[known[sid].read_status]
                     self.assertGreaterEqual(bf.READ_LEVELS.index(lvl),
                                             bf.READ_LEVELS.index(reg))
-        ids = {s for r in bf.RULES for s, _ in r.sources}
+        ids = {s for r in bf.HOLES + bf.EDGES for s, _ in r.sources}
         self.assertEqual(ids, {'OD-GB4', 'OD-GB3', 'OD-GAG', 'OD-KD07', 'OD-AA', 'OD-NIE21',
                                'OD-MA06', 'TM-LB15', 'PQF-SHEN18', 'WE-LU07'})
         self.assertTrue(all(i.startswith(bprod.SOURCE_PREFIXES) for i in ids))
@@ -265,7 +274,20 @@ class Case(unittest.TestCase):
                          {'fault_kind': 'edge', 'particle_at_hole': None,
                           'holes_larger_than_0_2_mm': None, 'holes_same_place_both_sheets': None,
                           'edge_fault_type': 'burr', 'edge_fault_sides': 'both',
-                          'edge_trimmed_since_anneal': False, 'burr_same_face_whole_coil': True})
+                          'edge_trimmed_since_anneal': False, 'burr_same_face_whole_coil': True,
+                          # the questions of rank 6: not asked for this kind, not written
+                          'coil_look': None, 'coil_fault_when': None,
+                          'followed_stop_or_break': None, 'damage_near_core': None,
+                          'thickness_pattern': None, 'repeat_changes_through_coil': None,
+                          'in_entry_gauge_trace': None, 'scratch_look': None,
+                          'mirror_image_facing_lap': None, 'ladder_inside_scratch': None,
+                          # nor those of rank 8
+                          'spot_look': None, 'wipes_off': None, 'under_drip_point': None,
+                          'follows_mother_coil': None, 'fold_direction': None,
+                          'fold_ironed_bright': None, 'only_after_annealing': None,
+                          'matt_look': None, 'matt_same_place_both_sheets': None,
+                          'follows_doubling_oil_applicator': None, 'anneal_look': None,
+                          'anneal_place': None, 'coil_tightness': None})
         for k in ('particle_at_hole', 'holes_larger_than_0_2_mm'):
             self.assertNotIn(k, ob)                      # unanswered: not written
         v = bd.validate_case(case)
@@ -390,12 +412,16 @@ class Sheet(unittest.TestCase):
     def test_band_sheet_lists_the_kinds_last(self):
         sheet = self.rows()
         see = [r for r in sheet['rows'] if r['sheet'] == 'What do you see']
-        self.assertEqual(len(see), 43)
+        self.assertEqual(len(see), 66)
         self.assertEqual(see[0]['id'], 'fault_kind')
         self.assertEqual(see[0]['choices'], KIND_LABELS)
         self.assertEqual(see[1]['id'], 'orientation')
-        self.assertEqual([r['group'] for r in see[-7:]], ['Holes'] * 3 + ['Edge faults'] * 4)
-        for r in see[-7:]:
+        self.assertEqual([r['group'] for r in see[-30:]],
+                         ['Holes'] * 3 + ['Edge faults'] * 4 + ['A badly wound coil'] * 4
+                         + ['Thickness that varies'] * 3 + ['Scratches or rub marks'] * 3
+                         + ['Spots, dirt or stains'] * 4 + ['Wrinkles or creases'] * 3
+                         + ['Matt side of doubled foil'] * 3 + ['After annealing'] * 3)
+        for r in see[-30:]:
             self.assertIn('only if "What kind of fault is it?" is', r['only_if'])
         pitch = next(r for r in see if r['id'] == 'pitch_observations')
         self.assertEqual(pitch['wording'], bpl.QUESTION_BY_ID['pitch_observations'].wording)
@@ -439,7 +465,7 @@ class Questions(unittest.TestCase):
         see = [q.id for q in bpl.QUESTIONS if q.step == 'see']
         self.assertEqual(see[0], 'fault_kind')
         self.assertEqual(see[1], 'orientation')
-        self.assertEqual(see[-11:-4], list(NEW_IDS))
+        self.assertEqual(see[-34:-27], list(NEW_IDS))
         self.assertEqual(see[-4:], list(bpl.HISTORY_IDS))
         for qid, w in WORDINGS.items():
             q = bpl.QUESTION_BY_ID[qid]
@@ -470,8 +496,8 @@ class Questions(unittest.TestCase):
                           'edge_trimmed', 'burr_same_face'})
         # every question of a kind in the kind's order (the research note's)
         for k, ids in bpl.FAULT_KIND_ORDER.items():
-            self.assertEqual(set(ids), {q for q, ks in kinds.items() if ks == (k,)
-                                        or (k in ks and 'bands' in ks and len(ks) == 2)})
+            self.assertEqual(set(ids), {q for q, ks in kinds.items() if k in ks
+                                        and ks != bf.KIND_IDS})
         # one stored answer, the kind's words
         q = bpl.QUESTION_BY_ID['pitch_observations']
         self.assertEqual(q.to_dict()['kind_words']['holes']['wording'],
@@ -480,15 +506,15 @@ class Questions(unittest.TestCase):
         self.assertEqual(q.key, 'observation.pitch_observations')
 
     def test_counts_old_and_new(self):
-        """43 / 44 / 230 (35 in step 1 before), 29 ask-first, 14 groups, 145 group questions,
+        """66 / 44 / 232 (53 in step 1 before rank 8, 43 before rank 6, 35 before rank 2), 29 ask-first, 14 groups, 147 group questions,
         two ways in; the eleven worked examples unchanged."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
+        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
         self.assertEqual(len(bpl.WAYS_IN), 2)
         self.assertEqual(len(causes_artifacts()), 11)
         for qid in ('fault_kind',) + NEW_IDS:

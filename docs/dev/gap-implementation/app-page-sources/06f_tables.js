@@ -395,7 +395,8 @@
       }).join('') + '</tr>';
     });
     if (!rows.length) { h += '<tr><td colspan="' + (cols.length + 1) + '" class="small soft">No check is of the kind chosen.</td></tr>'; }
-    return h + '</tbody></table></div>';
+    // issue 95: the strip break indicators, a group of their own at the end (06k_breaks.js)
+    return h + breakTableRows(v, cols) + '</tbody></table></div>' + breakFootHtml(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   // the phone: one block per check, the passes as a row of marks that open their cell
   function routeBlocks(v, rows) {
@@ -409,7 +410,7 @@
         return '<button type="button" class="cmark' + (pin ? ' pinned' : '') + '" data-tc="' + key + '" data-act="cell" data-v="' + esc(r.id + '|' + c.pass_id) + '" aria-expanded="' + (open === c.pass_id ? 'true' : 'false') + '" aria-label="' + esc((p ? p.pass_name : c.pass_id) + ': ' + cellWords(c)) + '">' +
           (c.cell ? '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>' : '<span class="cmk none" aria-hidden="true">–</span>') + '<span class="pl">' + esc(p ? p.short : c.pass_id) + '</span></button>';
       }).join('') + '</div>' + (oc ? '<div class="cdet">' + (oc.row ? '<ul class="srows">' + rowHtml(oc.row) + '</ul>' : '<p class="small">' + chip(oc.cell ? oc.cell.kind : 'not_assessed', '') + esc(cellWords(oc)) + '</p>') + '</div>' : '') + '</li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + breakBlocks(v) + outputRouteHtml(v) + afterMillHtml(v);
   }
   function routePart(v, routeOnly) {
     var rows = routeShown(v), st = tst('limits');
@@ -863,7 +864,7 @@
         textHit(q, [r.name || '', r.name_change || '', r.product ? productName(r.product) : '', r.product || '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '']);
     });
     var cmp = ctrlOn(key, 'compare_two');
-    // issue 95 (rank 2): a run of holes or edge faults has no band shortlist to compare
+    // issue 95 (rank 2): a run of another kind of fault has no band shortlist to compare
     var pickable = function (r) { return r.status === 'done' && (r.way_in || 'causes') === 'causes' && !r.fault_kind; };
     st.picked = st.picked.filter(function (id) { return S.runs.some(function (r) { return r.id === id && pickable(r); }); });
     return {key: key, st: st, ways: ways, stats: stats, fw: fw, fs: fs, q: q, list: list, cmp: cmp, pickable: pickable,

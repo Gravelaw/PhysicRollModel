@@ -14,7 +14,7 @@
     return '<p class="sheetline noprint"><span class="small soft">Collecting the values away from the computer?</span> <span class="sl-links">' +
       '<button type="button" class="btn link" data-sheet-get="1">Get a data sheet</button><span class="soft sl-dot" aria-hidden="true">·</span>' +
       '<button type="button" class="btn link" data-sheet-fill="1">Fill in from a data sheet</button></span>' +
-      '<input type="file" id="sheetfile" class="hidden" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" aria-hidden="true"></p>';
+      '<input type="file" id="sheetfile" class="hidden" accept=".xlsx,.xlsm,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" tabindex="-1" aria-hidden="true"></p>';
   }
   // the groups the dialog offers (band_sheet.group_choices): on the set-up path its three folds
   // of "Your mill" and "Your recipe values" first, then the add-on groups
@@ -147,6 +147,7 @@
     var can = rv.accepted.length > 0 || !!rv.case_name;
     var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
       '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
+      (rv.note ? '<p class="small soft sd-note" role="note">' + esc(rv.note) + '</p>' : '') +
       (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
       '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
       (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +

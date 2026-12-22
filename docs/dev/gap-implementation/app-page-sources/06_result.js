@@ -409,7 +409,7 @@
     }).join('') + '</table>';
   }
 
-  // issue 95 (rank 2): the result of holes or edge faults: published rules, no model. The same
+  // issue 95 (rank 2): the result of any other kind than bands: published rules. The same
   // pattern as the band result, kept simple: the headline with the trust level, the shortlist as
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
@@ -424,13 +424,13 @@
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
-    var low = 'For holes and edge faults the level stays Low: no model runs.';
+    var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
     setTopbar('faults');
     S.summary = sum; S.resultGeometry = null;
     var bar = [['shortlist', 'Shortlist']];
     if (sum.history_view) { bar.push(['history', 'Before it started']); }
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
-    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
+    var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
     h += m3dPairOpen(sum);                // issue 97: the frame and the card only with the 3D view on
     part('The headline', function () {
@@ -439,7 +439,7 @@
     });
     part('On the mill', function () { h += m3dCard(sum); });
     part('The shortlist', function () {
-      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(sum.fault_kind_words.split(' (')[0].toLowerCase()) +
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
         '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
@@ -482,7 +482,7 @@
     else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
     var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
-    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>Band screening summary</strong> — ' + esc(sum.case_name) + '</p>';
+    var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ' summary</strong> — ' + esc(sum.case_name) + '</p>';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }

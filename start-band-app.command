@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the band screening app (macOS). Double-click it in the Finder (it opens in Terminal).
+# Start PhysicRoll (macOS). Double-click it in the Finder (it opens in Terminal).
 # It runs, from this folder:
 #   python -m physicroll.band_app --runs-dir band-app-runs
 # and keeps the window open if something goes wrong.
@@ -38,12 +38,12 @@ if [ -z "$PY" ]; then
     pause_and_exit 1
 fi
 
-echo "Starting the band screening app with $PY. Press Ctrl-C to stop it."
+echo "Starting PhysicRoll with $PY. Press Ctrl-C to stop it."
 "$PY" -m physicroll.band_app --runs-dir band-app-runs
 status=$?
 if [ "$status" -ne 0 ] && [ "$status" -ne 130 ]; then
     echo
-    echo "The band app stopped with an error (code $status). The message above says why."
+    echo "PhysicRoll stopped with an error (code $status). The message above says why."
     pause_and_exit "$status"
 fi
 exit 0

@@ -72,8 +72,11 @@ class CountsTest(unittest.TestCase):
                   for s, _ in bpl.STEPS}
         # SPEC30 package 12; issue 95 added the four history questions to step 1 (31 -> 35)
         # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145;
-        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43
-        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
+        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43;
+        # its rank 6 ten questions of the coil, thickness and scratches: 43 -> 53;
+        # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing: 53 -> 66
+        # issue 95 rank 4 the flatness target and its edge value: 230 -> 232, 145 -> 147
+        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)
@@ -81,8 +84,8 @@ class CountsTest(unittest.TestCase):
         self.assertEqual(len(bs.group_choices('causes')), 14)
         # SPEC30 package 12: the header's feed in "The spray nozzles" (140 -> 142); issue 95:
         # the ironing roll's diameter, surface and cover modulus in "The coil" (142 -> 145)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
-        self.assertEqual(CAUSES_GROUP_QUESTIONS, 145)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
+        self.assertEqual(CAUSES_GROUP_QUESTIONS, 147)
         self.assertEqual(len(bpl.WAYS_IN), 2)
 
     def test_the_question(self):

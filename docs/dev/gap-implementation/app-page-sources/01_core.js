@@ -1,5 +1,5 @@
 'use strict';
-/* Band screening page. Vanilla JavaScript, no external assets. Everything a person reads
+/* The PhysicRoll page. Vanilla JavaScript, no external assets. Everything a person reads
    comes from the plain-language layer (physicroll.band_plain) through the API. */
 (function () {
   var TOKEN = document.querySelector('meta[name="band-app-token"]').content;
@@ -469,7 +469,16 @@
   function val(id) { var v = S.answers.values[id]; return v === undefined ? null : v; }
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
-  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0); }
+  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
+  // issue 95 rank 9: battery foil only, or an annealed product only (the engine's own lists; a
+  // temper that is still the starting point's is no answer)
+  function showRule(rule) {
+    var R = M.setup_addon_groups[0].show_rules, p = val('product'), battery = R.battery.indexOf(p) >= 0;
+    if (rule === 'battery_foil') { return battery; }
+    if (battery) { return false; }
+    var t = S.answers.origins.temper === 'preset' ? '' : String(val('temper') || '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
+    return t ? R.soft_tempers.indexOf(t) >= 0 : R.always_annealed.indexOf(p) >= 0;
+  }
   function shown(q) {
     if (q.unknown !== 'preset') { return true; }
     var vals = preset().answers.values;

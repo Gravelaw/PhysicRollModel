@@ -53,7 +53,7 @@ class PlaceMappingTest(unittest.TestCase):
             self.assertRegex(pid, r'^[a-z][a-z_]*$')
             self.assertTrue(label.strip() and help_.strip(), pid)
             self.assertLessEqual(len(help_), 120, pid)          # one short plain line
-        # the parts the prototype draws, each a place
+        # the parts drawn, each a place
         for pid in ('unwind', 'entry_rolls', 'work_rolls', 'backup_rolls', 'stand', 'gap',
                     'sprays', 'oil', 'gauge', 'shapemeter', 'exit_rolls', 'ironing', 'rewind',
                     'drive', 'strip'):
@@ -138,10 +138,41 @@ class PlaceMappingTest(unittest.TestCase):
             self.assertEqual(draw == 'edges', edges is not None, kind)
             if edges:
                 self.assertIn(edges, bpl.QUESTION_BY_ID)
+        # the drawing a further answer changes, and the words for it
+        self.assertLessEqual(set(bpl.MILL_FAULT_SHAPES), kinds)
+        for kind, (qid, shapes) in bpl.MILL_FAULT_SHAPES.items():
+            q = bpl.QUESTION_BY_ID[qid]
+            self.assertLessEqual(set(shapes), {c[0] for c in q.choices}, kind)
+            self.assertLessEqual(set(shapes.values()), {'line', 'along', 'across', 'angled'}, kind)
+        self.assertEqual(set(bpl.MILL_FAULT_NOTES), kinds - {'holes', 'edge'})
+        for kind, note in bpl.MILL_FAULT_NOTES.items():
+            self.assertEqual(note.startswith('Nothing is drawn'),
+                             bpl.MILL_FAULT_KINDS[kind][0] == 'none', kind)
+            self.assertLessEqual(len(note), 80, kind)
+            self.assertEqual([w for w in bpl.FORBIDDEN if w in note.lower()], [], kind)
         # the page is driven by those tables: it names no kind and no cause of its own
         part = (SOURCES / '06n_mill3d_steps.js').read_text(encoding='utf-8')
         for name in kinds - {'holes'} | {r.id for r in bfault.RULES}:
             self.assertNotIn(f"'{name}'", part)
+
+    def test_every_target_question_has_a_place_in_step_2(self):
+        # "What the product must meet" (with the stock, the coating and the anneal) is asked in step 2
+        asked = {q.id for q in bpl.QUESTIONS
+                 if bpl.ADDON_BY_QUESTION.get(q.id) == 'product_targets'}
+        self.assertEqual(set(bpl.MILL_TARGET_QUESTION_PLACES), asked)
+        for qid, place in bpl.MILL_TARGET_QUESTION_PLACES.items():
+            self.assertIn(place, self.valid, qid)
+        for qid, place in (('stock_flatness', 'unwind'), ('oil_end_point', 'oil'),
+                           ('anneal_time', bpl.MILL_PLACE_OFF)):
+            self.assertEqual(bpl.MILL_TARGET_QUESTION_PLACES[qid], place)
+        self.assertEqual(bpl.mill_places()['target_questions'], bpl.MILL_TARGET_QUESTION_PLACES)
+
+    def test_no_earlier_name_in_the_3d_texts(self):
+        texts = [json.dumps(bpl.mill_places())]
+        texts += [p.read_text(encoding='utf-8') for p in sorted(SOURCES.glob('06*mill3d*.js'))]
+        self.assertEqual(len(texts), 5)
+        for t in texts:
+            self.assertNotRegex(t, r'(?i)band.screening')
 
     def test_served_with_the_questions(self):
         store = band_app.RunStore.__new__(band_app.RunStore)
@@ -200,6 +231,26 @@ class SetupMappingTest(unittest.TestCase):
                             ('heat_stripes', ('sprays',)), ('coil_ridges', ('rewind',)),
                             ('model_domain', (bpl.MILL_PLACE_OFF,))):
             self.assertEqual(bpl.MILL_ROW_PLACES[rid], places, rid)
+
+    def test_what_is_no_limit_colours_no_part(self):
+        # the break indicators, the output and energy, the coating and the anneal stand beside the
+        # limits: none of their ids is a row the model reads
+        res = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
+                          'along-coil-demo.result.json').read_text(encoding='utf-8'))
+        res['path'] = 'setup'
+        v = bpl.setup_summary(res)['setup_view']
+        ids = {c['id'] for c in v['break_indicators']['checks']}
+        self.assertTrue(ids)
+        self.assertEqual(ids & set(bpl.MILL_ROW_PLACES), set())
+        rows = {r['id'] for p in v['passes'] for g in p['groups'] for r in g['rows']}
+        rows |= {r.get('id') or r.get('class_id') for r in v['route_rows']}
+        rows |= {r['id'] for r in v['route_matrix']['rows']}
+        self.assertEqual(ids & rows, set())
+        self.assertLessEqual(rows, set(bpl.MILL_ROW_PLACES))
+        for name in ('06k_mill3d.js', '06l_mill3d_setup.js', '06m_mill3d_overlays.js'):
+            src = (SOURCES / name).read_text(encoding='utf-8')
+            for key in ('break_indicators', 'output_energy', 'surface_for_coating', 'final_anneal'):
+                self.assertNotIn(key, src, name)
 
     def test_the_worst_status_wins(self):
         kinds = [k[0] for k in bpl.MILL_ROW_KINDS]
@@ -670,6 +721,19 @@ class PlainMatch(unittest.TestCase):
             self.assertEqual(set(got['marks']), {'available', 'reason'})
             self.assertFalse(got['marks']['available'])
         self.assertEqual(self._fault([], pitch=None, kind='edge'), {})
+
+    def test_the_spacing_of_the_later_kinds(self):
+        for kind, cause, shape in (('thickness', 'roll_eccentricity', 'none'),
+                                   ('scratch', 'dirty_roll', 'scratches')):
+            rows = [{'id': r.id, 'name': r.name} for r in bfault.rules_of(kind)]
+            rows[[r['id'] for r in rows].index(cause)]['computed'] = {'rows': [
+                {'pitch_m': 0.85, 'exit_speed_m_s': 10.0, 'matches': [
+                    {'id': 'backup_roll_1x:top', 'description': 'x', 'circumference_m': 0.848}]}]}
+            m = bpl._mill3d_fault({'kind': kind, 'rows': rows})['marks']
+            self.assertEqual((m['cause'], m['place'], m['shape']), (cause, 'backup_rolls', shape))
+        for kind in ('coil', 'spots', 'wrinkle', 'matt_side', 'after_anneal'):
+            rows = [{'id': r.id, 'name': r.name} for r in bfault.rules_of(kind)]
+            self.assertEqual(bpl._mill3d_fault({'kind': kind, 'rows': rows}), {}, kind)
 
 
 if __name__ == '__main__':

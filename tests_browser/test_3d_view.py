@@ -232,6 +232,35 @@ class View3D(BrowserCase):
         self.assertEqual(self.lib, [])
         self.assert_clean()
 
+    def test_without_webgl_from_the_front_page(self):
+        # the switch kept from before (a browser whose WebGL went away) says so too; the page works
+        page = self._page(init_script=NO_WEBGL)
+        self.goto(page)
+        page.click('#t3d')
+        self.assertEqual(page.inner_text('#t3d-no'), '3D is not available on this computer.')
+        self.assertFalse(page.is_checked('#t3d'))
+        self.screenshot(page, 'k97-no-webgl', full_page=False)
+        page.click('[data-way-kind="scratch"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.wait_for_selector('#f-q-scratch_look')
+        self.assertTrue(page.is_checked("input[data-chip='fault_kind'][data-v='\"scratch\"']"))
+        page.wait_for_function("() => Object.keys(sessionStorage).length > 0")
+        page.wait_for_timeout(600)
+        page.evaluate("""() => Object.keys(sessionStorage).forEach(k => {
+            try { const o = JSON.parse(sessionStorage[k]);
+              if (o && typeof o === 'object' && 'values' in o) { o.view3d = true; sessionStorage[k] = JSON.stringify(o); }
+            } catch (e) { /* another entry */ } })""")
+        page.reload()
+        page.wait_for_selector('#t3d-no:not([hidden])')
+        self.assertFalse(page.is_checked('#t3d'))
+        self.assertTrue(page.is_disabled('#t3d'))
+        page.wait_for_selector('#f-q-scratch_look')
+        self.open_run(page, self.ids[DEMO])
+        self.assertEqual(page.locator('#onmill, .m3d, canvas').count(), 0)
+        self.assertGreater(page.locator('#shortlist').count(), 0)
+        self.assertEqual(self.lib, [])
+        self.assert_clean()
+
     # ------------------------------------------------------------------ colours, bands, labels
     def _result(self, size=SIZE, demo=DEMO, **media):
         page = self.open_page(size)
@@ -574,6 +603,25 @@ class SetupOnTheMill(BrowserCase):
         page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]')
         self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), sv['passes'][0]['label'])
         self.assertEqual(self._status(page), expected_status(sv, sv['passes'][0]['label']))
+        self.assert_clean()
+
+    def test_break_indicators_colour_nothing(self):
+        # rules of thumb, not limits: the parts keep the status of the limit rows whatever they say
+        page = self._open()
+        sv = self.view['setup_view']
+        self.assertTrue(sv['break_indicators']['available'])
+        self.assertGreater(page.locator('[data-brow]').count(), 0)
+        self.assertEqual(page.locator('[data-brow][data-m3ds-row], [data-brow] [data-m3ds-row]').count(), 0)
+        for i, p in enumerate(sv['passes']):
+            page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()
+            self.assertEqual(self._status(page), expected_status(sv, p['label']))
+        page.click('#m3d-side [data-m3d-place="unwind"]')
+        text = page.inner_text('#m3d-side')
+        for c in sv['break_indicators']['checks']:
+            self.assertNotIn(c['name'], text)
+        before = page.get_attribute(M3D, 'data-m3d-place')
+        page.locator('#passpanel [data-brow]').first.click()         # nor does one light a part
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), before)
         self.assert_clean()
 
     def test_a_part_lists_its_rows(self):
@@ -1040,7 +1088,10 @@ class StepsAndFaults(BrowserCase):
         page.wait_for_load_state('networkidle')
 
     def _chip(self, page, qid, v):
-        page.check(self.CHIP.format(qid, v))
+        if page.locator(f'select[data-select="{qid}"]').count():     # many answers: a list, not chips
+            page.select_option(f'select[data-select="{qid}"]', value=v)
+        else:
+            page.check(self.CHIP.format(qid, v))
         page.wait_for_load_state('networkidle')
 
     def _pick(self, page, i):
@@ -1246,6 +1297,72 @@ class StepsAndFaults(BrowserCase):
         self.assertEqual(page.locator('[data-m3dv]').count(), 0)       # no spacing to draw for this kind
         self._every_cause(page, 'edge')
         self.assertLessEqual(self.sideways_overflow(page), 0)
+
+    def _from_front(self, kind, size=SIZE):
+        page = self.open_page(size)
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        page.click(f'[data-way-kind="{kind}"]')
+        page.wait_for_selector('.progress [data-step="see"][aria-current="step"]')
+        page.wait_for_load_state('networkidle')
+        self._ready(page)
+        page.mouse.move(2, size['height'] // 2)
+        return page
+
+    def test_a_kind_from_the_front_page(self):
+        for kind, (draw, _, _) in bpl.MILL_FAULT_KINDS.items():
+            page = self._from_front(kind)
+            seen = '' if draw == 'none' else draw
+            page.wait_for_selector(f'.m3d[data-m3d="see"][data-m3dq-seen="{seen}"]')
+            text = page.inner_text('#m3d-side')
+            self.assertIn(bf.KIND_SHORT[kind], text)
+            self.assertIn(bpl.MILL_FAULT_NOTES.get(kind, ''), text)
+            self.assertIn('not a simulation of your mill', page.inner_text('.m3d .m3d-honest'))
+            self.assertTrue(page.is_checked(self.CHIP.format('fault_kind', f'"{kind}"')))
+            self.assertLessEqual(self.sideways_overflow(page), 0, kind)
+            page.wait_for_timeout(600)                 # the switch is kept over a reload
+            page.reload()
+            self._ready(page)
+            self.assertTrue(page.is_checked('#t3d'))
+            page.close()
+
+    def test_an_answer_changes_the_drawing(self):
+        for kind, (qid, shapes) in bpl.MILL_FAULT_SHAPES.items():
+            page = self._from_front(kind)
+            draw = bpl.MILL_FAULT_KINDS[kind][0]
+            page.wait_for_selector(f'.m3d[data-m3dq-seen="{draw}"]:not([data-m3dq-s-shape])')
+            for v, shape in shapes.items():
+                self._chip(page, qid, f'"{v}"')
+                page.wait_for_selector(f'.m3d[data-m3dq-seen="{draw}"][data-m3dq-s-shape="{shape}"]')
+            page.close()
+
+    def test_the_later_kinds(self):
+        for kind, answers in (('coil', [('coil_look', '"tower"')]),
+                              ('thickness', [('thickness_pattern', '"drift"')]),
+                              ('scratch', [('scratch_look', '"short_dashes"')]),
+                              ('spots', [('spot_look', '"dark_film"')]),
+                              ('wrinkle', [('fold_direction', '"at_angle"')]),
+                              ('matt_side', [('matt_look', '"bright_spots"')]),
+                              ('after_anneal', [('anneal_look', '"stuck_laps"')])):
+            page = self._from_front(kind)
+            self._fault(page, kind, answers)
+            draw = bpl.MILL_FAULT_KINDS[kind][0]
+            self.assertEqual(self._data(page)['m3dqSeen'], '' if draw == 'none' else draw)
+            self._every_cause(page, kind)
+            text = page.inner_text('#m3d-side')
+            self.assertIn(bpl.MILL_FAULT_NOTES[kind], text)
+            self.assertIn('the place shown is our reading, not computed', text)
+            self.assertLessEqual(self.sideways_overflow(page), 0, kind)
+            page.close()
+
+    def test_scratches_at_a_roll_pitch(self):
+        page = self._from_front('scratch')
+        self._fault(page, 'scratch', [], (600, 850))
+        view = self.summary_of(page.url.split('run=')[1].split('&')[0])['fault_view']['mill3d']['marks']
+        self.assertTrue(view['available'], view)
+        page.click('[data-m3dv="marks"]')
+        page.wait_for_selector(f'.m3d[data-m3dv-on="marks"][data-m3d-place="{view["place"]}"][data-m3d-cause="dirty_roll"]')
+        self._plain_first(page, view)
 
     def test_plain_words_before_the_models_name(self):
         page = self.open_page(SIZE)

@@ -86,11 +86,14 @@ class Counts(unittest.TestCase):
         # 225 -> 227 and 140 -> 142; this package's questions are still not among them
         # issue 95 then added the four history questions to step 1: 31 -> 35
         # and three ironing-roll questions to "The coil": 227 -> 230 mill questions, 142 -> 145;
-        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43
-        self.assertEqual(counts, {'see': 43, 'rolling': 44, 'mill': 230})
+        # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43;
+        # its rank 6 ten questions of the coil, thickness and scratches: 43 -> 53;
+        # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing: 53 -> 66
+        # issue 95 rank 4 the flatness target and its edge value: 230 -> 232, 145 -> 147
+        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
-        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 145)
+        self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
 
     def test_folds_and_sub_heading(self):
         ids = [g[0] for g in bpl.SETUP_MILL_FOLDS]

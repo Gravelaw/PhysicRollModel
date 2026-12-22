@@ -42,7 +42,7 @@ study. Whether this folder stays in the final pull request is to be decided when
 | `prototypes/real-machine/`, `prototypes/idealisations-audit/` | The SPEC30 planner's prototypes (`rm*_*.py`, shared helpers in `rm_common.py`, output `real_machine.out`, cited `[RM n]` in the brief) and the scripts of the [idealisations audit](../../research/band-screening-2026-11/idealisations-against-real-mills.md) (`ia_runs.py`, `ia_checks.py`, output `ia_audit.out`). None of them writes into the repository; those that run the engine import `physicroll` read-only. |
 | `prototypes/what-else-research/`, `prototypes/beyond-band-diagnosis/` | Check scripts of the two notes on what else the tool could simulate ([what-else-to-simulate.md](../../research/band-screening-2026-11/what-else-to-simulate.md), [beyond-band-diagnosis.md](../../research/band-screening-2026-11/beyond-band-diagnosis.md)). |
 | `../../../packaging/echarts/` | Outside this folder: the recipe of the vendored chart library (SPEC28 package 10.2): `build.py` runs `npm ci` and esbuild on `entry.js` and writes `physicroll/_resources/vendor/echarts.min.js` (ECharts 6.1.0, a custom build of 701,191 bytes); `build.py --check` rebuilds into a temporary folder and fails when the result differs from the committed file. Node is needed only for this, never to build or run the app. |
-| `../../../packaging/three/` | Outside this folder: the recipe of the vendored 3D library (issue 97, the 3D view prototype), made the same way: `build.py` runs `npm ci` and esbuild on `entry.js` and writes `physicroll/_resources/vendor/three.min.js` (three.js 0.183.2 from the npm registry, the parts the view uses, 519,569 bytes, SHA-256 `3a7ba10c…eca107`, pinned in `tests/test_band_app_3d.py`) with `three.LICENSE` (MIT); `build.py --check` fails when the committed file differs. The page loads it only when the 3D view is turned on. |
+| `../../../packaging/three/` | Outside this folder: the recipe of the vendored 3D library (issue 97, the 3D view; the written exception is SPEC28 A13), made the same way: `build.py` runs `npm ci` and esbuild on `entry.js` and writes `physicroll/_resources/vendor/three.min.js` (three.js 0.183.2 from the npm registry, the parts the view uses, 519,569 bytes, SHA-256 `3a7ba10c…eca107`, pinned in `tests/test_band_app_3d.py`) with `three.LICENSE` (MIT); `build.py --check` fails when the committed file differs. The page loads it only when the 3D view is turned on. |
 | `app-page-sources/` | The guided app's page sources (script parts `0*.js`, `app.css`) and `build.py`, which joins them into `physicroll/band_app_assets.py` (needs `node` for a syntax check). The built file is what the package ships; change the sources and rebuild, do not edit the built file. |
 | `verify_additive.py` | Compares the working-tree artifacts with the last commit and reports added, grown, changed and removed paths. Run from the repository root. |
 | `verify_tests.sh` | Runs the band test modules in eight parallel groups (group g the SPEC29 modules, group h the SPEC30 modules) and the smoke script; every `test_band_*`, `test_setup_*`, `test_reject_*`, `test_coil_*`, `test_along_coil*`, `test_recipe_*`, `test_thin_*`, `test_spray_layout*`, `test_literature_*` and `test_real_*` module must be named in it (`tests/test_setup_check.py`). Run from the repository root. |
@@ -60,6 +60,15 @@ result control, amendment A12); `SPEC29.md` (all nineteen packages built, after 
 Decisions taken on the open decisions of `SPEC17.md` section 3: all as the planner chose. In
 addition, the flag `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` stays set in the battery-foil demo (the
 brief's sentence that no conditional flag is set there was wrong).
+
+## The app's name and front page (issue 99)
+
+The app was renamed from "Band Screening" to **PhysicRoll**, "Screening for aluminium cold and foil
+rolling". The name and its standing lines are in `physicroll/app_name.py` only; the page reads them
+from `/api/meta` (`engine.app`). Module, schema and API names, the program file, the installer's
+`AppId` and mutex, and the stored formats did not change. The front page was rebuilt with the same
+two ways in: the kinds of fault as buttons (from the question `fault_kind`), and what a set-up check
+covers (`band_plain.SETUP_COVERS`). The briefs in this folder keep the earlier name as written.
 
 ## Standing requirement for the guided app (owner, 2026-11-20)
 

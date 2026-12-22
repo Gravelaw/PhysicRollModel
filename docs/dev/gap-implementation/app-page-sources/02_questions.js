@@ -226,6 +226,11 @@
   // SPEC26 package 3: a field's hint (band_plain) as its label's tooltip (the first sentence) and,
   // for the route, all of them in one fold under the table
   function firstSentence(t) { var m = /^(.*?[.;:])(\s|$)/.exec(t || ''); return m ? m[1].replace(/[;:]$/, '.') : (t || ''); }
+  // issue 95 (rank 8): a column of a list in the words of the kind of fault chosen
+  function qFields(q) {
+    var kw = kindWords(q), own = kw && kw.fields;
+    return !own ? q.fields : q.fields.map(function (f) { return own[f.name] ? Object.assign({}, f, {label: own[f.name]}) : f; });
+  }
   function fieldLabel(f) {
     var lab = esc(f.label) + (f.unit_label ? ' (' + esc(f.unit_label) + ')' : '');
     return f.hint ? '<span class="mark flabt" tabindex="0" data-tip="' + esc(firstSentence(f.hint)) + '" title="' + esc(firstSentence(f.hint)) + '">' + lab + '</span>' : lab;
@@ -240,12 +245,13 @@
     // SPEC29 package 19: the rows of the spray header (nine fields with the blocks) as one block
     // per row on every width, so no column hides at the side
     var h = '<div class="scrollbox"><table class="listedit' + (route ? ' routeedit' : '') + (q.id === 'spray_rows' || q.id === 'idle_rolls' ? ' rowsedit' : '') + '"' + (route ? ' style="--nf:' + (q.fields.length - 1) + '"' : '') + '><thead><tr>';
-    q.fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
+    var fields = qFields(q);
+    fields.forEach(function (f) { h += '<th scope="col">' + fieldLabel(f) + '</th>'; });
     if (q.id === 'route') { h += '<th scope="col">' + (isSetup() ? 'Under study' : 'Bands show') + '</th>'; }
     h += '<th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>';
     rows.forEach(function (row, i) {
       h += '<tr>';
-      q.fields.forEach(function (f, k) {
+      fields.forEach(function (f, k) {
         var v = row[f.name], a = ' data-list="' + q.id + '" data-row="' + i + '" data-field="' + f.name + '"';
         // the field's label for the phone layout (one block per entry, labelled fields)
         var tdo = f.hint ? '<td class="' + (k === 0 && f.kind === 'text' ? 'lname' : 'lf') + '"><span class="flab">' + fieldLabel(f) + '</span>' :

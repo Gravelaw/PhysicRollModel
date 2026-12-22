@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WIN = ROOT / 'packaging' / 'windows'
 EXAMPLES = band_app.load_worked_examples(ROOT / 'scenarios')
 TEN = [f for _, f, _, _ in bpl.WORKED_EXAMPLES + bpl.SETUP_EXAMPLES]
-DESKTOP = {'version': 'test', 'build': None, 'data_folder_name': 'Band Screening',
+DESKTOP = {'version': 'test', 'build': None, 'data_folder_name': 'PhysicRoll',
            'window': 'none'}
 
 
@@ -73,23 +73,23 @@ class FolderTests(unittest.TestCase):
     def test_data_folder_from_localappdata(self):
         got = bdk.data_folder({'LOCALAPPDATA': r'C:\Users\op\AppData\Local'}, 'win32',
                               home='/h')
-        self.assertEqual(got, Path(r'C:\Users\op\AppData\Local') / 'Band Screening')
+        self.assertEqual(got, Path(r'C:\Users\op\AppData\Local') / 'PhysicRoll')
 
     def test_data_folder_without_localappdata(self):
         self.assertEqual(bdk.data_folder({}, 'win32', home='/h'),
-                         Path('/h') / 'AppData' / 'Local' / 'Band Screening')
+                         Path('/h') / 'AppData' / 'Local' / 'PhysicRoll')
 
     def test_data_folder_elsewhere(self):
         self.assertEqual(bdk.data_folder({'XDG_DATA_HOME': '/x'}, 'linux', home='/h'),
-                         Path('/x') / 'band-screening')
+                         Path('/x') / 'physicroll')
         self.assertEqual(bdk.data_folder({}, 'darwin', home='/h'),
-                         Path('/h') / '.local' / 'share' / 'band-screening')
+                         Path('/h') / '.local' / 'share' / 'physicroll')
 
     def test_default_runs_folder_is_created(self):
         tmp = Path(tempfile.mkdtemp(prefix='band-desktop-'))
         self.addCleanup(shutil.rmtree, tmp, True)
         data, runs, window = bdk.resolve(Args(), {'XDG_DATA_HOME': str(tmp)}, 'linux', tmp)
-        self.assertEqual(runs, tmp / 'band-screening' / 'runs')
+        self.assertEqual(runs, tmp / 'physicroll' / 'runs')
         self.assertTrue(runs.is_dir())
         self.assertEqual(window, bdk.AUTO_WINDOW)
 
@@ -708,7 +708,7 @@ class ProgramTests(unittest.TestCase):
         text = (data / 'logs' / 'band-app.log').read_text(encoding='utf-8')
         self.assertIn(f'started: address http://127.0.0.1:{port}/', text)
         self.assertIn('quit asked from the page', text)
-        self.assertIn('Band Screening stopped', text)
+        self.assertIn('PhysicRoll stopped', text)
         self.assertNotIn('Traceback', text)
         self.assertTrue((tmp / 'r').is_dir())
 
@@ -866,6 +866,8 @@ class PackagingTests(unittest.TestCase):
                          [pid for pid, _, _, _ in bpl.WORKED_EXAMPLES + bpl.SETUP_EXAMPLES])
         self.assertEqual(smoke.APP_NAME, bdk.APP_NAME)
         self.assertEqual(smoke.POSIX_DATA_NAME, bdk.POSIX_DATA_NAME)
+        self.assertEqual((smoke.OLD_APP_NAME, smoke.OLD_POSIX_DATA_NAME),
+                         (bdk.OLD_APP_NAME, bdk.OLD_POSIX_DATA_NAME))
         self.assertEqual(smoke.EDGE_GRACE_S, bdk.EDGE_GRACE_S)
         self.assertEqual((smoke.LOCK_NAME, smoke.LOCK_LINE_BYTES),
                          (bdk.LOCK_NAME, bdk.LOCK_LINE_BYTES))
@@ -880,7 +882,7 @@ class PackagingTests(unittest.TestCase):
         iss = (WIN / 'band-app.iss').read_text(encoding='utf-8')
         self.assertIn('AppId={' + smoke.APP_ID + '\n', iss)
         self.assertIn('PrivilegesRequired=lowest', iss)
-        self.assertIn(r'DefaultDirName={autopf}\Band Screening', iss)
+        self.assertIn(r'DefaultDirName={autopf}\PhysicRoll', iss)
         self.assertIn('AppName=' + bdk.APP_NAME, iss)
         self.assertEqual(smoke.data_folder(Path('/d')).name,
                          bdk.data_folder({}, sys.platform).name)
@@ -938,6 +940,7 @@ class PackagingTests(unittest.TestCase):
         # smoke S11 compare neither; packaging/build_info.py says why)
         self.assertEqual(bi.file_version('0.3.0rc1'), '0.3.0.0')
         self.assertEqual(bi.file_version('0.3.0'), '0.3.0.0')
+        self.assertEqual(bi.file_version('0.4.0rc1'), '0.4.0.0')
         self.assertEqual(bi.file_version('0.3.1b2'), '0.3.1.0')
         self.assertEqual(bi.file_version('1.2'), '1.2.0.0')
         self.assertEqual(bi.file_version('1.2.3.4.5'), '1.2.3.4')

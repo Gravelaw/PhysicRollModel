@@ -2023,6 +2023,75 @@ result, the recipe's proposal (its record says so) and the search for sources of
 value. Without the coil inputs the block reads not computed and nothing moves. A screening
 estimate, not compared with a mill.
 
+**Strip break indicators** (issue 95; register L-SET-14 to L-SET-16; `break_indicators.py`). The
+block `setup_check.break_indicators` sets rules of thumb beside each checked pass. It is formed
+last, from the finished rows, and nothing reads it: `status_counts`, `weakest`, the flags and the
+sensitivity run are the same with and without it. Per pass `passes[].rows[]`, each with a
+`status` of its own (`IN_A_PUBLISHED_BAND`, `STATED_FACT`, `SEE_THE_ROW`, `NOT_ASSESSED` with the
+reason), its `share`, `share_range` where two estimates differ, and `band`:
+
+- `entry_tension_share`, `exit_tension_share`: the tension over the strip's strength, in the
+  bands of a manual for cluster mills on steel [PG-SENDZ EX]: up to 20 % usual, 20 to 30 % when
+  conditions allow, 30 to 50 % high, above 50 % extreme.
+- `edge_tension_share`: the exit tension plus the deviation of the row `edge_tension`, at the
+  tighter edge, per level of the roll model.
+- `ramp_tension_share`: the set tension of a reel plus the largest tension error of the along-coil
+  block that raises it while speeding up or slowing down, without and with inertia compensation.
+- `chatter`: a pointer to the row `chatter_marks`.
+- `trim_reduction` (only with `stock.trim_thickness_m`): 1 - h_exit / h_trim, a fact; no
+  threshold is published.
+
+The strength (`passes[].strength`) is uniaxial, as the rule is on the yield point: the hardening
+law's flow stress before the pass (entry tension) and after it (the others) where that law sets
+the flow stress, without the rate and temperature factor of the roll gap; else the mean flow
+stress of the pass for all, and the row says which way that errs. `stock` sets the entered stock
+beside two producers' printed requirements [PG-LIY15, PG-WANG20 EX]: thickness within ±3 %
+(strict ±2 %; `disturbances.stock_thickness_fraction`, only when entered), flatness within 15
+I-units, crown within 1 % of the thickness. On the along-coil worked example F2 has 21.1 %
+(entry), 23.3 % (exit) and 24 to 42.1 % in the speed changes (with and without inertia
+compensation).
+
+**Output and drive energy** (issue 95 rank 7; register L-SET-17, L-SET-18; `output_energy.py`). The
+block `setup_check.output_energy` is formed after the break indicators and, like them, read by
+nothing else. With the density `rho` = 2700 kg/m³, the width `w`, the exit thickness `h`, the exit
+speed `u` and the coil mass `m`, per checked pass (`passes[]`) and for the route (`route`):
+
+- `strip_length_out_m` = m / (rho w h) and `rolling_time_s` = length / u; where the along-coil block
+  has a timeline for the pass, the strip it rolls and its total time (`time_from`).
+- `output_t_per_h` = the mass rolled over that time; `output_with_handling_t_per_h` (only with
+  `setup_check.handling`) = over the rolling time plus the handling time, once per pass.
+- `energy.mill_drive_kwh_per_t` = `mill_limits.passes[].motor_power_w` / (rho w h u), the low and the
+  high value (they differ where a logged force gives a friction range);
+  `energy.rewind_reel_kwh_per_t` = exit tension / rho; `energy.together_kwh_per_t` their sum;
+  `energy.unwind_reel_braking_kwh_per_t` = entry tension / rho, given and not taken off.
+
+The coil (`coil`) is the entry coil of the first computed timeline, else the wound coil of
+`width_model.coil`, the same on every pass; without either the time is per kilometre
+(`rolling_time_s_per_km`) and the length is null. The route adds the times and the energies; a pass
+without an energy leaves the route's `NOT_ASSESSED`. On the set-up example the mill drive needs 16.3,
+12.6, 18.9, 22.5 and 29.2 kWh per tonne on S1 to F2 and the rewind reel 3.6 to 4.3, together 119 for
+the route, against published foil plant totals of 1000 to 2000 [PG-EAA18, PG-EAA25 FT; PG-GB21351
+EX]; F2 rolls 2.1 t/h.
+
+**Surface for coating** and **final anneal** (issue 95 rank 9; register L-SET-20 to L-SET-23;
+`after_mill.py`). Two blocks formed last, read by nothing else, each present only where it applies:
+
+- `setup_check.surface_for_coating`, for the three battery collector foils. `wetting`: the
+  requirement of the reject register, the published lines that move the wetting value (`movers[]`
+  with `text`, `read`, `sources` and `applies`, which the inputs `corona_at_slitter` and
+  `time_to_coating_s` set), and no predicted value. `roughness`: `foil_roughness_m`, the roll
+  roughness entered (`tribology.surface_finish`, else `lubrication`), taken as about equal after one
+  pass [PK-S3, PK-S27], and its `relation` (`BELOW`, `INSIDE`, `ABOVE`) to the claim Ra 0.15 to 2.0 µm
+  [P4-US974 EX]; `NOT_ENTERED` without one or with a starting point's typical value.
+- `setup_check.final_anneal`, for an annealed product (`annealed_from`: `ENTERED_TEMPER` or
+  `CATALOGUE`). The rule 0.1 <= w / sqrt(Ra t) <= 0.6 [GP-D2 EX], w the width in m, Ra the mean of
+  both faces in µm, t in hours, read as `time_range.time_s` = [w² / (0.36 Ra), w² / (0.01 Ra)] hours
+  in seconds; Ra is the strip roughness entered, else the roll's (both Rq, read as Ra). For w = 1.2 m
+  and Ra = 0.2 µm: 20 to 720 h. `temperature.status` is `BELOW_THE_END_POINT`,
+  `AT_OR_ABOVE_THE_END_POINT`, `MORE_THAN_100_K_ABOVE` or `ONE_NOT_ENTERED`; `time.status` is
+  `SHORTER`, `INSIDE`, `LONGER` or `NO_RANGE`; `facts[]` are the published lines on sticking and
+  stains.
+
 ### 3.14.1 Along the coil
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
@@ -2377,6 +2446,22 @@ no lateral compression, so where troughs start is not known. Against the ±3 % t
 tail only, over 15 m of strip: with the gap open the gauge leaves it between 10 % and 25 % of the
 entry tension, with the work rolls touching it stays within it down to no entry tension. The
 placeholder end is refused at the tail speed of 0.3 m/s at every tension.
+
+**Head and tail outside the thickness tolerance** (issue 95 rank 7; register L-SET-19;
+`output_energy.py`). `setup_check.off_gauge_length` (not supplied without this block) counts, for
+the last checked pass, the strip of the threading, the two ramps and the tail where the thickness
+change of the speed states (`held_screw`, with the bearing film where entered) is larger than the
+tolerance the reels' gauge error uses (the entered one, else the tightest catalogue class). The
+change between two computed speeds is a straight line, and a ramp from u1 to u2 at the rate a holds
+(u2² - u1²) / (2 a) of strip. Per friction end (`passes[].ends[]`): `outside_m` and `outside_share`,
+each the range over the two gauge responses, and `no_thickness_m` for speeds without a computed
+state. It is the length if the control did not correct it. With only the friction-held end, on an
+earlier pass, or before a doubled last pass it reads `NOT_ASSESSED` with the reason. On this example,
+against ±3 %: nothing with friction held; with the placeholder law 134 to 143 m (0.34 to 0.36 % of
+the coil) and 65 m more without a thickness, of 233 m rolled in those phases. Beside it stand 0.24 %
+of one foil-stock coil with its control on [TM-LC20 VP] and 0.5 to 0.7 % on a steel tandem mill
+[PG-AND81 FT]. The row "Thickness change at a speed change" is separate: it takes the size of the
+speed change you enter.
 
 ### 3.14.2 A recipe: proposed and checked
 
@@ -3014,6 +3099,9 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `doubled_inputs` | null (absent from the validated case) or an object (SPEC29 package 14, "Rule rows of the doubled pass"): `provenance` (required), `partner_sheet_entry_thickness_m`, `partner_sheet_exit_thickness_m` (the other sheet of the doubled pass; the route's gauges are the first sheet's; above 0 and below 1 mm, the exit below the entry), `sheets` (a whole number from 2 to 6; more than two is refused as not modelled), `finishing_roll_ra_m` (the finishing work roll's roughness Ra, above 0 and below 5 µm). Each null unless entered; none has a default. Read only by the rule rows of `setup_check.doubled_pass` (and `sheets` by its estimate) | m, sheets | the plant's doubled-pass practice: the two sheets' gauges, the pack, the finishing roll's grinding |
 | `roll_set` (top level, SPEC30 package 9) | null (absent from the validated case) or `{work_roll_diameters_m: [top, bottom] or null, backup_roll_diameters_m: [top, bottom], ground_on: ISO date (optional), provenance}`: the rolls in the mill today. One source: `pass.work_roll_radius_m` must be half the mean of the work pair, `kinematics.backup_roll_diameter_m` the mean of the backup pair and `width_model.roll_stack.backup_roll_diameter_m` null or that mean (refused otherwise, naming the key and the value). With two rolls that differ the mark rules test each roll and keep the better one; the catalogue lists each backup roll; a work pair more than 50 µm apart is marked; the roll gap and the stack take the means | m | the grinding card |
 | `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
+| `stock` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Strip break indicators"): `flatness_i_units` [0, 10000], `crown_fraction` [0, 0.5] (the larger of crown and wedge as a share of the thickness), `trim_per_side_m` [0, 1], `trim_thickness_m` (0, 0.1] (the thickness at the last edge trim), each null unless entered, and `provenance` (required with a value). Read only by `setup_check.break_indicators` | I-units, shares, m | the stock's certificate; the trimming line's record |
+| `handling` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Output and drive energy"): `time_s` [0, 100000] (the time the mill stands between two coils, the same for every pass) and `provenance` (required with a value). Read only by `setup_check.output_energy` | s | the production log |
+| `after_mill` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Surface for coating and final anneal"): `corona_at_slitter` (true / false), `time_to_coating_s` [0, 1e9], `oil_distillation_end_point_k` [350, 800], `anneal_temperature_k` [300, 900], `anneal_time_s` (0, 1e8] and `provenance` (required with a value). The first two are read only by `setup_check.surface_for_coating`, the others only by `setup_check.final_anneal` | s, K | the slitter and furnace records; the rolling oil's data sheet |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -3314,7 +3402,10 @@ whether the shapemeter corrects for strip temperature.
 `measurement.shapemeter`): `valve_levels` (the steps a valve can take: two for on / off, 21 for
 5 % steps), `initial_level`, `minimum_on_time_s`, `minimum_off_time_s`, `dead_band_i_units`,
 optional `control_zone_nozzles`, `integral_gain`, `control_interval_s`, `low_order_removed`,
-`target_i_units`, `supplied_actuators` (influence vectors of bender or tilt, measured or from a
+`target_i_units` (one value per shapemeter zone, positive = longer, loose) or, instead of it,
+`target_edge_i_units` (above 0 to 200: how much looser the strip edges are than the middle; the
+engine makes the zone values of it, a parabola with its mean removed, and reports them under
+`target`; an analyst choice), `supplied_actuators` (influence vectors of bender or tilt, measured or from a
 roll-stack model; not modelled here), `horizon_s`, `shapemeter_distance_m`,
 `display_time_constant_s`, `include_local_sources`, `bending_from_roll_stack` (true / false,
 default false; SPEC23 package 4, section 7.12: the bender as a computed actuator from

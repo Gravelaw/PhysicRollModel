@@ -1,7 +1,7 @@
-Band Screening: third-party notices
+PhysicRoll: third-party notices
 ===================================
 
-Band Screening (the PhysicRollModel band app) is licensed under the Apache License 2.0 (the file
+PhysicRoll (the PhysicRollModel band app) is licensed under the Apache License 2.0 (the file
 LICENSE). The installed program also carries the third-party software listed below. Nothing in
 it connects to the internet.
 
@@ -55,7 +55,8 @@ SQLite (sqlite3.dll; only if a build collects it)
   Licence: public domain.  https://www.sqlite.org/copyright.html
 
 Apache ECharts 6.1.0 (physicroll/_resources/vendor/echarts.min.js; the charts of the result
-pages, SPEC28 package 10.2: the one vendored file the band app allows, by a written exception)
+pages, SPEC28 package 10.2: the first of the two vendored libraries the band app allows, each by a
+written exception)
   Licence: Apache License 2.0; its NOTICE ships beside it.
   Files beside it: echarts.LICENSE, echarts.NOTICE (from the npm package echarts@6.1.0: LICENSE,
   NOTICE).  https://echarts.apache.org/
@@ -70,7 +71,8 @@ pages, SPEC28 package 10.2: the one vendored file the band app allows, by a writ
     echarts.LICENSE-d3 (from the npm package echarts@6.1.0: licenses/LICENSE-d3).
   The page loads it from the app itself (/vendor/echarts.min.js); it fetches nothing.
 
-three.js 0.183.2 (physicroll/_resources/vendor/three.min.js; the 3D view of the mill, issue 97)
+three.js 0.183.2 (physicroll/_resources/vendor/three.min.js; the 3D view of the mill, issue 97,
+SPEC28 amendment A13: the second of the two vendored libraries)
   Licence: MIT. File beside it: three.LICENSE (from the npm package three@0.183.2: LICENSE).
   https://threejs.org/
   Source: the npm registry tarball https://registry.npmjs.org/three/-/three-0.183.2.tgz

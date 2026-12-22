@@ -105,8 +105,8 @@
         ['Tightest', m3dvSigned(least) + ' I-units at ' + m3dvEdge(sum, d.z_m[b])]]) + '<p class="small">Places are from the strip edge nearest nozzle 1.</p>';
     },
     marks: function (sum, d) {
-      return '<p>' + (d.shape === 'holes' ? 'Holes' : 'Marks') + ' repeat along the exit strip at the spacing that fits <strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
-        (d.source ? '<p class="small soft" data-m3dv-engine="1">' + esc(m3dWords().engine_name) + ': ' + esc(d.source) + '</p>' : '') + (d.shape === 'holes' ? '<p class="small">Drawn in the middle of the strip: their place across the width is not asked.</p>' : '') + m3dvList([
+      return '<p>' + (d.shape === 'holes' ? 'Holes' : d.shape === 'none' ? 'Lines' : 'Marks') + ' repeat along the exit strip at the spacing that fits <strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
+        (d.source ? '<p class="small soft" data-m3dv-engine="1">' + esc(m3dWords().engine_name) + ': ' + esc(d.source) + '</p>' : '') + (d.shape === 'holes' ? '<p class="small">Drawn in the middle of the strip: their place across the width is not asked.</p>' : d.shape === 'none' ? '<p class="small">Each line stands for one repeat; the fault itself is not drawn.</p>' : '') + m3dvList([
         ['Scale', m3dvMarksScale(d)], ['Model spacing', m3dvPitch(d.pitch_m)], ['You entered', m3dvPitch(d.observed_pitch_m) + (isNum(d.observed_at_exit_speed_m_s) ? ' at ' + sig(d.observed_at_exit_speed_m_s, 3) + ' m/s' : '')],
         d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]);
     },
@@ -220,7 +220,7 @@
       var T = window.THREE, D = V3.dims, w = m3dvDrawnMarks(d), P = V3.path.slice(V3.pathGap), len = m3dLengths(P), n = Math.max(1, Math.floor(len.total / w.gap)), ink = m3dPal().band;
       var mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({color: ink}), n);
       mesh.userData.place = 'strip'; mesh.frustumCulled = false; ov.group.add(mesh);
-      ov.dot = d.shape === 'holes';
+      ov.dot = d.shape === 'holes' || d.shape === 'scratches';
       ov.marks = {dot: ov.dot, mesh: mesh, n: n, gap: w.gap, P: P, len: len, t: 0};
       // a roll's own marks: that many round it, turning with it
       var k = d.marks_per_turn, rolls = d.place === 'work_rolls' || d.place === 'backup_rolls' ? V3.parts[d.place].slice(0, 2) : [];
@@ -235,7 +235,7 @@
       }
       ov.place = d.place; ov.name = d.cause_name;
       ov.data = Object.assign(ov.data || {}, {pitch: d.pitch_m, gap: w.gap, every: w.every, place: d.place});
-      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between ' + (ov.dot ? 'holes' : 'marks') + '</b><span>' + m3dvMarksScale(d) + '</span>';
+      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between ' + (d.shape === 'holes' ? 'holes' : d.shape === 'none' ? 'lines' : 'marks') + '</b><span>' + m3dvMarksScale(d) + '</span>';
       m3dvMarks(ov.marks, 0);
     },
     chatter: function (ov, sum, d) {

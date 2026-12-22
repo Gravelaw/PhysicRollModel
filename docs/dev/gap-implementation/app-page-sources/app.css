@@ -26,8 +26,11 @@ white-space:nowrap}
 /* layout */
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:12px 16px;
 border-bottom:1px solid var(--line);background:var(--card)}
-.topbar .brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.topbar .brand{display:flex;flex-direction:column;min-width:0}
 .topbar .brand small{color:var(--soft)}
+.topbar h1{margin:0}
+.topbar .appline{flex:1 1 17rem;max-width:25rem;margin:0 auto 0 0;font-size:.82rem;line-height:1.35;color:var(--soft);
+border-left:3px solid var(--orange);padding:.05rem .6rem}
 .wrap{max-width:1180px;margin:0 auto;padding:16px}
 .btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);
 background:var(--card);border-radius:6px;padding:.45rem .8rem;min-height:40px}
@@ -293,7 +296,8 @@ svg .spray{opacity:.11}
 @media print{.noprint{display:none!important}.trust details{display:block}.trust details>summary{display:none}
 .trust details>*{display:block!important}.detail{display:none}}
 @media (max-width:860px){.runbar{padding:8px 12px;gap:.4rem .6rem}.runbar .msg{flex-basis:100%;font-size:.82rem;order:3}
-.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small{display:none}
+.progress .short{display:inline}.topbar{padding:10px 12px}.topbar h1{font-size:1.1rem}.topbar small,.topbar .appline{display:none}
+.topbar .brand{margin-right:auto}
 .wrap{padding:12px}.card{padding:12px}}
 .progress .short{display:none}
 @media (max-width:860px){.runbar .seg label{padding:.3rem .5rem}.runbar .btn.primary{padding:.45rem .7rem}
@@ -407,14 +411,25 @@ svg .bender{fill:none;stroke:var(--orange);stroke-width:2.4}
 --out:#fca5a5;--out-bg:#3a1414;--dep:#fdba74;--dep-bg:#3a1f0b;--na:#d1d8e3;--na-bg:#242c39;
 --more:#7fb0ff;--less:#ff9a62;--free:#5fd4e6;--end:#fbbf24;--track:#465163;--now:#f3f4f6;
 --ends:#2a1d0c;--ends-line:#b77412}}
-.front{max-width:900px}
-.front-q{font-size:1.6rem;margin:1.2rem 0 .8rem}
-.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:.4rem 0 1rem}
-.way{display:flex;flex-direction:column;gap:.5rem;text-align:left;border:2px solid var(--line);border-radius:10px;
-padding:14px;background:var(--card);min-height:100%}
-.way:hover{border-color:var(--ink)}.way[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--orange) inset}
-.way svg{width:100%;max-width:320px;height:auto;display:block}
-.way .t{font-weight:700;font-size:1.15rem}.way .s{color:var(--soft)}
+.front{max-width:1180px}
+.front-lead{font-size:1.1rem;max-width:56rem;margin:.5rem 0 .2rem;text-wrap:pretty}
+.front-q{font-size:1.45rem;margin:.9rem 0 .6rem}
+.ways{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:.4rem 0 .8rem}
+.way{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;
+padding:16px 18px;background:var(--card);min-width:0}
+.way[aria-current=true]{border-color:var(--ink)}
+.wayhead{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.wayhead svg{flex:none;width:112px;height:auto;display:block;margin-top:.15rem}
+.way .t{font-size:1.2rem;margin:0}.way .s{color:var(--soft);margin:.25rem 0 0;text-wrap:pretty}
+.wayh{margin:.75rem 0 .3rem;font-size:.86rem;font-weight:600;color:var(--soft)}
+.wayrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.waykind{text-align:left;padding:.35rem .75rem;min-height:52px;background:var(--paper);line-height:1.3}
+.waykind .wk{display:block;font-weight:600}.waykind .wkh{display:block;font-size:.84rem;color:var(--soft)}
+.waykind:hover{border-color:var(--ink)}.waykind[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.waycovers{margin:0;padding:0;list-style:none}
+.waycovers li{border-top:1px solid var(--line);padding:.68rem 0}
+.waycovers li:first-child{border-top:0}
+.waygo{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;margin:auto 0 0;padding-top:1rem}
 .wayline{margin:0 0 .4rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline}
 .need{display:inline-block;margin-left:.5rem;font-size:.78rem;font-weight:700;color:var(--out);
 border:1px solid currentColor;border-radius:4px;padding:0 .35rem}
@@ -691,6 +706,7 @@ border-radius:50%;background:var(--red);color:var(--card);font-size:.8rem;font-w
 .runbar{gap:.4rem .4rem}.runbar .seg label{padding:.3rem .4rem}
 .runbar .nextbtn,.runbar #runbtn{padding:.45rem .55rem}
 .front-ex{font-size:.95rem}
+.wayhead svg{display:none}
 }
 @media print{.donenote,.prevbtn .runmark{display:none!important}}
 /* interface review package 4: the input steps. Where a value comes from as one small control at
@@ -995,6 +1011,26 @@ th[aria-sort=ascending] .sarr,th[aria-sort=descending] .sarr{color:var(--ink)}
 .cmark.pinned{background:var(--panel);box-shadow:inset 0 -3px 0 var(--ink)}
 .cdet{margin:.3rem 0 0;padding:.2rem .5rem;background:var(--paper);border-radius:6px}
 .routepass{margin:.4rem 0}
+/* issue 95: the strip break indicators, in plain ink (never the colours of the limit marks) */
+.lvl{flex:none;vertical-align:-1px}.lvl .on{fill:var(--ink)}.lvl .off{fill:none;stroke:var(--strip-edge);stroke-width:.8}
+.rmat tr.bh th{border-top:2px solid var(--ink);padding-top:.6rem}
+.bcell{display:inline-flex;align-items:center;gap:.35rem;min-height:26px;font-size:.82rem;outline-offset:1px}
+.bblocks{list-style:none;padding:0;margin:.2rem 0}.bblocks li{border-top:1px solid var(--line);padding:.4rem 0}
+.bblocks .cbn{margin:0 0 .25rem;font-weight:600;font-size:.92rem}
+.bcells{display:flex;flex-wrap:wrap;gap:.2rem .9rem}.bcells .bcell{min-height:34px}
+.bbands{display:flex;flex-wrap:wrap;gap:.1rem 1rem}.bfoot p{margin:.25rem 0}.bfoot ul{margin:.2rem 0;padding-left:1.1rem}
+.breaks{border-top:2px solid var(--ink);margin-top:.9rem}
+.blist{list-style:none;padding:0;margin:.3rem 0}.blist li{display:flex;gap:.6rem;border-top:1px solid var(--line);padding:.35rem 0}
+.blist p{margin:0}.blist .bmk{flex:none;width:20px}.blist li>div{min-width:0}
+/* issue 95: output, drive energy and the off-gauge length: plain tables of figures */
+.figs{border-top:2px solid var(--ink);margin-top:.9rem}.figs p{margin:.25rem 0}
+.figs ul{margin:.3rem 0;padding-left:1.1rem}.figs .fkey{font-size:.93rem}
+.figtab{max-width:72rem}.figtab .fg{text-align:right;font-variant-numeric:tabular-nums}
+.figtab tbody th{color:inherit;font-size:inherit}
+.figtab tr.rt th,.figtab tr.rt td{font-weight:700;border-top:2px solid var(--line)}
+@media (max-width:860px){.figtab tbody th{display:block;border:0;padding:.1rem 0}
+.figtab td.fg{display:flex;justify-content:space-between;gap:.8rem;text-align:right}
+.figtab tr.rt th,.figtab tr.rt td{border-top:0}}
 /* T3: a pinned state; T4: a fixed header; T8: search, filters and two runs to compare */
 .rctab th.rc-pin,.rctab td.rc-pin{background:var(--panel);box-shadow:inset 2px 0 0 var(--ink),inset -2px 0 0 var(--ink)}
 .rcblock.rc-pin{border:2px solid var(--ink)}
@@ -1112,10 +1148,16 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .histrows .hlab{font-weight:600}
 .histrows .hsrc{overflow-wrap:anywhere}
 .ticks + .tickhint{margin:.3rem 0 0}
-/* issue 95 (rank 2): holes and edge faults */
+/* issue 95 (ranks 2, 6 and 8): the kinds of fault that are not bands */
 .kindq{margin-top:.2rem}
-.kindq .chips{gap:.3rem}
+.kindq + h3{margin-top:.9rem}
+.kindq .chips{display:block}
+.kindq .kindgroup + .kindgroup{margin-top:.45rem}
+.kindq .kindhead{margin:0 0 .15rem;font-size:.82rem;color:var(--soft)}
+.kindq .kindrow{display:flex;flex-wrap:wrap;gap:.3rem}
+@media (min-width:900px) and (max-width:1699px){.kindq .kindrow{display:grid;grid-template-columns:repeat(2,max-content);justify-items:start}}
 .kindq .chip{padding:.25rem .5rem;font-size:.88rem}
+.kindq .chip:has(input:checked){font-weight:400}   /* same width when chosen: no row jumps */
 .faultrows .fstand{margin-left:.35rem;font-weight:600;border:1px solid currentColor}
 .faultrows .fstand.k-within{color:var(--ok);background:var(--ok-bg)}
 .faultrows .fstand.k-close{color:var(--cl);background:var(--cl-bg)}
@@ -1125,19 +1167,19 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 /* issue 96: the laptop view for variable resolution. Up to 1366 px wide nothing changes. Wider,
    the content column grows with the window (1180 px at 1366, about 1600 at 1920, at most 1880);
    the top bar and the run bar line up with it (on the front screen and the input steps the column
-   stops at 1120 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
+   stops at 1400 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
    drawings up to a calm width), running text keeps a readable line length; from 1600 px "Take it with you" sits beside
    "How far to trust this"; from 2200 px the type is one step larger. Screen only: print as before */
 @media screen and (min-width:1367px){
 :root{--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1880px);--measure:42em}
 :root:has(#app .inputgrid){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1600px)}
-:root:has(#app .front){--col:clamp(900px,calc(900px + (100vw - 1366px) * .4),1120px)}
+:root:has(#app .front){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .4),1400px)}
 .wrap,.front{max-width:var(--col)}
 .topbar,.runbar{padding-left:max(16px,calc((100% - var(--col)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--col)) / 2 + 16px))}
 .connbar p,.errbar p{max-width:calc(var(--col) - 32px)}
 .appfoot{max-width:var(--col)}
 /* running text: a readable line, never the whole column */
-.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
+.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
 .acdet>summary .act,.evid,.flags{max-width:var(--measure)}
 .wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
 /* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
@@ -1332,6 +1374,13 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dq-head .btn{display:none}
 }
 @media not all and (min-width:1600px){
+/* under the open picture the kind question is set closer, so that all ten kinds are in sight at 900 */
+.m3dq:not(.shut):has(+.m3dform>.kindq){--m3h:clamp(168px,19vh,300px);margin-bottom:.3rem}
+.m3dq:not(.shut)+.m3dform>.sheetline{margin:0}
+.m3dq:not(.shut)+.m3dform>.kindq{margin-top:0;padding-top:.2rem}
+.m3dq:not(.shut)+.m3dform>.kindq .kindgroup+.kindgroup{margin-top:.2rem}
+.m3dq:not(.shut)+.m3dform>.kindq .chip{min-height:30px;padding-block:.1rem}
+.m3dq:not(.shut)+.m3dform>.kindq .kindhead{margin-bottom:.05rem;line-height:1.3}
 .m3dq.shut .m3dq-body{display:none}
 .m3dq .m3ds-dl{margin:0;line-height:1.3}
 }
@@ -1341,3 +1390,4 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dq:not(.shut)+.m3dform :is(.q,.picks,button,input,select,summary,textarea,a){scroll-margin-top:270px}
 }}
 @media print{.m3d,.m3dcard{display:none!important}}
+@media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}

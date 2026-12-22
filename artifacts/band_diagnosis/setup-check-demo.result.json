@@ -14923,6 +14923,541 @@
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
+    "break_indicators": {
+      "bands": [
+        {
+          "id": "usual",
+          "range": "up to 20 %",
+          "up_to": 0.2,
+          "words": "usual practice"
+        },
+        {
+          "id": "when_conditions_allow",
+          "range": "20 to 30 %",
+          "up_to": 0.3,
+          "words": "used when conditions allow"
+        },
+        {
+          "id": "high",
+          "range": "30 to 50 %",
+          "up_to": 0.5,
+          "words": "high"
+        },
+        {
+          "id": "extreme",
+          "range": "above 50 %",
+          "up_to": null,
+          "words": "extreme"
+        }
+      ],
+      "basis": [
+        "Share = tension over the strip's strength (uniaxial flow stress). Entry tension: the flow stress before the pass; exit, edge and rewind tension: the flow stress after it; both only where a hardening law sets the flow stress. Without one, the mean flow stress of the pass stands for both.",
+        "Bands: the source prints 20 % (usual), 30 % (when conditions allow) and 50 % (extreme) of the yield point; the ranges between them, and the word \"high\" for 30 to 50 %, are the tool's reading. A value at the end of a band is in it.",
+        "Edge: the exit tension plus the deviation at the tighter edge (the mean over the last 25 mm of the strip), per level of the roll model.",
+        "Speed change: the set tension plus the reel's tension error that raises it most while speeding up or slowing down; the tension from rolls the strip turns is not added."
+      ],
+      "counted_in_the_table": false,
+      "foil_plant_share_of_tensile_strength": [
+        0.2,
+        0.4
+      ],
+      "limitations": [
+        "The tension rule comes from steel and stainless on cluster mills; no such rule is published for foil.",
+        "The strength of hard foil is the one entered, or from a hardening law that is not fitted to foil.",
+        "No break rate against tension is published for aluminium, so no share says how often the strip will break; in the published studies of foil breaks the flaw was usually there before the pass."
+      ],
+      "not_supplied": false,
+      "note": "a rule from steel cluster mills; beside it one foil plant's settings, 0.2 to 0.4 of the tensile strength",
+      "passes": [
+        {
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 30 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 150000000.0,
+              "tension_pa": 30000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 35 MPa, 23.3 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23333333333333334,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 150000000.0,
+              "tension_pa": 35000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the roll model puts so much tension on the strip edge that the edge would yield (its tension would reach the flow stress of the pass), which the linear roll model cannot describe, so no edge tension is given for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 150000000.0,
+              "words": "150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 150000000.0,
+              "words": "150 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 32 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 32000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 37 MPa, 23.1 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23125,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 37000000.0
+            },
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high.",
+                "The exit tension of 37 MPa with what the roll model adds or takes away at the tighter edge (the mean over the last 25 mm); see the row \"Tension at the strip edge (tight or slack edge)\".",
+                "Made with flat rolls (no ground camber entered)."
+              ],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "",
+              "sentence": "Tension at the tighter strip edge 7.55 MPa to 24.4 MPa, 4.72 to 15.3 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.15263690559979826,
+              "share_range": [
+                0.04715659375348985,
+                0.15263690559979826
+              ],
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 160000000.0,
+              "tension_pa": 24421904.895967722,
+              "tension_range_pa": [
+                7545055.000558376,
+                24421904.895967722
+              ]
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 160000000.0,
+              "words": "160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 160000000.0,
+              "words": "160 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "rows": [
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 34 MPa, 20.2 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.20238095238095238,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 168000000.0,
+              "tension_pa": 34000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 39 MPa, 23.2 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23214285714285715,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 168000000.0,
+              "tension_pa": 39000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 168000000.0,
+              "words": "168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 168000000.0,
+              "words": "168 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "rows": [
+            {
+              "band": "usual",
+              "band_range": null,
+              "details": [
+                "Compared with 175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 35 MPa, 20 % of the strip's strength: usual practice (up to 20 %).",
+              "share": 0.2,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 175000000.0,
+              "tension_pa": 35000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 40 MPa, 22.9 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.22857142857142856,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 175000000.0,
+              "tension_pa": 40000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 175000000.0,
+              "words": "175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 175000000.0,
+              "words": "175 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        },
+        {
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "rows": [
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low."
+              ],
+              "id": "entry_tension_share",
+              "name": "Entry tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Entry tension 38 MPa, 21.1 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.2111111111111111,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 180000000.0,
+              "tension_pa": 38000000.0
+            },
+            {
+              "band": "when_conditions_allow",
+              "band_range": null,
+              "details": [
+                "Compared with 180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high."
+              ],
+              "id": "exit_tension_share",
+              "name": "Exit tension, share of the strip's strength",
+              "reason": "",
+              "sentence": "Exit tension 42 MPa, 23.3 % of the strip's strength: used when conditions allow (20 to 30 %).",
+              "share": 0.23333333333333334,
+              "share_range": null,
+              "status": "IN_A_PUBLISHED_BAND",
+              "strength_basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "strength_pa": 180000000.0,
+              "tension_pa": 42000000.0
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "edge_tension_share",
+              "name": "Tension at the strip edge, share of the strength",
+              "reason": "the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe",
+              "sentence": "Tension at the strip edge, share of the strength: not assessed: the strip edge would be slack (it would carry no tension), which the linear roll model cannot describe.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "details": [],
+              "id": "ramp_tension_share",
+              "name": "Highest tension in a speed change, share of the strength",
+              "reason": "it needs \"Along the coil\" for this pass",
+              "sentence": "Highest tension in a speed change, share of the strength: not assessed: it needs \"Along the coil\" for this pass.",
+              "share": null,
+              "share_range": null,
+              "status": "NOT_ASSESSED"
+            },
+            {
+              "band": null,
+              "band_range": null,
+              "class_id": "chatter_marks",
+              "details": [],
+              "id": "chatter",
+              "name": "Chatter",
+              "reason": "",
+              "sentence": "See the row \"Chatter marks (operating speed against the critical speed)\".",
+              "share": null,
+              "share_range": null,
+              "status": "SEE_THE_ROW"
+            }
+          ],
+          "strength": {
+            "entry": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 180000000.0,
+              "words": "180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually enters softer than this, so the share reads low"
+            },
+            "exit": {
+              "basis": "MEAN_FLOW_STRESS_OF_THE_PASS",
+              "value_pa": 180000000.0,
+              "words": "180 MPa, the flow stress used for this pass (its mean over the pass); the strip usually leaves harder than this, so the share reads high"
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "id": "PG-SENDZ",
+          "use": "the tension rule and its three figures (20, 30 and 50 % of the yield point); a manual for cluster mills on steel and stainless"
+        },
+        {
+          "id": "PK-S16",
+          "use": "one foil plant's tensions on 1145 foil"
+        },
+        {
+          "id": "BF-S31",
+          "use": "the lowest strength of hard foil those tensions are set against"
+        },
+        {
+          "id": "BF-S2",
+          "use": "the highest of the standards' minimum strengths those tensions are set against"
+        }
+      ],
+      "statement": "Rules of thumb, not a break forecast: no limit, and not counted in the marks above.",
+      "status": "RULES_OF_THUMB_NOT_A_BREAK_FORECAST",
+      "stock": {
+        "note": "two producers' statements, not a standard",
+        "rows": [],
+        "sentence": "Nothing is entered about the stock (thickness variation, flatness, crown, edge trim), so it is not set beside the producers' requirements.",
+        "sources": [],
+        "status": "NOT_ENTERED"
+      },
+      "title": "Strip break indicators"
+    },
     "closest_temperature": null,
     "closest_to_computed_limits": [
       {
@@ -16244,6 +16779,256 @@
       ]
     },
     "not_supplied": false,
+    "off_gauge_length": {
+      "not_supplied": true,
+      "reason": "setup_check.along_coil is null or absent",
+      "status": "NOT_SUPPLIED"
+    },
+    "output_energy": {
+      "basis": [
+        "Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where \"Along the coil\" ran for the pass, the strip its timeline rolls (the wraps left on the spool taken off).",
+        "Rolling time = strip length out / the pass's speed; where \"Along the coil\" ran for the pass, its timeline with threading, the speed changes and the tail.",
+        "Output = the mass rolled / the rolling time; with handling, / (the rolling time + the handling time you entered), once per pass.",
+        "Mill drive per tonne = the motor power of the mill-limit check at the pass's speed / the mass rolled per second. With friction held it is the same at every speed.",
+        "Rewind reel per tonne = the exit tension force x the strip speed / the mass rolled per second = the exit tension / the density. The braking power of the unwind reel is given beside and not taken off.",
+        "Whole route: the strip length out of the last checked pass, the rolling times added, the mass of a coil over that time, the energies per tonne added."
+      ],
+      "coil": {
+        "from": "width_model.coil",
+        "mass_kg": 2315.6679449610365,
+        "words": "the wound coil you entered"
+      },
+      "counted_in_the_table": false,
+      "density_kg_m3": 2700.0,
+      "drives_only": "Energy at the drives only, not the plant's energy: published totals of foil plants are about 1000 to 2000 kWh per tonne. At foil gauge the friction power is overstated.",
+      "handling_time_s": null,
+      "limitations": [
+        "Drive energy only: not in it are the annealing, the oil and coolant pumps, the fume and oil cleaning, slitting, the losses of the reel drives and the energy of scrap rolled. The published plant totals count them, so the two are not like for like.",
+        "At foil gauge the roll-gap model has a large forward slip that overstates the friction power: the mill drive is an upper estimate there.",
+        "The coil mass is taken the same on every pass: edge trim, strip lost at the head and tail and breaks are not taken off. The rolling time has no stops, and the output none but the handling time you enter."
+      ],
+      "not_supplied": false,
+      "notes": [
+        "The mill drive therefore reads high on F1 and F2 (foil gauge).",
+        "No drive efficiency is entered, so drive and bearing losses are not in the mill drive.",
+        "The unwind reel brakes: 3.09 to 3.91 kWh per tonne on a pass, not taken off (some drives feed it back).",
+        "Coil: 2320 kg on every pass, from the wound coil you entered.",
+        "Rolling time: the strip length out over the pass's speed, without threading, speed changes or a tail."
+      ],
+      "passes": [
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              16.27186345718927,
+              16.27186345718927
+            ],
+            "motor_power_w": [
+              243412.1072051709,
+              243412.1072051709
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 3.6008230452674894,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              19.87268650245676,
+              19.87268650245676
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.08641975308642,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 9.5,
+          "label": "S1 0.260->0.135 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 14.959080000000004,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S1, 0.26 \u2192 0.135 mm",
+          "rolling_time_s": 557.2805681806454,
+          "rolling_time_s_per_km": 105.26315789473684,
+          "short": "S1",
+          "strip_length_out_m": 5294.165397716132,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              12.608690872390524,
+              12.608690872390524
+            ],
+            "motor_power_w": [
+              131257.98502449004,
+              131257.98502449004
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 3.8065843621399185,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              16.41527523453044,
+              16.41527523453044
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.2921810699588487,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 10.5,
+          "label": "S2 0.135->0.085 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 10.41012,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S2, 0.135 \u2192 0.085 mm",
+          "rolling_time_s": 800.7981273856335,
+          "rolling_time_s_per_km": 95.23809523809524,
+          "short": "S2",
+          "strip_length_out_m": 8408.380337549152,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              18.93050215085705,
+              18.93050215085705
+            ],
+            "motor_power_w": [
+              126963.09182536804,
+              126963.09182536804
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.012345679012346,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              22.942847829869393,
+              22.942847829869393
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.497942386831276,
+            "upper_estimate": false
+          },
+          "exit_speed_m_s": 11.5,
+          "label": "S3 0.085->0.050 mm (assumed stock route)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 6.706800000000001,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "S3, 85 \u2192 50 \u00b5m",
+          "rolling_time_s": 1242.9779629420484,
+          "rolling_time_s_per_km": 86.95652173913044,
+          "short": "S3",
+          "strip_length_out_m": 14294.246573833558,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              22.53236218355042,
+              22.53236218355042
+            ],
+            "motor_power_w": [
+              102498.81427848352,
+              102498.81427848352
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.11522633744856,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              26.64758852099898,
+              26.64758852099898
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.6008230452674894,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 13.0,
+          "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 4.548960000000001,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "F1, 50 \u2192 30 \u00b5m",
+          "rolling_time_s": 1832.5957145940458,
+          "rolling_time_s_per_km": 76.92307692307692,
+          "short": "F1",
+          "strip_length_out_m": 23823.744289722596,
+          "time_from": "LENGTH_OVER_SPEED"
+        },
+        {
+          "energy": {
+            "doubtful": false,
+            "mill_drive_kwh_per_t": [
+              29.2053071664298,
+              29.2053071664298
+            ],
+            "motor_power_w": [
+              61317.126502062696,
+              61317.126502062696
+            ],
+            "reason": "",
+            "rewind_reel_kwh_per_t": 4.320987654320987,
+            "status": "COMPUTED",
+            "together_kwh_per_t": [
+              33.52629482075079,
+              33.52629482075079
+            ],
+            "unwind_reel_braking_kwh_per_t": 3.909465020576131,
+            "upper_estimate": true
+          },
+          "exit_speed_m_s": 10.0,
+          "label": "F2 0.030->0.018 mm (plant pass 2, final)",
+          "mass_rolled_kg": 2315.6679449610365,
+          "output_t_per_h": 2.0995200000000005,
+          "output_with_handling_t_per_h": null,
+          "pass_name": "F2, 30 \u2192 18 \u00b5m",
+          "rolling_time_s": 3970.624048287099,
+          "rolling_time_s_per_km": 100.0,
+          "short": "F2",
+          "strip_length_out_m": 39706.24048287099,
+          "time_from": "LENGTH_OVER_SPEED"
+        }
+      ],
+      "published_plant_total_kwh_per_t": [
+        1000.0,
+        2000.0
+      ],
+      "route": {
+        "energy": {
+          "mill_drive_kwh_per_t": [
+            99.54872583041706,
+            99.54872583041706
+          ],
+          "reason": "",
+          "rewind_reel_kwh_per_t": 19.855967078189302,
+          "status": "COMPUTED",
+          "together_kwh_per_t": [
+            119.40469290860636,
+            119.40469290860636
+          ],
+          "unwind_reel_braking_kwh_per_t": 17.386831275720166
+        },
+        "mass_rolled_kg": 2315.6679449610365,
+        "output_t_per_h": 0.9919241328906077,
+        "output_with_handling_t_per_h": null,
+        "rolling_time_s": 8404.276421389472,
+        "strip_length_out_m": 39706.24048287099
+      },
+      "sources": [
+        {
+          "id": "PG-EAA18",
+          "use": "foil production in Europe, 2014 data: 1173 kWh of purchased electricity per tonne, 2793 kWh per tonne with the fuels"
+        },
+        {
+          "id": "PG-EAA25",
+          "use": "foil stock and foil in Europe, 2022 data: 1523 kWh of electricity per tonne"
+        },
+        {
+          "id": "PG-GB21351",
+          "use": "the limits of a Chinese standard for foil below 0.01 mm, all energy carriers: 976, 1221 and 1871 kWh per tonne (grades 1 to 3)"
+        },
+        {
+          "id": "PG-YUN20",
+          "use": "one foil plant: 1749 kWh per tonne, against 1200 at the plant it compares itself with (unverified)"
+        }
+      ],
+      "statement": "Computed figures, no limits: not counted in the marks above.",
+      "status": "COMPUTED_FIGURES_NOT_LIMITS",
+      "title": "Output and drive energy"
+    },
     "passes": [
       {
         "estimate_names": {
@@ -40944,6 +41729,156 @@
       "SET_BEFORE_OR_AFTER_ROLLING": 1,
       "WITHIN_FOR_EVERY_ESTIMATE": 8,
       "WITHIN_LIMIT": 33
+    },
+    "surface_for_coating": {
+      "basis": [
+        "Wetting: the published lines are listed as they stand. The answers \"Corona treatment at the slitter?\" and \"Days between rolling and coating\" only choose which lines are shown; no value is read between the published points.",
+        "The 100 \u00b0C of the vacuum hold is a short hold after rolling, below the temperature at which that patent finds the foil softening (100 to 130 \u00b0C). It is not the coil temperature limit of this check.",
+        "Roughness: the foil is taken to have the roughness of the final-pass work roll (about equal after one pass), and that figure is set beside the patent's window. In the patent, two foils with Ra 0.06 and 0.11 \u00b5m along the rolling direction missed its peel strength of 2.0 N per 25 mm (1.93 and 1.98)."
+      ],
+      "counted_in_the_table": false,
+      "limitations": [
+        "No model of wetting: no source gives the residual oil against the wetting value of battery foil as numbers, and none links the wetting value to temperature, oil grade or winding tension.",
+        "One roughness is entered for the mill; whether it is that of the final pass's rolls is yours to say."
+      ],
+      "not_supplied": false,
+      "roughness": {
+        "caveats": [
+          "You enter Rq and the window is in Ra. Rq is never the smaller of the two, so the foil's Ra lies at or below the figure here.",
+          "The patent asks for the window both along and across the rolling direction; the tool has one roughness, without a direction.",
+          "A patent's claim is not a requirement on your foil. The patent roughens the foil separately: published finishing rolls for battery foil have Ra 0.04 to 0.135 \u00b5m, below its window. One producer's patent gives its foil Ra 0.07 to 0.22 \u00b5m."
+        ],
+        "foil_roughness_m": 1.5e-07,
+        "relation": "INSIDE",
+        "roll_roughness_rq_m": 1.5e-07,
+        "sentence": "Roughness: the work roll you entered has Rq 0.15 \u00b5m. Foil comes out about as rough as the roll, so about 0.15 \u00b5m too: inside the window one patent claims for coating, Ra 0.15 to 2.0 \u00b5m.",
+        "status": "DERIVED",
+        "window_ra_m": [
+          1.5e-07,
+          2e-06
+        ]
+      },
+      "sources": [
+        {
+          "id": "PT-T29",
+          "use": "wetting against additive level and in the first day"
+        },
+        {
+          "id": "PT-T30",
+          "use": "wetting against additive level and in the first day"
+        },
+        {
+          "id": "GP-D7",
+          "use": "wetting at 0 and 100 days; finishing-roll Ra 0.04 to 0.05 \u00b5m (the granted form of BF-S14)"
+        },
+        {
+          "id": "BF-S12",
+          "use": "corona at the slitter adds 1 to 3 mN/m; finishing-roll Ra 0.07 to 0.135 \u00b5m"
+        },
+        {
+          "id": "GP-D13",
+          "use": "surface energy of collector foil before and after corona, in a laboratory (the 2011 abstract)"
+        },
+        {
+          "id": "GP-D6",
+          "use": "light oil and a hold under vacuum; 1070 at 12 \u00b5m and 1235 at 15 \u00b5m"
+        },
+        {
+          "id": "GP-D11",
+          "use": "shields and air nozzles against oil carried out of the mill"
+        },
+        {
+          "id": "GP-D10",
+          "use": "test pens of three makes read differently"
+        },
+        {
+          "id": "PK-S3",
+          "use": "roll roughness about equals foil roughness after one pass"
+        },
+        {
+          "id": "PK-S27",
+          "use": "roll roughness about equals foil roughness after one pass"
+        },
+        {
+          "id": "P4-US974",
+          "use": "the window Ra 0.15 to 2.0 \u00b5m in both directions"
+        },
+        {
+          "id": "BF-S9",
+          "use": "a producer's foil, Ra 0.07 to 0.22 \u00b5m"
+        }
+      ],
+      "statement": "Published figures beside the product's requirements: no limit, and not counted in the marks above.",
+      "status": "PUBLISHED_FIGURES_NO_LIMIT",
+      "title": "Surface for coating",
+      "wetting": {
+        "answers_sentence": "",
+        "lead": "What is published to move it:",
+        "movers": [
+          {
+            "applies": true,
+            "id": "additive",
+            "read": "two patents, from excerpts",
+            "sources": [
+              "PT-T29",
+              "PT-T30"
+            ],
+            "text": "Additive in the rolling oil: 29 to 30 mN/m with 3.5 % additive, 28 mN/m with 8 %."
+          },
+          {
+            "applies": true,
+            "id": "storage_day",
+            "read": "two patents, from excerpts",
+            "sources": [
+              "PT-T29",
+              "PT-T30"
+            ],
+            "text": "The first day after rolling: a foil that starts above 32 mN/m can fall below 30 within 12 to 24 hours."
+          },
+          {
+            "applies": true,
+            "id": "storage_100",
+            "read": "a patent, from an excerpt",
+            "sources": [
+              "GP-D7"
+            ],
+            "text": "100 days in store (25 \u00b0C, 50 % humidity): with the patent's own oil, corona treatment and 5 to 7 hours at 40 to 45 \u00b0C, three foils went from 32 to 31, 33 to 32 and 35 to 35 mN/m; five foils with other oils lost 3 to 6 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "corona",
+            "read": "a patent, from an excerpt; the laboratory figure from an abstract",
+            "sources": [
+              "BF-S12",
+              "GP-D13"
+            ],
+            "text": "Corona treatment at the slitter: 1 to 3 mN/m more. In a laboratory it took untreated foil from 37 to above 72 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "vacuum",
+            "read": "a patent, from a summary",
+            "sources": [
+              "GP-D6"
+            ],
+            "text": "Cleaning with a light oil, then 2 to 10 hours at 100 \u00b0C under vacuum: above 36 mN/m."
+          },
+          {
+            "applies": true,
+            "id": "carry_over",
+            "read": "a patent, from an abstract",
+            "sources": [
+              "GP-D11"
+            ],
+            "text": "Less oil carried out of the mill (shields at the backup roll, air nozzles at the roll gap): no size is given."
+          }
+        ],
+        "no_prediction": "The tool does not predict the wetting value.",
+        "note": "Most of these sizes are from patents, read as excerpts or summaries. They are not measurements on your foil and do not add up.",
+        "pens": "Test pens of three makes read differently on the same foil, so compare values from one make only (a journal article of which only the introduction was read).",
+        "requirement": "\u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)",
+        "requirement_sentence": "Wetting tension the product must have: \u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)."
+      }
     },
     "targets": null,
     "targets_used": [

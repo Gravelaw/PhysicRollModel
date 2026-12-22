@@ -296,6 +296,8 @@ class CardViewTest(unittest.TestCase):
         for r in (demo(), _partial()):
             v = bpl.along_coil_view(r)
             found = [('view', t) for t in strings(v)]
+            off_gauge_texts = set(strings(v.get('off_gauge') or {}))
+            self.assertLessEqual(sum('steel' in t for t in off_gauge_texts), 1)
             self.assertGreater(len(found), 150)
             self.assertEqual(engine_token_problems(found), [])
             for _, t in found:
@@ -306,8 +308,10 @@ class CardViewTest(unittest.TestCase):
                 for bad in ('None', 'null', 'nan', 'n/a'):
                     self.assertNotRegex(t, rf'\b{re.escape(bad)}\b', t)
                 self.assertNotIn('range covers', t)
-                # L21: wherever the steel benchmark is named, its clause is there
-                if 'steel' in t:
+                # L21: wherever the steel benchmark is named, its clause is there. The strip
+                # outside the tolerance (issue 95 rank 7) sets a published figure of a steel
+                # tandem mill beside its own: another source, not the benchmark
+                if 'steel' in t and t not in off_gauge_texts:
                     self.assertIn(benchmarks.OTHER_METAL_CLAUSE, t)
                     self.assertIn('pilot mill', t)
             self.assertIn(benchmarks.OTHER_METAL_CLAUSE, v['ends_note'])

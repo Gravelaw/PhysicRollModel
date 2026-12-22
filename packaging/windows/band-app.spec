@@ -20,6 +20,9 @@ ROOT = Path(SPECPATH).resolve().parents[1]          # noqa: F821 (SPECPATH is se
 sys.path.insert(0, str(ROOT))
 from physicroll.band_desktop import bundled_examples   # noqa: E402
 
+# the program file and its folder keep their name (issue 99): an update over 0.3.0rc1 replaces the
+# same BandScreening.exe, so nothing old is left and a shortcut a person made still works. What a
+# person reads (Task Manager, the file's properties) is FileDescription and ProductName below
 NAME = 'BandScreening'
 BUILD_INFO = Path(os.environ.get('BAND_BUILD_INFO') or ROOT / 'build' / 'build_info.json')
 INFO = json.loads(BUILD_INFO.read_text(encoding='utf-8'))
@@ -39,11 +42,11 @@ def version_resource():
                                                      VSVersionInfo)
     nums = tuple(int(x) for x in INFO['file_version'].split('.'))
     strings = [StringStruct('CompanyName', 'PhysicRollModel'),
-               StringStruct('FileDescription', 'Band Screening'),
+               StringStruct('FileDescription', 'PhysicRoll'),
                StringStruct('FileVersion', INFO['version']),
                StringStruct('InternalName', NAME),
                StringStruct('OriginalFilename', NAME + '.exe'),
-               StringStruct('ProductName', 'Band Screening'),
+               StringStruct('ProductName', 'PhysicRoll'),
                StringStruct('ProductVersion', INFO['version']),
                StringStruct('Comments', 'commit ' + INFO['commit'][:12] + ', built '
                             + INFO['build_date'])]
