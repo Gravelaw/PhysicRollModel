@@ -536,10 +536,11 @@ FAULT_CASES = (
         'fair: seen before the cause was known', 'sheet_mill',
         (FaultRun('', 'spots', {'spot_look': 'white_stain', 'faces': 'one',
                                 'follows_mother_coil': False},
-                  'white stain, mostly on the upper face, not tied to the stock', (),
-                  ('oil_carried',),
-                  '"only this mill", "after the second pass" and "after a change to the oil system" '
-                  'have no field in this kind; the place across the width has no number'),)),
+                  'white stain, mostly on the upper face, not tied to the stock',
+                  ('oil_residue',), (),
+                  '"only this mill" and "after the second pass" have no field; "after a change to '
+                  'the oil system" can be ticked under "Before it started", which ranks no cause; '
+                  'the place across the width has no number'),)),
     FaultCase(
         'F-09', 'Stains and tears in lanes 50 or 100 mm apart', 'PK-S16', _PKS16, 'note',
         "the repository's note", '6.5 µm foil, slitter', 'aluminium',
@@ -652,11 +653,11 @@ FAULTS_TO_OBTAIN = (
 NO_ENTRY_CAUSES = (
     'A roll other than work or backup roll that carries the marks (F-01, F-02). Outside the '
     'four-high mill the tool describes.',
-    'Residue from the rolling oil itself, such as esters, before any anneal (F-08).',
-    '"Only this mill" and "after a change to the oil, the filter or the stock" as questions for '
-    'spots and holes (F-06, F-07, F-08).',
+    '"Only this mill" as a question for any kind of fault (F-08). A change to the oil, the filter '
+    'or the stock can be ticked under "Before it started", which ranks no cause (F-06, F-07, F-08).',
     'Lanes whose spacing across the strip equals the spacing of a machine part (F-09).',
-    'Oil temperature as an observation, for herringbone and for punctures (F-05).',
+    'Oil temperature as an observation for herringbone and for punctures (F-05); it is asked for '
+    'bright spots only.',
     'The backup-roll bearing sleeve as a source once per turn that regrinding does not cure (F-14).',
     'Vibration forced by the electrical supply (to obtain: L2-ZHO86).',
 )

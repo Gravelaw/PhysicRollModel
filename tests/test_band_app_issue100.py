@@ -474,7 +474,7 @@ class Item7Holes(unittest.TestCase):
 
     def test_item7_the_question_is_asked_with_the_holes(self):
         d = bpl.QUESTION_BY_ID['doubled'].to_dict()
-        self.assertEqual((d['step'], d['also_kinds']), ('rolling', ['holes']))
+        self.assertEqual((d['step'], d['also_kinds']), ('rolling', ['holes', 'thickness', 'stuck_laps']))
         both = bpl.QUESTION_BY_ID['holes_both_sheets'].to_dict()['fault_order']['holes']
         self.assertLess(d['fault_order']['holes'], both)        # before the one it opens
         others = [q.id for q in bpl.QUESTIONS if 'also_kinds' in q.to_dict()]

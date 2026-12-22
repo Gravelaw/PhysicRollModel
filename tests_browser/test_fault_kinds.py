@@ -58,7 +58,8 @@ class FaultKinds(BrowserCase):
 
     def _answer(self, page, qid, value):
         if len(bpl.QUESTION_BY_ID[qid].choices or ()) > 6:         # a list, not chips
-            page.select_option(f'#f-q-{qid} select', label=dict(bf.SPOT_LOOKS)[value.strip('"')])
+            page.select_option(f'#f-q-{qid} select', label=dict(
+                bpl.QUESTION_BY_ID[qid].choices)[value.strip('"')])
         else:
             page.check(CHIP.format(qid, value))
         page.wait_for_load_state('networkidle')
@@ -171,7 +172,7 @@ class FaultKinds(BrowserCase):
     def test_kind_question_fits(self):
         page = self._step1()
         chips = page.locator('#f-q-fault_kind label.chip')
-        self.assertEqual(chips.count(), 10)
+        self.assertEqual(chips.count(), 11)
         for w, h in ((1366, 900), (1920, 1080), (2560, 1440)):
             page.set_viewport_size({'width': w, 'height': h})
             # measured in one step: the page may draw itself again between two readings
@@ -181,7 +182,7 @@ class FaultKinds(BrowserCase):
                 const all = s => [...document.querySelectorAll('#f-q-fault_kind ' + s)].map(at);
                 return [at(document.querySelector('.kindq')), all('label.chip'),
                         all('.kindgroup .kindhead')]; }''')
-            self.assertEqual(len(boxes), 10)
+            self.assertEqual(len(boxes), 11)
             with self.subTest(width=w):
                 for b in boxes:
                     self.assertGreaterEqual(b['x'], box['x'])
@@ -278,12 +279,14 @@ class FaultKinds(BrowserCase):
 
     def test_scratches(self):
         self._new_kind(
-            'scratch', ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside',
+            'scratch', ('line_felt', 'scratch_look', 'gone_after_wr_change', 'first_seen', 'mirror_image', 'ladder_inside',
                         'near_core', 'pitch_observations'),
             (('scratch_look', '"short_dashes"'), ('mirror_image', 'true')), 'lap_slip')
 
     def _rank8(self, kind, picks, best):
-        return self._new_kind(kind, bpl.FAULT_KIND_ORDER[kind], picks, best, shots='i95-kinds3')
+        qids = [q for q in bpl.FAULT_KIND_ORDER[kind] if None in dict(
+            (k, vs) for k, _, vs in bpl.QUESTION_BY_ID[q].kind_show).get(kind, (None,))]
+        return self._new_kind(kind, qids, picks, best, shots='i95-kinds3')
 
     def test_spots(self):
         page, _ = self._rank8('spots', (('spot_look', '"black_spots"'),
@@ -306,6 +309,80 @@ class FaultKinds(BrowserCase):
         page = self._rank8('after_anneal', (('anneal_look', '"stuck_laps"'),
                                             ('anneal_place', '"in_lane"')), 'wound_hard')[0]
         self.assertIn('published for faults after annealing', page.inner_text('.result'))
+
+    # ---------------------------------------------------------------- issue 101
+    def test_laps_that_stick(self):
+        page, s = self._new_kind(
+            'stuck_laps', ('doubled', 'stuck_where', 'parts_cleanly', 'under_drip', 'mirror_image',
+                           'coil_tightness', 'ironing_roll', 'near_core'),
+            (('stuck_where', '"in_lane"'), ('coil_tightness', '"hard_wound"')),
+            'wound_too_tight', shots='i101')
+        self.assertIn('Also called: sticky coil, blocking', page.inner_text('.result #shortlist'))
+        self.assertIn('published for laps that stick before annealing', page.inner_text('.result'))
+        # the pack question waits for "doubled"
+        page.click('#drawer [data-drawer="0"]')
+        page.click('.resbar [data-back-input="1"]')
+        page.wait_for_selector('#f-q-doubled')
+        self.assertEqual(page.locator('#f-q-stuck_what').count(), 0)
+        page.check(CHIP.format('doubled', 'true'))
+        page.wait_for_selector('#f-q-stuck_what')
+        self.assertEqual(page.locator('#f-q-follows_oil_applicator').count(), 0)
+        page.check(CHIP.format('stuck_what', '"pack_sheets"'))
+        page.wait_for_selector('#f-q-follows_oil_applicator')
+
+    def test_bright_spots(self):
+        def own(page):
+            for qid in ('spot_is_dent', 'pitch_observations', 'gone_after_wr_change',
+                        'tracks_speed', 'warm_oil', 'wipes_off', 'follows_mother'):
+                self.assertEqual(page.locator(f'#f-q-{qid}').count(), 1, qid)
+            for qid in ('wiper_cleaning', 'faces', 'under_drip'):
+                self.assertEqual(page.locator(f'#f-q-{qid}').count(), 0, qid)
+        page, _ = self._new_kind('spots', ('spot_look', 'wiper_cleaning', 'faces'),
+                                 (('spot_look', '"bright_spots"'), ('mirror_image', 'true')),
+                                 'bright_lap_contact', own, shots='i101')
+        self.assertIn('Also called: bright spots', page.inner_text('.result #shortlist'))
+
+    def test_a_line_mark_goes_to_the_bands(self):
+        page = self._step1()
+        self._pick(page, 'scratch')
+        first = page.locator('#app .q[data-q]').evaluate_all(
+            'es => es.map(e => e.dataset.q).filter(q => q !== "fault_kind")[0]')
+        self.assertEqual(first, 'line_felt')
+        self._answer(page, 'line_felt', 'true')
+        self.assertEqual(page.locator('.kindroute').count(), 0)
+        self._answer(page, 'line_felt', 'false')
+        page.wait_for_selector('.kindroute')
+        self.assertIn(bf.ROUTES['scratch'][2], page.inner_text('.kindroute'))
+        page.locator('#f-q-fault_kind').evaluate(TOP)
+        self.screenshot(page, 'i101-line-mark-route', full_page=False)
+        for w, h in ((1920, 1080), (1366, 900)):
+            page.set_viewport_size({'width': w, 'height': h})
+            self.assertEqual(self.sideways_overflow(page), 0)
+        page.click('.kindroute [data-way-kind="bands"]')
+        page.wait_for_selector('.picks')
+        self.assertTrue(page.locator(KIND.format('null')).is_checked())
+
+    def test_the_front_page_has_the_plants_words(self):
+        page = self.open_page(VP)
+        self.goto(page)
+        page.wait_for_selector('[data-way-kind]')
+        for kind, words in (('bands', ('line mark', 'bright line', 'mill line')),
+                            ('thickness', ('off-gauge',)), ('spots', ('bright spots',)),
+                            ('stuck_laps', ('sticky coil', 'blocking'))):
+            text = page.inner_text(f'[data-way-kind="{kind}"]').lower()
+            for w in words:
+                self.assertIn(w, text)
+        for w, h in ((1920, 1080), (1366, 900)):
+            page.set_viewport_size({'width': w, 'height': h})
+            self.assertEqual(self.sideways_overflow(page), 0)
+        self.screenshot(page, 'i101-front', full_page=False)
+
+    def test_irregular_thickness(self):
+        page, s = self._new_kind('thickness', ('thickness_pattern', 'doubled'),
+                                 (('thickness_pattern', '"irregular"'),), 'gauge_or_control',
+                                 shots='i101')
+        line = next(r for r in s['fault_view']['rows'] if r['id'] == 'incoming')['computed_lines']
+        self.assertIn(line[0], page.inner_text('.result #shortlist'))
 
 
 if __name__ == '__main__':

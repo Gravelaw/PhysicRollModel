@@ -5208,21 +5208,83 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     return result
 
 
+GAUGE_BESIDE_CELLS = 64          # a two-figure answer needs no finer roll gap
+_GAUGE_BESIDE = {}               # the last cases worked out, by the inputs read
+
+
+def _gauge_beside_fault(case):
+    """Issue 101: how much the exit gauge of the case's pass answers to what comes in, to the
+    speed, the entry tension and the oil temperature, for the rows of "Thickness that varies":
+    the force derivatives of the set-up path (``_gauge_forces``) in
+    ``foil_gauge.gauge_sensitivities`` with the screw held (the stand's own stiffness), as
+    fractions of the exit gauge. Only the pass under study is solved. None when the pass has no
+    roll gap or no static answer."""
+    sub = copy.deepcopy(case)
+    for k in ('setup_check', 'foil_gauge_control', 'width_model', 'gauge_control', 'drive'):
+        if k in sub:
+            sub[k] = None
+    sub['schedule'], sub['name'], sub['notes'] = [], 'gauge beside a fault', []
+    sub['observation'] = {k: ([] if isinstance(v, list) else None) for k, v in
+                          case['observation'].items() if k not in band_faults.OBS_KEYS}
+    sub['model_options'] = dict(sub['model_options'], thermal_sensitivity='off', cells=min(
+        sub['model_options']['cells'], GAUGE_BESIDE_CELLS))
+    key = json.dumps(sub, sort_keys=True)
+    if key not in _GAUGE_BESIDE:
+        if len(_GAUGE_BESIDE) >= 32:
+            _GAUGE_BESIDE.clear()
+        try:
+            _GAUGE_BESIDE[key] = _gauge_answers(sub)
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            _GAUGE_BESIDE[key] = None
+    return copy.deepcopy(_GAUGE_BESIDE[key])
+
+
+def _gauge_answers(sub):
+    r = diagnose(sub, path='setup', lean=True, setup_forces=True)
+    f = r.get('setup_gauge_forces') or {}
+    if f.get('status') != 'COMPUTED':
+        return None
+    p = r['inputs']['pass']
+    eff = (r.get('effective_inputs') or {}).get('pass') or p
+    h1, u, y = p['exit_thickness_m'], p['exit_speed_m_s'], eff['mean_flow_stress_pa']
+    g = foil_gauge.gauge_sensitivities(f['forces'], f['stand_mill_modulus_n_m'])
+    out = {'entry_1_percent': g['dh_dentry_thickness'] * 0.01 * p['entry_thickness_m'] / h1,
+           'hardness_2_percent': g['dh_dflow_stress_m_per_pa'] * 0.02 * y / h1,
+           'entry_tension_1_mpa': g['dh_dentry_tension_m_per_pa'] * 1e6 / h1,
+           'speed_10_percent': None, 'oil_1_k': None}
+    if f.get('friction_slope_per_m_s') is not None:
+        s = foil_gauge.speed_sensitivity(g['dh_dfriction_m'], f['friction_slope_per_m_s'],
+                                         g['dh_dflow_stress_m_per_pa'], y,
+                                         f.get('rate_sensitivity'), u)
+        out['speed_10_percent'] = s['dh_du_m_per_m_s'] * 0.1 * u / h1
+    row = ((r.get('process') or {}).get('friction') or {}).get('operating') or {}
+    if sub.get('tribology') is not None and row.get('film_ratio') is not None:
+        per_k = bw._friction_placeholder(r['inputs']['tribology'], row)[
+            'friction_change_per_kelvin_oil']
+        out['oil_1_k'] = g['dh_dfriction_m'] * per_k / h1
+    return out
+
+
 def _fault_result(case):
     """Issue 95 (rank 2): the result of a case whose fault is not bands (``band_faults``). The
     pitch matcher needs the mill's rolls only; when they cannot be laid out the spacing is not
     matched (said in the row). A badly wound coil (rank 6) also gets what the winding model gives
     without any band section (``band_width.coil_beside_fault``), and wrinkles (rank 8) the span
-    formula of the trough check (``band_width.spans_beside_fault``)."""
+    formula of the trough check (``band_width.spans_beside_fault``). Issue 101: laps that stick
+    and bright spots get the pressure between the laps (``band_width.laps_beside_fault``), thickness the
+    answer of the exit gauge (``_gauge_beside_fault``)."""
     try:
         mill = _mill(case, (), with_outside_rolls=True)
         mill.validate()
     except (ValueError, TypeError, KeyError, ArithmeticError):
         mill = None
     kind = band_faults.kind_of(case)
-    winding = bw.coil_beside_fault(case) if kind == 'coil' else None
+    winding = bw.coil_beside_fault(case) if kind in ('coil', 'stuck_laps') else None
     spans = bw.spans_beside_fault(case) if kind == 'wrinkle' else None
-    return band_faults.result(case, mill, STATUS, winding, spans)
+    shiny = kind == 'spots' and case['observation'].get('spot_look') == 'bright_spots'
+    laps = bw.laps_beside_fault(case) if kind == 'stuck_laps' or shiny else None
+    gauge = _gauge_beside_fault(case) if kind == 'thickness' else None
+    return band_faults.result(case, mill, STATUS, winding, spans, laps, gauge)
 
 
 def result_json(result):

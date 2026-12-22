@@ -49,6 +49,16 @@ REPEATS = {
         'Closest entered or published limit, per checked pass',
     # said behind every pass, now once under the marks (and in each pass's own table)
     'friction 0.0300, as entered': 'Friction on every checked pass: 0.0300, as entered.',
+    # issue 101: thickness and spots have computed lines beside their rules now
+    'Published rules, no model;': 'Published rules; the computed lines decide nothing.',
+    'nothing compared with plant data.': 'Nothing compared with plant data.',
+    'it runs no model.': 'no model decides which cause fits.',
+    # issue 101: one more look, and one more pattern, speak against these causes
+    'the catalogue defines it as a dark film, so a white stain speaks against it.':
+        'so a white stain or bright spots speak against it.',
+    'That another pattern (head and tail, slow drift) speaks against it is our reading:':
+        'That another pattern (head and tail, slow drift, irregular) speaks against it is our '
+        'reading:',
 }
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out

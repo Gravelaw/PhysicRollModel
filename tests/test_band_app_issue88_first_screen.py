@@ -95,7 +95,7 @@ class FirstScreen(unittest.TestCase):
     def test_all_types_and_kinds_are_covered(self):
         ways = [w for _, w in self.sums.values()]
         self.assertEqual((ways.count('causes'), ways.count('setup'), ways.count('faults')),
-                         (6, 5, 9))
+                         (6, 5, 10))
 
     def test_the_headline_card_is_at_most_90_words(self):
         for name, (s, way) in self.sums.items():

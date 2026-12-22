@@ -132,6 +132,7 @@
         '<span class="score num">' + c.score + (opts.old && old[id] && old[id].score !== c.score ? '<br><span class="small soft">was ' + old[id].score + '</span>' : '') + '</span></button>';
       // issue 100: why it is listed before a cause with the same score; not in another order
       if (c.tie_break_words && !opts.compact && !opts.reordered) { h += '<p class="small soft tiebreak">' + esc(c.tie_break_words) + '</p>'; }
+      if (!opts.compact) { h += alsoCalled(c); }
       if (S.openCause === id && !opts.compact) { h += causeDetail(c); }
       h += '</div>';
     });
@@ -449,9 +450,11 @@
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
   var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it
+  function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
   function faultRow(r) {
     function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' + alsoCalled(r) +
       line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
       '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
       (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
@@ -477,7 +480,7 @@
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
-        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });

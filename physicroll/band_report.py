@@ -9332,8 +9332,9 @@ def _fault_report(r):
                      + (f' {_e(comp["note"])}' if comp.get('note') else '')
                      + (f' Formula: {_e(comp["source"])}.' if comp.get('source') else ''))
         rows.append(
-            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)</td>'
-            f'<td>{_e(x["standing_words"])}</td>'
+            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)'
+            + (f'<br>Also called: {_e(x["also_called"])}' if x.get('also_called') else '')
+            + f'</td><td>{_e(x["standing_words"])}</td>'
             f'<td>{_e("; ".join(x["speaks_for"]) or "none")}</td>'
             f'<td>{_e("; ".join(x["speaks_against"]) or "none")}</td>'
             f'<td>{_e(x["mechanism"])}</td><td>{_e(x["check"])}{extra}</td><td>'
@@ -9342,6 +9343,7 @@ def _fault_report(r):
     s.append('<section><h2>The causes, from published rules</h2><p>Fits: an answer speaks for '
              'it and none against. Does not fit: an answer speaks against it. Open: no answer '
              'speaks to it. An unanswered question never counts against a cause.</p>'
+             + (f'<p>{_e(v["route"]["text"])}</p>' if v.get('route') else '') +
              '<table><thead><tr><th>Cause</th><th>Standing</th><th>Speaks for</th>'
              '<th>Speaks against</th><th>Mechanism as published</th>'
              '<th>The check that separates it</th><th>Sources (read as)</th></tr></thead>'

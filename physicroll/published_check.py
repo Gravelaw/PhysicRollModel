@@ -375,8 +375,9 @@ FAULT_READINGS = {
                        'speaks for any of the six entries.',
     ('F-07', 'roll marks'): 'Level in points with herringbone, which is ahead on the reduction and '
                             'oil film of the typical foil mill, not on anything seen.',
-    ('F-08', ''): 'A miss that matters: the tool offers drips, water and streaks from the stock, and '
-                  'nothing about the oil. An engineer would be sent to look for water.',
+    ('F-08', ''): 'Not evidence that the tool finds such faults: the entry for residue from the oil was '
+                  'written after this case and from the same source. It stands level with three '
+                  'others: the look is the only answer that speaks for it.',
     ('F-09', 'read as pressed points'): 'The lane spacing, the clue that solved it, is not used.',
     ('F-09', 'read as black spots'): 'The nearest entry leads, but on the look alone; the lane '
                                      'spacing is not used.',

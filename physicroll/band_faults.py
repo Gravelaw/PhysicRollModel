@@ -43,6 +43,14 @@ span formula the tool already has (``band_width.spans_beside_fault``), shown the
 published anneal rule (GP-D2) is stated in its rows and not worked out: it needs the hours of the
 anneal and the roughness Ra of both faces, which "Find causes" does not ask ("Check a set-up" works
 it out for an annealed product, ``after_mill``).
+
+Issue 101 (``docs/research/band-screening-2026-11/defect-names-and-gaps.md``): laps that stick
+before annealing as a kind of their own; bright spots, dark lines and oil residue among the spots;
+line marks among the scratches, with a pointer to the band questions (``ROUTES``) for a line that
+cannot be felt; causes of irregular thickness; and further catalogue names. The words a plant uses
+for a kind or a cause are data too (``KIND_ALSO``, ``Rule.also``). New lines beside the rows come
+from numbers the tool has: the pressure between the laps, the air film past the ironing roll and
+the answer of the exit gauge. None is a limit, and each says so.
 """
 from dataclasses import dataclass
 import math
@@ -65,13 +73,23 @@ KINDS = (
     ('wrinkle', 'Wrinkles or creases'),
     ('matt_side', 'Matt side of doubled foil'),
     ('after_anneal', 'After annealing (stain, sticking, poor wetting)'),
+    ('stuck_laps', 'Laps that stick before annealing'),
 )
-# the headings over the ten answers, from the note's C2 table (its "Through the foil" joined with
+# issue 101: what a plant may call it, beside the kind's name on the front page and in step 1
+KIND_ALSO = {BANDS: 'line mark, bright line, mill line',
+             'scratch': 'a line you can feel, traffic marks',
+             'spots': 'bright spots, dark line, white stain',
+             'edge': 'camber, end pattern',
+             'thickness': 'off-gauge',
+             'wrinkle': 'split along a fold',
+             'after_anneal': 'blisters',
+             'stuck_laps': 'sticky coil, blocking'}
+# the headings over the answers, from the note's C2 table (its "Through the foil" joined with
 # "Shape", its "Foil only" given to the surface and to the coil); every kind once
 KIND_GROUPS = (
     ('On the surface', ('bands', 'scratch', 'spots', 'matt_side')),
     ('Holes, shape and thickness', ('holes', 'edge', 'thickness', 'wrinkle')),
-    ('The coil and after', ('coil', 'after_anneal')),
+    ('The coil and after', ('coil', 'stuck_laps', 'after_anneal')),
 )
 KIND_IDS = tuple(k for k, _ in KINDS)
 KIND_WORDS = dict(KINDS)
@@ -79,10 +97,13 @@ KIND_SHORT = {BANDS: 'bands', 'holes': 'holes', 'edge': 'edge faults',
               'coil': 'a badly wound coil', 'thickness': 'thickness that varies',
               'scratch': 'scratches or rub marks', 'spots': 'spots, dirt or stains',
               'wrinkle': 'wrinkles or creases', 'matt_side': 'the matt side of doubled foil',
-              'after_anneal': 'faults after annealing'}
+              'after_anneal': 'faults after annealing',
+              'stuck_laps': 'laps that stick before annealing'}
 
 # the kind questions: observation key -> (kinds, answer type, choices)
-EDGE_TYPES = (('cracks', 'Cracks'), ('burr', 'Burr'), ('raised_edge', 'A raised edge on the coil'))
+EDGE_TYPES = (('cracks', 'Cracks'), ('burr', 'Burr'), ('raised_edge', 'A raised edge on the coil'),
+              ('end_pattern', 'A pattern on the coil end'),
+              ('camber', 'The strip bows to one side'))
 EDGE_SIDES = (('one', 'One edge'), ('both', 'Both edges'))
 COIL_LOOKS = (('steps', 'Steps at the coil end, both ways'),
               ('tower', 'A tower at the coil end, one way'),
@@ -93,30 +114,42 @@ COIL_WHEN = (('winding', 'While winding'),
              ('later', 'Later: handling, storage or annealing'))
 THICKNESS_PATTERNS = (('regular', 'Regular, repeating along the coil'),
                       ('head_tail', 'Only at the head and the tail'),
-                      ('drift', 'A slow drift along the coil'))
+                      ('drift', 'A slow drift along the coil'),
+                      ('irregular', 'Irregular, along the whole coil'))
 SCRATCH_LOOKS = (('continuous_line', 'One continuous line along the strip'),
                  ('short_dashes', 'Short dashes along the strip'),
                  ('fine_patch', 'A patch of many fine lines'),
-                 ('angled', 'Lines at an angle to the strip'))
+                 ('angled', 'Lines at an angle to the strip'),
+                 ('short_dull', 'Short dull scratches, 5 to 10 cm long'),
+                 ('dark_patch', 'Dark patches'),
+                 ('crosswise', 'Fine lines across the strip'))
 SPOT_LOOKS = (('dark_film', 'A dark film'),
               ('black_spots', 'Scattered black spots'),
               ('drop_shapes', 'Drops or comets'),
               ('pressed_points', 'Yellow-black points, a pit when scraped'),
               ('white_stain', 'A white, grey or iridescent stain'),
               ('light_stripes', 'White, or light and dark, stripes along the strip'),
-              ('oily_film', 'An oily film, or poor wetting'))
+              ('oily_film', 'An oily film, or poor wetting'),
+              ('bright_spots', 'Bright or shiny spots or patches'),
+              ('dark_line', 'A dark line along the strip'))
 FOLD_DIRECTIONS = (('along_strip', 'Along the strip'), ('across_strip', 'Across the strip'),
-                   ('at_angle', 'At an angle'))
+                   ('at_angle', 'At an angle'),
+                   ('split_along', 'The foil splits along the fold'))
 MATT_LOOKS = (('bright_spots', 'Bright spots'), ('two_gloss', 'Two kinds of gloss'),
               ('matt_stripes', 'Light and dark stripes along the strip'))
 ANNEAL_LOOKS = (('stain_marks', 'A stain or discolouration'),
                 ('wets_badly', 'Poor wetting'),
                 ('stuck_laps', 'Laps that stick together'),
                 ('raised_lane', 'Bumps, or a raised band along the coil'),
-                ('outer_wrinkles', 'Wrinkles around the outside of the coil'))
+                ('outer_wrinkles', 'Wrinkles around the outside of the coil'),
+                ('blisters', 'Bubbles or burst places'))
 ANNEAL_PLACES = (('at_edges', 'At the edges'), ('in_middle', 'In the middle'),
                  ('in_lane', 'In one lane along the strip'))
 COIL_TIGHTNESS = (('hard_wound', 'Wound hard'), ('loosely_wound', 'Wound loosely'))
+STUCK_WHAT = (('coil_laps', 'Laps of the coil'),
+              ('pack_sheets', 'The two sheets of a doubled pack'))
+STUCK_WHERE = (('whole_width', 'Over the whole width'), ('in_lane', 'In one lane along the strip'),
+               ('at_edges', 'At the edges'), ('patches', 'In points or patches'))
 KIND_QUESTIONS = {
     'particle_at_hole': (('holes',), 'bool', ()),
     'holes_larger_than_0_2_mm': (('holes',), 'bool', ()),
@@ -128,26 +161,34 @@ KIND_QUESTIONS = {
     'coil_look': (('coil',), 'choice', COIL_LOOKS),
     'coil_fault_when': (('coil',), 'choice', COIL_WHEN),
     'followed_stop_or_break': (('coil', 'thickness'), 'bool', ()),
-    'damage_near_core': (('coil', 'scratch'), 'bool', ()),
+    'damage_near_core': (('coil', 'scratch', 'stuck_laps'), 'bool', ()),
     'thickness_pattern': (('thickness',), 'choice', THICKNESS_PATTERNS),
     'repeat_changes_through_coil': (('thickness',), 'bool', ()),
     'in_entry_gauge_trace': (('thickness',), 'bool', ()),
     'scratch_look': (('scratch',), 'choice', SCRATCH_LOOKS),
-    'mirror_image_facing_lap': (('scratch',), 'bool', ()),
+    'mirror_image_facing_lap': (('scratch', 'spots', 'stuck_laps'), 'bool', ()),
     'ladder_inside_scratch': (('scratch',), 'bool', ()),
     'spot_look': (('spots',), 'choice', SPOT_LOOKS),
     'wipes_off': (('spots',), 'bool', ()),
-    'under_drip_point': (('spots', 'after_anneal'), 'bool', ()),
+    'under_drip_point': (('spots', 'after_anneal', 'stuck_laps'), 'bool', ()),
     'follows_mother_coil': (('spots', 'matt_side'), 'bool', ()),
     'fold_direction': (('wrinkle',), 'choice', FOLD_DIRECTIONS),
     'fold_ironed_bright': (('wrinkle',), 'bool', ()),
     'only_after_annealing': (('wrinkle',), 'bool', ()),
     'matt_look': (('matt_side',), 'choice', MATT_LOOKS),
     'matt_same_place_both_sheets': (('matt_side',), 'bool', ()),
-    'follows_doubling_oil_applicator': (('matt_side',), 'bool', ()),
+    'follows_doubling_oil_applicator': (('matt_side', 'stuck_laps'), 'bool', ()),
     'anneal_look': (('after_anneal',), 'choice', ANNEAL_LOOKS),
     'anneal_place': (('after_anneal',), 'choice', ANNEAL_PLACES),
-    'coil_tightness': (('after_anneal',), 'choice', COIL_TIGHTNESS),
+    'coil_tightness': (('after_anneal', 'stuck_laps'), 'choice', COIL_TIGHTNESS),
+    # issue 101
+    'line_felt': (('scratch',), 'bool', ()),
+    'line_edge_fixed': (('scratch',), 'bool', ()),
+    'spot_is_dent': (('spots',), 'bool', ()),
+    'worse_with_warm_oil': (('spots',), 'bool', ()),
+    'stuck_what': (('stuck_laps',), 'choice', STUCK_WHAT),
+    'stuck_where': (('stuck_laps',), 'choice', STUCK_WHERE),
+    'parts_cleanly_when_slow': (('stuck_laps',), 'bool', ()),
 }
 OBS_KEYS = (KIND_KEY,) + tuple(KIND_QUESTIONS)
 # answers read where they already live (observation keys, and the doubled pass of the material)
@@ -266,14 +307,42 @@ ANSWER_WORDS = {
     ('anneal_place', 'in_lane'): 'in one lane along the strip',
     ('coil_tightness', 'hard_wound'): 'the coil was wound hard',
     ('coil_tightness', 'loosely_wound'): 'the coil was wound loosely',
+    # issue 101
+    ('edge_fault_type', 'end_pattern'): 'a pattern on the coil end',
+    ('edge_fault_type', 'camber'): 'the strip bows to one side',
+    ('thickness_pattern', 'irregular'): 'irregular, along the whole coil',
+    ('scratch_look', 'short_dull'): 'short dull scratches, 5 to 10 cm long',
+    ('scratch_look', 'dark_patch'): 'dark patches',
+    ('scratch_look', 'crosswise'): 'fine lines across the strip',
+    ('line_felt', True): 'you can feel it with a fingernail',
+    ('line_felt', False): 'you cannot feel it with a fingernail',
+    ('line_edge_fixed', True): 'at the same distance from the edge on every coil',
+    ('spot_look', 'bright_spots'): 'bright or shiny spots or patches',
+    ('spot_look', 'dark_line'): 'a dark line along the strip',
+    ('spot_is_dent', True): 'a smooth dent under a magnifier',
+    ('spot_is_dent', False): 'no dent under a magnifier',
+    ('worse_with_warm_oil', True): 'more of them when the oil runs warmer',
+    ('fold_direction', 'split_along'): 'the foil splits along the fold',
+    ('anneal_look', 'blisters'): 'bubbles or burst places',
+    ('stuck_what', 'coil_laps'): 'laps of the coil stick',
+    ('stuck_what', 'pack_sheets'): 'the two sheets of a doubled pack stick',
+    ('stuck_where', 'whole_width'): 'over the whole width',
+    ('stuck_where', 'in_lane'): 'in one lane along the strip',
+    ('stuck_where', 'at_edges'): 'at the edges',
+    ('stuck_where', 'patches'): 'in points or patches',
+    ('parts_cleanly_when_slow', True): 'the laps part cleanly when pulled slowly',
 }
 # the same answer in the words of another kind
 ANSWER_WORDS_OF_KIND = {
     ('scratch', 'pitch_observations', GIVEN): 'the marks repeat at a measured spacing',
     ('after_anneal', 'under_drip_point', True): 'under a known drip',
+    ('stuck_laps', 'under_drip_point', True): 'under a known drip',
+    ('stuck_laps', 'damage_near_core', True): 'worse near the core',
+    ('spots', 'pitch_observations', GIVEN): 'the spots repeat at a measured spacing',
 }
 COMPUTED = ('roll_pitch', 'route_reduction', 'coil_pitch', 'coil_hoop', 'coil_air',
-            'span_troughs')
+            'span_troughs', 'lap_pressure', 'lap_slide', 'lap_film', 'foil_hang', 'gauge_entry',
+            'gauge_hardness', 'gauge_speed', 'gauge_oil')
 
 
 def answer_words(kind, cond):
@@ -294,6 +363,8 @@ class Rule:
     note: str = ''          # one study, one plant, a laboratory, our own reading: said here
     computed: str = ''      # '' or one of COMPUTED
     only_with: tuple = ()   # those of ``supports`` that speak for it only beside another one
+    also: str = ''          # issue 101: the plant's and the catalogues' other names, for a search
+    computed_also: tuple = ()    # further parts of COMPUTED, shown after ``computed``
 
     @property
     def read(self):
@@ -314,8 +385,11 @@ class Rule:
                 raise ValueError(f'fault rule {self.id}: {key} is a question of another kind')
         if set(self.supports) & set(self.contradicts):
             raise ValueError(f'fault rule {self.id}: an answer both supports and contradicts')
-        if self.computed and self.computed not in COMPUTED:
-            raise ValueError(f'fault rule {self.id}: unknown computed part {self.computed!r}')
+        for part in ((self.computed,) if self.computed else ()) + self.computed_also:
+            if part not in COMPUTED:
+                raise ValueError(f'fault rule {self.id}: unknown computed part {part!r}')
+        if not set(self.only_with) <= set(self.supports):
+            raise ValueError(f'fault rule {self.id}: only_with holds an answer that is no support')
         if not self.sources:
             raise ValueError(f'fault rule {self.id}: no source')
         for sid, lvl in self.sources:
@@ -330,7 +404,8 @@ class Rule:
         return self
 
 
-_CRACKS, _BURR, _RAISED = (('edge_fault_type', v) for v in ('cracks', 'burr', 'raised_edge'))
+_CRACKS, _BURR, _RAISED, _END_FACE, _CAMBER = (('edge_fault_type', v) for v, _ in EDGE_TYPES)
+_OTHER_EDGE = (_END_FACE, _CAMBER)
 _PITCH = ('pitch_observations', GIVEN)
 
 # --------------------------------------------------------------------------- holes (C3, Kind H)
@@ -387,14 +462,14 @@ HOLES = (
          'A gas channel in the stock rolls out as a crushed stripe along rolling, which later '
          'splits.',
          (('OD-GB4', 'FT'),),
-         'No question here speaks to it.'),
+         'No question here speaks to it.', also='line of holes, air line'),
 )
 
 # --------------------------------------------------------------------------- edges (C3, Kind E)
 EDGES = (
     Rule('edge', 'ductility', 'Edge ductility used up (cracked edge not trimmed)',
          (_CRACKS, ('edge_trimmed_since_anneal', False)),
-         (_BURR, _RAISED, ('edge_trimmed_since_anneal', True)),
+         (_BURR, _RAISED, ('edge_trimmed_since_anneal', True)) + _OTHER_EDGE,
          'Work out the reduction since the last trim or anneal.',
          'Too much reduction since the last anneal, or a cracked edge left on, uses up what the '
          'edge can take, and it splits lengthwise.',
@@ -402,20 +477,20 @@ EDGES = (
          'No crack threshold is published for foil alloys.', computed='route_reduction'),
     Rule('edge', 'edge_tension', 'Roll profile puts tension on the edge',
          (_CRACKS,),
-         (_BURR, _RAISED),
+         (_BURR, _RAISED) + _OTHER_EDGE,
          'Read the flatness at the edge: a tight edge points here.',
          'Roll-profile control that leaves the edge tight pulls it in tension, and it cracks.',
          (('OD-GB4', 'FT'),)),
     Rule('edge', 'trim_knife', 'Trim knife dull or badly set',
          (_CRACKS, ('edge_fault_sides', 'one')),
-         (_BURR, _RAISED),
+         (_BURR, _RAISED) + _OTHER_EDGE,
          'Compare the crack spacing with the trim-knife circumference.',
          'A dull or badly set trim knife leaves a notched edge that cracks on.',
          (('OD-GB4', 'FT'),),
          '"One edge" is read here as one knife: our reading, not a published rule.'),
     Rule('edge', 'burr_knife', 'Burr from one knife: dull, clearance or overlap',
          (_BURR, ('burr_same_face_whole_coil', True), ('edge_fault_sides', 'one')),
-         (_CRACKS, _RAISED, ('burr_same_face_whole_coil', False)),
+         (_CRACKS, _RAISED, ('burr_same_face_whole_coil', False)) + _OTHER_EDGE,
          'Measure the clearance and overlap of the knife on the burr face.',
          'Burr rises abruptly above a critical knife clearance; too much overlap also raises it. '
          'The face that carries the burr tells which knife.',
@@ -424,11 +499,30 @@ EDGES = (
          'edge" is read here as one knife.'),
     Rule('edge', 'raised_edge', 'Raised edge building up on the coil',
          (_RAISED, ('visible_only_after_tension_release', True)),
-         (_CRACKS, _BURR),
+         (_CRACKS, _BURR) + _OTHER_EDGE,
          'Measure the coil diameter at the edge against the middle.',
          'Burr, a turned edge or a thick edge builds up lap on lap as the coil is wound.',
          (('OD-AA', 'FT'),),
          '"Seen only on the coil" is read from the definition (a build-up in rewinding).'),
+    # issue 101
+    Rule('edge', 'end_face_pattern', 'Pattern on the coil end from the slitter',
+         (_END_FACE,),
+         (_CRACKS, _BURR, _RAISED, _CAMBER),
+         'Look at the knife groove and the knife setting; look for a wave at the slit.',
+         'A worn groove, a badly set knife or a wavy strip at the slit leaves radial lines or rings '
+         'on the coil end and a slight edge wave.',
+         (('OD-GB4', 'FT'), ('DG-CAT92', 'VP')),
+         'That another look speaks against it is our reading.', also='coil-end pattern'),
+    Rule('edge', 'camber', 'One edge rolled longer than the other (camber)',
+         (_CAMBER, ('visible_only_after_tension_release', True)),
+         (_CRACKS, _BURR, _RAISED, _END_FACE),
+         'Measure the gauge at both edges of the incoming strip, then check the tilt of the rolls.',
+         'One edge is reduced more than the other, or a wave is released at slitting, and the strip '
+         'bows sideways.',
+         (('OD-AA', 'FT'), ('OD-GB3', 'FT')),
+         'No measured case is published for foil. That another look speaks against it is our '
+         'reading.', only_with=(('visible_only_after_tension_release', True),),
+         also='lateral bow, sabre'),
 )
 
 # ---------------------------------------------------------------- the coil (A6, B (1), C3 Kind C)
@@ -465,7 +559,7 @@ COIL = (
          'A roll out of line before the rewind, a centring fault or a coil head not stuck down '
          'lets the strip travel sideways as it winds.',
          (('OD-AA', 'FT'), ('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('PQF-TZZB1203', 'FT')),
-         'The limits are one group standard\'s, for foil of 10 to 16 µm.'),
+         'The limits are one group standard\'s, for foil of 10 to 16 µm.', also='step-outs'),
     Rule('coil', 'ironing_roll', 'Ironing roll badly set, or bouncing on an eccentric coil',
          _look('steps', 'tower') + (_IRONING,),
          (),
@@ -495,7 +589,7 @@ COIL = (
          (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-GOOD05', 'EX'), ('OD-ROI19', 'EX')),
          'The buckling is explained in web handling of film and paper. An inaccurate sleeve or '
          'core gives the same picture. "Near the core" is our reading of "inner laps".',
-         computed='coil_hoop'),
+         computed='coil_hoop', also='bridging'),
     Rule('coil', 'collapse', 'Loose coil on a weak core, or sag',
          _look('out_of_round') + (('coil_fault_when', 'later'),),
          _look('steps', 'tower'),
@@ -505,51 +599,54 @@ COIL = (
          (('OD-AA', 'FT'), ('OD-GB3', 'FT'), ('OD-ROI19', 'EX'), ('OD-TOY13', 'VP')),
          'No limit is published for aluminium foil. Steps and a tower speak against it because '
          'the catalogue defines a collapse as a coil out of round.',
-         computed='coil_hoop'),
+         computed='coil_hoop', also='out of round, crushed coil'),
 )
 
 # ------------------------------------------------------------- thickness (A5, C3 Kind T)
-_REG, _ENDS, _DRIFT = (('thickness_pattern', v) for v in ('regular', 'head_tail', 'drift'))
+_REG, _ENDS, _DRIFT, _IRREG = (('thickness_pattern', v) for v, _ in THICKNESS_PATTERNS)
 _CHANGES, _STAYS = (('repeat_changes_through_coil', v) for v in (True, False))
 THICKNESS = (
     Rule('thickness', 'roll_eccentricity', 'A roll out of round (work roll or backup roll)',
          (_REG, _STAYS),
-         (_CHANGES, _ENDS, _DRIFT),
+         (_CHANGES, _ENDS, _DRIFT, _IRREG),
          'Compare the repeat length in the gauge trace with the circumference of each roll.',
          'A roll ground or assembled off centre, or warmed unevenly at a roll change or a stop, '
          'changes the gap once per turn.',
          (('OD-ABB', 'VP'), ('OD-INN', 'VP')),
          'From supplier pages. That a roll keeps its repeat length is geometry. That another '
-         'pattern (head and tail, slow drift) speaks against it is our reading: the pattern you '
-         'chose names the fault.',
-         computed='roll_pitch'),
+         'pattern (head and tail, slow drift, irregular) speaks against it is our reading: the '
+         'pattern you chose names the fault.',
+         computed='roll_pitch', also='off-gauge'),
     Rule('thickness', 'coil_locked', 'Hard or soft place on the coil, or an eccentric coil',
          (_REG, _CHANGES),
-         (_STAYS, _ENDS, _DRIFT),
+         (_STAYS, _ENDS, _DRIFT, _IRREG),
          'Measure the repeat length early and late in one coil at one speed: it follows the coil '
          'diameter.',
          'A place on the coil that cooled differently is harder or softer, and an eccentric coil '
          'pulls unevenly; both return once per turn of the coil, which shrinks.',
          (('OD-ABB', 'VP'),),
-         'From a supplier page.', computed='coil_pitch'),
+         'From a supplier page. That an irregular pattern speaks against it is our reading.',
+         computed='coil_pitch', computed_also=('gauge_hardness',), also='off-gauge'),
     Rule('thickness', 'speed_effect', 'Speed change at the head and the tail',
          (_ENDS,),
-         (_REG, _DRIFT),
+         (_REG, _DRIFT, _IRREG),
          'Lay the gauge trace over the speed trace. "Check a set-up" estimates it in the row '
          '"Thickness change at a speed change".',
          'Friction in the roll gap changes with speed, so the strip leaves thicker while the '
          'mill threads, speeds up or slows down.',
          (('OD-ZHF16', 'EX'),),
-         'A general statement for aluminium mills, no number for foil.'),
+         'A general statement for aluminium mills, no number for foil. That an irregular pattern '
+         'speaks against it is our reading.', computed='gauge_speed', also='off-gauge'),
     Rule('thickness', 'slow_drift', 'Rolls warming or wearing, bearing film or load cell drift',
          (_DRIFT,),
-         (_REG, _ENDS),
+         (_REG, _ENDS, _IRREG),
          'Compare the drift with the roll temperature and the time since the roll change; check '
          'the load cell at zero.',
          'Roll warming and wear, the backup-roll bearing film and load cell drift all move the '
          'gap slowly in one direction.',
          (('OD-ZHF16', 'EX'),),
-         'From papers on mill control.'),
+         'From papers on mill control. That an irregular pattern speaks against it is our reading.',
+         computed='gauge_oil', also='off-gauge'),
     Rule('thickness', 'incoming', 'Already in the incoming strip',
          (('in_entry_gauge_trace', True),),
          (('in_entry_gauge_trace', False),),
@@ -557,7 +654,7 @@ THICKNESS = (
          'entry thickness over exit thickness.',
          'The hot mill or an earlier pass leaves its own pattern of thickness, and this pass '
          'stretches it.',
-         (('OD-ZHF16', 'EX'),)),
+         (('OD-ZHF16', 'EX'),), computed='gauge_entry', also='off-gauge'),
     Rule('thickness', 'stop_mark', 'Mark from a stop or a fast screw-down move',
          (_STOP,),
          (),
@@ -566,31 +663,60 @@ THICKNESS = (
          'Stopping in the pass, or moving the screw-down fast, leaves a wave across the strip; a '
          'skid at a sudden stop marks the roll.',
          (('OD-GB3', 'FT'), ('OD-AA', 'FT')),
-         'No stop does not speak against it: a fast screw-down move gives the same mark.'),
+         'No stop does not speak against it: a fast screw-down move gives the same mark.',
+         also='stop mark'),
+    # issue 101
+    Rule('thickness', 'gauge_or_control', 'Thickness gauge in error, or gauge control off',
+         (_IRREG,),
+         (('in_entry_gauge_trace', True),),
+         'Check the gauge against a standard sample; confirm from the log that the control ran in '
+         'automatic; weigh a measured length.',
+         'A gauge that reads wrongly or drifts, or a control left in manual, lets the thickness '
+         'wander without a pattern.',
+         (('DG-CAT92', 'VP'), ('OD-ZHF16', 'EX')),
+         'One plant\'s list of causes. That an entry trace with the same pattern speaks against it '
+         'is our reading. For scale, not a limit: one aluminium mill was guaranteed to hold ±2 µm '
+         'at 0.1 to 0.2 mm.', also='off-gauge'),
+    Rule('thickness', 'pack_unequal', 'The two sheets of a doubled pack differ in gauge',
+         ((DOUBLED, True),),
+         ((DOUBLED, False),),
+         'Measure both coils before doubling; double coils of the same gauge.',
+         'The gauge sees the pack; when the sheets enter unequal they leave unequal, and neither is '
+         'at the target.',
+         (('DG-CAT92', 'VP'), ('OD-GB4', 'FT')),
+         'One plant\'s list; the standard names unlike sheets under bright spots. A doubled pass '
+         'alone does not speak for it.', only_with=((DOUBLED, True),), also='off-gauge'),
 )
 
 # ------------------------------------------------------------- scratches (A4, B (1), C3 Kind S)
-_LINE, _DASH, _PATCH, _ANGLED = (('scratch_look', v) for v in (
-    'continuous_line', 'short_dashes', 'fine_patch', 'angled'))
+_LINE, _DASH, _PATCH, _ANGLED, _DULL, _DARK_PATCH, _CROSSWISE = (
+    ('scratch_look', v) for v, _ in SCRATCH_LOOKS)
+_FELT, _NOT_FELT = (('line_felt', v) for v in (True, False))
+_FROM_EDGE = ('line_edge_fixed', True)
+_WR_GONE, _WR_STAYED = (('disappears_after_work_roll_change', v) for v in (True, False))
+_INCOMING = ('first_seen', 'incoming_strip')
+_MIRROR = ('mirror_image_facing_lap', True)
 _AFTER = ('first_seen', 'after_bending_or_levelling')
 SCRATCHES = (
     Rule('scratch', 'fixed_point', 'Sharp point or stuck debris on a guide or a roll',
-         (_LINE,),
-         (_ANGLED,),
+         (_LINE, _FELT),
+         (_ANGLED, _CROSSWISE, _NOT_FELT),
          'Walk the line at that place across the width; feel each guide and each roll.',
          'A sharp point, or hard matter stuck on a guide or a roll, draws one straight groove '
          'along the strip.',
          (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-AA', 'FT')),
-         'The catalogues describe the groove as straight and along rolling.'),
+         'The catalogues describe the groove as straight and along rolling. A line you cannot feel '
+         'is no groove.', only_with=(_FELT,), also='groove, line mark'),
     Rule('scratch', 'lap_slip', 'Laps slipping on each other in the coil',
-         (_DASH, ('mirror_image_facing_lap', True)),
-         (_LINE, _ANGLED),
+         (_DASH, _MIRROR),
+         (_LINE, _ANGLED, _CROSSWISE),
          'Look for a loose coil, a tension step or a speed change where the dashes are.',
          'When a coil is loose or the tension changes, neighbouring laps slide along each other '
          'in winding or unwinding and leave short dashes along rolling.',
          (('OD-AA', 'FT'),),
          'The catalogue defines the marks as short and along rolling. The mirror image is our '
-         'reading of two laps rubbing; its absence does not speak against it.'),
+         'reading of two laps rubbing; its absence does not speak against it.',
+         also='bruised coil, block marks'),
     Rule('scratch', 'anneal_rub', 'Laps rubbing in annealing or rewinding',
          (_PATCH, _CORE),
          (_LINE,),
@@ -599,7 +725,8 @@ SCRATCHES = (
          'too little rewind tension: many very fine scratches.',
          (('OD-EAFA', 'FT'), ('OD-AA', 'FT'), ('OD-GB4', 'FT')),
          'Published as mostly near the core, so elsewhere does not speak against it. That one '
-         'continuous line speaks against it is our reading (many fine scratches are published).'),
+         'continuous line speaks against it is our reading (many fine scratches are published).',
+         also='friction marks'),
     Rule('scratch', 'earlier_step', 'Scratch from an earlier step, rolled over',
          (('ladder_inside_scratch', True), ('first_seen', 'incoming_strip')),
          (_AFTER,),
@@ -629,12 +756,76 @@ SCRATCHES = (
          'deflector roll" speaks for it is our reading.'),
     Rule('scratch', 'coil_weave', 'Coil weaving sideways as it winds',
          (_ANGLED,),
-         (_LINE, _DASH),
+         (_LINE, _DASH, _CROSSWISE),
          'Check the edge guide; look for steps at the coil end.',
          'The strip travels sideways as it winds, and the laps scratch each other at an angle to '
          'rolling.',
          (('OD-AA', 'FT'),),
          'The catalogue defines the marks as at an angle to rolling.'),
+    # issue 101: line marks and further names
+    Rule('scratch', 'roll_scratch', 'Work roll scratched or worn along one line',
+         (_NOT_FELT, _WR_GONE),
+         (_FELT, _INCOMING, _FROM_EDGE, _ANGLED, _CROSSWISE),
+         'Look at the work roll at that place across the width; see whether the wipers run true; '
+         'change the rolls.',
+         'A wiper that does not run true or a foreign body scratches the roll, or the roll wears '
+         'along one line, and it prints a continuous bright line.',
+         (('OD-GB4', 'FT'), ('OD-EAFA', 'FT'), ('DG-CAT92', 'VP')),
+         'The band questions look closer at a line that stays at one place across the width (cause '
+         '"Roll-surface band"). That a groove or another direction speaks against it is our '
+         'reading.', also='line mark, bright line, mill line, rolling stripe'),
+    Rule('scratch', 'backup_roll_line', 'Line on the backup roll printed through the work roll',
+         (_NOT_FELT, _WR_STAYED),
+         (_FELT, _INCOMING, _ANGLED, _CROSSWISE),
+         'Look at the backup roll at that place; see whether the line comes back at once on fresh '
+         'work rolls.',
+         'Uneven wiping, or a line of foreign matter on the backup roll, marks the work roll round '
+         'its whole circumference, and the work roll prints it.',
+         (('OD-AA', 'FT'), ('DG-CAT92', 'VP'), ('DG-DAL11', 'VP'), ('DG-REN05', 'AB')),
+         'That a line which stays after a work-roll change points here is our reading.',
+         also='line mark, bright line, mill line, roll streak'),
+    Rule('scratch', 'grit_scratches', 'Grit scratches from roll grinding',
+         (_DULL, _PITCH, _WR_GONE),
+         (_INCOMING, _LINE),
+         'Compare the spacing with the work-roll circumference; look at the roll under a light; ask '
+         'how the wheel was dressed.',
+         'Coarse or blunt grit scratches the roll in grinding, and the roll prints thin scratches '
+         'of lower gloss, about 5 to 10 cm long.',
+         (('DG-CAT92', 'VP'), ('DG-DAL11', 'VP')),
+         'Two plant or trade lists. Fine lines at a regular spacing across the width are another '
+         'fault: see "Grinding feed marks" in the band questions. That one continuous line speaks '
+         'against it is our reading.', only_with=(_PITCH, _WR_GONE), also='grinding-wheel marks'),
+    Rule('scratch', 'edge_line', 'Slitter knife or contact gauge touching the strip',
+         (_FROM_EDGE, _LINE),
+         (_WR_GONE, _ANGLED, _CROSSWISE),
+         'Measure from the edge on several coils; look at the slitter knife and at any contact '
+         'gauge at that distance.',
+         'The strip touches the slitter knife, or a contact gauge rides on it, and a continuous '
+         'line is left near the edge.',
+         (('OD-AA', 'FT'), ('OD-GB3', 'FT')),
+         'That a line gone after a work-roll change, or one in another direction, speaks against it '
+         'is our reading.', only_with=(_LINE,), also='line mark, knife mark, mike mark'),
+    Rule('scratch', 'transit_fretting', 'Laps fretting in transport (traffic marks)',
+         (_DARK_PATCH, _MIRROR),
+         (_LINE,),
+         'Compare coils before and after transport; look at how the coil was packed and carried.',
+         'Laps or sheets move on each other in transit and wear a dark patch of oxide, mirrored on '
+         'the facing surface.',
+         (('OD-AA', 'FT'), ('OD-GAG', 'EX'), ('OD-GB3', 'FT')),
+         'One standard explains it by static electricity, the other catalogues by rubbing. That a '
+         'continuous line speaks against it is our reading.', only_with=(_MIRROR,),
+         also='traffic marks, fretting'),
+    Rule('scratch', 'crosswise_streak', 'Slip in the roll gap: fine white lines across the strip',
+         (_CROSSWISE, _NOT_FELT),
+         (_FELT, _LINE),
+         'See whether the lines are on the stock; lower the reduction; check the roll roughness and '
+         'the oil.',
+         'Slip in the roll gap from too much or too little lubrication, or lines on the roll, leave '
+         'regular white lines that cannot be felt.',
+         (('OD-GB4', 'FT'), ('DG-DAL11', 'VP'), ('OD-GAG', 'EX')),
+         'Marks across the strip with a regular spacing belong to the band questions. That a line '
+         'along the strip speaks against it is our reading.', only_with=(_NOT_FELT,),
+         also='crosswise streaks, ripple marks'),
 )
 
 # ------------------------------------------- spots, dirt, dark film, stains (A4, A7, C3 Kind D)
@@ -644,27 +835,40 @@ def _of(key, *vals):
 
 _DRIP = ('under_drip_point', True)
 _MOTHER = ('follows_mother_coil', True)
+_SHINY, _DARK_LINE = _of('spot_look', 'bright_spots', 'dark_line')
+
+
+def _bright(rid, name, pro, con, check, mechanism, sources, note, **kw):
+    """A cause of bright spots on a single surface (issue 101): its other answers speak for it
+    only beside that look, and another look speaks against it."""
+    looks = tuple(c for c in _of('spot_look', *(v for v, _ in SPOT_LOOKS)) if c != _SHINY)
+    return Rule('spots', rid, name, (_SHINY,) + pro, con + looks, check, mechanism, sources,
+                (note + ' ' if note else '') + 'That another look speaks against it is our '
+                'reading.', only_with=pro, **kw)
+
+
 SPOTS = (
     Rule('spots', 'smudge', 'Fines from the roll gap (smudge)',
          _of('spot_look', 'dark_film') + (('wipes_off', True),),
-         _of('spot_look', 'white_stain'),
+         _of('spot_look', 'white_stain', 'bright_spots'),
          'Wipe a sample; then compare the film at a lower reduction, with smoother rolls and '
          'with cleaner oil.',
          'Fine aluminium and oxide rubbed off in the roll gap settle on the strip as a dark '
          'film. More comes with more reduction and with rougher rolls.',
          (('OD-AA', 'FT'), ('OD-REI96', 'AB'), ('OD-MEK20', 'EX')),
-         'The catalogue defines it as a dark film, so a white stain speaks against it. That it '
+         'The catalogue defines it as a dark film, so a white stain or bright spots speak against '
+         'it. That it '
          'wipes off is our reading; a film that does not is left open. The amounts were measured '
          'in a laboratory and on steel.'),
     Rule('spots', 'machine_debris', 'Rubbed-off aluminium and oxide from guides or wipers',
          _of('spot_look', 'black_spots') + (('changes_after_roll_wiper_cleaning', True),),
-         _of('spot_look', 'white_stain'),
+         _of('spot_look', 'white_stain', 'bright_spots'),
          'Look at the guides and wipers for black deposits, clean them, and look again.',
          'Aluminium and its oxide are rubbed off, collect, and are carried onto the surface as '
          'black spots.',
          (('OD-EAFA', 'FT'),),
          'The catalogue defines the spots as black and does not say where the matter collects: '
-         'the guides and the wipers are our reading.'),
+         'the guides and the wipers are our reading.', also='black spots'),
     Rule('spots', 'drips', 'Drips of oil or water',
          _of('spot_look', 'drop_shapes') + (_DRIP, ('faces', 'one')),
          (),
@@ -680,16 +884,17 @@ SPOTS = (
          'Dirt, or a chip of metal, lies on the strip and is pressed in by the rolls; a pit is '
          'left when it is scraped out.',
          (('OD-GB4', 'FT'),),
-         'That it does not wipe off is our reading of "pressed in".'),
+         'That it does not wipe off is our reading of "pressed in".', also='indents'),
     Rule('spots', 'water_stain', 'Water between the laps or dripped on',
          _of('spot_look', 'white_stain') + (_DRIP,),
-         (),
+         _of('spot_look', 'bright_spots'),
          'Trace how the coil was stored and moved; look for water in the oil and in the '
          'compressed air.',
          'A film of water held between the laps, without air, oxidises the surface. It comes from '
          'damp storage, rain, drips from the gauge-head cooling, or wet oil or air.',
          (('OD-AA', 'FT'), ('OD-GB4', 'FT'), ('OD-EAFA', 'FT')),
-         'The stain can also be black, so a dark look does not speak against it.'),
+         'The stain can also be black, so a dark look does not speak against it. That bright spots '
+         'do is our reading.'),
     Rule('spots', 'oil_carried', 'Rolling oil left on the strip',
          _of('spot_look', 'oily_film') + (('changes_after_roll_wiper_cleaning', True), _DRIP),
          (),
@@ -703,18 +908,92 @@ SPOTS = (
          'them is our reading.'),
     Rule('spots', 'casting_streak', 'Streaks from the cast strip or slab',
          _of('spot_look', 'light_stripes') + (_MOTHER, ('faces', 'one')),
-         _of('spot_look', 'black_spots', 'drop_shapes', 'pressed_points'),
+         _of('spot_look', 'black_spots', 'drop_shapes', 'pressed_points', 'bright_spots'),
          'Etch a sample; see whether the stripes stay after a work-roll change.',
          'Uneven cooling and settling in casting leave bands of other composition or grain, which '
          'roll out as stripes along the strip.',
          (('OD-GB4', 'FT'), ('OD-ZHU11', 'AB')),
          'The catalogue defines these as stripes along rolling, usually on the face that was the '
          'bottom of the cast strip. That spots speak against it, and that following the mother '
-         'coil speaks for it, is our reading.'),
+         'coil speaks for it, is our reading.', also='white streak, structural streak'),
+    # issue 101
+    Rule('spots', 'dirt_line', 'Dark line of rolled-in dirt, sludge or dripped oil',
+         (_DARK_LINE, _DRIP),
+         (_SHINY,),
+         'Look above the strip and at the guides at that place; check how clean the oil is; etch a '
+         'sample.',
+         'Sludge, debris or a drip lands on the strip and is rolled out into a dark line.',
+         (('OD-GB3', 'FT'), ('OD-AA', 'FT'), ('OD-GAG', 'EX'), ('DG-SEM', 'EX')),
+         'In one study the sludge was about 40 % aluminium fines, the rest oil and its oxides. That '
+         'bright spots speak against it is our reading.',
+         also='line mark, dark line, black streak, dirt streak, grease streak'),
+    Rule('spots', 'oil_residue', 'Residue from the rolling oil itself (additives or other oils)',
+         _of('spot_look', 'white_stain'),
+         (_SHINY,),
+         'Test the rolling oil for its additives and for other oils mixed in; ask whether a filter '
+         'or the distillation was changed.',
+         'Additives or foreign oils that build up in the rolling oil stay on the strip as it dries '
+         'and leave a white or grey stain, without any anneal.',
+         (('PG-ALC26', 'VP'), ('PG-YAL10', 'EX')),
+         'The stain is one published case, on can sheet; the second source only shows that such '
+         'oils are found in rolling oil. That bright spots speak against it is our reading.',
+         also='white stain, oil contamination'),
+    _bright('bright_roll_print', 'Gloss patch printed by a roll: bruised, worn or polished',
+            (_PITCH, _WR_GONE), (('wipes_off', True),),
+            'Compare the spacing with the circumference of each roll, then look at the roll there.',
+            'A bruised, worn or smoother place on a roll prints a patch of another gloss at every '
+            'turn.',
+            (('GP-R13', 'VP'), ('DG-DAL11', 'VP'), ('OD-AA', 'FT')),
+            'That it does not wipe off is our reading.', computed='roll_pitch',
+            also='bright spots, roll print'),
+    _bright('bright_film_break', 'Oil film broken in places: the roll touched the strip',
+            (('tracks_speed_changes', True), ('worse_with_warm_oil', True)),
+            (('wipes_off', True), _MOTHER),
+            'Roll one coil slower, then one with cooler oil, and count; check the additive level of '
+            'the oil.',
+            'Where the film is thinner the roll burnishes the strip and leaves fewer oil pits, so '
+            'the place looks brighter.',
+            (('PG-MAK', 'EX'), ('DG-SATO1', 'EX'), ('DG-SATO2', 'EX')),
+            'Published on tread sheet and on the bright side of doubled foil. That it shows as '
+            'spots on single-sheet foil, and that warmer oil makes more, is our reading.',
+            also='bright spots, burnish'),
+    _bright('bright_lap_contact', 'Laps pressed or stuck together in the coil',
+            (_MIRROR,), (_WR_GONE,),
+            'Open the coil and look at the facing lap at the same place; compare the inner laps '
+            'with the outer.',
+            'Laps pressed together unevenly, or stuck and pulled apart, mark each other in points '
+            'or patches that mirror on the two faces.',
+            (('OD-GB3', 'FT'), ('OD-AA', 'FT')),
+            'See also "Laps that stick before annealing". That a mark gone after a work-roll change '
+            'speaks against it is our reading.', computed='lap_pressure',
+            also='bright spots, pressure mottling, sticking trace'),
+    _bright('bright_stain', 'Liquid or other matter on the surface',
+            (('wipes_off', True),), (),
+            'Degrease a sample and look again; look above the strip at that place.',
+            'A liquid or other matter on the surface changes the gloss in scattered areas, and the '
+            'next pass rolls it into a streak.',
+            (('OD-EAFA', 'FT'),), '', also='bright spots'),
+    _bright('bright_dent', 'Smooth dent from debris on a roll, a sleeve or between the laps',
+            (('spot_is_dent', True),), (('spot_is_dent', False),),
+            'Look under a magnifier; compare the spacing with the guide rolls, the sleeve and one '
+            'turn of the coil.',
+            'Debris pressed against the strip leaves a smooth hollow that reflects as a bright '
+            'point.',
+            (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-AA', 'FT')),
+            'That a smooth dent reads as a bright point is our reading of "smooth".',
+            also='bright spots, dents'),
+    _bright('bright_stock', 'Uneven surface of the incoming strip',
+            (_MOTHER,), (_WR_GONE,),
+            'Look at the incoming coil at the same place; compare coils of two casts on the same '
+            'rolls.',
+            'Stock with uneven roughness, oxide film or anneal gives places of another gloss that '
+            'this pass does not even out.',
+            (('DG-DAL11', 'VP'),),
+            'One trade list, under "uneven brightness".', also='bright spots'),
 )
 
 # ------------------------------------------------------------ wrinkles, creases (A3, C3 Kind W)
-_ALONG, _ACROSS, _OBLIQUE = _of('fold_direction', 'along_strip', 'across_strip', 'at_angle')
+_ALONG, _ACROSS, _OBLIQUE, _SPLIT = _of('fold_direction', *(v for v, _ in FOLD_DIRECTIONS))
 _BRIGHT, _NOT_BRIGHT = _of('fold_ironed_bright', True, False)
 _TENSION = ('changes_with_tension', True)
 _OUTER, _NOT_OUTER = _of('worse_toward_outer_wraps', True, False)
@@ -741,7 +1020,8 @@ WRINKLES = (
          'the roll gap, which irons it bright.',
          (('OD-GB4', 'FT'), ('OD-GB3', 'FT')),
          'The catalogues define it as at an angle to rolling with a bright line at the fold. '
-         'That a change with tension points here is our reading of "back tension too low".'),
+         'That a change with tension points here is our reading of "back tension too low".',
+         also='tension cuts'),
     Rule('wrinkle', 'fine_wrinkles', 'Fine wrinkles from winding or the ironing roll',
          (_ALONG, _OBLIQUE, _IRONING, _TENSION),
          (_ACROSS,),
@@ -781,7 +1061,20 @@ WRINKLES = (
          'The strip bends over the step of its own head end on the mandrel, or over a poor sleeve '
          'or core; tension first loose then tight does the same.',
          (('OD-AA', 'FT'), ('OD-GB4', 'FT')),
-         'The catalogues define the waves as across the strip and fading away from the core.'),
+         'The catalogues define the waves as across the strip and fading away from the core.',
+         also='arbor buckle, reel marks'),
+    # issue 101
+    Rule('wrinkle', 'entry_fold_split', 'Fold at the entry rolled in: the foil splits along it',
+         (_SPLIT, _TENSION),
+         (_ACROSS,),
+         'Read the entry tension where the split starts; look at the shape and the folds of the '
+         'incoming coil; survey the entry guide roll.',
+         'A fold that runs into the roll gap is rolled double and the foil parts along it, often '
+         'with metal threads.',
+         (('OD-GB4', 'FT'), ('DG-CAT92', 'VP'), ('DG-DAL11', 'VP')),
+         'Low back tension, poor incoming shape, roll-profile control and a gas channel are named '
+         'too. That a fold across the strip speaks against it is our reading.',
+         only_with=(_TENSION,), also='longitudinal split'),
 )
 
 # ---------------------------------------------------- the matt side of doubled foil (A7, Kind M)
@@ -832,10 +1125,11 @@ MATT = (
 )
 
 # -------------------------------------------------------------- after annealing (A7, A3, Kind A)
-_STAIN, _WETS, _STUCK, _RAISED_LANE, _OUTER_WR = _of('anneal_look', *(v for v, _ in ANNEAL_LOOKS))
+_STAIN, _WETS, _STUCK, _RAISED_LANE, _OUTER_WR, _BLISTERS = _of(
+    'anneal_look', *(v for v, _ in ANNEAL_LOOKS))
 _EDGES, _MIDDLE, _LANE = _of('anneal_place', 'at_edges', 'in_middle', 'in_lane')
 _HARD, _LOOSE = _of('coil_tightness', 'hard_wound', 'loosely_wound')
-_SHAPES = (_RAISED_LANE, _OUTER_WR)
+_SHAPES = (_RAISED_LANE, _OUTER_WR, _BLISTERS)
 _BY_LOOK = 'That another look speaks against it is our reading.'
 _WIDTH_RULE = 'coil width in m ÷ √(roughness Ra in µm × hours)'
 ANNEAL = (
@@ -859,7 +1153,7 @@ ANNEAL = (
          (('OD-GB4', 'FT'), ('OD-TOY13', 'VP'), ('SS-S74', 'EX'), ('GP-D2', 'EX')),
          'In the patent\'s rule the width is in m, Ra in µm (the mean of both faces) and the time '
          'in h, with the anneal at or above the temperature at which the oil has boiled off. Not '
-         'worked out here: the app does not ask the hours or Ra. ' + _BY_LOOK),
+         'worked out here: the app does not ask the hours or Ra. ' + _BY_LOOK, also='wettability'),
     Rule('after_anneal', 'anneal_long', 'Annealed too hot or too long',
          (_STUCK, _EDGES),
          _SHAPES,
@@ -900,7 +1194,7 @@ ANNEAL = (
          + _BY_LOOK),
     Rule('after_anneal', 'chilled_laps', 'Outer laps chilled in cooling (heat wrinkles)',
          (_OUTER_WR, _HARD),
-         (_STAIN, _WETS, _STUCK, _RAISED_LANE),
+         (_STAIN, _WETS, _STUCK, _RAISED_LANE, _BLISTERS),
          'Compare a coil cooled slowly in the furnace with one taken out hot, in winter and in '
          'summer.',
          'The outer laps are chilled in the furnace or just after it and shrink across the width: '
@@ -909,15 +1203,109 @@ ANNEAL = (
          'One producer\'s report. ' + _BY_LOOK),
     Rule('after_anneal', 'cooled_bulge', 'Raised band: cooled too fast, or an uneven ironing roll',
          (_RAISED_LANE, _LANE, _IRONING),
-         (_STAIN, _WETS, _STUCK, _OUTER_WR),
+         (_STAIN, _WETS, _STUCK, _OUTER_WR, _BLISTERS),
          'Unwind and note how deep the band goes; hold its place against the ironing roll.',
          'Cooling too fast after the anneal, poor shape or an uneven ironing-roll surface raises a '
          'band along the coil.',
          (('OD-GB4', 'FT'),),
          'That "bumps" and a change with the ironing-roll pressure mean this band is our '
          'reading. ' + _BY_LOOK),
+    # issue 101
+    Rule('after_anneal', 'oil_blister', 'Bubbles or burst places from oil vapour between the laps',
+         (_BLISTERS, _LOOSE),
+         (_STAIN, _WETS, _STUCK, _RAISED_LANE, _OUTER_WR),
+         'Weigh the oil on the foil before the anneal; compare a slower heat-up; check the exit '
+         'blow-off of the last pass.',
+         'Oil left between the laps turns to vapour in the anneal and presses the foil out in '
+         'pockets; loose laps slip there.',
+         (('OD-GB4', 'FT'), ('OD-TOY13', 'VP'), ('DG-CAT92', 'VP')),
+         'The sources disagree on how the coil was wound, so no answer on it speaks against this '
+         'cause. ' + _BY_LOOK, only_with=(_LOOSE,), also='blisters, exploded areas'),
 )
-RULES = HOLES + EDGES + COIL + THICKNESS + SCRATCHES + SPOTS + WRINKLES + MATT + ANNEAL
+
+# ------------------------- laps that stick before annealing (issue 101, defect-names-and-gaps.md)
+_PACK, _COIL_LAPS = (('stuck_what', v) for v in ('pack_sheets', 'coil_laps'))
+_WHOLE, _IN_LANE, _AT_EDGES, _IN_PATCHES = (('stuck_where', v) for v, _ in STUCK_WHERE)
+_NO_LIMIT = 'No limit in tension, load or pressure is published.'
+STUCK = (
+    Rule('stuck_laps', 'heavy_oil', 'Heavy or aged oil between the laps',
+         (_IN_PATCHES, _IN_LANE, _DRIP, ('parts_cleanly_when_slow', True)),
+         (_PACK,),
+         'Look above that place for a drip of machine oil; test the rolling oil for viscosity and '
+         'for other oils mixed in.',
+         'Machine oil or aged rolling oil is far thicker than the rolling oil and holds the laps '
+         'together where it lies.',
+         (('DG-SEM', 'EX'), ('PG-YAL10', 'EX')),
+         'One plant study of foil breaks (6 to 6.5 µm foil), which calls the fault occasional. That '
+         'laps which part cleanly when pulled slowly point to a thick film is our reading.',
+         computed='foil_hang', also='sticky coil, blocking'),
+    Rule('stuck_laps', 'oil_starved', 'Too little oil between the laps in one place',
+         (_IN_LANE, _IN_PATCHES, _MIRROR),
+         (_DRIP, _PACK),
+         'Check the spray bars and the exit blow-off at that place across the width; compare the '
+         'oil left on the strip there and beside it.',
+         'Where the spray falls short the laps meet with too little oil between them and stick as '
+         'they are wound.',
+         (('DG-SEM', 'EX'), ('DG-CN699', 'EX')),
+         'One plant study and a patent, which names a thicker oil film as the usual cure. That a '
+         'drip speaks against it, and that marks on the facing lap speak for it, is our reading.',
+         computed='lap_film', also='sticky coil, blocking'),
+    Rule('stuck_laps', 'lap_slip_damage', 'Laps sliding on each other under pressure',
+         (_IN_PATCHES, _MIRROR, _HARD),
+         (_PACK,),
+         'Look at the coil end for steps where the patches are; note whether the patches come once '
+         'per turn; wind one coil with less tension.',
+         'When the laps shift under high pressure, the load gathers on small areas, the oil film '
+         'fails there and metal is torn from one lap onto the other.',
+         (('OD-GB3', 'FT'), ('DG-CN699', 'EX'), ('DG-CR', 'VP'), ('OD-EAFA', 'FT')),
+         'In one patent about 5 % of coils fell to about 0.2 % with rougher work rolls, on can '
+         'sheet. The laps can also shift at a stop or a break (our reading).',
+         computed='lap_pressure', computed_also=('lap_slide',),
+         also='sticky coil, blocking, sticking trace, pressure mottling'),
+    Rule('stuck_laps', 'wound_too_tight', 'Coil wound too hard, or the ironing roll harder in a lane',
+         (_HARD, _IN_LANE, _IRONING, _CORE),
+         (_LOOSE,),
+         'Wind one coil with less tension or less ironing-roll load; hold the lane that sticks '
+         'against where the ironing roll bears hardest.',
+         'High tension or ironing-roll load presses the laps together, most near the core and where '
+         'the roll bears harder.',
+         (('OD-GB4', 'FT'), ('OD-WANG05', 'AB'), ('OD-TOY13', 'VP'), ('DG-GOOD05b', 'EX')),
+         'Published for coils that are slit and then annealed; for hard foil it is our reading. '
+         + _NO_LIMIT + ' Pressure alone does not weld oily laps (our reading): look for oil or '
+         'sliding as well.', computed='lap_pressure', also='sticky coil, blocking'),
+    Rule('stuck_laps', 'pack_no_oil', 'Doubling oil missing, uneven or unsuited: the pack stays shut',
+         (_PACK, (DOUBLED, True), _APPLICATOR),
+         ((DOUBLED, False), _COIL_LAPS),
+         'Lay the stuck places over the nozzles or the roll of the doubling-oil applicator; look at '
+         'the matt side for two kinds of gloss.',
+         'Where the doubling oil is missing the two matt faces meet metal to metal in the roll gap '
+         'and will not part at the separator.',
+         (('OD-GB4', 'FT'), ('OD-EAFA', 'FT'), ('DG-CN194', 'AB')),
+         'The patent is read by its abstract only.', only_with=((DOUBLED, True),),
+         also='pack will not separate'),
+    Rule('stuck_laps', 'edge_lock', 'Burr or a raised edge locking the laps at the edge',
+         (_AT_EDGES,),
+         (_WHOLE,),
+         'Feel the coil edge; measure the burr and the coil diameter at the edge against the '
+         'middle.',
+         'Burr or a built-up edge carries the winding load on a narrow band, and the laps catch on '
+         'each other there.',
+         (('OD-AA', 'FT'),),
+         'Our reading. The catalogue defines the build-up at the edge; no source names it as a '
+         'cause of sticking.', also='sticky coil'),
+    Rule('stuck_laps', 'cooled_on_core', 'Coil wound warm and cooled on a steel core',
+         (_CORE,),
+         (),
+         'Note the coil temperature at winding and at unwinding; compare coils unwound warm with '
+         'coils left to cool.',
+         'Aluminium shrinks more than a steel core on cooling, so the pressure in the inner laps '
+         'rises after winding.',
+         (('DG-LC01', 'EX'),),
+         'Our reading, from a winding model for film. Nothing is measured on aluminium, and the '
+         'tool\'s winding model does not follow the cooling.', also='sticky coil, blocking'),
+)
+RULES = (HOLES + EDGES + COIL + THICKNESS + SCRATCHES + SPOTS + WRINKLES + MATT + ANNEAL
+         + STUCK)
 RULE_BY_ID = {r.id: r for r in RULES}
 
 
@@ -991,7 +1379,8 @@ _ROLL_GROUPS = ('work_roll', 'backup_roll', 'deflector_roll', 'ironing_roll', 'e
 
 
 NO_GAP_ROLL = ' It fits neither the work roll nor the backup roll.'
-SPACING_WORDS = {'thickness': 'A repeat length of', 'scratch': 'A mark spacing of'}
+SPACING_WORDS = {'thickness': 'A repeat length of', 'scratch': 'A mark spacing of',
+                 'spots': 'A spot spacing of'}
 
 
 def _mm(x):
@@ -1337,32 +1726,217 @@ def _gauge(h):
     return f'{h * 1e6:.4g} µm' if h < 1e-4 else f'{h * 1e3:.4g} mm'
 
 
+# --------------------------------------------- issue 101: the coil's laps and the exit gauge
+_TENSION_ITEM = ('the winding tension', ('width_model.coil.winding_tension_pa',))
+_EXIT_ITEM = ('the exit gauge', ('pass.exit_thickness_m',))
+_ROUGH_KEY = 'tribology.surface_finish.strip_roughness_rq_m'
+LAP_NOTE = ('From the tool\'s winding model, with no air between the laps. It is not a limit: '
+            'none is published for sticking.')
+LAP_LAW_NOTE = ' How the coil stack gives is one published measurement on 13 µm foil.'
+SLIDE_NOTE = ('Worked out from that pressure, without the outermost laps. It is not a limit: the '
+              'friction between oily foil laps is not published.')
+FILM_NOTE = ('It is not a limit: that a film above about three times the roughness keeps surfaces '
+             'apart is published for plastic film on rolls; its use for laps is our reading.')
+HANG_NOTE = ('It is not a limit for your coil: that standard covers annealed foil only, and none '
+             'is published for hard foil.')
+FOIL_DENSITY_KG_M3, HANG_M = 2700.0, 2.0        # EN 546-4 clause 7: at most 2 m of hanging foil
+
+
+def _no_laps(kind, laps):
+    if not laps:
+        return None
+    words = laps.get('words')
+    return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [
+        'The pressure between the laps is not worked out' + (f': {words}.' if words else
+                                                              ' with these inputs.')]}
+
+
+def lap_pressure(laps, case):
+    """The pressure between the laps (``band_width.laps_beside_fault``) in the body of the coil,
+    near the core and in the hardest lane, and its share of the strip's yield stress."""
+    if not laps or laps['status'] != 'COMPUTED':
+        return _no_laps('lap_pressure', laps)
+    top = max(laps['body_pressure_pa'], laps['core_pressure_pa'], laps.get('lane_pressure_pa', 0))
+    lines = [f'Pressure between the laps: about {_mpa(laps["body_pressure_pa"])} in the body of '
+             f'the coil and {_mpa(laps["core_pressure_pa"])} near the core'
+             + (f'; {_mpa(laps["lane_pressure_pa"])} in the hardest lane'
+                if 'lane_pressure_pa' in laps else '') + '.']
+    items = _COIL_SIZE + (_TENSION_ITEM, _EXIT_ITEM)
+    share = top / laps['yield_stress_pa']
+    if share < 0.5:
+        lines.append(f'That is at most {share * 100:.2g} % of the strip\'s yield stress: pressure '
+                     'of this size does not weld laps, so look for heavy oil or sliding too.')
+        items += (('the strip strength', ('material.yield_stress_pa',)),)
+    lines[-1] += vorigin.sentence(case, items)
+    return dict({k: v for k, v in laps.items() if k != 'status'}, kind='lap_pressure',
+                status='COMPUTED', lines=lines,
+                note=LAP_NOTE + (LAP_LAW_NOTE if laps['published_law'] else ''))
+
+
+def lap_slide(laps, case):
+    """The friction between laps below which the winding torque alone can slide them."""
+    if not laps or laps['status'] != 'COMPUTED' or not laps.get('slip_friction'):
+        return None
+    return {'kind': 'lap_slide', 'slip_friction': laps['slip_friction'],
+            'lines': ['The winding torque alone can slide laps only where the friction between them '
+                      f'is below about {laps["slip_friction"]:.1g}.'], 'note': SLIDE_NOTE}
+
+
+def _film(m):
+    um = m * 1e6
+    return f'{um:.0f} µm' if um >= 10 else f'{um:.2g} µm'
+
+
+def lap_film(winding, case):
+    """The air film between the laps (``band_width.coil_beside_fault``) against the roughness of
+    the two faces that meet."""
+    a = (winding or {}).get('air')
+    fin = (case.get('tribology') or {}).get('surface_finish') or {}
+    rq = fin.get('strip_roughness_rq_m')
+    if not a or not rq:
+        return None
+    rough = math.sqrt(2.0) * rq
+    lo, hi = sorted((a['film_at_core_m'], a['film_at_outer_radius_m']))
+    both = f'{_um(rough)} of roughness of the two faces together'
+    if a['kind'] == 'nip_formula':
+        state = ('the laps touch on their peaks' if hi < rough else
+                 'air holds most of the laps apart as they are wound' if lo > 3 * rough else
+                 'the laps touch in part')
+        line = (f'Air past the ironing roll: about {_film(a["film_at_core_m"])} at the core and '
+                f'{_film(a["film_at_outer_radius_m"])} at the full coil, against {both}: {state}.')
+    else:
+        line = (f'Air between the laps: anything from none to {_film(hi)}, against {both}. With no '
+                'air the laps touch on their peaks. The ironing roll under "Your mill" narrows it.')
+    line += vorigin.sentence(case, _COIL_SIZE + (('the strip roughness', (_ROUGH_KEY,)),
+                                                 _EXIT_ITEM,
+                                                 ('the exit speed', ('pass.exit_speed_m_s',))))
+    return {'kind': 'lap_film', 'air': a['kind'], 'film_at_core_m': a['film_at_core_m'],
+            'film_at_outer_radius_m': a['film_at_outer_radius_m'], 'combined_roughness_m': rough,
+            'lines': [line], 'note': FILM_NOTE}
+
+
+def foil_hang(case):
+    """For scale: the weight of the hanging length the standard for annealed foil allows."""
+    h = case['pass']['exit_thickness_m']
+    n = FOIL_DENSITY_KG_M3 * 9.81 * h * HANG_M
+    return {'kind': 'foil_hang', 'newton_per_metre': n, 'lines': [
+        'For scale: the standard for annealed foil allows 2 m of hanging foil to pull the laps '
+        f'apart; at {_gauge(h)} that weighs {n:.2g} N per metre of width.'
+        + vorigin.sentence(case, (_EXIT_ITEM,))], 'note': HANG_NOTE}
+
+
+GAUGE_NOTE = ('From the tool\'s roll-gap model with the screw held and no gauge control. It is not a '
+              'limit: none is published, and no foil mill has published such a figure.')
+SLOPE_WARNING = (' It rests on how friction falls with speed, which is not fitted to any mill: take '
+                 'the direction, not the size.')
+OIL_WARNING = (' It rests on how friction follows the oil film, which is not fitted to any mill: '
+               'take the direction, not the size.')
+_PASS_ITEMS = (('the gauges', ('pass.entry_thickness_m', 'pass.exit_thickness_m')),
+               ('the tensions', ('pass.entry_tension_pa', 'pass.exit_tension_pa')),
+               ('the strip strength', ('pass.mean_flow_stress_pa',)),
+               ('the friction', ('pass.friction_coefficient',)),
+               ('the speed', ('pass.exit_speed_m_s',)))
+
+
+def _pct(x):
+    return f'about {abs(x) * 100:.2g} %'
+
+
+def _thinner(x):
+    return f'{_pct(x)} {"thinner" if x < 0 else "thicker"}'
+
+
+def gauge_line(part, gauge, case):
+    """The answer of the exit gauge (``band_diagnosis._gauge_beside_fault``) in one line."""
+    if not gauge:
+        return None
+    note, lines = GAUGE_NOTE, []
+    tension = ('1 MPa more entry tension makes the exit gauge '
+               f'{_thinner(gauge["entry_tension_1_mpa"])}.')
+    if part == 'gauge_entry':
+        lines = [f'A 1 % swing in entry gauge gives {_pct(gauge["entry_1_percent"])} at the exit.']
+    elif part == 'gauge_hardness':
+        lines = [f'A 2 % swing in hardness gives {_pct(gauge["hardness_2_percent"])} in exit gauge '
+                 '(2 % is one supplier\'s example).']
+    elif part == 'gauge_speed':
+        if gauge['speed_10_percent'] is not None:
+            lines = ['10 % more speed makes the exit gauge '
+                     f'{_thinner(gauge["speed_10_percent"])}.' + SLOPE_WARNING]
+        lines.append(tension)
+    else:
+        if gauge['oil_1_k'] is None:
+            return None
+        lines = ['Oil 1 °C warmer makes the exit gauge ' + _thinner(gauge['oil_1_k']) + '.'
+                 + OIL_WARNING]
+    lines[-1] += vorigin.sentence(case, _PASS_ITEMS)
+    return {'kind': part, 'answers': gauge, 'lines': lines, 'note': note}
+
+
+def _both(parts):
+    """One block of several computed parts: the first one's fields, every line and note."""
+    parts = [p for p in parts if p]
+    if len(parts) < 2:
+        return parts[0] if parts else None
+    return dict(parts[0], lines=[t for p in parts for t in p['lines']],
+                note=' '.join(p['note'] for p in parts if p.get('note')),
+                also=[{k: v for k, v in p.items() if k not in ('lines', 'note')}
+                      for p in parts[1:]])
+
+
+# issue 101: where another kind's questions serve the fault better: kind -> (kind to go to, the
+# answers that say so, the sentence, the button)
+ROUTES = {'scratch': (BANDS, (_NOT_FELT,),
+                      'A line you cannot feel that repeats or stays at fixed places is a band.',
+                      'Go to the band questions')}
+
+
+def route_of(kind, ans):
+    """{'kind', 'text', 'button'} when an answer points to another kind's questions, else None."""
+    r = ROUTES.get(kind)
+    if not r or not any(ans.get(k) == v and ans.get(k) is not None for k, v in r[1]):
+        return None
+    return {'kind': r[0], 'text': r[2], 'button': r[3]}
+
+
 # --------------------------------------------------------------------------- the result
-def evaluate(case, mill=None, winding=None, spans=None):
+def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
     """The rule view of a non-band case: kind, rows in shortlist order, the best fit.
     ``winding``: ``band_width.coil_beside_fault`` of a coil case; ``spans``:
-    ``band_width.spans_beside_fault`` of a case of wrinkles (shown beside, no standing reads
-    them)."""
+    ``band_width.spans_beside_fault`` of a case of wrinkles; ``laps``:
+    ``band_width.laps_beside_fault`` and ``gauge``: ``band_diagnosis._gauge_beside_fault``
+    (issue 101). All are shown beside; no standing reads them."""
     kind = kind_of(case)
     if kind == BANDS:
         raise ValueError('a band case is screened by the band model, not by the fault rules')
     ans = answers(case)
     rows = []
+
+    def part(name):
+        if name == 'roll_pitch':
+            return roll_pitch(case, mill)
+        if name == 'route_reduction':
+            return route_reduction(case)
+        if name == 'coil_pitch':
+            return coil_pitch(case)
+        if name == 'coil_hoop':
+            return coil_hoop(winding, case)
+        if name == 'coil_air':
+            return coil_air(winding, case)
+        if name == 'span_troughs':
+            return span_troughs(spans, case)
+        if name == 'lap_pressure':
+            return lap_pressure(laps, case)
+        if name == 'lap_slide':
+            return lap_slide(laps, case)
+        if name == 'lap_film':
+            return lap_film(winding, case)
+        if name == 'foil_hang':
+            return foil_hang(case)
+        return gauge_line(name, gauge, case) if name else None
+
     for i, r in enumerate(rules_of(kind)):
         st, pro, con = standing(r, ans)
-        comp = None
-        if r.computed == 'roll_pitch':
-            comp = roll_pitch(case, mill)
-        elif r.computed == 'route_reduction':
-            comp = route_reduction(case)
-        elif r.computed == 'coil_pitch':
-            comp = coil_pitch(case)
-        elif r.computed == 'coil_hoop':
-            comp = coil_hoop(winding, case)
-        elif r.computed == 'coil_air':
-            comp = coil_air(winding, case)
-        elif r.computed == 'span_troughs':
-            comp = span_troughs(spans, case)
+        comp = _both([part(n) for n in (r.computed,) + r.computed_also])
         rows.append({
             'id': r.id, 'name': r.name, 'standing': st, 'standing_words': STANDING_WORDS[st],
             'speaks_for': [answer_words(kind, c) for c in pro],
@@ -1371,7 +1945,7 @@ def evaluate(case, mill=None, winding=None, spans=None):
             'sources': [{'id': s, 'read': lvl, 'read_words': READ_WORDS[lvl]}
                         for s, lvl in r.sources],
             'read': r.read, 'read_words': READ_WORDS[r.read], 'note': r.note,
-            'computed': comp, 'order': i})
+            'computed': comp, **({'also_called': r.also} if r.also else {}), 'order': i})
     rows.sort(key=lambda x: (STANDINGS.index(x['standing']), -x['n_for'], x['order']))
     fits = [x for x in rows if x['standing'] == 'fits']
     top = max((x['n_for'] for x in fits), default=0)
@@ -1382,10 +1956,12 @@ def evaluate(case, mill=None, winding=None, spans=None):
                                for c in r.supports + r.contradicts)})
     for x in rows:
         del x['order']
+    route = route_of(kind, ans)
     return {'kind': kind, 'kind_words': KIND_WORDS[kind], 'statement': STATEMENT,
             'rows': rows, 'best_id': best_id,
             'best_name': RULE_BY_ID[best_id].name if best_id else None,
-            'answered_keys': answered}
+            'answered_keys': answered,
+            **({'route': route} if route else {})}
 
 
 # the check of each rule as the first screen shows it (issue 88): verb first, one action, at
@@ -1438,6 +2014,34 @@ SHORT_CHECKS = {
     'sticky_oil': 'Look for a drip of heavy oil above that place.',
     'chilled_laps': 'Compare a coil cooled slowly in the furnace with one taken out hot.',
     'cooled_bulge': 'Unwind and note how deep the band goes.',
+    # issue 101
+    'end_face_pattern': 'Look at the knife groove and the knife setting.',
+    'camber': 'Measure the gauge at both edges of the incoming strip.',
+    'gauge_or_control': 'Check the gauge against a standard sample.',
+    'pack_unequal': 'Measure both coils before doubling.',
+    'roll_scratch': 'Look at the work roll at that place across the width.',
+    'backup_roll_line': 'See whether the line comes back at once on fresh work rolls.',
+    'grit_scratches': 'Compare the spacing with the work-roll circumference.',
+    'edge_line': 'Measure from the edge on several coils.',
+    'transit_fretting': 'Compare coils before and after transport.',
+    'crosswise_streak': 'Lower the reduction and look for the lines again.',
+    'dirt_line': 'Look above the strip and at the guides at that place.',
+    'oil_residue': 'Test the rolling oil for its additives and for other oils mixed in.',
+    'bright_roll_print': 'Compare the spacing with the circumference of each roll.',
+    'bright_film_break': 'Roll one coil slower and count the bright spots.',
+    'bright_lap_contact': 'Look at the facing lap at the same place.',
+    'bright_stain': 'Wipe a sample with solvent and look again.',
+    'bright_dent': 'Look at a spot under a magnifier.',
+    'bright_stock': 'Look at the incoming coil at the same place.',
+    'entry_fold_split': 'Read the entry tension where the split starts.',
+    'oil_blister': 'Weigh the oil on the foil before the anneal.',
+    'heavy_oil': 'Look above that place for a drip of machine oil.',
+    'oil_starved': 'Check the spray bars and the exit blow-off at that place.',
+    'lap_slip_damage': 'Look at the coil end for steps where the patches are.',
+    'wound_too_tight': 'Compare the lane that sticks with the ironing-roll load across the width.',
+    'pack_no_oil': 'Lay the stuck places over the nozzles or the roll that put the oil on.',
+    'edge_lock': 'Feel the coil edge and measure the burr.',
+    'cooled_on_core': 'Note the coil temperature at winding and at unwinding.',
 }
 
 
@@ -1484,7 +2088,11 @@ LIMITATIONS_OF = {
         'No limit is published for when inner laps buckle, or when a coil collapses.',
         _WEB, _CATALOGUES),
     'thickness': (
-        'For thickness that varies ' + _LIST + 'it runs no model.' + _NO_PLANT,
+        'For thickness that varies ' + _LIST + 'no model decides which cause fits. The "Computed" '
+        'lines come from the tool\'s roll-gap and winding geometry and change no standing.'
+        + _NO_PLANT,
+        'How much the exit gauge follows the speed or the oil temperature rests on a friction law '
+        'that is not fitted to any mill.',
         'Only a change along the coil is covered, not across the width.',
         'The periodic causes rest on supplier pages.',
         _CATALOGUES),
@@ -1494,7 +2102,10 @@ LIMITATIONS_OF = {
         'not work out whether the strip slips on a roll.',
         _WEB, _CATALOGUES),
     'spots': (
-        'For spots, dirt and stains ' + _LIST + 'it runs no model.' + _NO_PLANT,
+        'For spots, dirt and stains ' + _LIST + 'no model decides which cause fits. The "Computed" '
+        'lines change no standing.' + _NO_PLANT,
+        'No catalogue defines bright spots on a single rolled surface; those rows put published '
+        'causes together.',
         'The amount of fines, oil or water on the strip is not computed.',
         _CATALOGUES),
     'wrinkle': (
@@ -1514,20 +2125,28 @@ LIMITATIONS_OF = {
         'anneal time is stated, not worked out.',
         'Several rows rest on one producer\'s report or on patents.',
         _CATALOGUES),
+    'stuck_laps': (
+        'For laps that stick before annealing ' + _LIST + 'no model decides which cause fits. The '
+        '"Computed" lines change no standing.' + _NO_PLANT,
+        'No limit in winding tension, pressure between the laps or oil on the strip is published '
+        'for sticking, and the friction between oily foil laps is not either.',
+        'One plant study describes this fault in as-rolled foil; the other sources are about '
+        'annealed coils, strip or plastic film.',
+        _CATALOGUES),
 }
 _BESIDE = 'Published rules; the computed lines decide nothing. Nothing compared with plant data.'
-TRUST_REASON_OF = {'coil': _BESIDE, 'wrinkle': _BESIDE}
+TRUST_REASON_OF = {k: _BESIDE for k in ('coil', 'wrinkle', 'thickness', 'spots', 'stuck_laps')}
 
 
 def trust_reason(kind):
     return TRUST_REASON_OF.get(kind, TRUST_REASON)
 
 
-def result(case, mill=None, status='', winding=None, spans=None):
+def result(case, mill=None, status='', winding=None, spans=None, laps=None, gauge=None):
     """The engine result of a non-band case (``band_diagnosis.diagnose`` calls it on a validated
     case; no band section is computed): the rule view, the checks as the next measurements, the
     flags and the limitations. The keys a band result's readers need are present and empty."""
-    view = evaluate(case, mill, winding, spans)
+    view = evaluate(case, mill, winding, spans, laps, gauge)
     flags = ['SYNTHETIC_INPUTS' if case.get('synthetic') else 'USER_SUPPLIED_INPUTS_NOT_VERIFIED',
              FLAG]
     return {'status': status, 'fault_kind': view['kind'], 'fault_view': view,

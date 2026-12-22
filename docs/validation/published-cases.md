@@ -15,7 +15,7 @@ This page runs the tool on cases other people published: measured passes on othe
 
 - Numbers against a measurement: 77 comparisons. Within: 4. Outside: 58. Not decisive: 15. Not runnable: 0.
 - They come from six papers, so rows of one paper are not independent; the 12 rows of N-07 count twice, without and with an offset.
-- Faults: 18 runs of 15 cases. Confirmed cause in the top three: 10, of which 1 by the order of the list only. Listed lower: 1. No answer speaks for it: 1. No entry in the tool: 6.
+- Faults: 18 runs of 15 cases. Confirmed cause in the top three: 10, of which 1 by the order of the list only. Listed lower: 2. No answer speaks for it: 1. No entry in the tool: 5.
 
 ## Numbers
 
@@ -248,9 +248,9 @@ Each case gives the tool only what the source says was seen. Everything else sta
 | F-06 | holes | holes with a particle at them | foreign particles: melt inclusions, filter aid, dust [A] | in the top three | Inclusion from the melt, filter aid or dust: place 1 | Inclusion from the melt, filter aid or dust |
 | F-07, holes | holes | pinholes that follow the stock lot | inclusions in metal cast through a foam filter [A] | no answer speaks for it | Inclusion from the melt, filter aid or dust: place 2, level with places 1 to 6 | Roll hole from a bruised roll (level with 5 more) |
 | F-07, roll marks | bands | marks across the strip that go with a work-roll change | inclusions in metal cast through a foam filter [A] | in the top three | Work-roll-borne marks (damage, ovality, grinder chatter): place 2, level with places 1 to 2 | Herringbone (lubricant film breakdown) (level with 1 more) |
-| F-08 | spots | white stain, mostly on the upper face, not tied to the stock | esters built up in the rolling oil after a filter part was removed and the distillation was reset [B] | no entry in the tool | nearest: Rolling oil left on the strip: place 5, level with places 4 to 5 | Drips of oil or water (level with 2 more) |
-| F-09, read as pressed points | spots | spots in lanes 50 mm apart | particles from fraying spacer rolls of a slitter [C] | no entry in the tool | nearest: Rubbed-off aluminium and oxide from guides or wipers: place 3, level with places 2 to 6; Dirt or metal rolled in: place 1 | Dirt or metal rolled in |
-| F-09, read as black spots | spots | spots in lanes 50 mm apart | particles from fraying spacer rolls of a slitter [C] | no entry in the tool | nearest: Rubbed-off aluminium and oxide from guides or wipers: place 1; Dirt or metal rolled in: place 4, level with places 2 to 6 | Rubbed-off aluminium and oxide from guides or wipers |
+| F-08 | spots | white stain, mostly on the upper face, not tied to the stock | esters built up in the rolling oil after a filter part was removed and the distillation was reset [B] | listed lower | Residue from the rolling oil itself (additives or other oils): place 4, level with places 1 to 4 | Drips of oil or water (level with 3 more) |
+| F-09, read as pressed points | spots | spots in lanes 50 mm apart | particles from fraying spacer rolls of a slitter [C] | no entry in the tool | nearest: Rubbed-off aluminium and oxide from guides or wipers: place 3, level with places 2 to 8; Dirt or metal rolled in: place 1 | Dirt or metal rolled in |
+| F-09, read as black spots | spots | spots in lanes 50 mm apart | particles from fraying spacer rolls of a slitter [C] | no entry in the tool | nearest: Rubbed-off aluminium and oxide from guides or wipers: place 1; Dirt or metal rolled in: place 4, level with places 2 to 8 | Rubbed-off aluminium and oxide from guides or wipers |
 | F-10 | edge | raised edge on the coil, trimmed strip, worse with more winding tension | first-pass draft too heavy; winding tension too high [A] | in the top three | Raised edge building up on the coil: place 1 | Raised edge building up on the coil |
 | F-11, V-buckle | coil | a sharp V at the bore | V-buckle: tension too high for the core; sag: tension and grip between the laps too low [A] | in the top three | Inner laps pushed together until they buckle: place 1 | Inner laps pushed together until they buckle |
 | F-11, sag | coil | bore gone oval; worse at higher speed; the ironing roll helps | V-buckle: tension too high for the core; sag: tension and grip between the laps too low [A] | listed lower | Loose coil on a weak core, or sag: place 4, level with places 2 to 4 | Air wound in with the strip |
@@ -268,7 +268,7 @@ In brackets: A a change was made and the fault went; B a measurement found the c
 - F-03: A hit, but not through the stand model: from the printed stand, with its own estimate of the strip, the tool computes 102 Hz. 290 Hz passes on the general range of 90 to 300 Hz, near its upper end.
 - F-07, holes: Missing question: "follows the coil" is not asked for holes, so nothing speaks for any of the six entries.
 - F-07, roll marks: Level in points with herringbone, which is ahead on the reduction and oil film of the typical foil mill, not on anything seen.
-- F-08: A miss that matters: the tool offers drips, water and streaks from the stock, and nothing about the oil. An engineer would be sent to look for water.
+- F-08: Not evidence that the tool finds such faults: the entry for residue from the oil was written after this case and from the same source. It stands level with three others: the look is the only answer that speaks for it.
 - F-09, read as pressed points: The lane spacing, the clue that solved it, is not used.
 - F-09, read as black spots: The nearest entry leads, but on the look alone; the lane spacing is not used.
 - F-10: A hit on the look. The entry speaks of a burr, a turned or a thick edge; it names neither of the two causes the trials found, first-pass draft and winding tension.
@@ -287,7 +287,7 @@ In brackets: A a change was made and the fault went; B a measurement found the c
 | F-05 | Herringbone when the oil runs warm. Mansell M. (2007) PhD thesis, University of Technology Sydney, http://hdl.handle.net/10453/44028 | research note of this repository: the repository's note | 1145 foil, foil mill | the plant's temperature window (38 to 42 °C), which moved when the additive was raised | partly: the plant's main clue, oil temperature, is not a question of the tool | the notes write "transverse, chevron": the tool has one field with one value for it, chevron; oil temperature cannot be answered as an observation | nothing |
 | F-06 | Pinholes in battery pouch foil. Zhang K. et al. (2025) Coatings 15(4):472, https://doi.org/10.3390/coatings15040472 | extract: abstract, methods, sections 3.1 and 4.2, by the notes | 8021 foil, tens of µm | better melt filters, oil filter cloth and mill enclosure: 70 down to at most 1 per 10⁴ m² | weak: the one answer, a particle at the hole, is nearly the cause | hole size, gauge trend and doubling are not given | nothing |
 | F-07 | Pinholes, breaks and roll marks that followed the casting filter. Mansell M. (2007) PhD thesis, University of Technology Sydney, http://hdl.handle.net/10453/44028 | research note of this repository: the repository's note | 1145 foil, foil plant | trial against deep-bed filtered metal: breaks halved, pinholes 170 to 50-60 per m², passes per roll change 11 to 28 | fair; one cause behind two kinds, a link the tool does not make | a particle at each hole is not stated; "follows the coil" is not a question of the holes kind, so it speaks for nothing; the spacing is not given | nothing |
-| F-08 | White stain at the strip side, one mill of three. https://www.alcircle.com/blog/aluminium-coil-surface-defects-investigating-white-stain-formation-causes (2026-04) | vendor or trade page: a page reader's summary, by the notes | can sheet, cold mill | electron microscope and oil analysis; no result of the remedy in numbers | fair: seen before the cause was known | "only this mill", "after the second pass" and "after a change to the oil system" have no field in this kind; the place across the width has no number | nothing |
+| F-08 | White stain at the strip side, one mill of three. https://www.alcircle.com/blog/aluminium-coil-surface-defects-investigating-white-stain-formation-causes (2026-04) | vendor or trade page: a page reader's summary, by the notes | can sheet, cold mill | electron microscope and oil analysis; no result of the remedy in numbers | fair: seen before the cause was known | "only this mill" and "after the second pass" have no field; "after a change to the oil system" can be ticked under "Before it started", which ranks no cause; the place across the width has no number | nothing |
 | F-09 | Stains and tears in lanes 50 or 100 mm apart. Mansell M. (2007) PhD thesis, University of Technology Sydney, http://hdl.handle.net/10453/44028 | research note of this repository: the repository's note | 6.5 µm foil, slitter | as told in the thesis | fair for the spacing; the look of the spots is not stated, so both readings are run | whether they wipe off is not given | nothing |
 | F-10 | Raised edge on coils of foil stock. Li Z. (2019) https://doi.org/10.33142/aem.v1i5.1151 | extract: sections 1 to 2.4 and both tables, by the notes | 1235 foil stock, 0.24 mm | draft 2.0 / 1.8 / 1.6 mm gave 4.0 / 2.6 mm / none; tension 1300 / 1100 / 900 kg gave 2 / 1.5 mm / none | fair | one or both edges, and seen on the coil or only after unwinding: the source gives both | nothing |
 | F-11 | Coil collapse on fibre cores: V-buckle and sag. Becker B.J. (1997) Proc. Int. Conf. on Web Handling, https://hdl.handle.net/20.500.14446/321716 | extract: text of the paper, by the notes | coated can-end sheet, slitter | trials with stiffer cores and ironing rolls; collapse rate down by over 60 % | fair; a plant-wide summary, not one event | when it happens, and a stop before it, are not given; when it happens is not given | nothing |
@@ -364,12 +364,11 @@ No usable published case was found for:
 ## Confirmed causes with no entry in the tool
 
 1. A roll other than work or backup roll that carries the marks (F-01, F-02). Outside the four-high mill the tool describes.
-2. Residue from the rolling oil itself, such as esters, before any anneal (F-08).
-3. "Only this mill" and "after a change to the oil, the filter or the stock" as questions for spots and holes (F-06, F-07, F-08).
-4. Lanes whose spacing across the strip equals the spacing of a machine part (F-09).
-5. Oil temperature as an observation, for herringbone and for punctures (F-05).
-6. The backup-roll bearing sleeve as a source once per turn that regrinding does not cure (F-14).
-7. Vibration forced by the electrical supply (to obtain: L2-ZHO86).
+2. "Only this mill" as a question for any kind of fault (F-08). A change to the oil, the filter or the stock can be ticked under "Before it started", which ranks no cause (F-06, F-07, F-08).
+3. Lanes whose spacing across the strip equals the spacing of a machine part (F-09).
+4. Oil temperature as an observation for herringbone and for punctures (F-05); it is asked for bright spots only.
+5. The backup-roll bearing sleeve as a source once per turn that regrinding does not cure (F-14).
+6. Vibration forced by the electrical supply (to obtain: L2-ZHO86).
 
 ## Marks per backup-roll turn in published cases
 

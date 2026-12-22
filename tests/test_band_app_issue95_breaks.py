@@ -422,7 +422,7 @@ class Questions(unittest.TestCase):
         # the cause-finding path: as before
         only = {q.id for q in bpl.SETUP_QUESTIONS + bpl.SETUP_MILL_QUESTIONS}
         self.assertEqual([sum(q.step == s and q.id not in only for q in bpl.QUESTIONS)
-                          for s in ('see', 'rolling', 'mill')], [66, 44, 232])
+                          for s in ('see', 'rolling', 'mill')], [73, 44, 232])
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
         self.assertEqual((len(bpl.ADDON_GROUPS), sum(len(g[3]) for g in bpl.ADDON_GROUPS)),
                          (14, 147))

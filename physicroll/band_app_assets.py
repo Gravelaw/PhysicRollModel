@@ -1748,7 +1748,9 @@ APP_JS = r''''use strict';
   function val(id) { var v = S.answers.values[id]; return v === undefined ? null : v; }
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
-  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
+  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)) && kindShow(q); }
+  // issue 101: for one kind of fault a question can wait for another answer (null: not answered)
+  function kindShow(q) { var s = q.kind_show && !isSetup() ? q.kind_show[faultKind()] : null; return !s || s.values.indexOf(val(s.question)) >= 0; }
   // issue 95 rank 9: battery foil only, or a product annealed after the last pass only, soft or
   // partly (the engine's own lists; a temper that is still the starting point's is no answer)
   function showRule(rule) {
@@ -3050,13 +3052,19 @@ APP_JS = r''''use strict';
   }
   // the groups, order and words of the kind question itself; what stands in brackets goes on a
   // second, quieter line of the button
+  // issue 101: the plant's own words for a kind ("line mark", "off-gauge") join that hint
+  function kindHint(q, v) {
+    var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' ('), also = (q.choice_also || {})[v];
+    var hint = [cut < 0 ? '' : lab.slice(cut + 2, -1), also || ''].filter(Boolean).join(', ');
+    return {name: cut < 0 ? lab : lab.slice(0, cut), hint: hint ? '(' + hint + ')' : ''};
+  }
   function frontKinds(q, on) {
     var k = val(q.id) || 'bands', given = on && S.touched[q.id];
     return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
       return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
-        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
-        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
-          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+        var w = kindHint(q, v);
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(w.name) + '</span>' +
+          (w.hint ? ' <span class="wkh">' + esc(w.hint) + '</span>' : '') + '</span></button>';
       }).join('') + '</div>';
     }).join('') + '</div>';
   }
@@ -3084,7 +3092,8 @@ APP_JS = r''''use strict';
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
   var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
     thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
-    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing',
+    stuck_laps: 'laps that stick before annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -3125,19 +3134,26 @@ APP_JS = r''''use strict';
     var q = Q.fault_kind, k = faultKind();
     return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
       '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
-        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
-        if (g.values.indexOf(c.value) < 0) { return ''; }
-        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + g.values.map(function (v) {                       // in the group's own order
+        var c = q.choices.filter(function (x) { return x.value === v; })[0], i = q.choices.indexOf(c);
+        var also = (q.choice_also || {})[c.value];                 // issue 101: the plant's words, on hover
+        return '<label class="chip"' + (also ? ' title="' + esc(also.charAt(0).toUpperCase() + also.slice(1)) + '"' : '') + '><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
           (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
         }).join('') + '</div></div>';
       }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // issue 101: an answer that belongs to another kind's questions: one sentence and the way there
+  function kindRoute(k, q) {
+    var r = (Q.fault_kind.kind_routes || {})[k];
+    if (!r || !r.when.some(function (w) { return w.question === q.id && val(q.id) === w.value; })) { return ''; }
+    return '<p class="banner kindroute">' + esc(r.text) + ' <button type="button" class="btn" data-way-kind="' + esc(r.to) + '">' + esc(r.button) + '</button></p>';
   }
   // the questions of another kind of fault than bands, then "Before it started"
   function stepSeeKind(k) {
     var qs = M.questions.filter(function (q) { return obsVisible(q); });
     var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
     own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
-    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q) + kindRoute(k, q); }).join('');
     if (hist.length) {
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
         hist.map(function (q) { return renderQ(q); }).join('') + '</details>';
@@ -3521,6 +3537,7 @@ APP_JS = r''''use strict';
         '<span class="score num">' + c.score + (opts.old && old[id] && old[id].score !== c.score ? '<br><span class="small soft">was ' + old[id].score + '</span>' : '') + '</span></button>';
       // issue 100: why it is listed before a cause with the same score; not in another order
       if (c.tie_break_words && !opts.compact && !opts.reordered) { h += '<p class="small soft tiebreak">' + esc(c.tie_break_words) + '</p>'; }
+      if (!opts.compact) { h += alsoCalled(c); }
       if (S.openCause === id && !opts.compact) { h += causeDetail(c); }
       h += '</div>';
     });
@@ -3838,9 +3855,11 @@ APP_JS = r''''use strict';
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
   var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it
+  function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
   function faultRow(r) {
     function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' + alsoCalled(r) +
       line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
       '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
       (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
@@ -3866,7 +3885,7 @@ APP_JS = r''''use strict';
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
-        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
@@ -6335,7 +6354,7 @@ APP_JS = r''''use strict';
   }
   function shortlistCopy(sum, s, el) {
     var lines = ['The shortlist: ' + sum.case_name, 'A shortlist from a screening model that has not been compared with plant data, not a finding.'];
-    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score + (c.tie_break_words && s.srt !== 'open' ? '. ' + c.tie_break_words : '')); });
+    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + (c.also_called ? ' (also called: ' + c.also_called + ')' : '') + ': ' + c.standing_words + ', score ' + c.score + (c.tie_break_words && s.srt !== 'open' ? '. ' + c.tie_break_words : '')); });
     copyText(lines.join('\n') + '\n', el, 'the shortlist');
   }
   function notesState(sum) {

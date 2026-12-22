@@ -106,8 +106,9 @@ class Questions(unittest.TestCase):
         # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43;
         # its rank 6 ten questions of the coil, thickness and scratches: 43 -> 53;
         # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing: 53 -> 66
+        # issue 101 seven of line marks, bright spots and laps that stick: 66 -> 73
         # issue 95 rank 4 the flatness target and its edge value: 230 -> 232, 145 -> 147
-        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
+        self.assertEqual(counts, {'see': 73, 'rolling': 44, 'mill': 232})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)

@@ -294,6 +294,9 @@ class Question:
     kind_words: tuple = ()
     # rank 8: ((fault kind, field name, label), ...), a list's column in that kind's words
     kind_fields: tuple = ()
+    # issue 101: ((fault kind, question id, values), ...): for that kind of fault, shown only when
+    # that answer is one of the values (None: not answered)
+    kind_show: tuple = ()
 
     def validate(self):
         if not re.fullmatch(r'[a-z][a-z0-9_]*', self.id):
@@ -346,9 +349,13 @@ class Question:
                    if any(self.id in b for b in FAULT_KIND_BORROWS.values()) else {}),
                 'kind_words': {k: {'wording': w, 'help': h, **self._field_words(k)}
                                for k, w, h in self.kind_words},
+                **({'kind_show': {k: {'question': q, 'values': list(vs)}
+                                  for k, q, vs in self.kind_show}} if self.kind_show else {}),
                 # rank 8: the headings over the kinds of fault ("What kind of fault is it?")
                 **({'choice_groups': [{'title': t, 'values': list(vs)}
-                                      for t, vs in bfault.KIND_GROUPS]}
+                                      for t, vs in bfault.KIND_GROUPS],
+                    # issue 101: the plant's words beside a kind; the pointer to another kind
+                    'choice_also': dict(bfault.KIND_ALSO), 'kind_routes': kind_routes()}
                    if self.id == 'fault_kind' else {})}
 
     def field_label(self, f, kind):
@@ -458,19 +465,24 @@ FAULT_GROUP = 'The fault'
 FAULT_KIND_GROUPS = {'holes': 'Holes', 'edge': 'Edge faults', 'coil': 'A badly wound coil',
                      'thickness': 'Thickness that varies', 'scratch': 'Scratches or rub marks',
                      'spots': 'Spots, dirt or stains', 'wrinkle': 'Wrinkles or creases',
-                     'matt_side': 'Matt side of doubled foil', 'after_anneal': 'After annealing'}
-FAULT_KINDS_REUSED = {'pitch_observations': ('bands', 'holes', 'thickness', 'scratch'),
-                      'gone_after_wr_change': ('bands', 'holes'),
+                     'matt_side': 'Matt side of doubled foil', 'after_anneal': 'After annealing',
+                     'stuck_laps': 'Laps that stick before annealing'}
+FAULT_KINDS_REUSED = {'pitch_observations': ('bands', 'holes', 'thickness', 'scratch', 'spots'),
+                      'gone_after_wr_change': ('bands', 'holes', 'scratch', 'spots'),
                       'worse_at_thinner_gauge': ('bands', 'holes'),
                       'only_after_release': ('bands', 'edge'),
                       'worse_at_higher_speed': ('bands', 'coil'),
-                      'ironing_roll': ('bands', 'coil', 'wrinkle', 'after_anneal'),
+                      'ironing_roll': ('bands', 'coil', 'wrinkle', 'after_anneal', 'stuck_laps'),
                       'first_seen': ('bands', 'scratch'),
                       'wiper_cleaning': ('bands', 'spots'),
                       'faces': ('bands', 'spots'),
                       'changes_with_tension': ('bands', 'wrinkle'),
                       'worse_outer_wraps': ('bands', 'wrinkle'),
-                      'tracks_speed': ('bands', 'matt_side')}
+                      'tracks_speed': ('bands', 'matt_side', 'spots')}
+# issue 101: spots that shine have their own questions; the wipers and the faces tell nothing there
+BRIGHT_ONLY = (('spots', 'spot_look', ('bright_spots',)),)
+NOT_BRIGHT = (('spots', 'spot_look', (None,) + tuple(v for v, _ in bfault.SPOT_LOOKS
+                                                     if v != 'bright_spots')),)
 OBSERVATION_QUESTIONS = (
     _obs('fault_kind', bfault.KIND_KEY, 'choice', 'What kind of fault is it?',
          'Bands, stripes and repeating marks go to the band questions. Every other kind has a few '
@@ -529,6 +541,7 @@ OBSERVATION_QUESTIONS = (
          'Did the bands change or go after the roll wipers were cleaned?',
          'Clean the wipers and watch the bands. "No" means they stayed.',
          ask_first=True, family='foil', group='Foil',
+         kind_show=NOT_BRIGHT,
          kind_words=(('spots', 'Did it change or go after the roll wipers were cleaned?',
                       'Clean the wipers and look again. "No" means it stayed.'),)),
     _obs('tracks_speed', 'tracks_speed_changes', 'yesno',
@@ -536,7 +549,10 @@ OBSERVATION_QUESTIONS = (
          'Note what the bands do during a speed change. "No" means they ignore it.',
          ask_first=True, family='foil', group='Foil',
          kind_words=(('matt_side', 'Does the fault change when the mill speed changes?',
-                      'Compare the matt side at two speeds of the doubled pass.'),)),
+                      'Compare the matt side at two speeds of the doubled pass.'),
+                     ('spots', 'Do the bright spots change when the mill speed changes?',
+                      'Compare samples rolled at two speeds.')),
+         kind_show=BRIGHT_ONLY),
     # ---- transverse, ask first (section 5.2)
     _obs('pitch_observations', 'pitch_observations', 'list',
          'At what speed was the strip rolled, and how far apart are the marks along it?',
@@ -561,7 +577,12 @@ OBSERVATION_QUESTIONS = (
                       'and how far apart are the marks along it?',
                       'Measure from one mark to the next along the strip. Leave it empty if it '
                       'does not repeat. The tool compares it with the rolls under "Your '
-                      'mill".')),
+                      'mill".'),
+                     ('spots', 'If the spots repeat, at what speed was the strip rolled, and '
+                      'how far apart are they along it?',
+                      'Measure from one spot to the next along the strip. Leave it empty if they '
+                      'do not repeat. The tool compares it with the rolls under "Your mill".')),
+         kind_show=BRIGHT_ONLY,
          kind_fields=(('thickness', 'pitch_m', 'Repeat length'),)),
     _obs('gauge_variation', 'gauge_variation_detected', 'yesno',
          'Does the exit thickness gauge show a repeating thickness change at the mark '
@@ -571,7 +592,13 @@ OBSERVATION_QUESTIONS = (
     _obs('gone_after_wr_change', 'disappears_after_work_roll_change', 'yesno',
          'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks',
          kind_words=(('holes', 'Did the holes disappear after a work-roll change?',
-                      'From a roll-change test.'),)),
+                      'From a roll-change test.'),
+                     ('scratch', 'Did the marks go away after a work-roll change?',
+                      'Look at the first coil after the change. "No" means they stayed or came '
+                      'back at once.'),
+                     ('spots', 'Did the spots go away after a work-roll change?',
+                      'Look at the first coil after the change.')),
+         kind_show=BRIGHT_ONLY),
     _obs('gone_after_bur_change', 'disappears_after_backup_roll_change', 'yesno',
          'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.', ask_first=True, group='The marks'),
     _obs('faces', 'faces', 'choice', 'Are the marks on both strip faces or only one?',
@@ -579,7 +606,8 @@ OBSERVATION_QUESTIONS = (
          choices=_choices(FACES_VALUES, FACES_WORDS), ask_first=True, family='transverse',
          group='The marks',
          kind_words=(('spots', 'Is it on both strip faces or only one?',
-                      'Look at the top and bottom faces of the same sample.'),)),
+                      'Look at the top and bottom faces of the same sample.'),),
+         kind_show=NOT_BRIGHT),
     # ---- more details
     _obs('band_width', 'band_width_m', 'number', 'How wide is one band across the strip?',
          'Typical width of one band.', unit='mm', family='lengthwise', hi_si=10.0),
@@ -618,7 +646,10 @@ OBSERVATION_QUESTIONS = (
                       'changed?', 'Change the ironing-roll pressure alone.'),
                      ('after_anneal', 'Does the fault change when the ironing-roll pressure is '
                       'changed?', 'Compare coils wound at two pressures and annealed '
-                      'together.'))),
+                      'together.'),
+                     ('stuck_laps', 'Does the sticking change when the ironing-roll pressure is '
+                      'changed?', 'The ironing roll presses on the coil as it winds. Change its '
+                      'pressure alone.'))),
     _obs('air_blowoff', 'changes_with_exit_air_blowoff', 'yesno',
          'Do the bands change when the exit air blow-off is reduced or redirected?',
          'Change the blow-off alone.', family='foil'),
@@ -675,7 +706,7 @@ FAULT_KIND_QUESTIONS = (
          'Lay the two sheets of the doubled pass on each other and compare.', group='Holes',
          show_if=('doubled', (True,))),
     _obs('edge_fault_type', 'edge_fault_type', 'choice',
-         'Which is it: cracks, burr, or a raised edge on the coil?',
+         'Which edge fault is it?',
          'Pick the one you see most.', choices=bfault.EDGE_TYPES, group='Edge faults'),
     _obs('edge_sides', 'edge_fault_sides', 'choice', 'On one edge or both?',
          'Look at both edges of the same coil.', choices=bfault.EDGE_SIDES, group='Edge faults'),
@@ -702,7 +733,9 @@ FAULT_KIND_QUESTIONS = (
          'Look at the coil end, or note how much strip is left when it appears.',
          group='A badly wound coil',
          kind_words=(('scratch', 'Are the marks mostly near the core of the coil?',
-                      'Note how much strip is left on the coil when they appear.'),)),
+                      'Note how much strip is left on the coil when they appear.'),
+                     ('stuck_laps', 'Is it worse near the core of the coil?',
+                      'Note how much strip is left on the coil where the laps stick.'))),
     _obs('thickness_pattern', 'thickness_pattern', 'choice',
          'How does the thickness vary along the coil?', 'From the exit gauge trace.',
          choices=bfault.THICKNESS_PATTERNS, group='Thickness that varies'),
@@ -719,7 +752,9 @@ FAULT_KIND_QUESTIONS = (
     _obs('mirror_image', 'mirror_image_facing_lap', 'yesno',
          'Is there a mirror image on the facing lap?',
          'Unwind one lap and compare the two faces that touched.',
-         group='Scratches or rub marks'),
+         group='Scratches or rub marks', kind_show=BRIGHT_ONLY,
+         kind_words=(('stuck_laps', 'Do the two faces that stuck show matching marks?',
+                      'Pull the laps apart and compare the two faces.'),)),
     _obs('ladder_inside', 'ladder_inside_scratch', 'yesno',
          'Is there a ladder pattern inside the scratch?',
          'Fine greyish white rungs across the groove, under a magnifier.',
@@ -733,10 +768,12 @@ FAULT_KIND_QUESTIONS = (
     _obs('under_drip', 'under_drip_point', 'yesno',
          'Is it at one place across the width, under something above the strip?',
          'For example the gauge head, the mill housing or a pipe.',
-         group='Spots, dirt or stains',
+         group='Spots, dirt or stains', kind_show=NOT_BRIGHT,
          kind_words=(('after_anneal', 'Is it under a known drip?',
                       'A place across the width where oil or water drips on the strip in the '
-                      'mill or on the slitter.'),)),
+                      'mill or on the slitter.'),
+                     ('stuck_laps', 'Is it under a known drip?',
+                      'A place across the width where oil drips on the strip in the mill.'))),
     _obs('follows_mother', 'follows_mother_coil', 'yesno',
          'Does it follow the mother coil?',
          'It is there again in the next pass, or on the next coil of the same cast.',
@@ -763,7 +800,8 @@ FAULT_KIND_QUESTIONS = (
     _obs('follows_oil_applicator', 'follows_doubling_oil_applicator', 'yesno',
          'Does it follow the pattern of the doubling-oil applicator?',
          'Compare its places across the width with the nozzles or the roll that put the oil on.',
-         group='Matt side of doubled foil'),
+         group='Matt side of doubled foil',
+         kind_show=(('stuck_laps', 'stuck_what', ('pack_sheets',)),)),
     _obs('anneal_look', 'anneal_look', 'choice', 'What do you see after annealing?',
          'Pick the one you see most.', choices=bfault.ANNEAL_LOOKS, group='After annealing'),
     _obs('anneal_place', 'anneal_place', 'choice', 'Where across the width?',
@@ -771,7 +809,32 @@ FAULT_KIND_QUESTIONS = (
          choices=bfault.ANNEAL_PLACES, group='After annealing'),
     _obs('coil_tightness', 'coil_tightness', 'choice', 'How was the coil wound?',
          'Compare it with coils of the same foil that had no fault.',
-         choices=bfault.COIL_TIGHTNESS, group='After annealing'),
+         choices=bfault.COIL_TIGHTNESS, group='After annealing',
+         kind_words=(('stuck_laps', 'How was the coil wound?',
+                      'Compare it with coils of the same foil that did not stick.'),)),
+    # issue 101: line marks, bright spots, laps that stick before annealing
+    _obs('line_felt', 'line_felt', 'yesno', 'Can you feel it with a fingernail?',
+         'Draw a fingernail across the mark on a clean sample.', group='Scratches or rub marks'),
+    _obs('line_edge_fixed', 'line_edge_fixed', 'yesno',
+         'Is it at the same distance from the edge on every coil?',
+         'Measure from the strip edge on several coils.', group='Scratches or rub marks',
+         show_if=('scratch_look', ('continuous_line',))),
+    _obs('spot_is_dent', 'spot_is_dent', 'yesno', 'Under a magnifier, is it a smooth dent?',
+         'A dent is a hollow; a rubbed or printed place is flat.', group='Spots, dirt or stains',
+         kind_show=BRIGHT_ONLY),
+    _obs('warm_oil', 'worse_with_warm_oil', 'yesno', 'Are there more when the oil runs warmer?',
+         'Compare the log of the oil temperature with the count of spots.',
+         group='Spots, dirt or stains', kind_show=BRIGHT_ONLY),
+    _obs('stuck_what', 'stuck_what', 'choice', 'What sticks together?',
+         'Laps stick at the next unwinding; a doubled pack sticks at the separator.',
+         choices=bfault.STUCK_WHAT, group='Laps that stick before annealing',
+         show_if=('doubled', (True,))),
+    _obs('stuck_where', 'stuck_where', 'choice', 'Where across the width do they stick?',
+         'Unwind slowly and mark the places. Pick the one you see most.',
+         choices=bfault.STUCK_WHERE, group='Laps that stick before annealing'),
+    _obs('parts_cleanly', 'parts_cleanly_when_slow', 'yesno',
+         'Do they part cleanly when pulled slowly?', 'Pull them apart by hand and look for torn '
+         'metal.', group='Laps that stick before annealing'),
 )
 FAULT_KIND_IDS = tuple(q.id for q in FAULT_KIND_QUESTIONS)
 # the kinds' questions before "Before it started", which stays the end of step 1
@@ -792,21 +855,38 @@ FAULT_KIND_ORDER = {'holes': ('pitch_observations', 'gone_after_wr_change', 'par
                              'followed_stop', 'near_core'),
                     'thickness': ('thickness_pattern', 'repeat_changes', 'pitch_observations',
                                   'in_entry_trace', 'followed_stop'),
-                    'scratch': ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside',
-                                'near_core', 'pitch_observations'),
-                    'spots': ('spot_look', 'wipes_off', 'under_drip', 'wiper_cleaning', 'faces',
+                    'scratch': ('line_felt', 'scratch_look', 'line_edge_fixed',
+                                'gone_after_wr_change', 'first_seen', 'mirror_image',
+                                'ladder_inside', 'near_core', 'pitch_observations'),
+                    'spots': ('spot_look', 'spot_is_dent', 'wipes_off', 'under_drip',
+                              'wiper_cleaning', 'faces', 'pitch_observations',
+                              'gone_after_wr_change', 'mirror_image', 'tracks_speed', 'warm_oil',
                               'follows_mother'),
                     'wrinkle': ('fold_direction', 'fold_ironed', 'changes_with_tension',
                                 'ironing_roll', 'worse_outer_wraps', 'only_after_anneal'),
                     'matt_side': ('matt_look', 'matt_both_sheets', 'follows_oil_applicator',
                                   'tracks_speed', 'follows_mother'),
                     'after_anneal': ('anneal_look', 'anneal_place', 'coil_tightness',
-                                     'under_drip', 'ironing_roll')}
+                                     'under_drip', 'ironing_roll'),
+                    'stuck_laps': ('stuck_what', 'stuck_where', 'parts_cleanly', 'under_drip',
+                                   'mirror_image', 'coil_tightness', 'ironing_roll', 'near_core',
+                                   'follows_oil_applicator')}
 
 
 # issue 100: questions of another step a kind also asks in step 1 (one stored answer), with their
 # place among the kind's own: "doubled" decides whether two causes of holes can apply at all
-FAULT_KIND_BORROWS = {'holes': {'doubled': 4.5}}
+# (issue 101: and whether a cause of irregular thickness or of laps that stick can)
+FAULT_KIND_BORROWS = {'holes': {'doubled': 4.5}, 'thickness': {'doubled': 4.5},
+                      'stuck_laps': {'doubled': -0.5}}
+
+
+def kind_routes():
+    """``bfault.ROUTES`` for the page: per kind, the questions and answers that point to another
+    kind's questions, the sentence and the button (issue 101)."""
+    of = {q.key: q.id for q in OBSERVATION_QUESTIONS}
+    return {k: {'to': to, 'text': text, 'button': button,
+                'when': [{'question': of[f'observation.{key}'], 'value': v} for key, v in conds]}
+            for k, (to, conds, text, button) in bfault.ROUTES.items()}
 
 
 def fault_kinds_of(q):
@@ -4022,6 +4102,8 @@ def _hidden_in_form(q, eff, origins, way, which=HIDDEN_ALL):
         if (eff('fault_kind') or bfault.BANDS) not in fault_kinds_of(q):
             return True
         if q.id in FAULT_KIND_IDS and q.show_if and eff(q.show_if[0]) not in q.show_if[1]:
+            return True
+        if any(k == eff('fault_kind') and eff(dep) not in vs for k, dep, vs in q.kind_show):
             return True
     if way != 'setup' and q.id in SETUP_ONLY_IDS:
         return HIDDEN_SETUP in which
@@ -8454,6 +8536,17 @@ def _evidence_item(e, edge_m=None, prediction=None):
     return out
 
 
+# issue 101: what a plant or a catalogue calls a band cause, so that a search finds the row
+CAUSE_ALSO = {
+    'roll_surface_band': 'line mark, bright line, mill line, rolling stripes, burnish streak',
+    'grinding_feed_marks': 'feed mark, grinding streak',
+    'nozzle_thermal_stripe': 'hot spots',
+    'heat_streak_or_film_variation': 'heat stripes, lubrication line',
+    'oil_carryover_drips_or_stain': 'dark line, dirt streak, grease streak',
+    'backup_roll_borne_marks': 'roll mark',
+    'work_roll_borne_marks': 'roll mark'}
+
+
 def _cause(h, edge_m=None):
     name, desc, picto = CAUSES[h['id']]
     ev = h['evidence']
@@ -8473,6 +8566,7 @@ def _cause(h, edge_m=None):
                    'prompts': [QUESTION_BY_ID[q].wording for q in qs]})
     return {'id': h['id'], 'family': h['family'], 'family_words': FAMILY_WORDS[h['family']],
             'name': name, 'description': desc, 'pictogram': picto, 'rank': h.get('rank'),
+            **({'also_called': CAUSE_ALSO[h['id']]} if h['id'] in CAUSE_ALSO else {}),
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
@@ -17715,6 +17809,7 @@ def fault_summary(result, case=None):
             'standing_words': x['standing_words'], 'speaks_for': list(x['speaks_for']),
             'speaks_against': list(x['speaks_against']), 'check': x['check'],
             'mechanism': x['mechanism'], 'note': x['note'],
+            **({'also_called': x['also_called']} if x.get('also_called') else {}),
             'sources_line': (f'From {n} published source{"s" if n != 1 else ""}, named in the '
                              'report'),
             'computed_lines': list(comp['lines']) if comp else [],
@@ -17749,7 +17844,7 @@ def fault_summary(result, case=None):
         'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
         'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
                        'statement': view['statement'], 'best_id': view['best_id'],
-                       'rows': rows},
+                       'rows': rows, **({'route': view['route']} if view.get('route') else {})},
         'next_checks': checks,
         'history_view': vparts.part('What changed before it started',
                                     lambda: bhist.view(obs)),

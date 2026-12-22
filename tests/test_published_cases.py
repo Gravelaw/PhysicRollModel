@@ -92,14 +92,14 @@ FAULTS = [
     ('F-07', 'roll marks', 'in the top three',
      [('work_roll_borne_marks', 2, 1, 2)],
      'herringbone_lubricant_film_breakdown'),
-    ('F-08', '', 'no entry in the tool',
-     [('oil_carried', 5, 4, 5)],
+    ('F-08', '', 'listed lower',              # issue 101: its entry was written after the case
+     [('oil_residue', 4, 1, 4)],
      'drips'),
     ('F-09', 'read as pressed points', 'no entry in the tool',
-     [('machine_debris', 3, 2, 6), ('rolled_in', 1, 1, 1)],
+     [('machine_debris', 3, 2, 8), ('rolled_in', 1, 1, 1)],
      'rolled_in'),
     ('F-09', 'read as black spots', 'no entry in the tool',
-     [('machine_debris', 1, 1, 1), ('rolled_in', 4, 2, 6)],
+     [('machine_debris', 1, 1, 1), ('rolled_in', 4, 2, 8)],
      'machine_debris'),
     ('F-10', '', 'in the top three',
      [('raised_edge', 1, 1, 1)],
@@ -294,7 +294,7 @@ class Outcomes(unittest.TestCase):
                   '## Confirmed causes with no entry in the tool',
                   '## Marks per backup-roll turn in published cases'):
             self.assertIn(h, t)
-        self.assertEqual(len(pc.NO_ENTRY_CAUSES), 7)
+        self.assertEqual(len(pc.NO_ENTRY_CAUSES), 6)
         for c in pc.NUMBER_CASES + pc.FAULT_CASES:
             self.assertIn(c.id, t)
 
