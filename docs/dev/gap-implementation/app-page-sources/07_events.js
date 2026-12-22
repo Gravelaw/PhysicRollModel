@@ -1118,6 +1118,7 @@
       '<button type="button" class="btn" data-new="1">New screening</button><button type="button" class="btn prevbtn" data-drawer="1">Previous runs<span class="runmark" hidden></span></button>' +
       (M.desktop ? '<button type="button" class="btn quitbtn" data-quit="1">Quit the app</button>' : '') +
       '<span class="sr" id="runmark-live" aria-live="polite"></span>';
+    m3dToggle(bar);                     // issue 97: the toggle "3D view" (06k_mill3d.js)
     document.body.insertBefore(bar, app);
     var foot = document.createElement('footer');
     foot.className = 'appfoot'; foot.textContent = versionLine();

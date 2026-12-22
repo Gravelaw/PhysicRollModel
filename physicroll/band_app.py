@@ -125,10 +125,11 @@ ICON_PATH = Path(__file__).resolve().parent / '_resources' / 'app' / 'favicon.ic
 ICON_CACHE = 'public, max-age=86400'
 # SPEC28 package 10.2 (R8): the vendored files the page loads, by a fixed list of names (never a
 # name from the request), read from the package's ``_resources/vendor`` with importlib.resources
-VENDOR_FILES = ('echarts.min.js',)
+# issue 97: three.min.js (three.js, the 3D view), loaded only when the 3D view is turned on
+VENDOR_FILES = ('echarts.min.js', 'three.min.js')
 # the licence files that ship beside them (in the wheel and the installer; never served)
 VENDOR_LICENCES = ('echarts.LICENSE', 'echarts.NOTICE', 'zrender.LICENSE', 'tslib.LICENSE',
-                   'echarts.LICENSE-d3')
+                   'echarts.LICENSE-d3', 'three.LICENSE')
 MAX_BODY_BYTES = 1024 * 1024
 WRITE_RETRIES = 6
 DRAIN_LIMIT_BYTES = 4 * MAX_BODY_BYTES   # an oversized body up to this size is read and dropped
@@ -1094,6 +1095,8 @@ def _page_meta(store):
             'sensitivity_stages': list(bpl.SENSITIVITY_STAGES),
             'weak_nozzle_level': bpl.WEAK_NOZZLE_LEVEL,
             'trust_rule': bpl.TRUST_RULE, 'limitations': list(bpl.STANDING_LIMITATIONS),
+            # issue 97: the places of the 3D view's schematic mill and what belongs to each
+            'mill_places': bpl.mill_places(),
             'status_words': 'Screening result from a model that has not been compared with '
                             'plant data: a shortlist of causes that fit, not a finding.'}
 

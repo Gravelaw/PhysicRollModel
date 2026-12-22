@@ -197,6 +197,7 @@
   function stepMill() {
     var p = preset();
     var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Replace the values that matter most with your own and say where each comes from.</p>';
+    h += m3dMillSlot();                   // issue 97: the mill in 3D, only with the 3D view on
     // interface review package 3 (finding 5): the starting point is one line with a select; the
     // worked examples and "Open a case file" stay in it
     h += '<div class="startline"><label for="f-preset" class="w">Start from:</label> ' + presetSelect() +

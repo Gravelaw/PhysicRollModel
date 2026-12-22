@@ -21,9 +21,10 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 # SPEC28 package 10.2 (R8): the vendored chart library and the licences that ship beside it; the
-# installed wheel must carry all six, the library byte for byte as committed
+# installed wheel must carry all six, the library byte for byte as committed; issue 97: the 3D
+# view's three.min.js and its licence, the library byte for byte as committed too
 VENDOR_FILES = ('echarts.min.js', 'echarts.LICENSE', 'echarts.NOTICE', 'zrender.LICENSE',
-                'tslib.LICENSE', 'echarts.LICENSE-d3')
+                'tslib.LICENSE', 'echarts.LICENSE-d3', 'three.min.js', 'three.LICENSE')
 VENDOR_CHECK = (
     "import hashlib, sys; from importlib.resources import files; "
     "d = files('physicroll').joinpath('_resources', 'vendor'); "
@@ -33,6 +34,9 @@ VENDOR_CHECK = (
     "js = d.joinpath('echarts.min.js').read_bytes(); "
     "assert hashlib.sha256(js).hexdigest() == sys.argv[2], 'echarts.min.js differs'; "
     "assert b'eval(' not in js and b'new Function' not in js; "
+    "t3 = d.joinpath('three.min.js').read_bytes(); "
+    "assert hashlib.sha256(t3).hexdigest() == sys.argv[3], 'three.min.js differs'; "
+    "assert b'eval(' not in t3 and b'new Function' not in t3; "
     "print('vendored files in the wheel:', len(names))")
 
 
@@ -75,7 +79,9 @@ def main(argv=None):
                        cwd=outside, env=clean_env, check=True)
         sha = hashlib.sha256((ROOT / 'physicroll' / '_resources' / 'vendor' /
                               'echarts.min.js').read_bytes()).hexdigest()
-        subprocess.run([str(python), '-I', '-c', VENDOR_CHECK, ','.join(VENDOR_FILES), sha],
+        sha3 = hashlib.sha256((ROOT / 'physicroll' / '_resources' / 'vendor' /
+                               'three.min.js').read_bytes()).hexdigest()
+        subprocess.run([str(python), '-I', '-c', VENDOR_CHECK, ','.join(VENDOR_FILES), sha, sha3],
                        cwd=outside, env=clean_env, check=True)
         subprocess.run([
             str(python), '-I', '-c',

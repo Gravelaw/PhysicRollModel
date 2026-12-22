@@ -487,6 +487,7 @@
       h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
         '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
     });
+    part('On the mill', function () { h += m3dCard(sum); });     // issue 97: only with the 3D view on
     part('What could not be assessed', function () {
       var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
       if (sum.roll_gap_failed && missing.length) {

@@ -6222,6 +6222,158 @@ CAUSES = {
         'description.', 'tension_lines'),
 }
 
+# ============================================================================= the 3D view (issue 97)
+# The places of the schematic mill of the 3D view (a display aid only: nothing here reaches a
+# case, a run or a result). Each place is (id, label, one plain line). Every question group of
+# step 3 "Your mill" belongs to exactly one place, or to ``MILL_PLACE_OFF`` ("not on the mill":
+# model settings); the page reads these tables from ``/api/meta`` (``mill_places``) and
+# tests/test_band_app_3d.py checks they are complete.
+MILL_PLACES = (
+    ('unwind', 'Unwind reel and coil', 'The coil being rolled, on the entry reel.'),
+    ('entry_rolls', 'Entry rolls', 'The rolls the strip runs over before the roll gap.'),
+    ('work_rolls', 'Work rolls', 'The two rolls that touch the strip.'),
+    ('backup_rolls', 'Backup rolls', 'The large rolls that hold the work rolls straight.'),
+    ('stand', 'Stand and housing', 'The frame that carries the rolls: its stiffness and its '
+     'vibration.'),
+    ('gap', 'Roll gap and gap cylinders', 'Where the strip is rolled thinner, and the '
+     'cylinders that set the gap.'),
+    ('sprays', 'Spray header and nozzles', 'The coolant sprays on the work rolls.'),
+    ('oil', 'Rolling oil', 'The oil sprayed on the rolls: what it is and how it carries.'),
+    ('gauge', 'Thickness gauge', 'The gauge that measures the strip after the gap.'),
+    ('shapemeter', 'Flatness roll (shapemeter)', 'The roll that measures flatness after the '
+     'gap.'),
+    ('exit_rolls', 'Exit rolls (deflector)', 'The rolls the strip runs over after the gap.'),
+    ('ironing', 'Ironing roll', 'The roll pressed on the coil being wound.'),
+    ('rewind', 'Rewind reel and coil', 'The coil being wound, on the exit reel.'),
+    ('drive', 'Main drive and spindles', 'The motor, the gears and the spindles that turn '
+     'the work rolls, with their bearings.'),
+    ('strip', 'The strip', 'The strip itself: its material, its targets and the free lengths '
+     'between the rolls.'),
+)
+MILL_PLACE_OFF = 'off'
+MILL_PLACE_OFF_LABEL = 'Not on the mill'
+MILL_PLACE_IDS = tuple(p[0] for p in MILL_PLACES)
+# the folds of step 3 (add-on groups, the set-up path's folds and its recipe folds) -> place
+MILL_GROUP_PLACES = {
+    'flatness_roll': 'shapemeter', 'thickness_gauge': 'gauge', 'temperature_scan': 'strip',
+    'grinder_report': 'work_rolls', 'mill_data_sheet': 'stand', 'roll_drawings': 'backup_rolls',
+    'pass_records': 'gap', 'oil_data': 'oil', 'sprays': 'sprays', 'flatness_control': 'sprays',
+    'coil': 'rewind', 'alignment': 'entry_rolls', 'gauge_control': 'gap',
+    'model_choices': MILL_PLACE_OFF,
+    'product_targets': 'strip',
+    'coil_run': 'drive', 'between_passes': 'unwind', 'reel_drives': 'rewind',
+    'speed_law': 'gap',
+    'recipe_choose': MILL_PLACE_OFF, 'recipe_values': 'gap',
+}
+# a fold that also concerns another place, listed there as well ("also asked under")
+MILL_PLACE_ALSO = {'ironing': ('coil',), 'unwind': ('reel_drives',),
+                   'exit_rolls': ('alignment',), 'work_rolls': ('roll_drawings',),
+                   'shapemeter': ('flatness_control',)}
+# the questions of step 3 outside any fold group -> place
+MILL_QUESTION_PLACES = {
+    # spray header
+    'nozzle_levels': 'sprays', 'blocked_nozzles': 'sprays', 'coverage_blocked_nozzles': 'sprays',
+    'valve_events': 'sprays', 'nozzle_pitch': 'sprays', 'nozzle_standoff': 'sprays',
+    'spray_angle': 'sprays', 'offset_angle': 'sprays', 'spray_htc': 'sprays',
+    'background_htc': 'sprays', 'coolant_temperature': 'sprays', 'cooling_zone_pitch': 'sprays',
+    'barrel_length': 'work_rolls', 'strip_centre': 'strip',
+    # rolls and stand
+    'wr_diameter': 'work_rolls', 'friction': 'gap', 'mill_modulus': 'stand',
+    'roll_contact_stiffness': 'backup_rolls', 'wr_mass': 'work_rolls', 'bur_mass': 'backup_rolls',
+    'stand_damping': 'stand', 'roll_modulus': 'work_rolls', 'roll_poisson': 'work_rolls',
+    'bur_diameter': 'backup_rolls', 'bur_diameter_other': 'backup_rolls',
+    # spans
+    'entry_span': 'entry_rolls', 'exit_span': 'exit_rolls', 'strip_modulus_spans': 'strip',
+    # drive and bearings
+    'gear_meshes': 'drive', 'bearings': 'drive', 'deflector_diameters': 'exit_rolls',
+    'entry_coil_diameter': 'unwind', 'exit_coil_diameter': 'rewind', 'drive_inertias': 'drive',
+    'drive_stiffnesses': 'drive',
+    # heat
+    'roll_heat_fraction': 'work_rolls', 'strip_heat_share': 'strip',
+    'rolls_carrying_stripe': 'work_rolls', 'shape_coefficient': 'gap',
+    'heredity_coefficient': 'gap',
+    # roll material
+    'roll_conductivity': 'work_rolls', 'roll_density': 'work_rolls',
+    'roll_specific_heat': 'work_rolls', 'roll_expansion': 'work_rolls',
+    'roll_poisson_thermal': 'work_rolls', 'roll_constraint': 'work_rolls',
+    'coverage_expansion': 'work_rolls', 'coverage_excess_temperature': 'work_rolls',
+    # rolling oil
+    'oil_viscosity_simple': 'oil', 'oil_pv_simple': 'oil', 'roll_roughness_simple': 'work_rolls',
+    'strip_roughness_simple': 'strip', 'oil_viscosity': 'oil', 'oil_reference_temperature': 'oil',
+    'oil_temperature_coefficient': 'oil', 'oil_pv': 'oil', 'oil_conductivity': 'oil',
+    'oil_name': 'oil', 'roll_roughness': 'work_rolls', 'strip_roughness': 'strip',
+    'closure_mu_b': 'gap', 'closure_mu_v': 'gap', 'closure_lambda0': 'gap',
+    'oil_inlet_temperature': 'oil', 'strip_entry_temperature': 'strip',
+    'temperature_limit': 'strip', 'thermal_correction': 'oil', 'use_computed_friction': 'gap',
+    # gauge control
+    'agc_gain': 'gap', 'agc_bandwidth': 'gap', 'agc_filter': 'gap',
+    # coil and deflector
+    'coil_inner': 'rewind', 'coil_outer': 'rewind', 'winding_tension': 'rewind',
+    'coil_compaction': 'rewind', 'deflector_radius': 'exit_rolls',
+    'grinding_traverse': 'work_rolls', 'grinding_rotation': 'work_rolls',
+    # model settings
+    'bite_damping': MILL_PLACE_OFF, 'max_radius_ratio': MILL_PLACE_OFF, 'cells': MILL_PLACE_OFF,
+    'thermal_sensitivity': MILL_PLACE_OFF, 'numerics_cell': MILL_PLACE_OFF,
+    'numerics_radial': MILL_PLACE_OFF, 'numerics_step': MILL_PLACE_OFF,
+}
+# the result's "On the mill" card: cause id -> the place it points at
+MILL_CAUSE_PLACES = {
+    'third_octave_self_excited_chatter': 'stand',
+    'fifth_octave_roll_stack_resonance': 'stand',
+    'work_roll_borne_marks': 'work_rolls',
+    'backup_roll_borne_marks': 'backup_rolls',
+    'order_locked_drive_or_bearing_excitation': 'drive',
+    'torsional_or_low_frequency_drive_vibration': 'drive',
+    'coil_or_mandrel_locked_marks': 'rewind',
+    'yield_point_bending_marks': 'entry_rolls',
+    'herringbone_lubricant_film_breakdown': 'gap',
+    'skidding_loss_of_forward_slip': 'gap',
+    'nozzle_thermal_stripe': 'sprays',
+    'cooling_zone_switching_transient': 'sprays',
+    'roll_surface_band': 'work_rolls',
+    'grinding_feed_marks': 'work_rolls',
+    'incoming_ridge_coil_buildup': 'unwind',
+    'tension_troughs_or_creases': 'strip',
+    'profile_flatness_mismatch': 'gap',
+    'heat_streak_or_film_variation': 'oil',
+    'oil_carryover_drips_or_stain': 'sprays',
+    'foil_tension_lines': 'strip',
+}
+# the causes whose highlight also marks the nozzles the result names (weak or blocked ones)
+MILL_CAUSE_NOZZLES = ('nozzle_thermal_stripe', 'cooling_zone_switching_transient')
+MILL_VIEW_WORDS = {
+    'toggle': '3D view',
+    'unavailable': '3D is not available on this computer.',
+    'honest': 'A schematic drawn from your answers: to scale only where you gave sizes. It is '
+              'not a simulation of your mill.',
+    'motion': 'The motion is only illustrative.',
+}
+
+
+def mill_groups_of_step3():
+    """The fold groups of step 3 by id (both ways in): the add-on groups, the set-up path's
+    folds and its recipe folds."""
+    out = {g[0]: g[3] for g in ADDON_GROUPS}
+    out.update({g[0]: g[3] for g in SETUP_ADDON_GROUPS})
+    out.update({g[0]: g[3] for g in SETUP_MILL_FOLDS})
+    out.update({g[0]: g[3] for g in RECIPE_FOLDS})
+    return out
+
+
+def mill_ungrouped_questions():
+    """The ids of the questions of step 3 outside any fold group."""
+    return tuple(q.id for q in QUESTIONS if q.step == 'mill' and q.id not in ADDON_BY_QUESTION)
+
+
+def mill_places():
+    """The 3D view's places and mappings, as sent to the page (``/api/meta``)."""
+    return {'places': [{'id': i, 'label': lab, 'help': h} for i, lab, h in MILL_PLACES],
+            'off': {'id': MILL_PLACE_OFF, 'label': MILL_PLACE_OFF_LABEL},
+            'groups': dict(MILL_GROUP_PLACES), 'questions': dict(MILL_QUESTION_PLACES),
+            'also': {k: list(v) for k, v in MILL_PLACE_ALSO.items()},
+            'causes': dict(MILL_CAUSE_PLACES), 'cause_nozzles': list(MILL_CAUSE_NOZZLES),
+            'words': dict(MILL_VIEW_WORDS)}
+
 # engine evidence criterion -> (plain label, question ids that would answer it)
 CRITERIA = {
     'Lueders susceptibility': ('whether the alloy and temper can show a yield point',

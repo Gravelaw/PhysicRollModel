@@ -287,7 +287,8 @@
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
       flow_estimated: pfe === true || pfe === false ? pfe : null,
-      setup_view: S.setupView || null});        // SPEC28 package 9: a display choice, kept with the unsent answers
+      setup_view: S.setupView || null,          // SPEC28 package 9: a display choice, kept with the unsent answers
+      view3d: V3.on ? true : undefined});        // issue 97: the 3D view, a display choice kept the same way
   }
   // a stored answer is put back only in a shape the question takes; the server then checks the
   // whole as it checks typing, and an answer it refuses is dropped, not applied

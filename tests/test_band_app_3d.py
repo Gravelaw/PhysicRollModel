@@ -1,0 +1,265 @@
+"""Issue 97: the 3D view of the band app (a prototype).
+
+The places of the schematic mill are data (``band_plain.MILL_PLACES``): every question group of
+step 3 "Your mill" (an add-on group, a fold of the set-up path, a recipe fold) and every question
+of step 3 outside a group belongs to exactly one place or to "not on the mill"; every cause id of
+``band_plain.CAUSES`` points at a place; the tables reach the page in ``/api/meta``. The 3D
+library is three.js, vendored as ECharts is: one file built by ``packaging/three/build.py`` from
+the npm package three@0.183.2, its checksum pinned here, its MIT licence beside it, in the wheel
+check and the third-party notices, served from ``/vendor/three.min.js``. The page ships the
+toggle "3D view" (a switch, not a button: the top bar's buttons are unchanged) and loads the
+library only when the toggle is on; with the toggle off it draws nothing of the view.
+The drawing itself is checked in tests_browser/test_3d_view.py. Software verification of the
+interface only; the model is a schematic, never a computation.
+"""
+import hashlib
+import json
+from pathlib import Path
+import re
+import unittest
+
+from physicroll import band_app
+from physicroll import band_app_assets as assets
+from physicroll import band_plain as bpl
+from tests.test_band_app import Client, ServerCase, fake_engine
+
+ROOT = Path(__file__).resolve().parents[1]
+VENDOR = ROOT / 'physicroll' / '_resources' / 'vendor'
+THREE_VERSION = '0.183.2'
+THREE_SHA256 = '3a7ba10cbc3f4eccc4db8004e4bc9ef18b7efdbbb753e4c4db7bf56d04eca107'
+THREE_INTEGRITY = ('sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hN'
+                   'ulAGwF6KIjtwI5jgQ==')
+SOURCES = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'app-page-sources'
+
+
+class PlaceMappingTest(unittest.TestCase):
+    """Every question group of step 3 maps to exactly one place or to "not on the mill"."""
+
+    def setUp(self):
+        self.valid = set(bpl.MILL_PLACE_IDS) | {bpl.MILL_PLACE_OFF}
+
+    def test_places(self):
+        ids = [p[0] for p in bpl.MILL_PLACES]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertNotIn(bpl.MILL_PLACE_OFF, ids)
+        for pid, label, help_ in bpl.MILL_PLACES:
+            self.assertRegex(pid, r'^[a-z][a-z_]*$')
+            self.assertTrue(label.strip() and help_.strip(), pid)
+            self.assertLessEqual(len(help_), 120, pid)          # one short plain line
+        # the parts the prototype draws, each a place
+        for pid in ('unwind', 'entry_rolls', 'work_rolls', 'backup_rolls', 'stand', 'gap',
+                    'sprays', 'oil', 'gauge', 'shapemeter', 'exit_rolls', 'ironing', 'rewind',
+                    'drive', 'strip'):
+            self.assertIn(pid, ids)
+
+    def test_every_group_maps_to_one_place(self):
+        groups = bpl.mill_groups_of_step3()
+        self.assertEqual(set(bpl.MILL_GROUP_PLACES), set(groups))
+        for gid, place in bpl.MILL_GROUP_PLACES.items():
+            self.assertIn(place, self.valid, gid)
+        # every add-on group of a question of step 3 is one of them
+        for q in bpl.QUESTIONS:
+            if q.step == 'mill' and q.id in bpl.ADDON_BY_QUESTION:
+                self.assertIn(bpl.ADDON_BY_QUESTION[q.id], groups, q.id)
+        # and the examples the issue names
+        self.assertEqual(bpl.MILL_GROUP_PLACES['oil_data'], 'oil')
+        self.assertEqual(bpl.MILL_GROUP_PLACES['flatness_roll'], 'shapemeter')
+        self.assertEqual(bpl.MILL_GROUP_PLACES['model_choices'], bpl.MILL_PLACE_OFF)
+
+    def test_every_ungrouped_question_maps_to_one_place(self):
+        ungrouped = bpl.mill_ungrouped_questions()
+        self.assertTrue(ungrouped)
+        self.assertEqual(set(bpl.MILL_QUESTION_PLACES), set(ungrouped))
+        for qid, place in bpl.MILL_QUESTION_PLACES.items():
+            self.assertIn(place, self.valid, qid)
+            self.assertEqual(bpl.QUESTION_BY_ID[qid].step, 'mill', qid)
+        # every key ("ask first") question of step 3 is on the mill, not "not on the mill"
+        for q in bpl.QUESTIONS:
+            if q.step == 'mill' and q.ask_first and q.id in bpl.MILL_QUESTION_PLACES:
+                self.assertIn(bpl.MILL_QUESTION_PLACES[q.id], bpl.MILL_PLACE_IDS, q.id)
+        self.assertEqual(bpl.MILL_QUESTION_PLACES['wr_diameter'], 'work_rolls')
+        self.assertEqual(bpl.MILL_QUESTION_PLACES['nozzle_pitch'], 'sprays')
+
+    def test_every_place_leads_somewhere(self):
+        used = set(bpl.MILL_GROUP_PLACES.values()) | set(bpl.MILL_QUESTION_PLACES.values())
+        used |= set(bpl.MILL_PLACE_ALSO)
+        self.assertEqual(set(bpl.MILL_PLACE_IDS) - used, set())
+        for place, gids in bpl.MILL_PLACE_ALSO.items():
+            self.assertIn(place, bpl.MILL_PLACE_IDS)
+            for gid in gids:
+                self.assertIn(gid, bpl.MILL_GROUP_PLACES)
+                self.assertNotEqual(bpl.MILL_GROUP_PLACES[gid], place)    # "also", never twice
+
+    def test_cause_mapping_covers_every_cause(self):
+        self.assertEqual(set(bpl.MILL_CAUSE_PLACES), set(bpl.CAUSES))
+        for cid, place in bpl.MILL_CAUSE_PLACES.items():
+            self.assertIn(place, bpl.MILL_PLACE_IDS, cid)
+        self.assertLessEqual(set(bpl.MILL_CAUSE_NOZZLES), set(bpl.CAUSES))
+        for cid, place in (('nozzle_thermal_stripe', 'sprays'), ('work_roll_borne_marks',
+                           'work_rolls'), ('order_locked_drive_or_bearing_excitation', 'drive'),
+                           ('coil_or_mandrel_locked_marks', 'rewind'),
+                           ('incoming_ridge_coil_buildup', 'unwind'),
+                           ('third_octave_self_excited_chatter', 'stand')):
+            self.assertEqual(bpl.MILL_CAUSE_PLACES[cid], place)
+
+    def test_served_with_the_questions(self):
+        store = band_app.RunStore.__new__(band_app.RunStore)
+        store.presets = {}
+        meta = band_app.page_meta(store)
+        mp = meta['mill_places']
+        self.assertEqual(json.loads(json.dumps(mp)), mp)
+        self.assertEqual([p['id'] for p in mp['places']], list(bpl.MILL_PLACE_IDS))
+        self.assertEqual(mp['off']['id'], bpl.MILL_PLACE_OFF)
+        self.assertEqual(mp['groups'], bpl.MILL_GROUP_PLACES)
+        self.assertEqual(mp['questions'], bpl.MILL_QUESTION_PLACES)
+        self.assertEqual(mp['causes'], bpl.MILL_CAUSE_PLACES)
+        for k in ('toggle', 'unavailable', 'honest', 'motion'):
+            self.assertTrue(mp['words'][k].strip(), k)
+        self.assertEqual(mp['words']['unavailable'], '3D is not available on this computer.')
+        self.assertIn('not a simulation of your mill', mp['words']['honest'])
+        words = ' '.join([p['label'] + ' ' + p['help'] for p in mp['places']] +
+                         list(mp['words'].values())).lower()
+        self.assertEqual([w for w in bpl.FORBIDDEN if w in words], [])
+        # nothing of it is a question: the questions and their counts are unchanged
+        self.assertEqual(len(meta['questions']), len(bpl.QUESTIONS))
+
+
+class VendoredThreeTest(unittest.TestCase):
+    """three.js as ECharts is vendored: a committed recipe, one pinned file, its licence."""
+
+    def test_the_file_and_its_checksum(self):
+        self.assertIn('three.min.js', band_app.VENDOR_FILES)
+        self.assertIn('three.LICENSE', band_app.VENDOR_LICENCES)
+        js = (VENDOR / 'three.min.js').read_bytes()
+        self.assertEqual(hashlib.sha256(js).hexdigest(), THREE_SHA256)
+        self.assertNotIn(b'eval(', js)
+        self.assertNotIn(b'new Function', js)
+        self.assertIn(b'window.THREE=', js)
+        lic = (VENDOR / 'three.LICENSE').read_text(encoding='utf-8')
+        self.assertIn('The MIT License', lic)
+        self.assertIn('three.js authors', lic)
+
+    def test_the_recipe_is_committed(self):
+        here = ROOT / 'packaging' / 'three'
+        pkg = json.loads((here / 'package.json').read_text())
+        self.assertEqual(pkg['devDependencies'], {'esbuild': '0.25.0', 'three': THREE_VERSION})
+        lock = json.loads((here / 'package-lock.json').read_text())
+        node = lock['packages']['node_modules/three']
+        self.assertEqual(node['version'], THREE_VERSION)
+        self.assertEqual(node['resolved'],
+                         f'https://registry.npmjs.org/three/-/three-{THREE_VERSION}.tgz')
+        self.assertEqual(node['integrity'], THREE_INTEGRITY)
+        self.assertEqual(lock['packages']['node_modules/esbuild']['version'], '0.25.0')
+        entry = (here / 'entry.js').read_text()
+        self.assertIn("from 'three'", entry)
+        self.assertIn('window.THREE = {', entry)
+        build = (here / 'build.py').read_text()
+        for word in ("'--bundle', '--minify', '--format=iife', '--legal-comments=eof'", "'ci'",
+                     '--check', 'sha256', "('three.LICENSE', 'three/LICENSE')"):
+            self.assertIn(word, build)
+        self.assertIn('node_modules/', (here / '.gitignore').read_text())
+
+    def test_wheel_installer_and_notices(self):
+        py = (ROOT / 'pyproject.toml').read_text()
+        self.assertIn('"_resources/vendor/*"', py)
+        check = (ROOT / 'scripts' / 'check_installed_wheel.py').read_text()
+        self.assertIn("'three.min.js', 'three.LICENSE'", check)
+        self.assertIn("'three.min.js differs'", check)
+        # the installer takes the whole resources folder (the vendored files with it)
+        spec = (ROOT / 'packaging' / 'windows' / 'band-app.spec').read_text()
+        self.assertIn("(str(ROOT / 'physicroll' / '_resources'), 'physicroll/_resources')", spec)
+        notices = (ROOT / 'packaging' / 'THIRD-PARTY-NOTICES.md').read_text()
+        for word in ('three.js ' + THREE_VERSION, 'three.LICENSE', 'Licence: MIT', THREE_SHA256,
+                     THREE_INTEGRITY.replace('\n', '')):
+            self.assertIn(word, notices.replace('\n  ', ''))
+
+
+class ThreeRouteTest(ServerCase):
+    engine = staticmethod(fake_engine)
+
+    def test_served_like_the_chart_library(self):
+        resp, body = self.client.request('GET', '/vendor/three.min.js', token=False)
+        self.assertEqual(resp.status, 200)
+        self.assertEqual(hashlib.sha256(body).hexdigest(), THREE_SHA256)
+        self.assertEqual(resp.getheader('Content-Type'), 'text/javascript; charset=utf-8')
+        ref, _ = self.client.request('GET', '/vendor/echarts.min.js', token=False)
+        for h in ('Content-Security-Policy', 'X-Content-Type-Options', 'Cache-Control'):
+            self.assertEqual(resp.getheader(h), ref.getheader(h), h)
+        for path in ('/vendor/three.LICENSE', '/vendor/three.js', '/vendor/THREE.MIN.JS'):
+            resp, _ = self.client.request('GET', path, token=False)
+            self.assertEqual(resp.status, 404, path)
+        resp, _ = Client(self.server, host='evil.example:80').request(
+            'GET', '/vendor/three.min.js', token=False)
+        self.assertEqual(resp.status, 403)
+
+
+class PageTest(unittest.TestCase):
+    """The page ships the toggle and loads the library only when it is on."""
+
+    js = assets.APP_JS
+
+    def test_own_source_file(self):
+        src = (SOURCES / '06k_mill3d.js').read_text(encoding='utf-8')
+        self.assertIn(src, self.js)
+        for fn in ('function m3dToggle(bar)', 'function m3dLoad()', 'function m3dMillSlot()',
+                   'function m3dCard(sum)', 'function m3dDims(get, sv)', 'function m3dBuild(d)'):
+            self.assertEqual(self.js.count(fn), 1, fn)
+
+    def test_the_toggle(self):
+        top = self.js[self.js.index('function topbar()'):self.js.index('function watchUpdate(')]
+        self.assertIn('m3dToggle(bar);', top)
+        tog = self.js[self.js.index('function m3dToggle(bar)'):self.js.index('function m3dNoGl()')]
+        self.assertIn('<input type="checkbox" id="t3d" role="switch" data-t3d="1">', tog)
+        self.assertNotIn('<button', tog)               # the top bar's buttons stay as they are
+        self.assertIn("bar.insertBefore(lab, bar.querySelector('[data-new]'))", tog)
+        # off by default; remembered with the unsent answers (the session store, as the set-up
+        # view is), never in local storage
+        self.assertIn('on: false', self.js[self.js.index('var V3 = {'):][:60])
+        self.assertIn("saved && saved.view3d === true", tog)
+        self.assertIn('view3d: V3.on ? true : undefined', self.js)
+        self.assertNotIn('localStorage', self.js)
+        self.assertEqual(self.js.count('sessionStorage'), 3)
+        # no WebGL: the toggle says so in one sentence and nothing else changes
+        nogl = self.js[self.js.index('function m3dNoGl()'):self.js.index('function m3dRedraw()')]
+        self.assertIn("i.disabled = true", nogl)
+        self.assertIn("m3dWords().unavailable", nogl)
+
+    def test_lazy_loading(self):
+        self.assertNotIn('three', assets.PAGE_TEMPLATE)
+        self.assertEqual(self.js.count("'/vendor/three.min.js'"), 1)
+        load = self.js[self.js.index('function m3dLoad()'):self.js.index('function m3dToggle(')]
+        self.assertIn("document.createElement('script')", load)
+        self.assertIn("s.src = '/vendor/three.min.js';", load)
+        # the loader is called from the mounting only, which does nothing with the toggle off
+        self.assertEqual(len(re.findall(r'm3dLoad\(\)', self.js)), 2)    # its definition, one call
+        mount = self.js[self.js.index('function m3dMount()'):self.js.index('function m3dFailed(')]
+        self.assertTrue(mount.split('\n')[1].strip().startswith('if (!V3.on) { return; }'))
+
+    def test_nothing_drawn_with_the_toggle_off(self):
+        for fn, nxt in (('function m3dMillSlot()', 'function m3dPlaceButtons()'),
+                        ('function m3dCard(sum)', 'function m3dCause(sum)')):
+            body = self.js[self.js.index(fn):self.js.index(nxt)]
+            self.assertTrue(body.split('\n')[1].strip().startswith('if (!V3.on'), fn)
+            self.assertIn("return ''; }", body.split('\n')[1])
+        mill = self.js[self.js.index('function stepMill()'):self.js.index('function presetSelect()')]
+        self.assertIn('h += m3dMillSlot();', mill)
+        res = self.js[self.js.index('function renderResult('):self.js.index('function shortlistBlock(')]
+        self.assertIn("part('On the mill', function () { h += m3dCard(sum); });", res)
+        self.assertLess(res.index("part('The headline'"), res.index("part('On the mill'"))
+        self.assertLess(res.index("part('On the mill'"), res.index("part('The shortlist'"))
+
+    def test_motion_and_labels(self):
+        self.assertIn("prefers-reduced-motion: reduce", self.js[self.js.index('function m3dReduce()'):][:200])
+        self.assertIn('V3.playState = !m3dReduce();', self.js)
+        self.assertIn('data-m3d-act="play"', self.js)
+        self.assertIn('data-m3d-act="reset">Reset view</button>', self.js)
+        for attr in ("'data-m3d-place'", "'data-m3d-cause'", "'data-m3d-bands'",
+                     "'data-m3d-nozzles'", "'data-m3d-state'", "'data-m3d-playing'"):
+            self.assertIn(attr, self.js)
+        css = assets.APP_CSS
+        self.assertIn('.m3d-honest{', css)
+        self.assertIn('@media print{.m3d,.m3dcard{display:none!important}}', css)
+
+
+if __name__ == '__main__':
+    unittest.main()

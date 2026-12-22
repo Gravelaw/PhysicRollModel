@@ -15,7 +15,7 @@ trust level is never higher than "fair".
 1. [Starting it](#1-starting-it)
 2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls); 2.7: [Where the spray header is fed, and the one-sided part](#27-where-the-spray-header-is-fed-and-the-one-sided-part))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart); 4.3: [The 3D view (a prototype)](#43-the-3d-view-a-prototype))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
@@ -1192,6 +1192,58 @@ top of the result, and every chart shows its list ("The chart as a list") open i
 no value is lost. The strip and mill drawings, the shortlist and the table of limits are drawn by
 the page itself and still show. A result stored by a much older version of the app may lack a
 chart's description; the place of that chart then says so and points to the full report.
+
+### 4.3 The 3D view (a prototype)
+
+A switch **3D view** in the top bar (laptop windows only) shows the mill in 3D. It is off when
+the app starts; once turned on it stays on in that browser tab, also over a reload, as the
+set-up view does (it is kept with the answers not yet run). Turned off, the page is exactly as
+without it. On a computer without WebGL the switch says "3D is not available on this computer."
+and the page stays as it is. The 3D library (three.js) is loaded from the app only when the
+switch is turned on; nothing is fetched from the internet.
+
+**The model is drawn from your answers, not from a drawing of your mill.** It is a schematic
+four-high stand with the strip running from the unwind coil over the entry roll through the
+roll gap, past the thickness gauge and the flatness roll, over the exit roll to the rewind coil
+with its ironing roll; the spray headers with their nozzles, the rolling oil feed, the housing
+with its gap cylinders, and the main drive with the spindles. Sizes come from your answers where
+you gave them (work-roll and backup-roll diameters, barrel length, strip width, coil and core
+diameters, the number and spacing of the nozzles, the diameters of the rolls outside the stand,
+the distances to the gauge and the flatness roll); everything else has typical proportions.
+The free strip lengths are drawn between 1.2 and 2.6 m so that the stand stays readable, and
+the strip thickness is not to scale. A line on the panel says so every time: "A schematic drawn
+from your answers: to scale only where you gave sizes. It is not a simulation of your mill."
+Hovering a part, or a place below the model, names it on the model; a selected place shows
+its drawn size beside the model.
+
+**Questions by place (step 3, "Your mill").** With the switch on, the model sits at the top of
+the step with the places of the mill listed below it (Unwind reel and coil, Entry rolls, Work
+rolls, Backup rolls, Stand and housing, Roll gap and gap cylinders, Spray header and nozzles,
+Rolling oil, Thickness gauge, Flatness roll, Exit rolls, Ironing roll, Rewind reel and coil,
+Main drive and spindles, The strip, and "Not on the mill" for model settings). Select a part on
+the model or a place in the list: its question groups open in the form below, are marked at
+their left edge, and are listed beside the model; each item of the list leads to its group. A
+place marked "!" has key values still at the typical ones. The form itself is unchanged: the
+answers are typed there as before. Which group belongs to which place is one table of the plain
+layer (`band_plain.MILL_GROUP_PLACES` and `MILL_QUESTION_PLACES`).
+
+**On the mill (the result of Find causes).** A band result gets the card "On the mill" after the
+headline: the same model with the part where the selected cause sits highlighted in orange
+(the best-fitting cause until you select another one in the shortlist; selecting another bar
+moves the highlight), the weak or blocked nozzles marked for a nozzle cause, and the bands you
+saw drawn on the strip after the roll gap and on the rewind coil at their places across the
+width (the positions of "Where across the width"). The rolls, coils and strip move gently; the
+motion is only illustrative. **Pause** stops it; with "reduce motion" set on the computer it
+starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
+not a computed location. The report, the print and the other cards stay as they are.
+
+Drag the model to turn it; the wheel or **+** and **−** zoom; **Reset view** goes back to the
+first view. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
+the places below the model are buttons.
+
+Not in this prototype: the set-up check on the model, "Along the coil" played on the model, steps
+1 and 2 and the results of holes and edge faults in 3D, and exaggerated shapes (roll crown,
+vibration, strip waves). See L-APP-40 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
 
