@@ -94,6 +94,11 @@ class FaultKinds(BrowserCase):
         for r in bf.rules_of(s['fault_kind']):
             for sid, _ in r.sources:
                 self.assertNotIn(sid, page_text)
+        # issue 88: the full list is one click away (its first five are on the first screen)
+        self.assertEqual(page.inner_text('.result #checknext details > summary'),
+                         f'All checks ({len(s["next_checks"])}), in full')
+        page.click('.result .firstchecks [data-jump="checknext"]')
+        page.wait_for_selector('.result #checknext details[open]')
         checks = page.inner_text('.result #checknext')
         for r in rows:
             self.assertEqual(checks.count(r['check']), 0 if r['standing'] == 'does_not_fit'

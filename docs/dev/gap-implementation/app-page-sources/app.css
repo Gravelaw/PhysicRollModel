@@ -1202,3 +1202,32 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 }
 @media screen and (min-width:2200px){html{font-size:17px}body{font-size:17px}}
 @media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}
+/* issue 88: the first screen: the headline card and, under it (beside it from 1600 px), the first
+   checks or the marks of the passes */
+.headcard .screened{margin:0 0 .2rem;color:var(--soft);font-size:.95rem}
+.headcard .text{margin:.1rem 0 .3rem}
+.headcard .also{margin:.15rem 0}
+.headcard .hlimit{font-weight:600}
+.trustline{margin:.5rem 0 .2rem;font-size:.95rem}
+.trustline a,.fcall a{color:var(--blue-text)}
+.card .hmore{margin-bottom:0}
+@media (max-width:860px){.trustline a{display:inline-flex;align-items:center;min-height:40px}}
+.hmore>summary{cursor:pointer;color:var(--blue-text)}
+.setup-top .stmt{margin:.5rem 0 .2rem}
+.firstchecks ol{margin:.2rem 0 0;padding-left:1.6rem}
+.firstchecks li{padding:.3rem 0;border-top:1px solid var(--line)}
+.firstchecks li:first-child{border-top:0}
+.firstchecks li::marker{font-weight:700}
+.firstchecks .fct{font-weight:600;display:block}
+.firstchecks .fcc{font-size:.9rem;color:var(--soft)}
+.fcs{font-weight:700}.fcs::before{content:"\b7\a0"}
+.fcs.s-best{color:var(--green)}.fcs.s-fits{color:var(--blue-text)}.fcs.s-weak{color:var(--amber)}.fcs.s-no{color:var(--red)}
+.fcall{margin:.4rem 0 0}
+.fcall a{display:inline-flex;align-items:center;min-height:40px}
+.result h4[id],.result th[id]{scroll-margin-top:70px}
+@media screen and (min-width:861px) and (max-width:1599px){.firstchecks li{display:list-item}.firstchecks .fct{display:inline}.firstchecks .fcc{margin-left:.5rem}}
+@media screen and (min-width:1600px){
+.firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
+.firstscreen>:only-child{grid-column:1/-1}
+}
+@media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}

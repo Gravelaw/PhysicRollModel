@@ -14,23 +14,23 @@
   function figNotes(notes, source) {
     return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
   }
-  function outputHtml(b, rows, notes) {
-    return '<div class="figs" data-figs="output"><h4 class="grp">' + esc(b.title) + '</h4>' +
+  function outputHtml(b, rows, notes, anchor) {
+    return '<div class="figs" data-figs="output"><h4 class="grp"' + (anchor ? ' id="output-energy"' : '') + '>' + esc(b.title) + '</h4>' +
       (b.available ? '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.drives_only) + '</b></p>' + figTable(b.head, rows) + (notes ? figNotes(b.notes, b.source_line) : '')
         : '<p class="small soft">' + esc(b.reason) + '</p>') + '</div>';
   }
   function outputRouteHtml(v) {
     var b = outputOf(v);
-    return b ? outputHtml(b, b.rows, true) : '';
+    return b ? outputHtml(b, b.rows, true, true) : '';
   }
   // the pass on show; the notes are under the whole-route table where the card shows that too
   function outputPassHtml(v, p) {
     var b = outputOf(v);
     if (!b) { return ''; }
     var alone = limitsView(v) === 'pass' || (limitsView(v) !== 'route' && narrowView());
-    if (!b.available) { return alone ? outputHtml(b, [], false) : ''; }
+    if (!b.available) { return alone ? outputHtml(b, [], false, true) : ''; }
     var mine = b.rows.filter(function (r) { return r.pass_id === p.pass_id; });
-    return mine.length ? outputHtml(b, mine, alone) : '';
+    return mine.length ? outputHtml(b, mine, alone, alone) : '';
   }
   // in "Along the coil": the strip outside the tolerance at head and tail
   function offGaugeHtml(v) {

@@ -1388,6 +1388,64 @@ def evaluate(case, mill=None, winding=None, spans=None):
             'answered_keys': answered}
 
 
+# the check of each rule as the first screen shows it (issue 88): verb first, one action, at
+# most 16 words, the same measurement as the rule's own ``check``, which stays the full text.
+# A rule not listed here has a ``check`` that is short enough as it is
+SHORT_CHECKS = {
+    'inclusion': 'Examine the particle under a microscope, with a test of its chemistry.',
+    'matt_valley': 'Measure the matt-side roughness.',
+    'gas_channel': 'Look for a crushed stripe along rolling before the split.',
+    'air_wound_in': 'Step the ironing-roll load and feel the coil.',
+    'low_tension': 'Log the rewind tension over the whole coil: look for dips.',
+    'alignment': 'Survey the last roll before the rewind and the centring.',
+    'ironing_roll': 'See whether the steps come once per turn of the coil.',
+    'lap_slip_tower': 'Strike a straight line across the coil end while winding: see later whether '
+                      'it bent.',
+    'hoop_compression': 'Compare the winding tension at the core with that further out.',
+    'collapse': 'Weigh the coil and work out its density.',
+    'coil_locked': 'Measure the repeat length early and late in one coil at one speed.',
+    'speed_effect': 'Lay the gauge trace over the speed trace.',
+    'slow_drift': 'Compare the drift with the roll temperature and the time since the roll change.',
+    'incoming': 'Compare the entry and exit gauge traces: look for the same pattern, longer at '
+                'exit.',
+    'stop_mark': 'Find the stop in the mill log and measure from it.',
+    'fixed_point': 'Feel each guide and each roll at that place across the width.',
+    'anneal_rub': 'Compare the coil before and after the anneal.',
+    'wrapped_roll_slip': 'See whether the scratches come while the mill speeds up or slows down.',
+    'coil_weave': 'Check the edge guide.',
+    'smudge': 'Wipe a sample and look for the film.',
+    'machine_debris': 'Look at the guides and wipers for black deposits.',
+    'rolled_in': 'Scrape a point under a magnifier.',
+    'water_stain': 'Trace how the coil was stored and moved.',
+    'oil_carried': 'Check the roll wipers and the exit blow-off.',
+    'casting_streak': 'See whether the stripes stay after a work-roll change.',
+    'span_troughs': 'Look at the strip in the free spans under low light while the tension is '
+                    'stepped.',
+    'rolled_over': 'Read the entry tension at the place in the coil where the folds start.',
+    'fine_wrinkles': 'Step the ironing-roll pressure on its own.',
+    'heat_wrinkles': 'Count how many outer laps are wrinkled.',
+    'lengthwise_bulge': 'Unwind and note how deep the band goes.',
+    'core_waves': 'Measure from one wave to the next: look for one turn of the coil.',
+    'bright_load': 'Roll one coil slower and count the spots.',
+    'bright_surface': 'Measure the gauge and the roughness of both sheets before doubling.',
+    'gloss_oil': 'Lay the pattern over the nozzles or the roll of the doubling-oil applicator.',
+    'grain_stripes': 'Compare coils of two casts on the same rolls.',
+    'oil_stain': 'Compare the stain at the edges and in the middle.',
+    'oil_left': 'Work out the anneal time against coil width and roughness, as one patent gives '
+                'it.',
+    'anneal_long': 'Anneal one coil cooler or shorter.',
+    'wound_hard': 'Compare the lane that sticks with where the ironing roll bears hardest.',
+    'sticky_oil': 'Look for a drip of heavy oil above that place.',
+    'chilled_laps': 'Compare a coil cooled slowly in the furnace with one taken out hot.',
+    'cooled_bulge': 'Unwind and note how deep the band goes.',
+}
+
+
+def short_check(rule_id, check):
+    """The check of a row for the first screen (its full ``check`` where that is short enough)."""
+    return SHORT_CHECKS.get(rule_id) or check
+
+
 def headline(view):
     if view['best_id']:
         return f'What you entered fits best with: {view["best_name"]}.'

@@ -255,6 +255,28 @@ def validate_observation(ob):
     return out
 
 
+# the check of each rule as the first screen shows it (issue 88): verb first, one action, at
+# most 16 words; the rule's own ``check`` stays the full text
+SHORT_CHECKS = {
+    'work_rolls_changed': 'Compare the mark spacing with the work-roll circumference.',
+    'backup_rolls_changed': 'Compare the ripple or mark spacing with one backup-roll turn.',
+    'oil_changed': 'Compare the oil laboratory values with the last good ones.',
+    'oil_filter_changed': 'Compare the defects with the hours since the filter cycle began.',
+    'other_stock': 'See whether the same lot shows it on another mill.',
+    'spray_work': 'See whether the band follows the cooling zones switching.',
+    'mechanical_work': 'Compare the mark or ripple frequency with the part that was worked on.',
+    'settings_changed': 'Step the setting back and see whether the defect goes.',
+    'wider_after_narrower': 'Compare the lines with the edges of the narrower strip rolled '
+                            'before.',
+    'cold_or_damp': 'See whether the stain sits at the edges and outer wraps of coils that '
+                    'waited.',
+    'started_after_break_or_pickup': 'Compare the mark spacing with one roll circumference.',
+    'worse_the_longer_rolls_in': 'See whether it goes after the next work-roll change.',
+    'thickness_swing_after_change_or_stop': 'Compare the ripple period with one backup-roll '
+                                            'turn.',
+}
+
+
 def named(observation):
     """The rules the answers name, in the question's order: each ticked change (never
     "Nothing I know of"), then each history question answered yes."""

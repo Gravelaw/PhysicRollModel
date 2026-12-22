@@ -6863,6 +6863,84 @@ NEXT_CHECK_MAP = (
     ('Log the coil temperature', ['strip_entry_temperature']),
 )
 
+# issue 88: the checks as the first screen shows them: verb first, one action, at most 16 words,
+# the same measurement as the cause's own confirming test or the engine's line, whose full text
+# stays in ``next_checks``. By cause id, and by the key phrase of a line that is no cause's own
+SHORT_CHECKS = {
+    'third_octave_self_excited_chatter':
+        'Measure the mark spacing at two steady speeds: see whether it scales with speed.',
+    'fifth_octave_roll_stack_resonance': 'Log chock accelerometers during a speed ramp.',
+    'work_roll_borne_marks':
+        'Compare the mark spacing with the work-roll circumference times (1 + forward slip).',
+    'backup_roll_borne_marks': 'Inspect the backup-roll barrel.',
+    'order_locked_drive_or_bearing_excitation':
+        'Log chock accelerometers in a speed ramp: look for a line at a fixed order.',
+    'torsional_or_low_frequency_drive_vibration':
+        'Log motor torque and tension: look for a 5-30 Hz component.',
+    'coil_or_mandrel_locked_marks':
+        'Measure the mark spacing at the start and end of the coil.',
+    'yield_point_bending_marks':
+        'Test the incoming strip in tension for a yield-point plateau.',
+    'herringbone_lubricant_film_breakdown': 'Look at the shape of the marks: is it a chevron?',
+    'skidding_loss_of_forward_slip':
+        'Measure forward slip from the roll and strip speed sensors.',
+    'nozzle_thermal_stripe':
+        'Check the spray footprint of the header with pattern paper or water.',
+    'cooling_zone_switching_transient':
+        'Log the coolant valve states against the shapemeter zones and the band times.',
+    'roll_surface_band': 'Inspect the work-roll surface at the band positions.',
+    'grinding_feed_marks':
+        'Compare the band spacing with the grinder traverse per revolution.',
+    'incoming_ridge_coil_buildup':
+        'Scan the profile of the incoming coil and of the wound coil.',
+    'tension_troughs_or_creases': 'Vary the span tension and watch the bands.',
+    'profile_flatness_mismatch': 'Measure the entry and exit profiles.',
+    'heat_streak_or_film_variation':
+        'Compare when the band appears with oil temperature and speed.',
+    'oil_carryover_drips_or_stain': 'Anneal a sample and look for stain.',
+    'foil_tension_lines':
+        'Raise the exit tension in steps: note where the lines vanish.',
+}
+SHORT_LINES = (
+    ('two clearly different steady speeds',
+     'Measure the mark spacing at two steady speeds at least 20 % apart.'),
+    ('exit thickness gauge / X-ray',
+     'Check the exit gauge trace for a thickness variation at the mark frequency.'),
+    ('both strip faces', 'Record whether the marks are on both strip faces or only one.'),
+    ('roll-change test',
+     'Note whether the marks go after a work-roll change and after a backup-roll change.'),
+    ('mark orientation', 'Record the direction of the marks.'),
+    ('three consecutive coils',
+     'Map the band positions across the width on three consecutive coils.'),
+    ('band positions move after a work-roll change',
+     'Note whether the band positions move after a work-roll change.'),
+    ('coolant valve states',
+     'Log the coolant valve states against the shapemeter zones and the band times.'),
+    ('Spray footprint check',
+     'Check the spray footprint of the header with pattern paper or water.'),
+    ('outside-profile scan', 'Scan the profile of the incoming coil and of the wound coil.'),
+    ('span tension', 'Vary the span tension and note whether the bands change.'),
+    ('Anneal a sample', 'Anneal a sample to check for stain.'),
+    ('Step the exit tension', 'Step the exit tension and note whether the bands fade.'),
+    ('ironing-roll pressure', 'Change the ironing-roll pressure, per side, on its own.'),
+    ('Clean the roll wipers', 'Clean the roll wipers and note whether the bands change.'),
+    ('mill speed changes',
+     'Note whether the bands appear, move or fade when the mill speed changes.'),
+    ('wider coil followed a narrower one',
+     'Record whether the bands started when a wider coil followed a narrower one.'),
+    ('online shapemeter flatness',
+     'Compare the online shapemeter flatness with the sag of a sample laid flat.'),
+    ('Log the coil temperature', 'Log the coil temperature before and after the final pass.'),
+    ('Log the oil supply temperature', 'Log the oil supply temperature through the coil.'),
+    ('Measure the dyne level', 'Measure the dyne level at 0 h and 24 h after rolling.'),
+)
+# a line without a question of the evidence: the cause whose own test asks for the same reading
+LINE_CAUSE = (('Log the oil supply temperature', 'heat_streak_or_film_variation'),)
+FIRST_CHECKS = 5
+NO_CAUSE_TAG = 'Not tied to one cause'
+CHANGE_TAG = 'you named this change'
+SHORT_STATEMENT = 'A shortlist from a screening model, not compared with plant data: not a finding.'
+
 # flag -> (plain sentence, what to do). A flag without an entry is shown by its raw name.
 FLAGS = {
     # issue 95 (ranks 2, 6 and 8): every kind of fault but bands
@@ -8464,6 +8542,125 @@ def _headline(result, causes, missing_first):
         lead = lead + '.' if sep else text
     return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders],
             'lead': lead, 'rest': rest.strip()}
+
+
+# ------------------------------------------------------------- the first screen (issue 88)
+def screened_line(product, pass_, described='', typical=False):
+    """What was screened, in one line: the marks or fault, the product, the pass."""
+    bits = [b for b in (described, _product_name(product) if product else '',
+                        'pass ' + gauge_words(pass_['entry_thickness_m'],
+                                              pass_['exit_thickness_m'])
+                        + (' (typical values)' if typical else '')) if b]
+    return 'Screened: ' + ', '.join(bits) + '.'
+
+
+def _asked_by(hypotheses):
+    """{cause id: the questions its evidence reads}."""
+    out = {}
+    for h in hypotheses:
+        qs = out.setdefault(h['id'], set())
+        for e in h['evidence']:
+            crit = _roll_used(e['criterion'], None)[0]
+            qs.update(CRITERIA.get(crit, (crit, []))[1])
+    return out
+
+
+def first_checks(lines, checks, causes, hypotheses, shortlist):
+    """The first checks of a band result (``FIRST_CHECKS`` of them): each a short form with the
+    cause it separates and that cause's standing. The best-fitting causes' own checks first, then
+    the open ones before the answered ones, in the order of the causes' standing. ``lines``: the
+    engine's lines (``checks``: the same as ``next_checks``)."""
+    order = {c['id']: (STANDING_ORDER.index(c['standing']), i) for i, c in enumerate(causes)}
+    by = {c['id']: c for c in causes}
+    own = {h['confirming_test']: h['id'] for h in hypotheses}
+    asked = _asked_by(hypotheses)
+    out = []
+
+    def add(index, short, cid, is_own, answered, text=None):
+        c = by.get(cid)
+        lead = is_own and c is not None and c['leading']
+        out.append(((not lead, answered, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
+                     len(out)),
+                    {'short': screen_signs(short), 'cause_id': cid,
+                     'cause': c['name'] if c else NO_CAUSE_TAG,
+                     'standing': c['standing'] if c else '',
+                     'standing_words': c['standing_words'] if c else '',
+                     'own': is_own, 'answered': answered, 'index': index,
+                     **({'text': text} if text else {})}))
+    left_out = [h['confirming_test'] for h in hypotheses
+                if by[h['id']]['leading'] and h['confirming_test'] not in lines]
+    for i, line in enumerate(lines):
+        topic = bw.measurement_topic(line)
+        if topic and any(topic in t for t in left_out):
+            continue                          # asked by a leading cause's own check, added below
+        cid, chk = own.get(line), checks[i]
+        if cid:
+            add(i, SHORT_CHECKS[cid], cid, True, chk['answered'])
+            continue
+        short = next((s for k, s in SHORT_LINES if k in line), chk['text'])
+        cid = next((c for k, c in LINE_CAUSE if k in line and c in by), None)
+        if cid is None:
+            fits = [c for c in shortlist if asked[c] & set(chk['questions'])]
+            cid = min(fits, key=lambda c: order[c]) if fits else None
+        add(i, short, cid, False, chk['answered'])
+    for h in hypotheses:                      # a cause tied for the lead the lines leave out
+        if h['confirming_test'] in left_out:
+            add(None, SHORT_CHECKS[h['id']], h['id'], True, False, by[h['id']]['how_to_check'])
+    return _first_of(x for _, x in sorted(out, key=lambda t: t[0]))
+
+
+def _change_first(text):
+    """The short form of a named change's check, for the first screen (on the item itself: the
+    headline is the same with and without the changes named)."""
+    r = next(r for r in bhist.CHANGES + bhist.HISTORY if r.check == text)
+    return {'short': bhist.SHORT_CHECKS[r.id], 'cause': r.label, 'standing': '',
+            'standing_words': CHANGE_TAG, 'answered': False}
+
+
+def _first_of(items):
+    """The first ``FIRST_CHECKS`` items, none twice; of the rest only the checks that the full
+    list does not hold (``index`` None), marked ``beyond``."""
+    out, seen = [], set()
+    for x in items:
+        shown = len([y for y in out if not y.get('beyond')])
+        if shown < FIRST_CHECKS and x['short'] not in seen:
+            seen.add(x['short'])
+            out.append(x)
+        elif x['index'] is None:
+            out.append(dict(x, beyond=True))
+    return out
+
+
+def _band_first(headline, causes, family, shortlist, result, product, missing_first):
+    """The headline card's short lines (issue 88): what was screened, the causes that fit beside
+    the best, and what limits the reading. The full texts stay in the headline."""
+    fits = [c['name'] for c in causes if c['standing'] == 'CONSISTENT' and c['id'] in shortlist]
+    also = ''
+    if fits:
+        more = len(fits) - 2
+        also = ('Fits so far: ' if headline['kind'] == 'nothing_leads' else 'Also fits: ') \
+            + '; '.join(fits[:2]) + (f'; and {more} more.' if more > 0 else '.')
+    limits = []
+    if family['leading'] and family['observed'] and family['leading'] != family['observed']:
+        limits.append('The best-fitting cause is of the other kind '
+                      f'({FAMILY_WORDS[family["leading"]]}).')
+    if headline['kind'] == 'nothing_leads' and missing_first:
+        limits.append(f'Answer more of the "ask first" questions: {missing_first} still unknown.')
+    if result.get('bite_error'):
+        limits.append('The roll gap could not be computed for this pass: see "What could not be '
+                      'assessed".')
+    return {'screened': screened_line(product, result['inputs']['pass'],
+                                      family['observed_words'] if family['observed'] else
+                                      'marks without a direction'),
+            'also': also, 'limits': limits, 'statement': SHORT_STATEMENT}
+
+
+def trust_short(trust):
+    """The trust level's own reason in one line: the first cap at that level, without its list."""
+    r = next((x['text'] for x in trust['reasons'] if x['cap'] == trust['level']), None)
+    if r is None:
+        return 'Nothing in the tool was compared with plant data.'
+    return re.sub(r': .*$', '', r).rstrip('.') + '.'
 
 
 TRUST_LEVELS = ('LOW', 'MODERATE', 'FAIR')
@@ -14321,6 +14518,11 @@ def setup_view(result):
                                    head)
     return _no_verdict_words({
         'available': True, 'statement': SETUP_STATEMENT,
+        # issue 88: the short lines of the first screen
+        'closest_counts': closest_count_line(passes), 'marks_line': MARKS_LINE,
+        'trust_line': setup_trust_line(result['inputs'], sc_, passes,
+                                       result.get('mill_limits')),
+        'friction_line': _one_friction(passes),
         'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
         'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
         'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
@@ -16931,6 +17133,64 @@ def setup_screen_headline(final, rv, head):
     return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
 
 
+MARKS_LINE = ('Each mark compares that pass with its closest limit; it does not say how likely a '
+              'fault is.')
+EXPERIMENTAL_FOIL = 'experimental_mattress'
+
+
+def _one_friction(passes):
+    """The friction said once for every checked pass where it is the same words on each
+    ('' otherwise: each pass then keeps its own)."""
+    fr = [(p.get('friction') or {}).get('compact') for p in passes]
+    return (f'Friction on every checked pass: {fr[0]}.'
+            if len(fr) > 1 and fr[0] and len(set(fr)) == 1 else '')
+
+
+def closest_count_line(passes):
+    """'Closest limit per checked pass: 4 outside, 1 close, none within.'"""
+    n = {}
+    for p in passes:
+        if not p.get('not_checked'):
+            k = p['closest']['kind'] if p['closest'] else 'no_comparison'
+            n[k] = n.get(k, 0) + 1
+    if not n:
+        return ''
+    words_ = [('outside', 'outside'), ('close', 'close'), ('within', 'within')]
+    words_ += [(k, w) for k, w in (('depends', 'depends on the estimate'),
+                                   ('no_comparison', 'no margin')) if n.get(k)]
+    known = {k for k, _ in words_}
+    words_ += [(k, breport.SC_KINDS.get(k, k)) for k in n if k not in known]
+    return ('Closest limit per checked pass: '
+            + ', '.join(f'{n.get(k) or "none"} {w}' for k, w in words_) + '.')
+
+
+def setup_trust_line(case, sc_, passes, mill_limits=None):
+    """Issue 88: what stands in for a trust level on a set-up result, in one line: how many of
+    the mill, pass and material values are typical, estimated or measured (the origin note of
+    the case), and the passes whose roll gap comes from the experimental foil model."""
+    org = value_origins(case)
+    n = {k: sum(1 for v in org.values() if v == k) for k in ('preset', 'estimated', 'measured')}
+    # the roll-gap model of each checked pass as the gauge check, the mill limits or the friction
+    # of the pass record it
+    used = {x.get('label') for part in (sc_.get('gauge_tolerance'), mill_limits)
+            for x in ((part or {}).get('passes') or [])
+            if isinstance(x, dict) and x.get('bite_model') == EXPERIMENTAL_FOIL}
+    foil = [p['short'] for p, q in zip(passes, sc_.get('passes') or [])
+            if p['label'] in used
+            or (q.get('friction_source') or {}).get('model') == EXPERIMENTAL_FOIL]
+    t = (f'No trust level here. Of {len(org)} values, {n["preset"] or "none"} are typical, '
+         f'{n["estimated"] or "none"} estimated, {n["measured"] or "none"} measured.')
+    if foil:
+        t += ' Experimental foil model: ' + (
+            'every checked pass' if len(foil) == len(passes) and len(passes) > 1 else
+            f'{len(foil)} of the {len(passes)} checked passes'
+            if len(foil) > 1 and any('(proposed)' in p['label'] for p in passes) else _and_words(foil)) + '.'
+    est = [p['short'] for p in passes if p.get('friction') and p['friction']['estimated']]
+    if est:
+        t += f' Flow stress estimated: {_and_words(est)}.'
+    return t
+
+
 def route_count_line(checked, left_out, unsaid=0):
     """'5 passes checked, 2 left out' (the route line of the set-up result's top); ``unsaid``: of
     them the last pass that is not checked, "rolled doubled?" being unanswered (issue 100)."""
@@ -17270,7 +17530,16 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     # started" joins the list (no question in the form; never a repeat); no score moves
     for text in bhist.checks(obs, [c['text'] for c in checks]):
         checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
-                       'from_history': True})
+                       'from_history': True, 'first': _change_first(text)})
+    head = _headline(result, causes, missing_first)
+    prod = result['inputs']['material'].get('product')
+    # issue 88: the first screen (short lines and the first checks), inside the headline
+    head.update(_band_first(head, causes, family, shortlist, result, prod,
+                            missing_first))
+    lines = list(result.get('recommended_next_measurements') or [])
+    head['checks'] = first_checks(lines, checks, causes, result['hypotheses'], shortlist)
+    trust = _trust(result, causes, origins, own, asked, answered)
+    trust['short'] = trust_short(trust)
     drawn = vparts.part              # issue 100: each view on its own (``setup_summary``)
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
@@ -17278,7 +17547,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                         'data. It gives a shortlist of causes that fit what you entered, not a '
                         'finding.',
         'case_name': result.get('case_name'), 'synthetic': result.get('synthetic'),
-        'headline': _headline(result, causes, missing_first),
+        'headline': head,
         'family': family, 'causes': causes, 'shortlist_ids': shortlist,
         'other_family_ids': other,
         'score_scale': {'min': min(c['score'] for c in causes),
@@ -17290,7 +17559,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         # issue 95 (revision 9): "What changed before it started", published cases of each
         # change named; None when nothing was ticked or answered yes
         'history_view': drawn('What changed before it started', lambda: bhist.view(obs)),
-        'trust': _trust(result, causes, origins, own, asked, answered),
+        'trust': trust,
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
         'notes_screen': trust_notes(_flags_plain(result)),
@@ -17388,6 +17657,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
 FAULT_TRUST_RULE = ('For every kind of fault but bands the trust level is Low: the list comes from '
                     'published rules, no model decides which cause fits and nothing has been '
                     'compared with plant data.')
+FAULT_TRUST_SHORT = 'For this kind of fault the causes come from published rules, no model.'
 FAULT_STATUS_WORDS = ('A list of causes from published rules, not a model and not a finding: '
                       'it says which causes the answers fit.')
 
@@ -17416,13 +17686,29 @@ def fault_summary(result, case=None):
                'from_faults': True} for t in bfault.checks(view)]
     for text in bhist.checks(obs, [c['text'] for c in checks]):
         checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
-                       'from_history': True})
+                       'from_history': True, 'first': _change_first(text)})
+    # issue 88: the first screen, each check a short form with its cause and standing
+    first = []
+    for i, c in enumerate(c for c in checks if c.get('from_faults')):
+        x = next(r for r in view['rows'] if r['check'] == c['text']
+                 and r['standing'] != 'does_not_fit')
+        first.append({'short': bfault.short_check(x['id'], x['check']), 'cause_id': x['id'],
+                      'cause': x['name'], 'standing': x['standing'],
+                      'standing_words': x['standing_words'], 'own': True, 'answered': False,
+                      'index': i})
     flags = _flags_plain(result)
+    org = value_origins(case if case is not None else result['inputs'])
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': FAULT_STATUS_WORDS,
         'case_name': result.get('case_name'), 'synthetic': result.get('synthetic'),
-        'headline': {'text': bfault.headline(view)},
+        'headline': {
+            'text': bfault.headline(view),
+            'screened': screened_line(
+                result['inputs']['material'].get('product'), result['inputs']['pass'],
+                view['kind_words'], org.get('pass.exit_thickness_m', 'preset') == 'preset'),
+            'also': '', 'limits': [], 'statement': bfault.STATEMENT.split('. ')[0] + '.',
+            'checks': _first_of(first)},
         'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
         'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
                        'statement': view['statement'], 'best_id': view['best_id'],
@@ -17433,6 +17719,7 @@ def fault_summary(result, case=None):
         'trust': {'level': 'LOW', 'levels': list(TRUST_LEVELS), 'step': 1,
                   'reasons': [{'cap': 'LOW', 'text': bfault.trust_reason(view['kind'])}],
                   'rule': FAULT_TRUST_RULE, 'status': STATUS,
+                  'short': FAULT_TRUST_SHORT,
                   'status_words': 'Published rules, not compared with plant data.'},
         'flags_plain': flags, 'notes_screen': trust_notes(flags),
         'roll_gap_failed': False,
