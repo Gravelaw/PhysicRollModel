@@ -1,0 +1,369 @@
+{
+ "about": "Evidence of a case with an entered roll-gap response (forward slip 0.19), made by the code before issue 100 item 14 (commit b207915); tests/test_band_app_issue100_pitch.py makes the same case and compares.",
+ "hypotheses": [
+  {
+   "evidence": [
+    {
+     "basis": "observation",
+     "criterion": "pitch-speed law",
+     "expected": "SPEED_INDEPENDENT_PITCH",
+     "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000)",
+     "verdict": "SUPPORTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "pitch = pi*D_w*(1+f)/n",
+     "expected": "within 3 % for one n in 1..8 or grinder marks [100], the same n for every pitch",
+     "observed": "1257 mm at 6 m/s (n = 1 (best single count for all pitches), mismatch 19.00%); 1257 mm at 12 m/s (n = 1 (best single count for all pitches), mismatch 19.00%)",
+     "verdict": "CONTRADICTS",
+     "weight": "moderate"
+    },
+    {
+     "basis": "observation",
+     "criterion": "work-roll change",
+     "expected": "disappears",
+     "observed": "true",
+     "verdict": "SUPPORTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "faces",
+     "expected": "one",
+     "observed": "one",
+     "verdict": "SUPPORTS",
+     "weight": "moderate"
+    },
+    {
+     "basis": "observation",
+     "criterion": "orientation",
+     "expected": "not longitudinal",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    }
+   ],
+   "id": "work_roll_borne_marks",
+   "model_prediction": {
+    "forward_slip_fraction_used": 0.19,
+    "grinder_pitch_check": {
+     "grinder_counts": [
+      {
+       "basis": "supplied count",
+       "marks_per_circumference": 100.0,
+       "obtained": "supplied"
+      }
+     ],
+     "grinder_data_entered": true,
+     "note": "Entering the grinder's last-pass wheel and roll speeds (or a counted number of marks around the roll) turns this into a test.",
+     "pitches": [
+      {
+       "implied_marks_per_circumference": 1.190035097173915,
+       "in_typical_grinder_chatter_range": false,
+       "pitch_m": 1.2566
+      },
+      {
+       "implied_marks_per_circumference": 1.190035097173915,
+       "in_typical_grinder_chatter_range": false,
+       "pitch_m": 1.2566
+      }
+     ],
+     "typical_grinder_chatter_range": [
+      12,
+      240
+     ],
+     "typical_range_applies": true,
+     "typical_range_basis": "[RG25 AB, RG26 AB, RG24 VP; range computed from printed settings] work-roll grinding; bounds what cannot be excluded, never a default grinder"
+    },
+    "mark_count_basis": "best single count for all pitches",
+    "mark_count_used": 1,
+    "mark_count_worst_relative_mismatch": 0.19003509717391504,
+    "pitch_one_mark_m": 1.4953981031087415,
+    "pitch_two_marks_m": 0.7476990515543708,
+    "roll_diameter_m": 0.4
+   },
+   "rank": 1,
+   "score": 6,
+   "standing": "CONSISTENT_LEADING"
+  },
+  {
+   "evidence": [
+    {
+     "basis": "observation",
+     "criterion": "pitch-speed law",
+     "expected": "SPEED_INDEPENDENT_PITCH",
+     "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000)",
+     "verdict": "SUPPORTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "best gear / bearing / spindle source match",
+     "expected": "match within 5 %",
+     "observed": "work_roll_2x (order 2, pitch 747.7 mm, 13.37 Hz at u_op), mismatch 40.50%",
+     "verdict": "CONTRADICTS",
+     "weight": "weak"
+    },
+    {
+     "basis": "observation",
+     "criterion": "roll-change test",
+     "expected": "persists after both",
+     "observed": "work-roll change: True; backup-roll change: None",
+     "verdict": "NEUTRAL",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "faces",
+     "expected": "n/a",
+     "observed": "one",
+     "verdict": "NEUTRAL",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "orientation",
+     "expected": "not longitudinal",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    }
+   ],
+   "id": "order_locked_drive_or_bearing_excitation",
+   "model_prediction": {
+    "best_match": {
+     "description": "Work roll 2x rotation (ovality, spindle/coupling misalignment)",
+     "frequency_at_operating_speed_hz": 13.37436496570549,
+     "id": "work_roll_2x",
+     "order_of_work_roll_rotation": 2.0,
+     "strip_pitch_m": 0.7476990515543708,
+     "worst_relative_mismatch": 0.4049824514130425
+    },
+    "candidate_count": 6,
+    "candidates": [
+     {
+      "frequency_at_operating_speed_hz": 147.1180146227604,
+      "id": "bearing:WR:2x_bpfi",
+      "strip_pitch_m": 0.06797264105039734
+     },
+     {
+      "frequency_at_operating_speed_hz": 73.5590073113802,
+      "id": "bearing:WR:bpfi",
+      "strip_pitch_m": 0.13594528210079468
+     },
+     {
+      "frequency_at_operating_speed_hz": 60.18464234567471,
+      "id": "bearing:WR:bpfo",
+      "strip_pitch_m": 0.16615534478986016
+     },
+     {
+      "frequency_at_operating_speed_hz": 33.10155329012109,
+      "id": "bearing:WR:bsf",
+      "strip_pitch_m": 0.30210062689065487
+     },
+     {
+      "frequency_at_operating_speed_hz": 3.0092321172837355,
+      "id": "bearing:WR:ftf",
+      "strip_pitch_m": 3.323106895797203
+     },
+     {
+      "frequency_at_operating_speed_hz": 13.37436496570549,
+      "id": "work_roll_2x",
+      "strip_pitch_m": 0.7476990515543708
+     }
+    ]
+   },
+   "rank": 4,
+   "score": 2,
+   "standing": "CONSISTENT"
+  },
+  {
+   "evidence": [
+    {
+     "basis": "observation",
+     "criterion": "pitch-speed law",
+     "expected": "SPEED_INDEPENDENT_PITCH",
+     "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000)",
+     "verdict": "SUPPORTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "pitch = pi*D_b*(1+f)/n",
+     "expected": "within 3 % for one n in 1..8 or grinder marks [], the same n for every pitch",
+     "observed": "1257 mm at 6 m/s (n = 3 (best single count for all pitches), mismatch 14.05%); 1257 mm at 12 m/s (n = 3 (best single count for all pitches), mismatch 14.05%)",
+     "verdict": "CONTRADICTS",
+     "weight": "moderate"
+    },
+    {
+     "basis": "observation",
+     "criterion": "backup-roll change",
+     "expected": "disappears",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "work-roll change",
+     "expected": "persists",
+     "observed": "true",
+     "verdict": "CONTRADICTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "faces",
+     "expected": "one",
+     "observed": "one",
+     "verdict": "SUPPORTS",
+     "weight": "moderate"
+    },
+    {
+     "basis": "observation",
+     "criterion": "orientation",
+     "expected": "not longitudinal",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    }
+   ],
+   "id": "backup_roll_borne_marks",
+   "model_prediction": {
+    "forward_slip_fraction_used": 0.19,
+    "grinder_pitch_check": {
+     "grinder_counts": [],
+     "grinder_data_entered": false,
+     "note": "Entering the grinder's last-pass wheel and roll speeds (or a counted number of marks around the roll) turns this into a test.",
+     "pitches": [
+      {
+       "implied_marks_per_circumference": 3.421350904375005,
+       "in_typical_grinder_chatter_range": null,
+       "pitch_m": 1.2566
+      },
+      {
+       "implied_marks_per_circumference": 3.421350904375005,
+       "in_typical_grinder_chatter_range": null,
+       "pitch_m": 1.2566
+      }
+     ],
+     "typical_grinder_chatter_range": [
+      12,
+      240
+     ],
+     "typical_range_applies": false,
+     "typical_range_basis": "[RG25 AB, RG26 AB, RG24 VP; range computed from printed settings] work-roll grinding; bounds what cannot be excluded, never a default grinder"
+    },
+    "mark_count_basis": "best single count for all pitches",
+    "mark_count_used": 3,
+    "mark_count_worst_relative_mismatch": 0.14045030145833495,
+    "pitch_one_mark_m": 4.299269546437631,
+    "pitch_two_marks_m": 2.1496347732188155,
+    "roll_diameter_m": 1.15
+   },
+   "rank": 17,
+   "score": -3,
+   "standing": "CONTRADICTED"
+  },
+  {
+   "evidence": [
+    {
+     "basis": "observation",
+     "criterion": "orientation",
+     "expected": "transverse",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "observed frequency u/p",
+     "expected": "within +-15 % of antisymmetric upper mode 621.1 Hz; else 500-1200 Hz; below 300 Hz contradicts",
+     "observed": "u/p at 6 m/s: 4.775 Hz; u/p at 12 m/s: 9.55 Hz; measured vibration: 20 Hz (least favourable observation decides)",
+     "verdict": "CONTRADICTS",
+     "weight": "strong"
+    },
+    {
+     "basis": "observation",
+     "criterion": "pitch 10-40 mm",
+     "expected": "10-40 mm",
+     "observed": "1257 mm at 6 m/s; 1257 mm at 12 m/s",
+     "verdict": "NEUTRAL",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "gauge variation",
+     "expected": "not detected",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "pitch-speed law",
+     "expected": "FIXED_FREQUENCY, or SPEED_INDEPENDENT_PITCH with pi*D_b*(1+f)/p within 0.05 of an integer (backup roll already marked)",
+     "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000); 1257 mm at 6 m/s (pi*D_b*(1+f)/p = 3.421 (one count 3 for all pitches)); 1257 mm at 12 m/s (pi*D_b*(1+f)/p = 3.421 (one count 3 for all pitches))",
+     "verdict": "NEUTRAL",
+     "weight": null
+    },
+    {
+     "basis": "model",
+     "criterion": "order-locked source near the antisymmetric mode at u_op",
+     "expected": "within +-10 % of 621.1 Hz",
+     "observed": "grinder_marks:work_roll:0 at 668.7 Hz",
+     "verdict": "SUPPORTS",
+     "weight": "moderate"
+    },
+    {
+     "basis": "observation",
+     "criterion": "backup-roll change",
+     "expected": "disappears",
+     "observed": "not observed",
+     "verdict": "NOT_OBSERVED",
+     "weight": null
+    },
+    {
+     "basis": "observation",
+     "criterion": "faces",
+     "expected": "n/a",
+     "observed": "one",
+     "verdict": "NEUTRAL",
+     "weight": null
+    }
+   ],
+   "id": "fifth_octave_roll_stack_resonance",
+   "model_prediction": {
+    "antisymmetric_upper_mode_hz": 621.1284171714724,
+    "pitch_at_operating_speed_m": 0.016099730303016133,
+    "resonant_crossings_within_realistic_speed": [
+     {
+      "id": "grinder_marks:work_roll:0",
+      "resonant_exit_speed_m_s": 9.288342568251547,
+      "strip_pitch_m": 0.014953981031087412
+     }
+    ]
+   },
+   "rank": 18,
+   "score": -4,
+   "standing": "CONTRADICTED"
+  }
+ ],
+ "signatures": {
+  "observations": [
+   {
+    "exit_speed_m_s": 6.0,
+    "implied_frequency_hz": 4.774789113480821,
+    "matches": [],
+    "pitch_m": 1.2566
+   },
+   {
+    "exit_speed_m_s": 12.0,
+    "implied_frequency_hz": 9.549578226961643,
+    "matches": [],
+    "pitch_m": 1.2566
+   }
+  ]
+ }
+}

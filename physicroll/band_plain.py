@@ -8149,8 +8149,11 @@ def _roll_used(criterion, prediction):
         for r in rows:
             mm = r.get('worst_relative_mismatch')
             parts.append(roll_words(r.get('roll'), m.group(2), r.get('diameter_m'))
-                         + f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}'
-                         + (f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
+                         + (', partly fits' if r.get('fit') == bsig.FIT_RANGE else
+                            f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}')
+                         + (' (between no slip and the model\'s slip)'
+                            if r.get('fit') == bsig.FIT_RANGE else
+                            f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
                             else ''))
         per = (f'Each {m.group(2)} roll was tested: ' + '; '.join(parts)
                + f'. The marks are judged on {used}.')
@@ -8323,6 +8326,11 @@ def evidence_sentences(e, qids=(), edge_m=None):
                    f' ({words(yn.group(2), qids)}).')
     else:
         expects = 'This cause expects: ' + _sentence(words(exp, qids))
+    if e.get('slip_range'):         # issue 100: judged with a slip that is not reliable here
+        w = bsig.slip_range_words(e['slip_range'])
+        seen_w, model_w = 'You saw: ' + w['seen'][:1].lower() + w['seen'][1:], w['model']
+        if e['slip_range']['fit'] != bsig.FIT_SHARP:
+            expects = 'This cause expects: ' + _sentence(w['expects'])
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
     out = {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),

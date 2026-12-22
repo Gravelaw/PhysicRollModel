@@ -170,6 +170,9 @@ TRUST_REASON = 'Published rules, no model; nothing compared with plant data.'
 NO_SINGLE = 'Your answers do not single out one cause.'
 SLIP_NOTE = ('Forward slip is not computed here (taken as zero); the match allows 8 % either '
              'way.')
+SLIP_RANGE_NOTE = ('The model\'s forward slip ({:.0f} %) is not reliable at this thickness: a '
+                   'spacing counts from no slip up to it, with 8 % either way.')
+SLIP_USED_NOTE = 'Forward slip {:.1f} %; the match allows 8 % either way.'
 
 # the words of an answer, for "speaks for" and "speaks against" (key, value) -> words
 ANSWER_WORDS = {
@@ -995,23 +998,35 @@ def _mm(x):
     return f'{x * 1e3:.4g} mm'
 
 
-def roll_pitch(case, mill):
+def roll_pitch(case, mill, slip=None):
     """Which roll's circumference each measured spacing (holes, marks, thickness) fits, with the pitch matcher of
     ``band_signatures`` (one turn of the work roll, each backup roll, the deflector rolls and
-    the rolls outside the gap the case gives). None without a spacing or without a mill."""
+    the rolls outside the gap the case gives). None without a spacing or without a mill.
+    ``slip``: the slip argument of ``band_signatures.spacing_fit``, the one rule also used for
+    bands; None (no slip computed for the case, as for every kind that is not bands): zero slip
+    with the matcher's tolerance."""
     pitches = (case.get('observation') or {}).get('pitch_observations') or []
     if not pitches or mill is None:
         return None
+    zero = slip is None
+    slip = {'used': 0.0, 'model': 0.0, 'trusted': True} if zero else slip
     p = case['pass']
     ratio = p['entry_thickness_m'] / p['exit_thickness_m']
     what = SPACING_WORDS.get(kind_of(case), 'A spacing of')
     lines, rows = [], []
     for ob in pitches:
-        cat = bs.source_catalogue(mill, ob['exit_speed_m_s'], 0.0,
+        cat = bs.source_catalogue(mill, ob['exit_speed_m_s'], slip['used'],
                                   entry_exit_thickness_ratio=ratio if 1.0 <= ratio <= 100.0
                                   else None)
-        hits = [h for h in bs.match_observed_pitch(cat, ob['pitch_m'])
-                if h['source_group'] in _ROLL_GROUPS and '_2x' not in h['id']]
+        hits = []
+        for h in cat:
+            if (h['source_group'] not in _ROLL_GROUPS or '_2x' in h['id']
+                    or h['strip_pitch_m'] is None):
+                continue
+            f = bs.spacing_fit(h, slip, ob['pitch_m'], bs.MATCH_TOLERANCE_FRACTION)
+            if f['fit'] != bs.FIT_NONE:
+                hits.append(dict(h, relative_pitch_mismatch=f['mismatch'], fit=f))
+        hits.sort(key=lambda h: (bs.FIT_RANK[h['fit']['fit']], h['relative_pitch_mismatch']))
         rows.append({'pitch_m': ob['pitch_m'], 'exit_speed_m_s': ob['exit_speed_m_s'],
                      'matches': [{'id': h['id'], 'description': h['description'],
                                   'circumference_m': h['strip_pitch_m'],
@@ -1023,8 +1038,7 @@ def roll_pitch(case, mill):
                 name = _roll_name(h)
                 if name not in seen:
                     seen.add(name)
-                    parts.append(f'{name} ({_mm(h["strip_pitch_m"])}, '
-                                 f'{h["relative_pitch_mismatch"] * 100:.1f} % off'
+                    parts.append(f'{name} ({_hit_words(h, slip)}'
                                  f'{_typical_roll(case, h["source_group"])})')
             lines.append(f'{what} {_mm(ob["pitch_m"])} fits one turn of '
                          + ', and also of '.join(parts) + '.')
@@ -1034,7 +1048,21 @@ def roll_pitch(case, mill):
         else:
             lines.append(f'{what} {_mm(ob["pitch_m"])} fits no roll\'s circumference entered.'
                          + vorigin.sentence(case, _roll_items(case)))
-    return {'kind': 'roll_pitch', 'rows': rows, 'lines': lines, 'note': SLIP_NOTE}
+    note = (SLIP_NOTE if zero else SLIP_USED_NOTE.format(slip['used'] * 100) if slip['trusted']
+            else SLIP_RANGE_NOTE.format(slip['model'] * 100))
+    return {'kind': 'roll_pitch', 'rows': rows, 'lines': lines, 'note': note}
+
+
+def _hit_words(hit, slip):
+    """The spacing a roll leaves, with the slip it was formed with, and how far off it is."""
+    f = hit['fit']
+    if f['fit'] == bs.FIT_RANGE:
+        lo, hi = f['expected_range_m']
+        return f'{_mm(lo)} without forward slip to {_mm(hi)} with the model\'s slip'
+    how = ('' if hit['source_group'] not in bs.SLIP_CARRYING_GROUPS else
+           ' without forward slip' if not slip['used'] else
+           f' with {slip["used"] * 100:.1f} % forward slip')
+    return f'{_mm(hit["strip_pitch_m"])}{how}, {f["mismatch"] * 100:.1f} % off'
 
 
 _ROLL_KEYS = (('work_roll', 'the work-roll diameter', 'pass.work_roll_radius_m'),

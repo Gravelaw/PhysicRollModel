@@ -514,7 +514,7 @@ class Item8Origin(unittest.TestCase):
         self.assertIn(f"from {mine} diameter, not yours", got)
         own = lines(case_of(fault_kind='holes', pitch_observations=spacing,
                             wr_diameter=270.5))['roll_hole']
-        self.assertRegex(own, r'the work roll \(849\.8 mm, 0\.2 % off\)')
+        self.assertRegex(own, r'the work roll \(849\.8 mm without forward slip, 0\.2 % off\)')
         seen = set()
         for kind in ('edge', 'coil', 'wrinkle'):
             for rid, line in lines(case_of(fault_kind=kind)).items():

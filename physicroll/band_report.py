@@ -19,6 +19,7 @@ import re
 from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_products as bprod
+from . import band_signatures as bsig
 from . import view_parts as vparts
 from .app_name import APP_NAME, APP_SUBTITLE
 
@@ -514,6 +515,14 @@ def _loose_target_p(result, h):
     return f'<p>{_e(bw.LOOSE_TARGET_CAUSE.format(words=bw.loose_edge_words(n)))}</p>'
 
 
+def _slip_range_p(e):
+    """Issue 100: a spacing judged with a slip that is not reliable here, in the page's words."""
+    if not e.get('slip_range'):
+        return ''
+    w = bsig.slip_range_words(e['slip_range'])
+    return f'<br>{_e(w["seen"])} {_e(w["model"])}'
+
+
 def _hypothesis_rows(result, family=None):
     """Hypothesis table; with ``family`` (v2) a family column, observed family first."""
     out = []
@@ -521,7 +530,7 @@ def _hypothesis_rows(result, family=None):
     if family is not None:
         hyps = sorted(hyps, key=lambda h: (h.get('family') != family, h['rank']))
     for h in hyps:
-        ev_rows = [[_e(e['criterion']), _e(e['observed']), _e(e['expected']),
+        ev_rows = [[_e(e['criterion']), _e(e['observed']) + _slip_range_p(e), _e(e['expected']),
                     f'<span class="v-{_e(e["verdict"].lower())}">{_e(e["verdict"])}</span>',
                     _e(e['weight'] or '-'), _e(e['basis'])] for e in h['evidence']]
         t = h['tallies']
@@ -9015,6 +9024,9 @@ def _freq_section(r):
     for o in sig['observations']:
         hits = ', '.join(f'{h["id"]} ({h["relative_pitch_mismatch"]:.1%})'
                          for h in o['matches'][:4]) or 'none within 8 %'
+        if o.get('slip_range_matches'):         # issue 100: the slip is not reliable here
+            hits += ('; between no slip and the model\'s slip: '
+                     + ', '.join(h['id'] for h in o['slip_range_matches'][:4]))
         obs_rows.append([_n(o['exit_speed_m_s'], unit='m/s'), _mm(o['pitch_m']),
                          _n(o['implied_frequency_hz'], unit='Hz'), _e(hits)])
     res_rows = []

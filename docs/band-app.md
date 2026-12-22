@@ -708,7 +708,8 @@ before).
 - **The other backup roll's diameter, if the two differ** (mm, under "Rolls and stand" right
   after "Backup-roll diameter", not ask-first, "Don't know" by default): from the roll shop
   record. Marks once per turn of a backup roll fit one roll only; a second roll 3 % or more away
-  cannot pass the mark rule with one diameter. With both diameters the tool tests each roll and
+  cannot pass the mark rule with one diameter (at foil gauge, where the model's forward slip is not
+  reliable, it can still match partly; see "On the result" below). With both diameters the tool tests each roll and
   keeps the one that fits better. "Backup-roll diameter" is then the top roll. The app writes the
   roll set of the case from the two answers (the record `roll_set`, "entered in the band app")
   and gives the roll gap, the frequency catalogue and the roll model the mean of the two (one
@@ -729,7 +730,14 @@ before).
   720 mm: the roll model takes their mean, 735 mm" (the equal-compliance diameter is in the
   result and the report). The mark rule's expectation reads "within 3 % for one whole number of
   marks per turn from 1 to 8, the same number for every spacing", with entered grinder mark
-  counts named. A result made with flat rolls (no ground camber entered) says so once in the
+  counts named. Where the page says "Do not use the forward slip" (foil passes with a large model
+  slip), the row of the work roll, the backup roll and the gears, bearings and spindles says in
+  numbers what was compared: "You saw: mark spacing 848 mm at 600 m/min. One turn of the work roll
+  is 848 mm; with the model's forward slip (19 %, not reliable at this thickness) it would be
+  1,009 mm. Your spacing lies in between: partly matches." Such a match counts a little; only the
+  spacing with the model's slip itself counts in full, and a spacing outside both ends (3 % for
+  rolls, 5 % for the drive) speaks against the cause. More than one cause can match partly on the
+  same spacing; a roll change tells them apart (register L-BITE-19). A result made with flat rolls (no ground camber entered) says so once in the
   notes of the set-up table, "Made with flat rolls (no ground camber entered)"; its tooltip
   (hover, tap or Tab) is short: "No ground camber is entered, so the rolls are taken as ground
   flat. A camber changes the bending, the roll kiss and the flatness more than most inputs:
@@ -859,7 +867,8 @@ not shown for these kinds. In "Previous runs" such a run is named by its kind ("
 What the "Computed" lines are. None of them changes a standing:
 
 - **Spacing** (holes, scratches, thickness): the measured spacing against one turn of each roll of
-  "Your mill", within 8 %, forward slip taken as zero. Every roll that fits is named; for thickness the line
+  "Your mill", within 8 %. These kinds of fault run no roll-gap model, so no forward slip is known: it is
+  taken as zero, and the line says so ("848.2 mm without forward slip"). Every roll that fits is named; for thickness the line
   says when neither the work roll nor the backup roll does.
 - **Edge cracks**: the thickness reduction since the first pass of the route, a fact and not a
   threshold.

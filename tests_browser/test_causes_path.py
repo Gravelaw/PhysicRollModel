@@ -370,8 +370,8 @@ class OtherBackupRoll(BrowserCase):
                     page.wait_for_selector('#detail-backup_roll_borne_marks')
                     detail = page.inner_text('#detail-backup_roll_borne_marks')
                     self.assertIn('(the bottom backup roll, 720 mm)', detail)
-                    self.assertIn('Each backup roll was tested: the top backup roll, 750 mm, does '
-                                  'not fit', detail)
+                    self.assertIn('Each backup roll was tested: the top backup roll, 750 mm, '
+                                  'partly fits', detail)
                     # said once, in the evidence line (no repeated roll facts below it)
                     self.assertNotIn('The rolls in the mill today', detail)
                     rest = page.evaluate(

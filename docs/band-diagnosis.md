@@ -3601,6 +3601,23 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   speeds), one contact length (herringbone), the grinding feed pitch (one pitch; each gap may
   be a different multiple of it), the signatures' per-observation catalogue listing (a
   listing, not evidence) and band positions, each matched to its own nozzle or stripe.
+- **A forward slip that is not reliable (issue 100, register L-BITE-19).** When the operating
+  bite carries `FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL` (a foil model with a
+  slip above 0.15), the roll-mark and the gear / bearing / spindle rules accept, beside the
+  match at `pi*D*(1+f)/n` (S str, as before), a pitch anywhere from `pi*D/n` to `pi*D*(1+f)/n`,
+  widened by the rule's tolerance (3 %, 5 %) at both ends: S **weak** (`SLIP_RANGE_WEIGHT`).
+  Outside it the pitch contradicts as before. One function decides for every source whose pitch
+  carries the slip, `band_signatures.spacing_fit` (`SLIP_CARRYING_GROUPS`: work roll, backup
+  roll, gear mesh, bearing, grinder marks; not deflector, ironing and entry-side rolls or
+  coils). One mark count still has to explain every pitch, and the least favourable pitch
+  decides; a count that fits sharply is preferred, then one that fits in the range. A measured
+  vibration frequency is judged as the pitch it leaves at the operating speed. The
+  fifth-octave item "backup roll already marked" takes a range match (S weak instead of S mod)
+  only where the range is shorter than the step between two counts. The evidence item gains
+  `slip_range` (both pitches, the slip, how each observation lies), `per_roll` rows gain `fit`,
+  and `signatures.observations` lists `slip_range_matches`. A supplied bite and every bite
+  without the flag give the results of before, byte for byte. At a slip of 0.5 or more the
+  sharp match stays at zero slip (section below) and the range runs to the model's slip.
 - **Band-risk stripes of the v1 coolant screen.** Only `BLOCKED_NOZZLE` stripes and interior
   `UNCOVERED` zones count; the regular overlap alternation of a healthy header does not.
   Without a `width_model`, the lengthwise nozzle hypothesis uses these stripes **as

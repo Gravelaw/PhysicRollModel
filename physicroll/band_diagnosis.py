@@ -93,7 +93,7 @@ from .chatter import HITCHCOCK_MIN_EXIT_THICKNESS_M
 from .chatter import _converged_bite as chatter_converged_bite
 from .chatter import REDUCTION_EXTENDED_FLAG
 from .foil_bite import (EXTENDED_GAUGE_FLAG, EXTENDED_GAUGE_LIMITATION,
-                        EXTENDED_REDUCTION_LIMITATION, LARGE_SLIP_EXPLANATION,
+                        EXTENDED_REDUCTION_LIMITATION, LARGE_SLIP_EXPLANATION, LARGE_SLIP_FLAG,
                         derive_bite_response_mattress, solve_mattress_bite)
 from . import halfspace_bite
 from . import reject_register
@@ -1565,7 +1565,8 @@ def _section_forced(case, stand, bite, spans, u_op, beta, unstable):
     return out
 
 
-def _section_signatures(case, mill_kw_modes, slip, u_op, h_ratio, obs, flags):
+def _section_signatures(case, mill_kw_modes, slip, u_op, h_ratio, obs, flags,
+                        slip_basis=None):
     mill = _mill(case, mill_kw_modes, with_outside_rolls=True)     # issue 95
     catalogue = bs.source_catalogue(mill, u_op, slip, entry_exit_thickness_ratio=h_ratio)
     sig = {'forward_slip_fraction_used': slip, 'catalogue': catalogue,
@@ -1595,6 +1596,17 @@ def _section_signatures(case, mill_kw_modes, slip, u_op, h_ratio, obs, flags):
                          'frequency_hz': h['frequency_hz'],
                          'relative_pitch_mismatch': h['relative_pitch_mismatch']}
                         for h in hits]})
+        if slip_basis is not None:      # issue 100 (item 14): the slip is not trusted
+            found = []
+            for e in cat:
+                if e['strip_pitch_m'] is None:
+                    continue
+                f = bs.spacing_fit(e, slip_basis, p['pitch_m'], bs.MATCH_TOLERANCE_FRACTION)
+                if f['fit'] == bs.FIT_RANGE:
+                    found.append({'id': e['id'], 'kind': e['kind'],
+                                  'expected_range_m': f['expected_range_m']})
+            if found:
+                sig['observations'][-1]['slip_range_matches'] = found
     sig['resonance_speeds'] = {}
     plain = _mill(case, ())
     for m in mill_kw_modes:
@@ -2283,7 +2295,7 @@ def _h_fifth(ctx):
         else:
             # SPEC30 package 9: one count per backup roll, the roll whose evidence ranks
             # better kept (the order of the roll pair on a tie)
-            rows = [(VERDICT_RANK[e['verdict']], i, name, d, e)
+            rows = [(VERDICT_RANK[e['verdict']] + 0.5 * (e['weight'] == 'weak'), i, name, d, e)
                     for i, (name, d) in enumerate(pair)
                     for e in [_fifth_marked(ctx, d)]]
             _, _, name, d, e = min(rows)
@@ -2331,12 +2343,55 @@ GRINDER_CHATTER_NOTE = ('a grinder chatter pattern (12-240 marks per circumferen
 GRINDER_TEST_SENTENCE = ("Entering the grinder's last-pass wheel and roll speeds (or a counted "
                          'number of marks around the roll) turns this into a test.')
 ROLL_MARK_TOLERANCE = 0.03       # the rule's existing tolerance (3 %)
+ORDER_TOLERANCE = 0.05           # the gear / bearing / spindle rule's existing tolerance (5 %)
+# Issue 100 (item 14, the owner's decision): where the forward slip comes from the foil roll-gap
+# model with its large-slip flag, a spacing between zero slip and that slip still fits a turning
+# part, with less weight than a match within the tolerance of the one expected spacing.
+SLIP_RANGE_WEIGHT = 'weak'       # analyst choice: the lowest level of the scale
+
+
+def slip_basis(bite, used):
+    """The slip of the roll-borne spacings when it is NOT trusted (``bs.spacing_fit``), else
+    None. The mark is the foil models' own flag (``foil_bite.LARGE_SLIP_FLAG``, slip above 0.15),
+    the one the page turns into "Do not use the forward slip"; a supplied roll-gap response and
+    a sheet pass never carry it."""
+    if bite is None or LARGE_SLIP_FLAG not in bite.flags:
+        return None
+    return {'used': used, 'model': bite.forward_slip_fraction, 'trusted': False}
+
+
+def _slip_of(ctx):
+    """The slip argument of ``bs.spacing_fit`` for this case."""
+    return getattr(ctx, 'slip_basis', None) or {'used': ctx.kin_slip, 'model': ctx.kin_slip,
+                                                'trusted': True}
+
+
+def _slip_range(ctx, part, zero_m, n, tol, fits, vibration_hz=None):
+    """The data of one row judged with an untrusted slip (``bs.slip_range_words`` writes it):
+    the spacing without slip and with the model's, and how the least favourable measurement
+    lies. ``fits``: one ``spacing_fit`` per pitch, then the vibration's."""
+    b = ctx.slip_basis
+    worst = max(fits, key=lambda f: (bs.FIT_RANK[f['fit']], f['deviation']))
+    return {'part': part, 'marks_per_turn': n,
+            'circumference_m': zero_m if part in bs.PART_WORDS else None,
+            'pitch_zero_slip_m': zero_m / n, 'pitch_model_slip_m': zero_m / n * (1 + b['model']),
+            'model_slip': b['model'], 'used_slip': b['used'], 'tolerance_fraction': tol,
+            'fit': worst['fit'], 'deviation': worst['deviation'],
+            'observations': [{'pitch_m': p['pitch_m'], 'exit_speed_m_s': p['exit_speed_m_s'],
+                              'fit': f['fit']} for p, f in zip(ctx.pitches, fits)],
+            'vibration_hz': vibration_hz}
 
 
 def _grinder_counts(ctx, roll):
     """[(count, how obtained, basis)] of the grinder_marks entries of ``roll`` (SPEC20)."""
     return [bs.grinder_mark_count(g, i)
             for i, g in enumerate(ctx.case['kinematics']['grinder_marks']) if g['roll'] == roll]
+
+
+def _mark_fit(ctx, circ, n, p, roll):
+    """``bs.spacing_fit`` of one pitch against ``n`` marks per turn of a roll."""
+    return bs.spacing_fit({'strip_pitch_m': circ / n, 'source_group': roll}, _slip_of(ctx),
+                          p['pitch_m'], ROLL_MARK_TOLERANCE)
 
 
 def _mark_count(ctx, diameter, roll):
@@ -2356,8 +2411,18 @@ def _mark_count(ctx, diameter, roll):
     def worst(n):
         return max(abs(circ / n - p['pitch_m']) / p['pitch_m'] for p in ctx.pitches)
     w = {n: worst(n) for n in ns}
-    lo = min(w.values())
-    tied = [n for n in ns if w[n] <= lo * (1 + 1e-9) + 1e-15]
+    key = w
+    if getattr(ctx, 'slip_basis', None) is not None:
+        # issue 100: the count under which the least favourable spacing fits best: sharply, else
+        # within the slip range, else nearest to it
+        fits = {n: [_mark_fit(ctx, circ, n, p, roll) for p in ctx.pitches] for n in ns}
+        rank = {n: max(bs.FIT_RANK[f['fit']] for f in fits[n]) for n in ns}
+        best = min(rank.values())
+        ns = [n for n in ns if rank[n] == best]
+        if best:
+            key = {n: max(f['deviation'] for f in fits[n]) for n in ns}
+    lo = min(key[n] for n in ns)
+    tied = [n for n in ns if key[n] <= lo * (1 + 1e-9) + 1e-15]
     pref = [n for n in tied if n in marks]
     n = (pref or tied)[0]
     how = 'best single count for all pitches'
@@ -2414,8 +2479,12 @@ def _roll_mark(ctx, diameter, roll, label):
         note = f'n = {n if isinstance(n, int) else f"{n:.4g}"} ({how}), mismatch {mis:.2%}'
         if mixed:
             note += '; the pitches fit different counts separately, one count is applied to all'
-        if mis <= ROLL_MARK_TOLERANCE:
+        fit = _mark_fit(ctx, circ, n, p, roll)['fit']
+        if fit == bs.FIT_SHARP:
             return ('SUPPORTS', 'strong', note)
+        if fit == bs.FIT_RANGE:
+            return ('SUPPORTS', SLIP_RANGE_WEIGHT, note + ' to the spacing with the model slip; '
+                    'between zero slip and the model slip')
         return ('CONTRADICTS', 'moderate', note)
     # SPEC20 part 2, no grinder data (WORK roll only; the range is from work-roll grinding):
     # when no count in 1..8 explains every pitch but every implied count lies in the typical
@@ -2434,7 +2503,15 @@ def _roll_mark(ctx, diameter, roll, label):
                 for p, (_, _, note) in zip(ctx.pitches, items))
             return _ev(crit, observed + '. ' + GRINDER_CHATTER_NOTE + '. '
                        + GRINDER_TEST_SENTENCE, expected, 'NEUTRAL')
-    return _per_pitch(ctx, crit, expected, rule)
+    e = _per_pitch(ctx, crit, expected, rule)
+    if ctx.pitches and getattr(ctx, 'slip_basis', None) is not None:
+        e['slip_range'] = _slip_range(
+            ctx, roll, math.pi * diameter, n, ROLL_MARK_TOLERANCE,
+            [_mark_fit(ctx, circ, n, p, roll) for p in ctx.pitches])
+        if (e['verdict'], e['weight']) == ('SUPPORTS', SLIP_RANGE_WEIGHT):
+            e['expected'] += (f'; or, with less weight, between pi*D_{label}/n and '
+                              f'pi*D_{label}*(1+f)/n (the slip of the foil model is not reliable)')
+    return e
 
 
 def _fifth_marked(ctx, db):
@@ -2444,10 +2521,26 @@ def _fifth_marked(ctx, db):
     ratios = [math.pi * db * (1 + ctx.kin_slip) / q['pitch_m'] for q in ctx.pitches]
     cands = sorted({max(1, round(x)) for x in ratios})
     n_one = min(cands, key=lambda k: (max(abs(x - k) for x in ratios), k)) if cands else 1
+    # issue 100: with an untrusted slip the count may lie anywhere from zero slip to the model's
+    # slip. That is a sign only while the range is shorter than the step from one count to the
+    # next: at many marks per turn every spacing would lie in it.
+    basis, n_range = getattr(ctx, 'slip_basis', None), None
+    if basis is not None and ratios:
+        ends = [sorted((x / (1 + basis['used']), x / (1 + basis['used']) * (1 + basis['model'])))
+                for x in ratios]
+        lo, hi = max(a for a, _ in ends) - 0.05, min(b for _, b in ends) + 0.05
+        k = max(1, math.ceil(lo))
+        if k <= hi and all(b - a + 0.1 < 1 for a, b in ends):
+            n_range = k
+
+    sharp = all(x >= 0.95 and abs(x - n_one) <= 0.05 for x in ratios)
 
     def near_int(p):
         n = math.pi * db * (1 + ctx.kin_slip) / p['pitch_m']
         ok = n >= 0.95 and abs(n - n_one) <= 0.05
+        if not sharp and n_range is not None:
+            return ('SUPPORTS', SLIP_RANGE_WEIGHT, f'pi*D_b*(1+f)/p = {n:.3f}; the count '
+                    f'{n_range} lies between zero slip and the model slip')
         return (('SUPPORTS', 'moderate', f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} '
                  'for all pitches)') if ok
                 else ('NEUTRAL', None, f'pi*D_b*(1+f)/p = {n:.3f} (one count {n_one} for '
@@ -2479,7 +2572,9 @@ def _h_roll(ctx, which):
         ctx.grinder_chatter_not_excluded = flag0
         ev, pred = _h_roll_one(ctx, which, d)
         worst = pred.get('mark_count_worst_relative_mismatch')
-        rows.append((VERDICT_RANK[ev[1]['verdict']], 9.0 if worst is None else worst, i, name,
+        ranged = (ev[1].get('slip_range') or {}).get('fit') == bs.FIT_RANGE
+        rows.append((VERDICT_RANK[ev[1]['verdict']] + 0.5 * ranged,
+                     9.0 if worst is None else worst, i, name,
                      d, ev, pred, ctx.grinder_chatter_not_excluded))
     best = min(rows, key=lambda r: r[:3])
     _, _, _, name, d, ev, pred, flag = best
@@ -2489,7 +2584,9 @@ def _h_roll(ctx, which):
     pred = dict(pred, roll_used=name,
                 per_roll=[{'roll': r[3], 'diameter_m': r[4], 'verdict': r[5][1]['verdict'],
                            'worst_relative_mismatch': (r[6].get(
-                               'mark_count_worst_relative_mismatch'))} for r in rows])
+                               'mark_count_worst_relative_mismatch')),
+                           **({'fit': r[5][1]['slip_range']['fit']}
+                              if 'slip_range' in r[5][1] else {})} for r in rows])
     return ev, pred
 
 
@@ -2549,15 +2646,23 @@ def _h_order(ctx):
         ev.append(_ev(crit, 'no drive/bearing geometry supplied', 'match within 5 %',
                       'NOT_OBSERVED', basis='input'))
     else:
-        scored = []
+        scored, basis = [], getattr(ctx, 'slip_basis', None)
         for e in cands:
             mis = [abs(e['strip_pitch_m'] - p['pitch_m']) / p['pitch_m'] for p in ctx.pitches]
             fm = ctx.obs['measured_vibration_hz']
             if fm is not None:
                 mis.append(abs(e['frequency_hz'] - fm) / fm)
-            scored.append((max(mis), e['id'], e))
-        scored.sort(key=lambda t: (t[0], t[1]))
-        mis, _, e = scored[0]
+            fits = [bs.spacing_fit(e, _slip_of(ctx), p['pitch_m'], ORDER_TOLERANCE)
+                    for p in ctx.pitches]
+            if fm is not None:          # the vibration as the spacing it leaves at this speed
+                fits.append(bs.spacing_fit(e, _slip_of(ctx), ctx.u_op / fm, ORDER_TOLERANCE))
+            ranged = (basis is not None and max(mis) > ORDER_TOLERANCE
+                      and all(f['fit'] != bs.FIT_NONE for f in fits))
+            scored.append((max(mis), e['id'], e, ranged, fits))
+        # sharp matches first, then those within the slip range, then the rest
+        scored.sort(key=lambda t: (0 if t[0] <= ORDER_TOLERANCE else 1 if t[3] else 2, t[0],
+                                   t[1]))
+        mis, _, e, ranged, fits = scored[0]
         best = {'id': e['id'], 'description': e['description'],
                 'order_of_work_roll_rotation': e['order_of_work_roll_rotation'],
                 'strip_pitch_m': e['strip_pitch_m'], 'frequency_at_operating_speed_hz':
@@ -2565,17 +2670,30 @@ def _h_order(ctx):
         txt = (f'{e["id"]} (order {e["order_of_work_roll_rotation"]:.4g}, pitch '
                f'{e["strip_pitch_m"] * 1e3:.4g} mm, {e["frequency_hz"]:.4g} Hz at u_op), '
                f'mismatch {mis:.2%}')
-        if mis <= 0.05:
+        if mis <= ORDER_TOLERANCE or ranged:
             if no_geometry:
                 txt += ('; no drive/bearing geometry supplied, so only the spindle / coupling '
                         'candidate was checked')
-            ev.append(_ev(crit, txt, 'match within 5 %', 'SUPPORTS', 'strong'))
+            if ranged:
+                txt += '; between zero slip and the model slip'
+                ev.append(_ev(crit, txt, 'match within 5 %; or, with less weight, between zero '
+                              'slip and the slip of the foil model (not reliable)', 'SUPPORTS',
+                              SLIP_RANGE_WEIGHT))
+            else:
+                ev.append(_ev(crit, txt, 'match within 5 %', 'SUPPORTS', 'strong'))
         elif no_geometry:
             ev.append(_ev(crit, 'no drive/bearing geometry supplied (no gear / bearing match '
                           'assessable); spindle / coupling candidate ' + txt,
                           'match within 5 %', 'NOT_OBSERVED', basis='input'))
         else:
             ev.append(_ev(crit, txt, 'match within 5 %', 'CONTRADICTS', 'weak'))
+        if basis is not None:
+            ev[-1]['slip_range'] = _slip_range(
+                ctx, e['id'], e['strip_pitch_m'] / (1 + basis['used']), 1, ORDER_TOLERANCE, fits,
+                fm)
+            # the row's own decision (a vibration is held against the frequency when sharp)
+            ev[-1]['slip_range']['fit'] = (bs.FIT_SHARP if mis <= ORDER_TOLERANCE else
+                                           bs.FIT_RANGE if ranged else bs.FIT_NONE)
     wr, br = o['disappears_after_work_roll_change'], o['disappears_after_backup_roll_change']
     if wr is None and br is None:
         ev.append(_ev('roll-change test', 'not observed', 'persists after both',
@@ -4538,6 +4656,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             flags.append(SLIP_KINEMATICS_FLAG)
     else:
         ctx.slip = ctx.kin_slip = 0.0
+    ctx.slip_basis = slip_basis(bite, ctx.kin_slip)     # issue 100: None where it is trusted
+    if bite is None:
         flags.append('FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS')
 
     if bite is not None:
@@ -4624,7 +4744,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
         ctx.signatures, ctx.catalogue, ctx.law, ctx.slope = None, [], None, None
     else:
         try:
-            sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags)
+            sig = _section_signatures(eff, modes, ctx.kin_slip, u_op, h0 / h1, obs, flags,
+                                      ctx.slip_basis)
         except ValueError as exc:
             sig = _failed_signatures(exc, ctx.kin_slip, flags)
         result['signatures'] = sig

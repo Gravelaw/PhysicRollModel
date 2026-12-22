@@ -241,10 +241,13 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(e['label'], 'mark spacing against the backup-roll circumference (the '
                                      'bottom backup roll, 720 mm)')
         self.assertEqual([(x['roll'], x['verdict']) for x in e['per_roll']],
-                         [('top', 'CONTRADICTS'), ('bottom', 'SUPPORTS')])
+                         [('top', 'SUPPORTS'), ('bottom', 'SUPPORTS')])
+        # issue 100: the slip of this pass is not reliable; the top roll fits between no slip
+        # and that slip only, so the marks are still judged on the bottom one
+        self.assertEqual([x['fit'] for x in e['per_roll']], ['within_slip_range', 'sharp'])
         self.assertEqual(e['per_roll_words'],
-                         'Each backup roll was tested: the top backup roll, 750 mm, does not fit '
-                         '(mismatch 4.17 %); the bottom backup roll, 720 mm, fits (mismatch '
+                         'Each backup roll was tested: the top backup roll, 750 mm, partly fits '
+                         '(between no slip and the model\'s slip); the bottom backup roll, 720 mm, fits (mismatch '
                          '0.00 %). The marks are judged on the bottom backup roll, 720 mm.')
         self.assertIn('pitch_observations', e['questions'])        # the criterion still mapped
         # the evidence line says it all: no repeated roll facts on the cause

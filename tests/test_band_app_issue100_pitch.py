@@ -1,0 +1,376 @@
+"""Issue 100, item 14: a mark at one work-roll turn was not put on the work roll.
+
+At foil gauge the forward slip of the roll-gap model can be far too large (the page says "Do not
+use the forward slip"). A spacing then fits a turning part anywhere between no slip and that slip,
+with less weight than a spacing at the one expected value (``band_signatures.spacing_fit``). With a
+slip that is trusted nothing changes: compared with evidence stored from the code before.
+"""
+from concurrent.futures import ProcessPoolExecutor
+import copy
+import json
+import math
+import os
+from pathlib import Path
+import re
+import types
+import unittest
+
+from physicroll import band_diagnosis as bd
+from physicroll import band_faults as bf
+from physicroll import band_plain as bpl
+from physicroll import band_report as brep
+from physicroll import band_signatures as bs
+from physicroll import foil_bite
+from tests.test_band_app_issue95_kinds import case_of
+from tests.test_band_single_source import case as single_source_case
+
+ROOT = Path(__file__).resolve().parents[1]
+D_W = 0.27
+TURN = math.pi * D_W                    # 848.2 mm
+F = 0.1896
+UNTRUSTED = {'used': F, 'model': F, 'trusted': False}
+WORK, BACKUP = 'work_roll_borne_marks', 'backup_roll_borne_marks'
+ORDER = 'order_locked_drive_or_bearing_excitation'
+FIFTH = 'fifth_octave_roll_stack_resonance'
+RAW = re.compile(r'[a-z]+_[a-z]+|[A-Z]{3,}_|\bpi\b|\(1\+f\)|slip_range|None|SUPPORTS')
+# (friction, spacings in mm at 600 and 740 m/min) -> the runs of the table of the issue
+RUNS = {'848': (0.03, 848, 848), '848 at 0.02': (0.02, 848, 848), '848 at 0.01': (0.01, 848, 848),
+        '1009': (0.03, 1009, 1009), '933': (0.03, 933, 933), '800': (0.03, 800, 800),
+        '1100': (0.03, 1100, 1100), 'mixed': (0.03, 950, 1009)}
+
+
+def reviewer_case(friction, *spacings_mm):
+    """The reviewer's case: 30 um foil on the typical mill, 270 mm work roll."""
+    c = case_of('foil_mill')
+    assert c['pass']['exit_thickness_m'] == 30e-6
+    c['pass'].update(work_roll_radius_m=D_W / 2, friction_coefficient=friction)
+    c['observation'].update(orientation='transverse', pitch_observations=[
+        {'exit_speed_m_s': u / 60, 'pitch_m': mm / 1e3} for u, mm in zip((600, 740), spacings_mm)])
+    c['width_model'] = None             # nothing of the mark rules reads it; faster
+    return bpl.apply_profile(c, 'quick')[0]
+
+
+def _run(item):
+    name, args = item
+    return name, json.loads(bd.result_json(bd.diagnose(reviewer_case(*args))))
+
+
+def hyp(r, hid):
+    return next(h for h in r['hypotheses'] if h['id'] == hid)
+
+
+def spacing_ev(r, hid):
+    return next(e for e in hyp(r, hid)['evidence']
+                if e['criterion'].startswith(('pitch = pi*D', 'best gear')))
+
+
+def source(pitch_m, group='work_roll'):
+    return {'strip_pitch_m': pitch_m, 'source_group': group}
+
+
+class TheRule(unittest.TestCase):
+    def fit(self, mm, slip=UNTRUSTED, group='work_roll', tol=0.03):
+        return bs.spacing_fit(source(TURN * (1 + slip['used']), group), slip, mm / 1e3, tol)
+
+    def test_untrusted_slip(self):
+        for mm, want in ((1009, 'sharp'), (1035, 'sharp'), (848, 'within_slip_range'),
+                         (933, 'within_slip_range'), (825, 'within_slip_range'),
+                         (800, 'none'), (1100, 'none')):
+            with self.subTest(mm=mm):
+                f = self.fit(mm)
+                self.assertEqual(f['fit'], want)
+                self.assertAlmostEqual(f['expected_range_m'][0], TURN)
+                self.assertAlmostEqual(f['expected_range_m'][1], TURN * (1 + F))
+                self.assertEqual(f['reason'], bs.FIT_REASONS[want])
+        self.assertEqual(self.fit(933)['deviation'], 0.0)
+        self.assertAlmostEqual(self.fit(800)['deviation'], (TURN - 0.8) / 0.8)
+        self.assertAlmostEqual(self.fit(1100)['deviation'], (1.1 - TURN * (1 + F)) / 1.1)
+
+    def test_trusted_slip_has_one_expected_spacing(self):
+        t = dict(UNTRUSTED, trusted=True)
+        for mm, want in ((1009, 'sharp'), (848, 'none'), (933, 'none')):
+            f = self.fit(mm, t)
+            self.assertEqual((f['fit'], f['expected_range_m']), (want, None))
+            self.assertEqual(f['deviation'], f['mismatch'])
+
+    def test_only_what_turns_with_the_rolls_carries_the_slip(self):
+        mill = bs.MillKinematics(
+            work_roll_diameter_m=D_W, backup_roll_diameter_m=0.75,
+            deflector_roll_diameters_m=(0.25,), exit_coil_diameter_m=1.0,
+            gear_meshes=({'name': 'pinion', 'teeth': 30, 'shaft_speed_ratio_to_work_roll': 1.0},))
+        a, b = ({e['id']: e for e in bs.source_catalogue(mill, 10.0, f)} for f in (0.0, F))
+        for i, e in a.items():
+            with self.subTest(source=i):
+                self.assertEqual(e['source_group'] in bs.SLIP_CARRYING_GROUPS,
+                                 abs(b[i]['strip_pitch_m'] / e['strip_pitch_m'] - 1) > 0.1)
+
+    def test_the_mark_of_an_untrusted_slip(self):
+        bite = types.SimpleNamespace(flags=(foil_bite.LARGE_SLIP_FLAG,), forward_slip_fraction=0.6)
+        self.assertEqual(bd.slip_basis(bite, 0.0), {'used': 0.0, 'model': 0.6, 'trusted': False})
+        self.assertIsNone(bd.slip_basis(types.SimpleNamespace(
+            flags=(), forward_slip_fraction=0.19), 0.19))
+        self.assertIsNone(bd.slip_basis(None, 0.0))
+        self.assertIn('Do not use the forward slip', bpl.FLAGS[foil_bite.LARGE_SLIP_FLAG][1])
+
+
+def ctx(*spacings_m, slip=F, trusted=False, marks=()):
+    return types.SimpleNamespace(
+        case={'kinematics': {'grinder_marks': list(marks)}}, kin_slip=slip, slope=0.0,
+        slip_basis=None if trusted else {'used': slip, 'model': slip, 'trusted': False},
+        pitches=[{'pitch_m': p, 'exit_speed_m_s': 10.0 + i} for i, p in enumerate(spacings_m)])
+
+
+class OneCountForEverySpacing(unittest.TestCase):
+    def verdict(self, *spacings, d=D_W, roll='work_roll', **kw):
+        e = bd._roll_mark(ctx(*spacings, **kw), d, roll, 'w' if roll == 'work_roll' else 'b')
+        return e['verdict'], e['weight']
+
+    def test_least_favourable_of_two_decides(self):
+        sharp, inside, out = TURN * (1 + F), TURN * 1.1, TURN * 1.4
+        self.assertEqual(self.verdict(sharp, sharp), ('SUPPORTS', 'strong'))
+        self.assertEqual(self.verdict(sharp, inside), ('SUPPORTS', 'weak'))
+        self.assertEqual(self.verdict(inside, out), ('CONTRADICTS', 'moderate'))
+        # two spacings that fit two different counts have no common source
+        self.assertEqual(self.verdict(TURN, TURN / 2), ('CONTRADICTS', 'moderate'))
+
+    def test_a_count_that_fits_sharply_is_preferred(self):
+        # 4 marks per turn sharply; 5 marks per turn would lie in its range too
+        self.assertEqual(bd._mark_count(ctx(TURN * (1 + F) / 5), D_W, 'work_roll')[0], 5)
+        n, _, how, _ = bd._mark_count(ctx(TURN * 1.1 / 2), D_W, 'work_roll')
+        self.assertEqual((n, how), (2, 'best single count for all pitches'))
+
+    def test_an_entered_grinder_count(self):
+        marks = [{'roll': 'work_roll', 'marks_per_circumference': 100}]
+        self.assertEqual(self.verdict(TURN * 1.1 / 100, marks=marks), ('SUPPORTS', 'weak'))
+        self.assertEqual(self.verdict(TURN * 1.4 / 100, marks=marks), ('CONTRADICTS', 'moderate'))
+
+    def test_the_backup_roll(self):
+        turn = math.pi * 0.75
+        for k, want in ((1.0, ('SUPPORTS', 'weak')), (1.1, ('SUPPORTS', 'weak')),
+                        (1 + F, ('SUPPORTS', 'strong')), (1.3, ('CONTRADICTS', 'moderate'))):
+            self.assertEqual(self.verdict(turn * k, d=0.75, roll='backup_roll'), want)
+        self.assertEqual(self.verdict(turn, d=0.75, roll='backup_roll', trusted=True),
+                         ('CONTRADICTS', 'moderate'))
+
+    def test_a_marked_backup_roll_of_the_fifth_octave_rule(self):
+        turn = math.pi * 0.75
+
+        def got(p, **kw):
+            e = bd._fifth_marked(ctx(p, p, **kw), 0.75)
+            return e['verdict'], e['weight']
+        self.assertEqual(got(turn * (1 + F) / 3), ('SUPPORTS', 'moderate'))
+        self.assertEqual(got(turn * 1.08 / 3), ('SUPPORTS', 'weak'))
+        self.assertEqual(got(turn * 1.08 / 3, trusted=True), ('NEUTRAL', None))
+        # 100 marks per turn: the range spans 19 counts, every spacing lies in it, no sign
+        self.assertEqual(got(turn * (1 + F) / 100.4), ('NEUTRAL', None))
+
+
+class OrderLocked(unittest.TestCase):
+    PINION = TURN / 30
+
+    def evidence(self, *spacings, vibration=None, **kw):
+        c = ctx(*spacings, **kw)
+        c.u_op, c.law = 10.0, None
+        c.case['kinematics'].update(gear_meshes=[
+            {'name': 'pinion', 'teeth': 30, 'shaft_speed_ratio_to_work_roll': 1.0}], bearings=[])
+        c.obs = dict.fromkeys(('measured_vibration_hz', 'faces', 'orientation',
+                               'disappears_after_work_roll_change',
+                               'disappears_after_backup_roll_change'))
+        c.obs['measured_vibration_hz'] = vibration
+        c.catalogue = bs.source_catalogue(bs.MillKinematics(
+            work_roll_diameter_m=D_W, backup_roll_diameter_m=0.75,
+            gear_meshes=tuple(c.case['kinematics']['gear_meshes'])), 10.0, c.kin_slip)
+        ev, pred = bd._h_order(c)
+        return next(e for e in ev if e['criterion'].startswith('best gear')), pred
+
+    def test_a_gear_mesh(self):
+        for k, want in ((1 + F, ('SUPPORTS', 'strong')), (1.0, ('SUPPORTS', 'weak')),
+                        (1.1, ('SUPPORTS', 'weak')), (1.4, ('CONTRADICTS', 'weak'))):
+            e, pred = self.evidence(self.PINION * k)
+            self.assertEqual((e['verdict'], e['weight']), want, k)
+            self.assertEqual(pred['best_match']['id'], 'gear_mesh:pinion')
+        e, _ = self.evidence(self.PINION, trusted=True)
+        self.assertEqual((e['verdict'], e['weight']), ('CONTRADICTS', 'weak'))
+        self.assertNotIn('slip_range', e)
+
+    def test_a_vibration_is_the_spacing_it_leaves(self):
+        e, _ = self.evidence(vibration=10.0 / (self.PINION * 1.1))
+        self.assertEqual((e['verdict'], e['weight']), ('SUPPORTS', 'weak'))
+        w = bs.slip_range_words(e['slip_range'])
+        self.assertEqual(w['seen'], 'Vibration 321.5 Hz.')
+        self.assertIn('What you measured lies in between', w['model'])
+        e, _ = self.evidence(self.PINION * 1.1, vibration=10.0 / (self.PINION * 1.5))
+        self.assertEqual(e['verdict'], 'CONTRADICTS')       # the least favourable decides
+
+    def test_the_row_and_its_words_agree_at_the_edge_of_the_tolerance(self):
+        f_model = 10.0 / (self.PINION * (1 + F))
+        for k in (0.94, 0.951, 0.9525, 1.0, 1.0499, 1.0526, 1.06):
+            e, _ = self.evidence(vibration=f_model * k)
+            want = {('SUPPORTS', 'strong'): 'sharp', ('SUPPORTS', 'weak'): 'within_slip_range',
+                    ('CONTRADICTS', 'weak'): 'none'}[(e['verdict'], e['weight'])]
+            self.assertEqual(e['slip_range']['fit'], want, k)
+        e, _ = self.evidence(vibration=0.01)        # a spacing of 1 km: judged, not refused
+        self.assertEqual(e['verdict'], 'CONTRADICTS')
+
+    def test_the_words_name_the_part(self):
+        for part, want in (('work_roll_2x', 'a spindle or coupling'),
+                           ('gear_mesh:pinion', 'the gear mesh pinion'),
+                           ('bearing:WR_1:bpfo', 'the bearing WR 1 (outer race)'),
+                           ('bearing:BUR:2x_bpfi:top', 'the bearing BUR (inner race, twice per '
+                                                       'pass of a roller, top backup roll)')):
+            self.assertIn(want, bs._part_words(part))
+        # every bearing order of the catalogue has its words
+        mill = bs.MillKinematics(work_roll_diameter_m=D_W, backup_roll_diameter_m=0.75, bearings=(
+            {'name': 'B', 'shaft': 'work_roll', 'elements': 20, 'element_diameter_m': 0.02,
+             'pitch_diameter_m': 0.2, 'contact_angle_rad': 0.0},))
+        for e in bs.source_catalogue(mill, 10.0, F):
+            if e['source_group'] == 'bearing':
+                self.assertNotRegex(bs._part_words(e['id']), RAW)
+
+
+class TheTable(unittest.TestCase):
+    """The rows of the issue, through the engine."""
+
+    @classmethod
+    def setUpClass(cls):
+        with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+            cls.r = dict(pool.map(_run, RUNS.items()))
+        cls.s = {k: bpl.plain_summary(r) for k, r in cls.r.items()}
+
+    def test_the_outcomes(self):
+        want = {'848': (4, 2, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 5, 'CONTRADICTS', 'moderate'),
+                '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (6, 1, 'SUPPORTS', 'strong'),
+                '933': (4, 2, 'SUPPORTS', 'weak'), '800': (1, 5, 'CONTRADICTS', 'moderate'),
+                '1100': (1, 5, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
+        for name, w in want.items():
+            with self.subTest(run=name):
+                h, e = hyp(self.r[name], WORK), spacing_ev(self.r[name], WORK)
+                self.assertEqual((h['score'], h['rank'], e['verdict'], e['weight']), w)
+
+    def test_the_reviewers_case_no_longer_leads_with_the_bearings(self):
+        r = self.r['848']
+        self.assertAlmostEqual(r['bite']['forward_slip_fraction'], F, places=3)
+        self.assertEqual(hyp(r, WORK)['standing'], 'CONSISTENT_LEADING')
+        # three marks per turn of the 750 mm backup roll lie in their range too: a tie, said in
+        # the register (L-BITE-19)
+        self.assertEqual(hyp(r, BACKUP)['standing'], 'CONSISTENT_LEADING')
+        self.assertEqual(hyp(r, ORDER)['rank'], 3)
+
+    def test_the_slip_below_the_mark_is_judged_as_before(self):
+        for name in ('848 at 0.02', '848 at 0.01'):
+            self.assertNotIn(foil_bite.LARGE_SLIP_FLAG, self.r[name]['flags'])
+            self.assertNotIn('slip_range', json.dumps(self.r[name]))
+
+    def row(self, name, hid=WORK):
+        c = next(c for c in self.s[name]['causes'] if c['id'] == hid)
+        return next(e for k in ('fits_because', 'speaks_against') for e in c[k]
+                    if e['criterion'].startswith('pitch = pi*D'))
+
+    def test_the_words_of_the_row(self):
+        e = self.row('933')
+        self.assertEqual((e['verdict_words'], e['weight_words']),
+                         ('Partly matches', 'counts a little'))
+        self.assertEqual(e['seen_words'],
+                         'You saw: mark spacings 933 mm at 600 m/min and 933 mm at 740 m/min.')
+        self.assertEqual(e['model_words'],
+                         'One turn of the work roll is 848 mm; with the model\'s forward slip (19 '
+                         '%, not reliable at this thickness) it would be 1,009 mm. Your spacings '
+                         'lie in between: partly matches.')
+        self.assertEqual(e['expects_words'],
+                         'This cause expects: A spacing from 848 mm (no slip) to 1,009 mm (the '
+                         'model\'s slip), within 3 % at each end, with the same number of marks '
+                         'per turn for every spacing.')
+        e = self.row('1100')
+        self.assertEqual(e['verdict_words'], 'Does not match')
+        self.assertTrue(e['model_words'].endswith(
+            'Your spacings lie outside 848 mm to 1,009 mm, by more than 3 %.'))
+        self.assertIn('within 3 % of the spacing with the model\'s slip: matches.',
+                      self.row('1009')['model_words'])
+        self.assertIn('The spacing that fits least lies in between: partly matches.',
+                      self.row('mixed')['model_words'])
+
+    def test_one_measurement(self):
+        sr = copy.deepcopy(spacing_ev(self.r['848'], WORK)['slip_range'])
+        del sr['observations'][1]
+        w = bs.slip_range_words(sr)
+        self.assertEqual(w['seen'], 'Mark spacing 848 mm at 600 m/min.')
+        self.assertTrue(w['model'].endswith('Your spacing lies in between: partly matches.'))
+
+    def test_no_engine_key_in_the_words(self):
+        for name in ('848', '1009', '933', '800', '1100', 'mixed'):
+            for h in self.r[name]['hypotheses']:
+                for e in h['evidence']:
+                    if 'slip_range' in e:
+                        for t in bs.slip_range_words(e['slip_range']).values():
+                            self.assertNotRegex(t, RAW)
+
+    def test_the_report_says_the_same(self):
+        html = brep.render_band_report(self.r['848'])
+        self.assertIn('One turn of the work roll is 848 mm; with the model&#x27;s forward slip (19 '
+                      '%, not reliable at this thickness) it would be 1,009 mm. Your spacings lie in '
+                      'between: partly matches.', html)
+        self.assertIn('between no slip and the model&#x27;s slip: work_roll_1x', html)
+
+
+class TrustedSlipUnchanged(unittest.TestCase):
+    def test_an_entered_slip_gives_the_evidence_of_before(self):
+        """A supplied roll-gap response with a slip of 0.19: stored from the code before."""
+        c = single_source_case([(6, 1.2566), (12, 1.2566)])
+        c['model_options']['bite_response_override']['forward_slip_fraction'] = 0.19
+        c['kinematics']['bearings'] = [
+            {'name': 'WR', 'shaft': 'work_roll', 'elements': 20, 'element_diameter_m': 0.02,
+             'pitch_diameter_m': 0.2, 'contact_angle_rad': 0.0}]
+        c['kinematics']['grinder_marks'] = [{'roll': 'work_roll', 'marks_per_circumference': 100}]
+        c['observation']['measured_vibration_hz'] = 20.0
+        r = json.loads(bd.result_json(bd.diagnose(c)))
+        want = json.loads((ROOT / 'tests' / 'fixtures' / 'pitch' / 'entered-slip.json')
+                          .read_text(encoding='utf-8'))
+        self.assertEqual(r['signatures']['observations'], want['signatures']['observations'])
+        self.assertEqual({h['id'] for h in want['hypotheses']}, {WORK, BACKUP, ORDER, FIFTH})
+        for w in want['hypotheses']:
+            got = {k: hyp(r, w['id'])[k] for k in w}
+            self.assertEqual(json.dumps(got, sort_keys=True), json.dumps(w, sort_keys=True))
+
+
+class RuleBasedLine(unittest.TestCase):
+    def line(self, mm, slip=None):
+        c = bd.validate_case(case_of(fault_kind='holes'))
+        c['pass']['work_roll_radius_m'] = D_W / 2
+        c['observation']['pitch_observations'] = [{'exit_speed_m_s': 10.0, 'pitch_m': mm / 1e3}]
+        return bf.roll_pitch(c, bd._mill(c, (), with_outside_rolls=True), slip)
+
+    def test_no_slip_computed(self):
+        out = self.line(848)
+        self.assertIn('fits one turn of the work roll (848.2 mm without forward slip, 0.0 % off',
+                      out['lines'][0])
+        self.assertEqual(out['note'], bf.SLIP_NOTE)
+        self.assertNotIn('the work roll', self.line(1009)['lines'][0])
+
+    def test_with_the_slip_of_the_model(self):
+        for mm in (848, 933):
+            out = self.line(mm, UNTRUSTED)
+            self.assertIn('the work roll (848.2 mm without forward slip to 1009 mm with the '
+                          'model\'s slip', out['lines'][0])
+            self.assertIn('(19 %) is not reliable', out['note'])
+        self.assertIn('1009 mm with 19.0 % forward slip', self.line(1009, UNTRUSTED)['lines'][0])
+        t = self.line(848, dict(UNTRUSTED, trusted=True))
+        self.assertNotIn('the work roll', t['lines'][0])
+        self.assertIn('Forward slip 19.0 %', t['note'])
+
+
+class Listed(unittest.TestCase):
+    def test_listed_in_the_verify_script(self):
+        t = (ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh').read_text()
+        i = t.index('tests.test_band_app_issue100_pitch')
+        self.assertLess(i, t.index('&\n', i))
+        self.assertNotIn('\n', t[i:t.index('2>&1 &', i)])      # in a run, not behind its end
+
+    def test_in_the_register(self):
+        t = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
+        self.assertIn('| L-BITE-19 |', t)
+        self.assertIn('| `SLIP_RANGE_WEIGHT` |', t)
+        self.assertEqual(bd.SLIP_RANGE_WEIGHT, 'weak')
+
+
+if __name__ == '__main__':
+    unittest.main()

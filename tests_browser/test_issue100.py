@@ -5,14 +5,17 @@ typed in mm into a µm field is refused beside the field. Item 3: "rolled double
 set-up form while it is unanswered. Item 4: without a product the form settles on "choose the
 product" and not on "Checking the inputs…". Item 5: the app's address opened again after a run is
 a fresh start; answers not run yet come back after a reload. Items 7 and 12: the hole questions
-ask for "doubled", and a run without a name can be told from the others.
+ask for "doubled", and a run without a name can be told from the others. Item 14: a mark at one
+work-roll turn matches the work roll partly where the model's forward slip is not reliable.
 Screenshots ``i100-*`` at 1366 x 900.
 """
 import json
 import unittest
 
+from physicroll import band_app
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
+from tests_browser import fixtures
 from tests_browser.base import BrowserCase
 
 VP = 'desktop'
@@ -165,6 +168,51 @@ class Issue100(BrowserCase):
         self.assertEqual(page.locator('.runitem strong:has-text("default foil mill")').count(),
                          0)
         self.screenshot(page, 'i100-previous-runs-unnamed', full_page=False)
+
+
+class MarkSpacing(BrowserCase):
+    """Item 14: 30 um foil, work roll 270 mm, a spacing measured at 600 and 740 m/min."""
+    ROW = '#detail-work_roll_borne_marks .evid > li:has-text("against the work-roll circumference")'
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        from tests.test_band_app_issue100_pitch import reviewer_case
+        store = band_app.RunStore(root, fixtures.worked_examples(), engine=bd.diagnose,
+                                  quiet=True)
+        cls.spacings = {}
+        try:
+            for mm in (848, 1009, 1100):
+                case = dict(reviewer_case(0.03, mm, mm), name=f'marks every {mm} mm')
+                answers = bpl.answers_from_case(case)
+                answers['way_in'] = 'causes'
+                cls.spacings[mm] = store.submit(case, answers, store.presets['foil_mill'], 'quick')
+                if fixtures._wait_done(store, cls.spacings[mm]) != 'done':
+                    raise RuntimeError(f'the run of {mm} mm did not finish')
+        finally:
+            store.stop()
+
+    def test_item14_a_mark_at_one_work_roll_turn(self):
+        page = self.open_page(VP)
+        for mm, verdict, words in (
+                (848, 'Partly matches', 'Your spacings lie in between: partly matches.'),
+                (1009, 'Matches', "Your spacings are within 3 % of the spacing with the model's "
+                                  'slip: matches.'),
+                (1100, 'Does not match', 'Your spacings lie outside 848 mm to 1,009 mm, by more '
+                                         'than 3 %.')):
+            with self.subTest(spacing=mm):
+                self.open_run(page, self.spacings[mm])
+                page.click('.result [data-cause="work_roll_borne_marks"]')
+                page.wait_for_selector(self.ROW)
+                text = page.inner_text(self.ROW)
+                self.assertTrue(text.replace('✓', '').replace('✕', '').strip()
+                                .startswith(verdict), text)
+                self.assertIn(f'mark spacings {mm:,} mm at 600 m/min', text)
+                self.assertIn('One turn of the work roll is 848 mm; with the model\'s forward slip '
+                              '(19 %, not reliable at this thickness) it would be 1,009 mm.', text)
+                self.assertIn(words, text)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                page.locator('.result [data-cause="work_roll_borne_marks"]').evaluate(TOP)
+                self.screenshot(page, f'i100-pitch-{mm}', full_page=False)
 
 
 if __name__ == '__main__':

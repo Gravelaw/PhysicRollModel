@@ -600,7 +600,10 @@ def source_catalogue(mill, exit_speed_m_s, forward_slip_fraction, *,
     return _checked(out)
 
 
-def match_observed_pitch(catalogue, pitch_m, tolerance_fraction=0.08):
+MATCH_TOLERANCE_FRACTION = 0.08      # the catalogue listing's tolerance
+
+
+def match_observed_pitch(catalogue, pitch_m, tolerance_fraction=MATCH_TOLERANCE_FRACTION):
     """Catalogue entries whose pitch is within tolerance of the observed pitch.
 
     Adds ``relative_pitch_mismatch = |p_entry - p_obs|/p_obs`` to copies of matching entries,
@@ -623,6 +626,127 @@ def match_observed_pitch(catalogue, pitch_m, tolerance_fraction=0.08):
             hits.append(hit)
     hits.sort(key=lambda e: e['relative_pitch_mismatch'])
     return _checked(hits)
+
+
+# ------------------------------------------ a spacing against a turning part (issue 100, item 14)
+# The sources whose strip spacing carries the forward slip: everything that turns with the rolls
+# of the gap. A deflector, ironing or entry-side roll and a coil turn with the strip itself.
+SLIP_CARRYING_GROUPS = ('work_roll', 'backup_roll', 'gear_mesh', 'bearing', 'grinder_marks')
+FIT_SHARP, FIT_RANGE, FIT_NONE = 'sharp', 'within_slip_range', 'none'
+FIT_RANK = {FIT_SHARP: 0, FIT_RANGE: 1, FIT_NONE: 2}
+FIT_REASONS = {
+    FIT_SHARP: 'within the tolerance of the expected spacing',
+    FIT_RANGE: 'between the spacing without forward slip and the one with the model slip, which '
+               'is not reliable here',
+    FIT_NONE: 'outside the tolerance'}
+
+
+def spacing_fit(source, slip, pitch_m, tolerance_fraction):
+    """How an observed spacing fits one turning part: the one rule of every such comparison.
+
+    ``source``: ``strip_pitch_m`` (the spacing expected with the slip in use) and
+    ``source_group`` (``SLIP_CARRYING_GROUPS`` carry the slip), as a ``source_catalogue`` entry
+    has them. ``slip``: ``{'used', 'model', 'trusted'}``: the slip ``strip_pitch_m`` was formed
+    with, the roll-gap model's slip, and whether that is trusted.
+
+    Sharp: within the tolerance of ``strip_pitch_m``. Where the slip is not trusted and the
+    source carries it, also within the range from zero slip to the model's slip, the tolerance
+    added at both ends. ``mismatch`` is against ``strip_pitch_m``, ``deviation`` the distance
+    from the expected value or range; both are shares of the observed spacing.
+    """
+    p = _num('pitch_m', pitch_m, positive=True)
+    tol = _num('tolerance_fraction', tolerance_fraction, positive=True, hi=1.0, hi_open=True)
+    expected = source['strip_pitch_m']
+    mismatch = abs(expected - p) / p
+    ends = None
+    if not slip['trusted'] and source['source_group'] in SLIP_CARRYING_GROUPS:
+        zero = expected / (1 + slip['used'])
+        ends = sorted((zero, zero * (1 + slip['model'])))
+    deviation = mismatch if ends is None else max(ends[0] - p, p - ends[1], 0.0) / p
+    fit = (FIT_SHARP if mismatch <= tol else
+           FIT_RANGE if ends is not None and deviation <= tol else FIT_NONE)
+    return _checked({'fit': fit, 'expected_pitch_m': expected, 'expected_range_m': ends,
+                     'mismatch': mismatch, 'deviation': deviation, 'reason': FIT_REASONS[fit]})
+
+
+def _mm_words(x_m):
+    """A spacing in mm: whole from 100 mm up (thousands commas), else three figures."""
+    x = x_m * 1e3
+    return f'{x:,.0f} mm' if x >= 99.95 else f'{x:.3g} mm'
+
+
+def _and(parts):
+    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+
+PART_WORDS = {'work_roll': 'the work roll', 'backup_roll': 'the backup roll'}
+_BEARING_WORDS = {'bpfo': 'outer race', 'bpfi': 'inner race',
+                  '2xbpfi': 'inner race, twice per pass of a roller', 'bsf': 'rolling element',
+                  'ftf': 'cage'}
+
+
+def _part_words(part):
+    """A roll, or a gear, bearing or spindle source of the catalogue by its id, in words."""
+    if part in PART_WORDS:
+        return PART_WORDS[part]
+    if part == 'work_roll_2x':
+        return 'a spindle or coupling (twice per work-roll turn)'
+    kind, _, rest = part.replace('2x_bpfi', '2xbpfi').replace('_', ' ').partition(':')
+    if kind == 'gear mesh':
+        return f'the gear mesh {rest}'
+    bits = rest.split(':')
+    side = f', {bits.pop()} backup roll' if bits[-1] in ('top', 'bottom') else ''
+    return f'the bearing {":".join(bits[:-1])} ({_BEARING_WORDS[bits[-1]]}{side})'
+
+
+def slip_range_words(sr):
+    """The sentences of an evidence item's ``slip_range`` (page and report): ``seen``, ``model``
+    (the spacing without slip, the slip, the spacing with it, how the observation lies) and
+    ``expects``."""
+    obs = sr['observations']
+    lo, hi = _mm_words(sr['pitch_zero_slip_m']), _mm_words(sr['pitch_model_slip_m'])
+    tol = f'{sr["tolerance_fraction"] * 100:g} %'
+    vib = sr.get('vibration_hz')
+    seen = []
+    if obs:
+        seen.append(('mark spacing ' if len(obs) == 1 else 'mark spacings ') + _and(
+            [f'{_mm_words(o["pitch_m"])} at {o["exit_speed_m_s"] * 60:.4g} m/min' for o in obs]))
+    if vib is not None:
+        seen.append(f'vibration {vib:.4g} Hz')
+    seen = '; '.join(seen)
+    n = sr['marks_per_turn']
+    part = _part_words(sr['part'])
+    would = f'they would be {hi} apart'
+    if sr['part'] not in PART_WORDS:
+        head = (f'{part[:1].upper()}{part[1:]} would leave marks {lo} apart without slip')
+    elif n == 1:
+        head, would = f'One turn of {part} is {lo}', f'it would be {hi}'
+    else:
+        head = (f'One turn of {part} is {_mm_words(sr["circumference_m"])}, so {n:.4g} marks per '
+                f'turn are {lo} apart')
+    model = (f'{head}; with the model\'s forward slip ({sr["model_slip"] * 100:.0f} %, not '
+             f'reliable at this thickness) {would}. ')
+    if vib is not None:
+        what, lies, are = 'What you measured', 'lies', 'is'
+    elif len(obs) == 1:
+        what, lies, are = 'Your spacing', 'lies', 'is'
+    elif len({o['fit'] for o in obs}) == 1:
+        what, lies, are = 'Your spacings', 'lie', 'are'
+    else:                           # the least favourable measurement decides
+        what, lies, are = 'The spacing that fits least', 'lies', 'is'
+    if sr['fit'] == FIT_SHARP:
+        model += (f'{what} {are} within {tol} of the spacing '
+                  + ('with the model\'s slip' if sr['used_slip'] else 'without slip')
+                  + ': matches.')
+    elif sr['fit'] == FIT_RANGE:
+        model += (f'{what} {lies} in between: partly matches.' if sr['deviation'] <= 0.005 else
+                  f'{what} {lies} within {tol} of this range: partly matches.')
+    else:
+        model += f'{what} {lies} outside {lo} to {hi}, by more than {tol}.'
+    return {'seen': seen[:1].upper() + seen[1:] + '.', 'model': model,
+            'expects': f'a spacing from {lo} (no slip) to {hi} (the model\'s slip), within {tol} '
+                       'at each end' + (', with the same number of marks per turn for every '
+                                        'spacing' if sr['part'] in PART_WORDS else '') + '.'}
 
 
 def resonance_speeds(mill, forward_slip, mode_frequency_hz):
