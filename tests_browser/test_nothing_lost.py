@@ -1,0 +1,156 @@
+"""Issue 88: nothing a user could read on a result before the shorter first screen is lost.
+
+``tests/fixtures/page_text/before-b207915.json.gz`` holds every sentence readable on the result
+pages of the eleven worked examples and of one run per rule-based kind, every fold open, as the
+app drew them at commit b207915 (before the first screen was shortened). Each must still be on
+the page with every fold open, or be named in ``REPEATS`` with the text that still says it.
+
+It is a browser test because the page's text is formed in the page: the adapter's summary holds
+the parts, but the joins, the units, the counts and what a fold holds are written by the page's
+script, so a test on the summary would not see a part the page stopped drawing.
+
+Made from an untouched checkout of the commit, this file copied into its ``tests_browser``:
+``BAND_PAGE_TEXT_WRITE=<file> python -m unittest tests_browser.test_nothing_lost``. A later
+change that rewords a sentence on purpose adds it to ``REPEATS``; the fixture is not remade.
+"""
+import gzip
+import json
+import os
+from pathlib import Path
+import re
+import unittest
+
+from physicroll import band_diagnosis as bd
+from tests_browser import fixtures
+from tests_browser.base import BrowserCase
+
+FIXTURE = (Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'page_text'
+           / 'before-b207915.json.gz')
+WRITE = os.environ.get('BAND_PAGE_TEXT_WRITE')
+# one run per rule-based kind: the kind and the answers given (question, value of the choice)
+KIND_RUNS = {
+    'holes': [('particle_at_hole', 'true'), ('holes_larger', 'false'),
+              ('gone_after_wr_change', 'false')],
+    'edge': [('edge_fault_type', '"burr"'), ('burr_same_face', 'true'), ('edge_sides', '"one"')],
+    'coil': [('coil_look', '"soft_loose"'), ('worse_at_higher_speed', 'true')],
+    'thickness': [('thickness_pattern', '"regular"'), ('repeat_changes', 'false')],
+    'scratch': [('scratch_look', '"short_dashes"'), ('mirror_image', 'true')],
+    'spots': [('spot_look', '"black_spots"'), ('wiper_cleaning', 'true')],
+    'wrinkle': [('fold_direction', '"at_angle"'), ('fold_ironed', 'true')],
+    'matt_side': [('matt_look', '"two_gloss"'), ('follows_oil_applicator', 'true')],
+    'after_anneal': [('anneal_look', '"stuck_laps"'), ('anneal_place', '"in_lane"')],
+}
+# what depends on the run and not on the result: its time and its place in the list
+RUN_DEPENDENT = re.compile(r'\(\d+ s\)|\b\d\d:\d\d\b|\b20\d\d-\d\d-\d\d\b')
+# {sentence no longer drawn: the text on the same page that still says it}
+REPEATS = {
+    # the title of the marks, a heading now
+    'Closest to an entered or published limit, per checked pass:':
+        'Closest entered or published limit, per checked pass',
+    # said behind every pass, now once under the marks (and in each pass's own table)
+    'friction 0.0300, as entered': 'Friction on every checked pass: 0.0300, as entered.',
+}
+# the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
+# hidden copies left out
+BLOCKS_JS = r"""root => {
+  const inline = new Set(['inline', 'inline-block', 'contents', 'inline-flex']);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const out = []; let n, last;
+  while ((n = w.nextNode())) {
+    let e = n.parentElement;
+    if (!n.textContent.trim() || e.closest('script,style,template,option')) { continue; }
+    if (!e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') { continue; }
+    const direct = e;
+    e = e.closest('svg text') || e;
+    while (e !== root && !e.matches('text') && inline.has(getComputedStyle(e).display)) {
+      e = e.parentElement; }
+    if (last && last.block === e) {
+      last.text += (last.direct === direct ? '' : ' ') + n.textContent; last.direct = direct;
+    } else { last = {block: e, direct: direct, text: n.textContent}; out.push(last); }
+  }
+  return out.map(x => x.text); }"""
+
+
+def flat(text):
+    """One line, the spaces an element's edge adds before a mark or inside a bracket removed."""
+    t = re.sub(r'\s+', ' ', text).strip()
+    return re.sub(r'([(\[]) ', r'\1', re.sub(r' ([.,;:!?)\]])', r'\1', t))
+
+
+def sentences(blocks):
+    """The sentences of the blocks, each once, without what depends on the run."""
+    out = {}
+    for b in blocks:
+        for s in re.split(r'(?<=[.!?:;]) ', flat(b)):
+            if re.search(r'[A-Za-z0-9]', s) and not RUN_DEPENDENT.search(s):
+                out[s] = True
+    return list(out)
+
+
+class NothingLost(BrowserCase):
+    maxDiff = None
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.server.store.engine = bd.diagnose      # the rules run in milliseconds
+
+    def _read(self, page, run_id):
+        self.open_run(page, run_id)
+        self.open_every_fold(page)
+        return page.locator('#app').evaluate(BLOCKS_JS)
+
+    def _kind_run(self, page, kind):
+        self.goto(page)
+        page.click(f'[data-way-kind="{kind}"]')
+        page.wait_for_selector('#f-q-fault_kind')
+        page.wait_for_load_state('networkidle')
+        for q, v in KIND_RUNS[kind]:
+            box = page.locator(f'#f-q-{q}')
+            box.wait_for()
+            if box.locator('select').count():
+                values = box.locator('option').evaluate_all('xs => xs.map(x => x.value)')
+                box.locator('select').select_option(v if v in values else v.strip('"'))
+            else:
+                page.check(f'input[data-chip="{q}"][data-v=\'{v}\']')
+            page.wait_for_load_state('networkidle')
+        page.click('#runbtn')
+        page.wait_for_selector('.result.faultres #shortlist')
+        rid = page.url.split('run=')[1].split('&')[0]
+        page.evaluate('sessionStorage.clear()')
+        return rid
+
+    def _pages(self):
+        for demo in fixtures.DEMOS:
+            yield demo, self._read(self.open_page(), self.ids[demo])
+        page = self.open_page()
+        for kind in KIND_RUNS:
+            yield 'kind-' + kind, self._read(page, self._kind_run(page, kind))
+
+    def test_every_sentence_is_still_on_the_page(self):
+        if WRITE:
+            got = {name: sentences(blocks) for name, blocks in self._pages()}
+            pool = sorted({s for x in got.values() for s in x})
+            at = {s: i for i, s in enumerate(pool)}
+            text = json.dumps({'commit': 'b207915', 'sentences': pool,
+                               'pages': {n: [at[s] for s in x] for n, x in got.items()}},
+                              ensure_ascii=False, separators=(',', ':'))
+            Path(WRITE).write_bytes(gzip.compress(text.encode('utf-8'), 9, mtime=0))
+            self.skipTest('the fixture was written, nothing compared')
+        before = json.loads(gzip.decompress(FIXTURE.read_bytes()).decode('utf-8'))
+        self.assertEqual(list(before['pages']), [*fixtures.DEMOS, *('kind-' + k
+                                                                   for k in KIND_RUNS)])
+        used = set()
+        for name, blocks in self._pages():
+            now = '\n'.join(flat(b) for b in blocks)
+            had = [before['sentences'][i] for i in before['pages'][name]]
+            with self.subTest(result=name):
+                self.assertGreater(len(had), 50)
+                gone = [s for s in had if s not in now]
+                used.update(s for s in gone if s in REPEATS)
+                self.assertEqual([s for s in gone if s not in REPEATS], [])
+                self.assertEqual([s for s in gone if REPEATS[s] not in now], [])
+        self.assertEqual(set(REPEATS) - used, set())        # no entry the page does not need
+
+
+if __name__ == '__main__':
+    unittest.main()

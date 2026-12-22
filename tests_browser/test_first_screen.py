@@ -7,10 +7,12 @@ reach their targets (on the set-up result also "Strip break indicators" and "Out
 energy"). Nothing scrolls sideways at 1366 x 900, 1920 x 1080 or on a phone. Screenshots
 ``first-screen-*``.
 """
+import json
 import unittest
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_faults as bf
+from physicroll import band_plain as bpl
 from tests_browser import fixtures
 from tests_browser.base import BrowserCase
 
@@ -40,6 +42,10 @@ class FirstScreen(BrowserCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.server.store.engine = bd.diagnose      # the rules run in milliseconds
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        ids.update(fixtures.add_thin_runs(root))
 
     def _settled(self, page):
         self.assertEqual(self.sideways_overflow(page), 0)
@@ -81,6 +87,8 @@ class FirstScreen(BrowserCase):
                 s = self.summary_of(self.ids[demo])
                 self._settled(page)
                 self._first_check(page, 900)
+                self.assertEqual(page.locator('.firstchecks .fcnote').all_inner_texts(),
+                                 [t for t in [s['headline']['checks_note']] if t])
                 self.assertIn('Trust level: Low', page.inner_text('.headcard'))
                 self.assertEqual(flat(page.inner_text('.firstchecks .fct >> nth=0')),
                                  s['headline']['checks'][0]['short'])
@@ -125,6 +133,12 @@ class FirstScreen(BrowserCase):
                 for c in s['next_checks']:
                     self.assertIn(flat(c['text']), every)
                 if kind == KINDS[0]:
+                    # a resize draws the result again: the opened list stays open
+                    page.evaluate("document.querySelector('#checknext').dataset.old = '1'")
+                    page.set_viewport_size(WIDE)
+                    page.wait_for_selector('#checknext:not([data-old])')
+                    self.assertIsNotNone(page.get_attribute('#checknext details', 'open'))
+                    page.set_viewport_size(LAPTOP)
                     self.screenshot(page, 'first-screen-rules-checks', full_page=False)
                     self._chips(page)
                     page.set_viewport_size(WIDE)
@@ -150,7 +164,10 @@ class FirstScreen(BrowserCase):
                 text = flat(page.inner_text('.firstscreen'))
                 self.assertEqual(text.count(flat(v['headline']['short'])), 1)
                 last = next(p for p in v['passes'] if p['label'] == v['default_pass'])
-                self.assertNotIn(flat(last['closest']['margin']), text)
+                # its row in the marks list reads like the others: the check's name and value
+                self.assertIn(flat(f'{last["short"]} {last["closest"]["name"]}: '
+                                   f'{last["closest"]["margin"]}'), text)
+                self.assertNotIn('the check in the headline', text)
                 page.click('.headcard details.hmore > summary')
                 if v['headline']['route_note']:
                     self.assertIn(flat(v['headline']['route_note']),
@@ -161,6 +178,32 @@ class FirstScreen(BrowserCase):
                 ids = self._chips(page)
                 self.assertIn('break-indicators', ids)
                 self.assertIn('output-energy', ids)
+
+    def test_a_setup_card_with_both_banners(self):
+        """The scope banner and the "doubled" banner: the conditions on the card, the rest of
+        their sentences and the counts in its fold, 90 words at most."""
+        summary = self.root / self.ids['setup-check-demo'] / 'summary.json'
+        kept = summary.read_text(encoding='utf-8')
+        self.addCleanup(summary.write_text, kept, encoding='utf-8')
+        for pid in bpl.SCOPE_SHORT:
+            with self.subTest(product=pid):
+                s = bpl.plain_summary(fixtures.with_banners('setup-check-demo', pid))
+                summary.write_text(json.dumps(s), encoding='utf-8')
+                v = s['setup_view']
+                page = self.open_page(LAPTOP)
+                self.open_run(page, self.ids['setup-check-demo'])
+                self._settled(page)
+                self.assertEqual([flat(t) for t in page.locator(
+                    '.headcard > .banner').all_inner_texts()],
+                    [v['scope_short'], v['doubled_short']])
+                self.screenshot(page, f'first-screen-banners-{pid}', full_page=False)
+                page.click('.headcard details.hmore > summary')
+                fold = flat(page.inner_text('.headcard details.hmore'))
+                for t in ('scope_sentence', 'doubled_sentence', 'closest_counts', 'trust_line'):
+                    self.assertIn(flat(v[t]), fold)
+        page = self.open_page(LAPTOP)                  # a doubled last pass as the engine gives it
+        self.open_run(page, self.ids['doubled-setup'])
+        self._settled(page)
 
     def test_every_size(self):
         for demo in ('battery-foil-demo', 'setup-check-demo'):

@@ -227,12 +227,12 @@
   function extraChecks(sum) { return (sum.headline.checks || []).filter(function (c) { return c.text; }); }
   function firstChecks(sum) {
     var cs = (sum.headline.checks || []).filter(function (c) { return !c.beyond; });
-    // the first one stays first; then the open ones, the checks of the changes named, the answered
-    var rest = cs.slice(1), hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return c.first; });
-    cs = cs.slice(0, 1).concat(rest.filter(function (c) { return !c.answered; }), hist, rest.filter(function (c) { return c.answered; })).slice(0, 5);
+    // the open ones in their order, the checks of the changes named, then the answered ones
+    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return c.first; });
+    cs = cs.filter(function (c) { return !c.answered; }).concat(hist, cs.filter(function (c) { return c.answered; })).slice(0, 5);
     if (!cs.length) { return ''; }
     var n = sum.next_checks.length + extraChecks(sum).length;
-    return '<section class="card firstchecks noprint" aria-labelledby="firstchecks-h"><h2 id="firstchecks-h">Check first</h2><ol>' + cs.map(function (c) {
+    return '<section class="card firstchecks noprint" aria-labelledby="firstchecks-h"><h2 id="firstchecks-h">Check first</h2>' + (sum.headline.checks_note ? '<p class="small fcnote">' + esc(sum.headline.checks_note) + '</p>' : '') + '<ol>' + cs.map(function (c) {
       return '<li><span class="fct">' + esc(c.short) + '</span> <span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
         (c.answered ? ' <span class="tag done"><span aria-hidden="true">✓</span> answered</span>' : '') + '</span></li>';
     }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + n + ')</a></p></section>';
@@ -483,7 +483,7 @@
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
       h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
-        (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1"><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
+        (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +

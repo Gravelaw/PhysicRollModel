@@ -23,6 +23,8 @@ import time
 from physicroll import band_app
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
+from physicroll import band_products as bprod
+from physicroll import setup_check as scheck
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts' / 'band_diagnosis'
@@ -95,6 +97,18 @@ def committed(name):
     r = json.loads((ARTIFACTS / f'{name}.result.json').read_text(encoding='utf-8'))
     if DEMOS[name][1] == 'setup':
         r['path'] = 'setup'            # the set-up path's engine run marks its result so
+    return r
+
+
+def with_banners(name, product_id, doubled='yes'):
+    """The committed set-up result ``name`` as the product ``product_id`` would mark it (issue
+    88): the engine's own scope statement of a product usually rolled another way, and what is
+    known of the last pass, on the result's own passes and rows. For the words of the card
+    only: no committed result has both banners."""
+    r, p = committed(name), bprod.product(product_id)
+    r['setup_check']['product'].update(id=p.id, name=p.name)
+    r['setup_check']['product_scope'] = scheck._product_scope(p)
+    r['setup_check']['route']['last_pass_doubled'] = doubled
     return r
 
 

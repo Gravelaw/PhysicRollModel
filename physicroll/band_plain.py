@@ -6871,7 +6871,7 @@ SHORT_CHECKS = {
         'Measure the mark spacing at two steady speeds: see whether it scales with speed.',
     'fifth_octave_roll_stack_resonance': 'Log chock accelerometers during a speed ramp.',
     'work_roll_borne_marks':
-        'Compare the mark spacing with the work-roll circumference times (1 + forward slip).',
+        'Compare the mark spacing with one turn of the work roll.',
     'backup_roll_borne_marks': 'Inspect the backup-roll barrel.',
     'order_locked_drive_or_bearing_excitation':
         'Log chock accelerometers in a speed ramp: look for a line at a fixed order.',
@@ -6939,6 +6939,7 @@ LINE_CAUSE = (('Log the oil supply temperature', 'heat_streak_or_film_variation'
 FIRST_CHECKS = 5
 NO_CAUSE_TAG = 'Not tied to one cause'
 CHANGE_TAG = 'you named this change'
+BEST_ANSWERED = 'The checks of the best-fitting cause are answered.'
 SHORT_STATEMENT = 'A shortlist from a screening model, not compared with plant data: not a finding.'
 
 # flag -> (plain sentence, what to do). A flag without an entry is shown by its raw name.
@@ -8567,9 +8568,11 @@ def _asked_by(hypotheses):
 
 def first_checks(lines, checks, causes, hypotheses, shortlist):
     """The first checks of a band result (``FIRST_CHECKS`` of them): each a short form with the
-    cause it separates and that cause's standing. The best-fitting causes' own checks first, then
-    the open ones before the answered ones, in the order of the causes' standing. ``lines``: the
-    engine's lines (``checks``: the same as ``next_checks``)."""
+    cause it separates and that cause's standing. The open ones first (the best-fitting causes'
+    own before the others, then in the order of the causes' standing); the answered ones only
+    fill what is left. ``lines``: the engine's lines (``checks``: the same as ``next_checks``).
+    Returns the checks and the line for the card when every check of the best-fitting causes is
+    answered ('' otherwise)."""
     order = {c['id']: (STANDING_ORDER.index(c['standing']), i) for i, c in enumerate(causes)}
     by = {c['id']: c for c in causes}
     own = {h['confirming_test']: h['id'] for h in hypotheses}
@@ -8579,7 +8582,7 @@ def first_checks(lines, checks, causes, hypotheses, shortlist):
     def add(index, short, cid, is_own, answered, text=None):
         c = by.get(cid)
         lead = is_own and c is not None and c['leading']
-        out.append(((not lead, answered, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
+        out.append(((answered, not lead, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
                      len(out)),
                     {'short': screen_signs(short), 'cause_id': cid,
                      'cause': c['name'] if c else NO_CAUSE_TAG,
@@ -8606,7 +8609,9 @@ def first_checks(lines, checks, causes, hypotheses, shortlist):
     for h in hypotheses:                      # a cause tied for the lead the lines leave out
         if h['confirming_test'] in left_out:
             add(None, SHORT_CHECKS[h['id']], h['id'], True, False, by[h['id']]['how_to_check'])
-    return _first_of(x for _, x in sorted(out, key=lambda t: t[0]))
+    best = [x['answered'] for _, x in out if x['cause_id'] in by and by[x['cause_id']]['leading']]
+    return (_first_of(x for _, x in sorted(out, key=lambda t: t[0])),
+            BEST_ANSWERED if best and all(best) else '')
 
 
 def _change_first(text):
@@ -13497,6 +13502,11 @@ SENSITIVITY_STAGES = SETUP_STAGES + (
     'The pass re-solved with each setting moved, two steps each way',
     'Each window checked by one more re-solved state')
 SETUP_STATEMENT = breport.SC_STATEMENT
+# the page's own statement (issue 88): the card names the closest *entered or published* limit;
+# the report's sentence above stands in committed reports and results and stays as it is (the
+# page shows it in the card's fold)
+SETUP_SCREEN_STATEMENT = ('A margin from a screening model against an entered or published limit; '
+                          'not a verdict on the product.')
 SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
 CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks
     ('SET_BEFORE_OR_AFTER_ROLLING', 'is set before or after rolling; the tool cannot say',
@@ -14516,15 +14526,18 @@ def setup_view(result):
     left = rt.get('left_out') or []
     screen = setup_screen_headline(final, closest_rows.get(final['label']) if final else None,
                                    head)
+    trust_line = setup_trust_line(result['inputs'], sc_, passes, result.get('mill_limits'))
     return _no_verdict_words({
-        'available': True, 'statement': SETUP_STATEMENT,
+        'available': True, 'statement': SETUP_SCREEN_STATEMENT,
         # issue 88: the short lines of the first screen
         'closest_counts': closest_count_line(passes), 'marks_line': MARKS_LINE,
-        'trust_line': setup_trust_line(result['inputs'], sc_, passes,
-                                       result.get('mill_limits')),
+        'trust_line': trust_line, 'trust_short': trust_line_short(trust_line),
         'friction_line': _one_friction(passes),
         'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
         'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
+        # the condition alone, for the first screen; the full sentence is in the card's fold
+        'scope_short': SCOPE_SHORT.get(pr.get('id'), '') if scope else '',
+        'doubled_short': DOUBLED_SHORT.get(rt.get('last_pass_doubled'), ''),
         'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
                   'checked': [_short(x) for x in rt.get('checked_labels') or []],
                   'case_pass': _short(rt.get('case_pass_label')) if rt.get('case_pass_label')
@@ -17098,6 +17111,23 @@ def _pass_words(pass_name):
     return f'{a} ({b})' if sep and b else (pass_name or '')
 
 
+# the banners of the set-up card in one short sentence each (issue 88): what decides whether the
+# check applies, by product (every product with a ``single_stand_scope``) and by what is known
+# of the last pass
+SCOPE_SHORT = {
+    'can_body_stock': 'Usually rolled on a tandem mill; this tool screens one stand.',
+    'can_end_stock': 'Usually finished on a six-high mill; this tool models a four-high.',
+    'brazing_sheet_tube': 'The strip is layered; this tool takes it as one metal.',
+    'brazed_fin_stock': 'Clad fin is layered strip; this tool takes it as one metal.',
+}
+DOUBLED_SHORT = {
+    'yes': 'The last pass is doubled and is not checked.',
+    'not_known': DOUBLED_NEEDED_TEXT,
+    'either': 'Whether the last pass is doubled is not entered.',
+    'inferred_yes': 'Whether the last pass is doubled is not entered.',
+}
+
+
 def _row_short_name(name):
     n = (name or '').split(' (')[0].split(' against ')[0].strip()
     return n[:1].lower() + n[1:] if n[1:2].islower() else n
@@ -17178,7 +17208,7 @@ def setup_trust_line(case, sc_, passes, mill_limits=None):
     foil = [p['short'] for p, q in zip(passes, sc_.get('passes') or [])
             if p['label'] in used
             or (q.get('friction_source') or {}).get('model') == EXPERIMENTAL_FOIL]
-    t = (f'No trust level here. Of {len(org)} values, {n["preset"] or "none"} are typical, '
+    t = (f'No trust level. Of {len(org)} values, {n["preset"] or "none"} are typical, '
          f'{n["estimated"] or "none"} estimated, {n["measured"] or "none"} measured.')
     if foil:
         t += ' Experimental foil model: ' + (
@@ -17189,6 +17219,12 @@ def setup_trust_line(case, sc_, passes, mill_limits=None):
     if est:
         t += f' Flow stress estimated: {_and_words(est)}.'
     return t
+
+
+def trust_line_short(line):
+    """``setup_trust_line`` without its count of the typical values: for the card that also shows
+    the banner of a product usually rolled another way (the full line is in the fold)."""
+    return re.sub(r' Of \d+ values, [^.]*\.', '', line)
 
 
 def route_count_line(checked, left_out, unsaid=0):
@@ -17537,7 +17573,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     head.update(_band_first(head, causes, family, shortlist, result, prod,
                             missing_first))
     lines = list(result.get('recommended_next_measurements') or [])
-    head['checks'] = first_checks(lines, checks, causes, result['hypotheses'], shortlist)
+    head['checks'], head['checks_note'] = first_checks(lines, checks, causes,
+                                                       result['hypotheses'], shortlist)
     trust = _trust(result, causes, origins, own, asked, answered)
     trust['short'] = trust_short(trust)
     drawn = vparts.part              # issue 100: each view on its own (``setup_summary``)

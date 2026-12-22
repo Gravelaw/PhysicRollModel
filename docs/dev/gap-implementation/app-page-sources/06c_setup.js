@@ -275,28 +275,40 @@
     // issue 88: at most 90 words: what was checked, the closest check of the last pass (said here
     // once), how many passes are within, close and outside, what this is and is not, and what
     // stands in for a trust level; every other text of the card is in its fold
-    var h = '<div class="firstscreen"><section class="card setup-top headcard"><p class="eyebrow">Set-up check</p><h2>' + esc(v.product.name) + '</h2>', more = '';
-    if (v.scope_sentence) { h += '<p class="banner">' + esc(v.scope_sentence) + '</p>'; }
-    if (v.doubled_sentence) { h += '<p class="banner">' + esc(v.doubled_sentence) + '</p>'; }
+    var h = '<div class="firstscreen"><section class="card setup-top headcard"><p class="eyebrow">Set-up check</p><h2>' + esc(v.scope_short ? v.product.name.split(' (')[0] : v.product.name) + '</h2>', more = '';
+    if (v.scope_short && v.product.name.indexOf(' (') > 0) { more += '<p>' + esc(v.product.name) + '</p>'; }
+    // the banners: the condition on the card, the full sentence in the fold; a card with a banner
+    // keeps its budget by putting its counts there too
+    var banner = v.scope_sentence || v.doubled_sentence;
+    [[v.scope_short, v.scope_sentence], [v.doubled_short, v.doubled_sentence]].forEach(function (b) {
+      if (!b[1]) { return; }
+      h += '<p class="banner">' + esc(b[0] || b[1]) + '</p>';
+      if (b[0] && b[0] !== b[1]) { more += '<p>' + esc(b[1]) + '</p>'; }
+    });
     if (v.estimate_note) { more += '<div class="banner estbanner"><p>' + esc(v.estimate_note.text) + '</p>' + (v.estimate_note.thickness ? '<p>' + esc(v.estimate_note.thickness) + '</p>' : '') + '</div>'; }
     // interface review package 2 (finding 7, B3): one short sentence in bold, its conditions on
     // the line below; the full sentence stays in the report and in the table's row
     h += '<p class="headline-s text">' + chip(v.headline.kind, '') + esc(v.headline.short || v.headline.text) + '</p>';
     if (v.headline.short && (v.headline.conditions || v.default_pass)) { h += '<p class="cond hcond">' + esc((v.default_pass ? 'last checked pass' : '') + (v.default_pass && v.headline.conditions ? ', ' : '') + (v.headline.conditions || '')) + '</p>'; }
-    if (v.closest_counts) { h += '<p class="also">' + esc(v.closest_counts) + '</p>'; }
+    if (v.closest_counts) {
+      var counts = '<p class="also">' + esc(v.closest_counts) + '</p>';
+      if (banner) { more += counts; } else { h += counts; }
+    }
     h += '<p class="stmt">' + esc(v.statement) + '</p>';
     if (v.headline.route_note) { more += '<p>' + esc(v.headline.route_note) + '</p>'; }
     var routeText = 'Route: ' + esc(rt.shorts.join(' → ') || 'the pass under study') + (rt.case_pass ? ' (pass under study: ' + esc(rt.case_pass) + ')' : '') + '. Checked: ' + esc(rt.checked.join(', ')) + '.' +
       (rt.left_out.length ? ' Left out, not on this route: ' + esc(rt.left_out.join(', ')) + '.' : '') + (rt.doubled_words ? ' ' + esc(rt.doubled_words) : '') + ' The route: ' + esc(rt.rule) + '.';
     h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
-    if (v.trust_line) { h += '<p class="trustline">' + esc(v.trust_line) + ' <a class="noprint" href="#trust" data-jump="trust">Notes</a></p>'; }
+    if (v.trust_line) { h += '<p class="trustline">' + esc(v.scope_short ? v.trust_short : v.trust_line) + ' <a class="noprint" href="#trust" data-jump="trust">Notes</a></p>'; }
+    if (v.scope_short && v.trust_short !== v.trust_line) { more += '<p>' + esc(v.trust_line) + '</p>'; }
+    if (sum.status_words && sum.status_words !== v.statement) { more += '<p>' + esc(sum.status_words) + '</p>'; }   // the report's sentence
     more += profileLine(sum, run);
     h += moreAbout(more) + '</section>';
-    // the passes' marks, with one line on what they are; the pass the headline names is not said twice
+    // the passes' marks, with one line on what they are; every row in the same form, the pass the headline names too
     h += '<section class="card passmarks"><h2>Closest entered or published limit, per checked pass</h2>' + (v.marks_line ? '<p class="small">' + esc(v.marks_line) + '</p>' : '') +
       '<ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' +
-          (p.label === v.default_pass && v.headline.short ? 'the check in the headline' : esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '')) :
+          esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
         p.not_checked ? chip('no_comparison', 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction && !v.friction_line ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';

@@ -17,13 +17,16 @@ import json
 from pathlib import Path
 import re
 import unittest
+from unittest import mock
 
 from physicroll import band_app_assets as assets
 from physicroll import band_diagnosis as bd
 from physicroll import band_faults as bf
 from physicroll import band_history as bh
 from physicroll import band_plain as bpl
+from physicroll import band_products as bprod
 from physicroll import band_width as bw
+from tests import test_band_app_issue100 as issue100
 from tests.test_band_plain import all_results
 from tests_browser import fixtures
 
@@ -78,9 +81,12 @@ class FirstScreen(unittest.TestCase):
         if way == 'setup':
             v = s['setup_view']
             hl = v['headline']
-            return [v['product']['name'], v['scope_sentence'], v['doubled_sentence'],
-                    hl['short'], hl['conditions'], v['closest_counts'], v['route']['line'],
-                    v['statement'], v['trust_line'], *SETUP_FIXED]
+            scoped = bool(v['scope_short'])          # a banner sends the counts to the fold
+            return [v['product']['name'].split(' (')[0] if scoped else v['product']['name'],
+                    v['scope_short'], v['doubled_short'], hl['short'], hl['conditions'],
+                    '' if v['scope_sentence'] or v['doubled_sentence'] else v['closest_counts'],
+                    v['route']['line'], v['statement'],
+                    v['trust_short'] if scoped else v['trust_line'], *SETUP_FIXED]
         hl = s['headline']
         level = {'LOW': 'Low', 'MODERATE': 'Moderate', 'FAIR': 'Fair'}[s['trust']['level']]
         return [hl['screened'], hl.get('lead') or hl['text'], hl['also'], *hl['limits'],
@@ -97,6 +103,43 @@ class FirstScreen(unittest.TestCase):
                 n = sum(len(words(t)) for t in self.card(s, way))
                 self.assertGreater(n, 30)
                 self.assertLessEqual(n, HEADLINE_WORDS, self.card(s, way))
+
+    def test_a_setup_card_with_banners_keeps_the_budget(self):
+        """The scope banner and the "doubled" banner, alone and together, over every product with
+        a scope statement: at most 90 words, each condition on the card in one short sentence,
+        its full sentence in the fold."""
+        scoped = {p.id for p in bprod.products() if p.single_stand_scope}
+        self.assertEqual(set(bpl.SCOPE_SHORT), scoped)
+        cases = {(d, None, None): fixtures.committed(d) for d in fixtures.THIN_DEMOS}
+        for demo, (_, way) in fixtures.DEMOS.items():
+            for pid in sorted(scoped) if way == 'setup' else ():
+                for dbl in ('yes', 'no'):       # the catalogue answers it for these products
+                    cases[demo, pid, dbl] = fixtures.with_banners(demo, pid, dbl)
+        self.assertEqual({bprod.product(i).final_pass_doubled for i in scoped}, {'no'})
+        cases['the last pass unanswered', None, None] = issue100.Item3Doubled(
+            'test_item3_the_result_says_it_first').result()
+        both = 0
+        for key, r in cases.items():
+            s = bpl.plain_summary(r)
+            v, card = s['setup_view'], self.card(s, 'setup')
+            with self.subTest(case=key):
+                self.assertLessEqual(sum(len(words(t)) for t in card), HEADLINE_WORDS, card)
+                for t in card:
+                    for x in sentences(t):
+                        self.assertLessEqual(len(words(x)), SENTENCE_WORDS)
+                self.assertEqual(bool(v['scope_short']), bool(v['scope_sentence']))
+                self.assertEqual(bool(v['doubled_short']), bool(v['doubled_sentence']))
+                both += bool(v['scope_short'] and v['doubled_short'])
+                if v['doubled_short']:
+                    self.assertTrue(v['doubled_sentence'].startswith(
+                        v['doubled_short'].rstrip('.')))
+                    self.assertIn('not checked', v['doubled_short'])
+                self.assertNotIn(' values, ', v['trust_short'])
+        self.assertEqual(both, 5 * 4)
+        js = assets.APP_JS
+        top = js[js.index('function setupTop('):js.index('function offerCard(')]
+        for t in ('esc(b[1])', 'counts', 'esc(v.trust_line)', 'esc(v.product.name)'):
+            self.assertRegex(top, r'more \+= [^\n]*' + re.escape(t))
 
     def test_no_sentence_is_over_30_words(self):
         for name, (s, way) in self.sums.items():
@@ -138,23 +181,54 @@ class FirstScreen(unittest.TestCase):
                     else:
                         self.assertLess(c['index'], len(s['next_checks']))
 
-    def test_the_best_fitting_causes_own_check_is_first(self):
+    def test_the_best_fitting_causes_next_open_check_is_first(self):
+        noted = []
         for name, (s, way) in self.sums.items():
             with self.subTest(result=name):
                 if way == 'causes':
-                    first = s['headline']['checks'][0]
-                    self.assertEqual(first['standing'], 'CONSISTENT_LEADING')
-                    self.assertTrue(first['own'])
-                    self.assertIn(first['cause_id'], s['headline']['leaders'])
+                    checks = [c for c in s['headline']['checks'] if not c.get('beyond')]
+                    # an answered check never stands before an open one
+                    done = [c['answered'] for c in checks]
+                    self.assertEqual(done, sorted(done))
+                    best = [c for c in checks if c['cause_id'] in s['headline']['leaders']]
+                    if s['headline']['checks_note']:
+                        noted.append(name)
+                        self.assertEqual(s['headline']['checks_note'], bpl.BEST_ANSWERED)
+                        self.assertTrue(all(c['answered'] for c in best))
+                    else:
+                        self.assertIn(checks[0]['cause_id'], s['headline']['leaders'])
+                        self.assertFalse(checks[0]['answered'])
                     # the causes' standings never rise again among the open checks
                     order = [bpl.STANDING_ORDER.index(c['standing'])
-                             for c in s['headline']['checks'][1:]
-                             if c['standing'] and not c['answered'] and not c.get('beyond')]
+                             for c in checks if c['standing'] and not c['answered']]
                     self.assertEqual(order, sorted(order))
                 elif way == 'faults':
                     rows = [r for r in s['fault_view']['rows']
                             if r['standing'] != 'does_not_fit']
                     self.assertEqual(s['headline']['checks'][0]['cause_id'], rows[0]['id'])
+        self.assertEqual(noted, ['thin-gauge-chatter-demo'])
+
+    def test_answered_checks_only_fill_what_is_left(self):
+        def line(i):
+            return {'id': i, 'name': i, 'standing': 'CONSISTENT_LEADING' if i == a else
+                    'CONSISTENT', 'standing_words': 'w', 'leading': i == a, 'how_to_check': i}
+        a, b = list(bpl.SHORT_CHECKS)[:2]
+        causes = [line(a), line(b)]
+        hyp = [{'id': i, 'confirming_test': 'test of ' + i} for i in (a, b)]
+        for done, want, note in (((True, False), [b, a], bpl.BEST_ANSWERED),
+                                 ((False, True), [a, b], ''), ((True, True), [a, b],
+                                                               bpl.BEST_ANSWERED)):
+            checks = [{'text': h['confirming_test'], 'questions': [], 'answered': d}
+                      for h, d in zip(hyp, done)]
+            with mock.patch.object(bpl, '_asked_by', lambda h: {a: set(), b: set()}):
+                got, said = bpl.first_checks([h['confirming_test'] for h in hyp], checks, causes,
+                                             hyp, [a, b])
+            self.assertEqual(([c['cause_id'] for c in got], said), (want, note))
+        js = assets.APP_JS                        # the page's order: open, named changes, answered
+        fc = js[js.index('function firstChecks('):js.index('var FIRST_CLASS')]
+        self.assertIn('return !c.answered; }).concat(hist, cs.filter(function (c) { return '
+                      'c.answered; })).slice(0, 5)', fc)
+        self.assertIn('esc(sum.headline.checks_note)', fc)
 
     def test_a_cause_tied_for_the_lead_brings_its_own_check(self):
         """The engine's lines hold the tests of three causes; a tied leader is never left out."""
@@ -225,7 +299,10 @@ class FirstScreen(unittest.TestCase):
                               s['trust']['rule']):
                         self.assertTrue(t)
                 elif way == 'setup':
-                    self.assertEqual(s['status_words'], s['setup_view']['statement'])
+                    # the page's statement names both kinds of limit; the report's own
+                    # sentence is kept, in the fold
+                    self.assertEqual(s['setup_view']['statement'], bpl.SETUP_SCREEN_STATEMENT)
+                    self.assertEqual(s['status_words'], bpl.breport.SC_STATEMENT)
                 else:
                     self.assertTrue(s['fault_view']['statement'].startswith(
                         s['headline']['statement']))
@@ -241,7 +318,8 @@ class FirstScreen(unittest.TestCase):
             self.assertIn(t, fold)
         self.assertIn('All checks (', fr)
         top = js[js.index('function setupTop('):js.index('function offerCard(')]
-        for t in ('v.estimate_note.text', 'v.headline.route_note', 'profileLine(sum, run)'):
+        for t in ('v.estimate_note.text', 'v.headline.route_note', 'sum.status_words',
+                  'profileLine(sum, run)'):
             self.assertRegex(top, r'more \+= [^\n]*' + re.escape(t))
         self.assertIn('h += moreAbout(more)', top)
         body = js[js.index('function passBodyHtml('):js.index('function setupTop(')]

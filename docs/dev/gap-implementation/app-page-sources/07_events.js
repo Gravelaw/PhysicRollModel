@@ -123,7 +123,8 @@
     if (!sec && (id === 'break-indicators' || id === 'output-energy')) { sec = document.getElementById('setup-table'); announce('Show every kind of row in the table to see this part.'); }
     if (!sec) { return; }
     var fold = sec.querySelector('details[data-jumpopen]');
-    if (fold) { fold.open = true; }                       // issue 88: the full list of checks
+    // issue 88: the full list of checks; kept open when the result is drawn again (a resize)
+    if (fold) { fold.open = true; if (fold.dataset.more) { S.openMore = S.openMore || {}; S.openMore[fold.dataset.more] = true; } }
     var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
     if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
     sec.scrollIntoView({block: 'start'});

@@ -1589,9 +1589,11 @@ the list is shown; the stored files keep theirs, and a run you named keeps its n
 The second card of the first screen. The question it answers: for this product, these passes
 and this mill, how close does each published or entered limit come, pass by pass, in a screening
 model? The answer is a margin per limit with a status in words, never a verdict: every result
-page says "A margin from a screening model compared with a literature limit; not a verdict on
-the product." where it can be read without opening anything. The engine part is described in
-`docs/band-diagnosis.md`, section 3.14; the report shows the same part with the same words.
+page says "A margin from a screening model against an entered or published limit; not a verdict
+on the product." where it can be read without opening anything. The engine part is described in
+`docs/band-diagnosis.md`, section 3.14; the report shows the same part, with its own sentence "A
+margin from a screening model compared with a literature limit; not a verdict on the product."
+(also under "More about this result").
 
 ### 11.1 The two steps
 

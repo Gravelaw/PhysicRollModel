@@ -450,7 +450,7 @@ class SetupViewTest(unittest.TestCase):
         r = demo()
         v = bpl.setup_view(r)
         self.assertTrue(v['available'])
-        self.assertEqual(v['statement'], STATEMENT)
+        self.assertEqual(v['statement'], bpl.SETUP_SCREEN_STATEMENT)      # issue 88
         sc = r['setup_check']
         last = sc['route']['checked_labels'][-1]
         self.assertEqual(v['default_pass'], last)
