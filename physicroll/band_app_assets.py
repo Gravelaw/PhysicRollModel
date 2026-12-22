@@ -3855,7 +3855,8 @@ APP_JS = r''''use strict';
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
   var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
-  // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it
+  // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it;
+  // the words that name the fault itself stand once above the list (also_called_line)
   function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
   function faultRow(r) {
     function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
@@ -3883,7 +3884,8 @@ APP_JS = r''''use strict';
     part('Check first', function () { h += firstChecks(sum); });
     h += '</div>';
     part('The shortlist', function () {
-      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
+        '<p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
         (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });

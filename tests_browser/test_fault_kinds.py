@@ -311,13 +311,18 @@ class FaultKinds(BrowserCase):
         self.assertIn('published for faults after annealing', page.inner_text('.result'))
 
     # ---------------------------------------------------------------- issue 101
+    def _also_once(self, page, line, word):
+        """The word that names the fault stands once, above the rows."""
+        self.assertEqual(page.inner_text('.result #shortlist > .alsoc'), line)
+        self.assertEqual(page.inner_text('.result').count(word), 1)
+
     def test_laps_that_stick(self):
         page, s = self._new_kind(
             'stuck_laps', ('doubled', 'stuck_where', 'parts_cleanly', 'under_drip', 'mirror_image',
                            'coil_tightness', 'ironing_roll', 'near_core'),
             (('stuck_where', '"in_lane"'), ('coil_tightness', '"hard_wound"')),
             'wound_too_tight', shots='i101')
-        self.assertIn('Also called: sticky coil, blocking', page.inner_text('.result #shortlist'))
+        self._also_once(page, 'Also called: sticky coil, blocking.', 'sticky coil')
         self.assertIn('published for laps that stick before annealing', page.inner_text('.result'))
         # the pack question waits for "doubled"
         page.click('#drawer [data-drawer="0"]')
@@ -340,7 +345,7 @@ class FaultKinds(BrowserCase):
         page, _ = self._new_kind('spots', ('spot_look', 'wiper_cleaning', 'faces'),
                                  (('spot_look', '"bright_spots"'), ('mirror_image', 'true')),
                                  'bright_lap_contact', own, shots='i101')
-        self.assertIn('Also called: bright spots', page.inner_text('.result #shortlist'))
+        self._also_once(page, 'Also called: bright spots.', 'called: bright spots')
 
     def test_a_line_mark_goes_to_the_bands(self):
         page = self._step1()
@@ -383,6 +388,7 @@ class FaultKinds(BrowserCase):
                                  shots='i101')
         line = next(r for r in s['fault_view']['rows'] if r['id'] == 'incoming')['computed_lines']
         self.assertIn(line[0], page.inner_text('.result #shortlist'))
+        self._also_once(page, 'Also called: off-gauge.', 'off-gauge')
 
 
 if __name__ == '__main__':

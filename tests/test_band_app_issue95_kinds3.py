@@ -486,10 +486,6 @@ class Questions(unittest.TestCase):
         self.assertEqual(see[-4:], list(bpl.HISTORY_IDS))
         for kind in KINDS:
             self.assertEqual(bpl.FAULT_KIND_ORDER[kind], QUESTIONS[kind])
-            # issue 101: bright spots ask their own instead of three of the others
-            shown = [q for q in QUESTIONS[kind] if (None in dict(
-                (k, vs) for k, _, vs in bpl.QUESTION_BY_ID[q].kind_show).get(kind, (None,)))]
-            self.assertTrue(3 <= len(shown) <= 6)
             for qid in QUESTIONS[kind]:
                 q = bpl.QUESTION_BY_ID[qid]
                 self.assertIn(kind, bpl.fault_kinds_of(q))
@@ -503,6 +499,25 @@ class Questions(unittest.TestCase):
             self.assertLessEqual(len(q.help.split()), 30)
             self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
+
+    @staticmethod
+    def _shown(kind, look):
+        """The kind's questions shown with this answer to its look (None: not answered)."""
+        return [q for q in QUESTIONS[kind] if look in dict(
+            (k, vs) for k, _, vs in bpl.QUESTION_BY_ID[q].kind_show).get(kind, (look,))]
+
+    def test_budget_six_before_a_look_is_chosen_nine_with_any_look(self):
+        """Issue 101: three to six questions while the look is not answered. A look may bring its
+        own (bright spots ask six of their own instead of three of the others), so a second count
+        holds for every look: at most nine in total, the number bright spots reach."""
+        for kind in KINDS:
+            self.assertTrue(3 <= len(self._shown(kind, None)) <= 6, kind)
+        n = {look: len(self._shown('spots', look)) for look, _ in bf.SPOT_LOOKS}
+        self.assertLessEqual(max(n.values()), 9, n)
+        self.assertEqual([k for k, v in n.items() if v > 6], ['bright_spots'])
+        # no other kind of this module has questions that wait for a look
+        self.assertEqual({k for q in bpl.QUESTIONS for k, _, _ in q.kind_show if k in KINDS},
+                         {'spots'})
 
     def test_every_answer_a_rule_reads_is_asked(self):
         for kind in KINDS:

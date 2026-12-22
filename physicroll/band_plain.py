@@ -17844,7 +17844,10 @@ def fault_summary(result, case=None):
         'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
         'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
                        'statement': view['statement'], 'best_id': view['best_id'],
-                       'rows': rows, **({'route': view['route']} if view.get('route') else {})},
+                       'rows': rows,
+                       **({'also_called_line': view['also_called_line']}
+                          if view.get('also_called_line') else {}),
+                       **({'route': view['route']} if view.get('route') else {})},
         'next_checks': checks,
         'history_view': vparts.part('What changed before it started',
                                     lambda: bhist.view(obs)),

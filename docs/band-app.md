@@ -879,8 +879,9 @@ always Low ("Published rules, no model; nothing compared with plant data."); the
 rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
 for and against it, the one check that separates it, a "Computed" line where the tool has one
 (listed below) and "From N published sources, named in
-the report" with the row's note; "Also called" gives other names of the cause, so that a text
-search finds it; "What changed before it started"; "What to check next" (the
+the report" with the row's note; "Also called" under a row gives other names of that
+cause, and above the list the words that name the fault itself ("off-gauge", "sticky coil"), so
+that a text search finds both; "What changed before it started"; "What to check next" (the
 checks of the causes that fit or are still open, then those of "Before it started"); "How far to
 trust this"; "Take it with you". A cause fits when an answer speaks for it and none against;
 "Don't know" never counts against one. The report names the sources with how each was read and

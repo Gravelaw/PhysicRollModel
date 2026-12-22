@@ -48,8 +48,8 @@ Issue 101 (``docs/research/band-screening-2026-11/defect-names-and-gaps.md``): l
 before annealing as a kind of their own; bright spots, dark lines and oil residue among the spots;
 line marks among the scratches, with a pointer to the band questions (``ROUTES``) for a line that
 cannot be felt; causes of irregular thickness; and further catalogue names. The words a plant uses
-for a kind or a cause are data too (``KIND_ALSO``, ``Rule.also``). New lines beside the rows come
-from numbers the tool has: the pressure between the laps, the air film past the ironing roll and
+for a kind or a cause are data too (``KIND_ALSO``, ``FAULT_ALSO``, ``Rule.also``). New lines
+beside the rows come from numbers the tool has: the pressure between the laps, the air film past the ironing roll and
 the answer of the exit gauge. None is a limit, and each says so.
 """
 from dataclasses import dataclass
@@ -84,6 +84,13 @@ KIND_ALSO = {BANDS: 'line mark, bright line, mill line',
              'wrinkle': 'split along a fold',
              'after_anneal': 'blisters',
              'stuck_laps': 'sticky coil, blocking'}
+# issue 101: the words that name the fault and not one of its causes, by the kind or by the look
+# they belong to (None: the whole kind). The result shows them once, above the list; a word that
+# names one cause is that rule's ``also`` and stands under its row
+FAULT_ALSO = (('thickness', None, 'off-gauge'),
+              ('stuck_laps', None, 'sticky coil, blocking'),
+              ('spots', 'bright_spots', 'bright spots'),
+              ('scratch', 'continuous_line', 'line mark, bright line, mill line'))
 # the headings over the answers, from the note's C2 table (its "Through the foil" joined with
 # "Shape", its "Foil only" given to the surface and to the coil); every kind once
 KIND_GROUPS = (
@@ -616,7 +623,7 @@ THICKNESS = (
          'From supplier pages. That a roll keeps its repeat length is geometry. That another '
          'pattern (head and tail, slow drift, irregular) speaks against it is our reading: the '
          'pattern you chose names the fault.',
-         computed='roll_pitch', also='off-gauge'),
+         computed='roll_pitch'),
     Rule('thickness', 'coil_locked', 'Hard or soft place on the coil, or an eccentric coil',
          (_REG, _CHANGES),
          (_STAYS, _ENDS, _DRIFT, _IRREG),
@@ -626,7 +633,7 @@ THICKNESS = (
          'pulls unevenly; both return once per turn of the coil, which shrinks.',
          (('OD-ABB', 'VP'),),
          'From a supplier page. That an irregular pattern speaks against it is our reading.',
-         computed='coil_pitch', computed_also=('gauge_hardness',), also='off-gauge'),
+         computed='coil_pitch', computed_also=('gauge_hardness',)),
     Rule('thickness', 'speed_effect', 'Speed change at the head and the tail',
          (_ENDS,),
          (_REG, _DRIFT, _IRREG),
@@ -636,7 +643,7 @@ THICKNESS = (
          'mill threads, speeds up or slows down.',
          (('OD-ZHF16', 'EX'),),
          'A general statement for aluminium mills, no number for foil. That an irregular pattern '
-         'speaks against it is our reading.', computed='gauge_speed', also='off-gauge'),
+         'speaks against it is our reading.', computed='gauge_speed'),
     Rule('thickness', 'slow_drift', 'Rolls warming or wearing, bearing film or load cell drift',
          (_DRIFT,),
          (_REG, _ENDS, _IRREG),
@@ -646,7 +653,7 @@ THICKNESS = (
          'gap slowly in one direction.',
          (('OD-ZHF16', 'EX'),),
          'From papers on mill control. That an irregular pattern speaks against it is our reading.',
-         computed='gauge_oil', also='off-gauge'),
+         computed='gauge_oil'),
     Rule('thickness', 'incoming', 'Already in the incoming strip',
          (('in_entry_gauge_trace', True),),
          (('in_entry_gauge_trace', False),),
@@ -654,7 +661,7 @@ THICKNESS = (
          'entry thickness over exit thickness.',
          'The hot mill or an earlier pass leaves its own pattern of thickness, and this pass '
          'stretches it.',
-         (('OD-ZHF16', 'EX'),), computed='gauge_entry', also='off-gauge'),
+         (('OD-ZHF16', 'EX'),), computed='gauge_entry'),
     Rule('thickness', 'stop_mark', 'Mark from a stop or a fast screw-down move',
          (_STOP,),
          (),
@@ -676,7 +683,7 @@ THICKNESS = (
          (('DG-CAT92', 'VP'), ('OD-ZHF16', 'EX')),
          'One plant\'s list of causes. That an entry trace with the same pattern speaks against it '
          'is our reading. For scale, not a limit: one aluminium mill was guaranteed to hold ±2 µm '
-         'at 0.1 to 0.2 mm.', also='off-gauge'),
+         'at 0.1 to 0.2 mm.'),
     Rule('thickness', 'pack_unequal', 'The two sheets of a doubled pack differ in gauge',
          ((DOUBLED, True),),
          ((DOUBLED, False),),
@@ -685,7 +692,7 @@ THICKNESS = (
          'at the target.',
          (('DG-CAT92', 'VP'), ('OD-GB4', 'FT')),
          'One plant\'s list; the standard names unlike sheets under bright spots. A doubled pass '
-         'alone does not speak for it.', only_with=((DOUBLED, True),), also='off-gauge'),
+         'alone does not speak for it.', only_with=((DOUBLED, True),)),
 )
 
 # ------------------------------------------------------------- scratches (A4, B (1), C3 Kind S)
@@ -706,7 +713,7 @@ SCRATCHES = (
          'along the strip.',
          (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-AA', 'FT')),
          'The catalogues describe the groove as straight and along rolling. A line you cannot feel '
-         'is no groove.', only_with=(_FELT,), also='groove, line mark'),
+         'is no groove.', only_with=(_FELT,), also='groove'),
     Rule('scratch', 'lap_slip', 'Laps slipping on each other in the coil',
          (_DASH, _MIRROR),
          (_LINE, _ANGLED, _CROSSWISE),
@@ -773,7 +780,7 @@ SCRATCHES = (
          (('OD-GB4', 'FT'), ('OD-EAFA', 'FT'), ('DG-CAT92', 'VP')),
          'The band questions look closer at a line that stays at one place across the width (cause '
          '"Roll-surface band"). That a groove or another direction speaks against it is our '
-         'reading.', also='line mark, bright line, mill line, rolling stripe'),
+         'reading.', also='rolling stripe'),
     Rule('scratch', 'backup_roll_line', 'Line on the backup roll printed through the work roll',
          (_NOT_FELT, _WR_STAYED),
          (_FELT, _INCOMING, _ANGLED, _CROSSWISE),
@@ -783,7 +790,7 @@ SCRATCHES = (
          'its whole circumference, and the work roll prints it.',
          (('OD-AA', 'FT'), ('DG-CAT92', 'VP'), ('DG-DAL11', 'VP'), ('DG-REN05', 'AB')),
          'That a line which stays after a work-roll change points here is our reading.',
-         also='line mark, bright line, mill line, roll streak'),
+         also='roll streak'),
     Rule('scratch', 'grit_scratches', 'Grit scratches from roll grinding',
          (_DULL, _PITCH, _WR_GONE),
          (_INCOMING, _LINE),
@@ -804,7 +811,7 @@ SCRATCHES = (
          'line is left near the edge.',
          (('OD-AA', 'FT'), ('OD-GB3', 'FT')),
          'That a line gone after a work-roll change, or one in another direction, speaks against it '
-         'is our reading.', only_with=(_LINE,), also='line mark, knife mark, mike mark'),
+         'is our reading.', only_with=(_LINE,), also='knife mark, mike mark'),
     Rule('scratch', 'transit_fretting', 'Laps fretting in transport (traffic marks)',
          (_DARK_PATCH, _MIRROR),
          (_LINE,),
@@ -945,7 +952,7 @@ SPOTS = (
             'turn.',
             (('GP-R13', 'VP'), ('DG-DAL11', 'VP'), ('OD-AA', 'FT')),
             'That it does not wipe off is our reading.', computed='roll_pitch',
-            also='bright spots, roll print'),
+            also='roll print'),
     _bright('bright_film_break', 'Oil film broken in places: the roll touched the strip',
             (('tracks_speed_changes', True), ('worse_with_warm_oil', True)),
             (('wipes_off', True), _MOTHER),
@@ -956,7 +963,7 @@ SPOTS = (
             (('PG-MAK', 'EX'), ('DG-SATO1', 'EX'), ('DG-SATO2', 'EX')),
             'Published on tread sheet and on the bright side of doubled foil. That it shows as '
             'spots on single-sheet foil, and that warmer oil makes more, is our reading.',
-            also='bright spots, burnish'),
+            also='burnish'),
     _bright('bright_lap_contact', 'Laps pressed or stuck together in the coil',
             (_MIRROR,), (_WR_GONE,),
             'Open the coil and look at the facing lap at the same place; compare the inner laps '
@@ -966,13 +973,13 @@ SPOTS = (
             (('OD-GB3', 'FT'), ('OD-AA', 'FT')),
             'See also "Laps that stick before annealing". That a mark gone after a work-roll change '
             'speaks against it is our reading.', computed='lap_pressure',
-            also='bright spots, pressure mottling, sticking trace'),
+            also='pressure mottling, sticking trace'),
     _bright('bright_stain', 'Liquid or other matter on the surface',
             (('wipes_off', True),), (),
             'Degrease a sample and look again; look above the strip at that place.',
             'A liquid or other matter on the surface changes the gloss in scattered areas, and the '
             'next pass rolls it into a streak.',
-            (('OD-EAFA', 'FT'),), '', also='bright spots'),
+            (('OD-EAFA', 'FT'),), ''),
     _bright('bright_dent', 'Smooth dent from debris on a roll, a sleeve or between the laps',
             (('spot_is_dent', True),), (('spot_is_dent', False),),
             'Look under a magnifier; compare the spacing with the guide rolls, the sleeve and one '
@@ -981,7 +988,7 @@ SPOTS = (
             'point.',
             (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-AA', 'FT')),
             'That a smooth dent reads as a bright point is our reading of "smooth".',
-            also='bright spots, dents'),
+            also='dents'),
     _bright('bright_stock', 'Uneven surface of the incoming strip',
             (_MOTHER,), (_WR_GONE,),
             'Look at the incoming coil at the same place; compare coils of two casts on the same '
@@ -989,7 +996,7 @@ SPOTS = (
             'Stock with uneven roughness, oxide film or anneal gives places of another gloss that '
             'this pass does not even out.',
             (('DG-DAL11', 'VP'),),
-            'One trade list, under "uneven brightness".', also='bright spots'),
+            'One trade list, under "uneven brightness".'),
 )
 
 # ------------------------------------------------------------ wrinkles, creases (A3, C3 Kind W)
@@ -1238,7 +1245,7 @@ STUCK = (
          (('DG-SEM', 'EX'), ('PG-YAL10', 'EX')),
          'One plant study of foil breaks (6 to 6.5 µm foil), which calls the fault occasional. That '
          'laps which part cleanly when pulled slowly point to a thick film is our reading.',
-         computed='foil_hang', also='sticky coil, blocking'),
+         computed='foil_hang'),
     Rule('stuck_laps', 'oil_starved', 'Too little oil between the laps in one place',
          (_IN_LANE, _IN_PATCHES, _MIRROR),
          (_DRIP, _PACK),
@@ -1249,7 +1256,7 @@ STUCK = (
          (('DG-SEM', 'EX'), ('DG-CN699', 'EX')),
          'One plant study and a patent, which names a thicker oil film as the usual cure. That a '
          'drip speaks against it, and that marks on the facing lap speak for it, is our reading.',
-         computed='lap_film', also='sticky coil, blocking'),
+         computed='lap_film'),
     Rule('stuck_laps', 'lap_slip_damage', 'Laps sliding on each other under pressure',
          (_IN_PATCHES, _MIRROR, _HARD),
          (_PACK,),
@@ -1261,7 +1268,7 @@ STUCK = (
          'In one patent about 5 % of coils fell to about 0.2 % with rougher work rolls, on can '
          'sheet. The laps can also shift at a stop or a break (our reading).',
          computed='lap_pressure', computed_also=('lap_slide',),
-         also='sticky coil, blocking, sticking trace, pressure mottling'),
+         also='sticking trace, pressure mottling'),
     Rule('stuck_laps', 'wound_too_tight', 'Coil wound too hard, or the ironing roll harder in a lane',
          (_HARD, _IN_LANE, _IRONING, _CORE),
          (_LOOSE,),
@@ -1272,7 +1279,7 @@ STUCK = (
          (('OD-GB4', 'FT'), ('OD-WANG05', 'AB'), ('OD-TOY13', 'VP'), ('DG-GOOD05b', 'EX')),
          'Published for coils that are slit and then annealed; for hard foil it is our reading. '
          + _NO_LIMIT + ' Pressure alone does not weld oily laps (our reading): look for oil or '
-         'sliding as well.', computed='lap_pressure', also='sticky coil, blocking'),
+         'sliding as well.', computed='lap_pressure'),
     Rule('stuck_laps', 'pack_no_oil', 'Doubling oil missing, uneven or unsuited: the pack stays shut',
          (_PACK, (DOUBLED, True), _APPLICATOR),
          ((DOUBLED, False), _COIL_LAPS),
@@ -1292,7 +1299,7 @@ STUCK = (
          'each other there.',
          (('OD-AA', 'FT'),),
          'Our reading. The catalogue defines the build-up at the edge; no source names it as a '
-         'cause of sticking.', also='sticky coil'),
+         'cause of sticking.'),
     Rule('stuck_laps', 'cooled_on_core', 'Coil wound warm and cooled on a steel core',
          (_CORE,),
          (),
@@ -1302,7 +1309,7 @@ STUCK = (
          'rises after winding.',
          (('DG-LC01', 'EX'),),
          'Our reading, from a winding model for film. Nothing is measured on aluminium, and the '
-         'tool\'s winding model does not follow the cooling.', also='sticky coil, blocking'),
+         'tool\'s winding model does not follow the cooling.'),
 )
 RULES = (HOLES + EDGES + COIL + THICKNESS + SCRATCHES + SPOTS + WRINKLES + MATT + ANNEAL
          + STUCK)
@@ -1746,6 +1753,8 @@ def _no_laps(kind, laps):
     if not laps:
         return None
     words = laps.get('words')
+    if laps['status'] == 'NO_STACK_LAW':
+        return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [laps['words']]}
     return {'kind': kind, 'status': laps['status'], 'note': '', 'lines': [
         'The pressure between the laps is not worked out' + (f': {words}.' if words else
                                                               ' with these inputs.')]}
@@ -1899,6 +1908,19 @@ def route_of(kind, ans):
 
 
 # --------------------------------------------------------------------------- the result
+def fault_also(kind, ans):
+    """The line above the list with the words that name the fault (``FAULT_ALSO``), or None. A
+    word of one look shows with that look, and with its name while the look is not answered."""
+    key, looks = {'spots': ('spot_look', SPOT_LOOKS),
+                  'scratch': ('scratch_look', SCRATCH_LOOKS)}.get(kind, (None, ()))
+    for k, look, words in FAULT_ALSO:
+        if k == kind and look in (None, ans.get(key)):
+            return f'Also called: {words}.'
+        if k == kind and ans.get(key) is None:
+            return f'{dict(looks)[look]}: also called {words}.'
+    return None
+
+
 def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
     """The rule view of a non-band case: kind, rows in shortlist order, the best fit.
     ``winding``: ``band_width.coil_beside_fault`` of a coil case; ``spans``:
@@ -1956,11 +1978,12 @@ def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
                                for c in r.supports + r.contradicts)})
     for x in rows:
         del x['order']
-    route = route_of(kind, ans)
+    route, also = route_of(kind, ans), fault_also(kind, ans)
     return {'kind': kind, 'kind_words': KIND_WORDS[kind], 'statement': STATEMENT,
             'rows': rows, 'best_id': best_id,
             'best_name': RULE_BY_ID[best_id].name if best_id else None,
             'answered_keys': answered,
+            **({'also_called_line': also} if also else {}),
             **({'route': route} if route else {})}
 
 

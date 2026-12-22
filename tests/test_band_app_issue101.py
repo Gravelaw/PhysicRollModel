@@ -187,18 +187,47 @@ class PlantWords(unittest.TestCase):
         def carry(kind, w):
             s = bpl.plain_summary(bd.diagnose(case_of(fault_kind=kind)))
             return [r['id'] for r in s['fault_view']['rows'] if w in r.get('also_called', '')]
-        self.assertIn('roll_scratch', carry('scratch', 'line mark'))
-        self.assertIn('roll_scratch', carry('scratch', 'mill line'))
-        self.assertIn('incoming', carry('thickness', 'off-gauge'))
-        self.assertIn('wound_too_tight', carry('stuck_laps', 'sticky coil'))
-        self.assertIn('lap_slip_damage', carry('stuck_laps', 'blocking'))
+        self.assertEqual(carry('scratch', 'traffic marks'), ['transit_fretting'])
+        self.assertEqual(carry('stuck_laps', 'sticking trace'), ['lap_slip_damage'])
         self.assertLessEqual(set(bpl.CAUSE_ALSO), set(bd.HYPOTHESIS_IDS))
         for w in ('line mark', 'bright line', 'mill line'):
             self.assertIn(w, bpl.CAUSE_ALSO['roll_surface_band'])
 
-    def test_in_the_report(self):
-        h = brep.render_band_report(bd.diagnose(case_of(fault_kind='stuck_laps')))
-        self.assertIn('Also called: sticky coil, blocking', h)
+    # what the line above the list says: the word of the kind, or of the look (named while the
+    # look is not answered, absent with another look)
+    LINES = (
+        (dict(fault_kind='stuck_laps'), 'Also called: sticky coil, blocking.'),
+        (dict(fault_kind='thickness'), 'Also called: off-gauge.'),
+        (dict(fault_kind='spots', spot_look='bright_spots'), 'Also called: bright spots.'),
+        (dict(fault_kind='spots'),
+         'Bright or shiny spots or patches: also called bright spots.'),
+        (dict(fault_kind='spots', spot_look='dark_film'), None),
+        (dict(fault_kind='scratch', scratch_look='continuous_line'),
+         'Also called: line mark, bright line, mill line.'),
+        (dict(fault_kind='scratch'), 'One continuous line along the strip: also called line mark, '
+                                     'bright line, mill line.'),
+        (dict(fault_kind='scratch', scratch_look='short_dashes'), None),
+        (dict(fault_kind='holes'), None))
+
+    def test_the_fault_s_own_words_stand_once_above_the_list(self):
+        for given, line in self.LINES:
+            with self.subTest(given=given):
+                result = bd.diagnose(case_of(**given))
+                v = bpl.plain_summary(result)['fault_view']
+                self.assertEqual(v.get('also_called_line'), line)
+                if line:                                   # and once in the report, no row has it
+                    html = brep.render_band_report(result)
+                    self.assertEqual(html.count(line), 1)
+                    self.assertLess(html.index(line), html.index('<th>Cause</th>'))
+
+    def test_a_word_belongs_to_the_fault_or_to_one_cause(self):
+        for kind in bf.KIND_IDS:
+            if kind == bf.BANDS:
+                continue
+            of_rows = [w for r in bf.rules_of(kind) if r.also for w in r.also.split(', ')]
+            self.assertEqual(len(of_rows), len(set(of_rows)), kind)       # never under two rows
+            of_fault = {w for k, _, ws in bf.FAULT_ALSO if k == kind for w in ws.split(', ')}
+            self.assertFalse(of_fault & set(of_rows), kind)
 
     def test_a_line_that_cannot_be_felt_points_to_the_bands(self):
         r = bpl.QUESTION_BY_ID['fault_kind'].to_dict()['kind_routes']['scratch']
@@ -239,8 +268,9 @@ class Computed(unittest.TestCase):
         self.assertIn('MPa in the body of the coil', line)
         self.assertIn('of the strip\'s yield stress', line)
         thick = bd.validate_case(case_of(fault_kind='stuck_laps'))          # 30 µm
-        self.assertIn('is not worked out', bf.lap_pressure(
-            bw.laps_beside_fault(thick), thick)['lines'][0])
+        self.assertEqual(bf.lap_pressure(bw.laps_beside_fault(thick), thick)['lines'], [
+            'The published coil data covers 9 to 20 µm: if the coil with the fault is in that '
+            'range, enter its gauge in step 2 to see the pressure between the laps.'])
 
     def test_the_speed_line_carries_the_warning(self):
         got = self.lines(view(fault_kind='thickness'))

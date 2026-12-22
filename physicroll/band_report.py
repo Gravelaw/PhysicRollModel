@@ -9343,6 +9343,7 @@ def _fault_report(r):
     s.append('<section><h2>The causes, from published rules</h2><p>Fits: an answer speaks for '
              'it and none against. Does not fit: an answer speaks against it. Open: no answer '
              'speaks to it. An unanswered question never counts against a cause.</p>'
+             + (f'<p>{_e(v["also_called_line"])}</p>' if v.get('also_called_line') else '')
              + (f'<p>{_e(v["route"]["text"])}</p>' if v.get('route') else '') +
              '<table><thead><tr><th>Cause</th><th>Standing</th><th>Speaks for</th>'
              '<th>Speaks against</th><th>Mechanism as published</th>'
