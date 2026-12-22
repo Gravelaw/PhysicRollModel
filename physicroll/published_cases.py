@@ -13,7 +13,10 @@ Rules the data keep:
   its two ends, why, and where it came from. They were fixed before the first run and are not
   changed to make a case pass. Two set-ups were completed after it, both said in the document: N-04
   is run as wide strip because the engine refuses the 25 mm of the test, and N-07 has a second
-  comparison with the offset its authors print, beside the first;
+  comparison with the offset its authors print, beside the first. Later two sources were read
+  again: N-05 was withdrawn, and N-02 got its strip width as an assumption in place of the 100 mm
+  and the number of rolls, its force and torque were set to "not decisive", and the comparisons
+  that need no width were added;
 - a case is ``entered``, ``to_obtain`` (what is missing is named) or ``not_usable`` (why is named);
 - a quantity on the warning list (``WARNED``) is never entered;
 - an observation the source does not give stays unanswered; it is named in ``not_entered``.
@@ -54,6 +57,8 @@ class Quantity:
     kind: str            # 'measured' or 'published model value'
     uncertainty: float   # relative
     uncertainty_words: str
+    undecided: str = ''  # why the source itself leaves this comparison open, whatever the ratio
+    side_by_side: tuple = ()   # (assumption key, ((value, words), ...)): readings shown together
 
 
 @dataclass(frozen=True)
@@ -174,34 +179,93 @@ N01 = NumberCase(
     'author.')
 
 # --------------------------------------------------------------------------- N-02
+# AS-LIU02, figures 5.12 and 5.13 (p. 137, 138): pressure through the roll bite for the two tests,
+# read by us off the page images to within 20 MPa: (place from entry 0 to exit 1, MPa).
+# "pin": the radial pin of the sensor roll; "theory": the author's calculation with the friction
+# of the velocimeter.
+_LUB_X = (0, 73, 125, 201, 253, 327, 376, 455, 502, 576, 630, 702, 755, 829, 881, 955, 1041, 1082)
+_LUB_PIN = (228, 266, 274, 285, 294, 304, 308, 316, 325, 330, 332, 330, 340, 333, 326, 308, 273, 242)
+_LUB_THEORY = (231, 248, 290, 301, 313, 319, 326, 337, 345, 355, 363, 371, 378, 390, 387, 373, 363,
+               353)
+_DRY_PIN = (261, 299, 303, 345, 348, 359, 355, 358, 366, 358, 353, 346, 339, 258)
+_DRY_THEORY = (231, 285, 306, 328, 345, 361, 381, 402, 420, 444, 422, 398, 373, 357)
+N02_CURVES = {
+    ('lubricated', 'pin'): tuple((x / 1082, p) for x, p in zip(_LUB_X, _LUB_PIN)),
+    ('lubricated', 'theory'): tuple((x / 1082, p) for x, p in zip(_LUB_X, _LUB_THEORY)),
+    ('dry', 'pin'): tuple((i / 13, p) for i, p in enumerate(_DRY_PIN)),
+    ('dry', 'theory'): tuple((i / 13, p) for i, p in enumerate(_DRY_THEORY)),
+}
+N02_RADIUS_M = 0.1125
+
+
+def curve_mean(points):
+    """Mean height of a curve given as (place, value), straight between the points."""
+    return (sum((b[0] - a[0]) * (a[1] + b[1]) / 2 for a, b in zip(points, points[1:]))
+            / (points[-1][0] - points[0][0]))
+
+
+def _n02_row(label, series, h0, h1, friction, force_kn, torque_knm):
+    pin, theory = (N02_CURVES[series, k] for k in ('pin', 'theory'))
+    length = (N02_RADIUS_M * (h0 - h1) / 1e3) ** 0.5
+    return Row(label, series, {'entry_m': h0 / 1e3, 'exit_m': h1 / 1e3, 'radius_m': N02_RADIUS_M,
+                               'friction': friction},
+               {'force': force_kn, 'torque': torque_knm, 'lever': torque_knm / (force_kn * length),
+                'mean_pressure': curve_mean(pin), 'top_pressure': max(p for _, p in pin),
+                'entry_pressure': pin[0][1], 'mean_pressure_theory': curve_mean(theory),
+                'top_pressure_theory': max(p for _, p in theory)})
+
+
+_N02_OPEN = 'the source does not fix the width or which load cell the table reports'
+_N02_BOTH = ('strip_width_m', ((0.1, 'at 100 mm'), (0.05, 'at 50 mm')))
+_N02_READ = ('pressures read off the page images to within 20 MPa (4 to 9 %), the error of the pin '
+             'not stated; the 10 % agreement band of the benchmarks stands in')
 N02 = NumberCase(
-    'N-02', 'Roll force and torque at a measured friction, 5052-H34, two-high laboratory mill',
-    'AS-LIU02',
+    'N-02', 'Roll force, torque and bite pressure at a measured friction, 5052-H34, two-high '
+    'laboratory mill', 'AS-LIU02',
     'Liu Y.J. (2002) Friction at strip-roll interface in cold rolling, PhD thesis, University of '
     'Wollongong, https://ro.uow.edu.au/theses/1827',
-    'note', 'Tables 5.1 and 5.2 through the repository\'s note (page images read there); the flow '
-    'law and section 5.3 seen again in a text rendering', ENTERED,
-    'both rows print force, torque, gauges, speed and three measured frictions', 'aluminium 5052-H34',
-    'Tables 5.1 and 5.2, p. 138; flow law eq. 5-3, p. 124',
-    (Quantity('force', 'roll force', 'kN', 1e-3, 'measured', BAND, NOT_STATED),
-     Quantity('torque', 'roll torque', 'kN m', 1e-3, 'measured', BAND, NOT_STATED)),
-    (Row('lubricated, 3.080 to 2.172 mm', 'lubricated',
-         {'entry_m': 3.080e-3, 'exit_m': 2.172e-3, 'width_m': 0.1, 'radius_m': 0.1125,
-          'friction': (0.0658, 0.0725, 0.0808)}, {'force': 179.00, 'torque': 1.492}),
-     Row('dry, 3.094 to 2.546 mm', 'dry',
-         {'entry_m': 3.094e-3, 'exit_m': 2.546e-3, 'width_m': 0.1, 'radius_m': 0.1125,
-          'friction': (0.1027, 0.114, 0.1314)}, {'force': 160.00, 'torque': 1.232})),
-    (Assumption('friction_choice', 'which of the three measured frictions (0 roll marks, 1 '
+    'FT', 'Tables 5.1 and 5.2 and figures 5.12 and 5.13 on the page images; the text on widths and '
+    'load cells (sections 4.4, 4.5) by the notes', ENTERED,
+    'gauges, speed, three measured frictions and the pressure through the bite are given; the '
+    'printed force and torque are kept as an open comparison', 'aluminium 5052-H34',
+    'Tables 5.1 and 5.2, p. 138; figures 5.12 and 5.13, p. 137 and 138; flow law eq. 5-3, p. 124',
+    (Quantity('force', 'roll force', 'kN', 1e-3, 'measured', BAND, NOT_STATED, _N02_OPEN, _N02_BOTH),
+     Quantity('torque', 'roll torque, both rolls', 'kN m', 1e-3, 'measured', BAND, NOT_STATED,
+              _N02_OPEN, _N02_BOTH),
+     Quantity('lever', 'torque over force times contact length (needs no width)', '', 1.0,
+              'measured', BAND, NOT_STATED),
+     Quantity('mean_pressure', 'mean pressure in the bite, by the pin', 'MPa', 1e-6, 'measured',
+              BAND, _N02_READ),
+     Quantity('top_pressure', 'highest pressure in the bite, by the pin', 'MPa', 1e-6, 'measured',
+              BAND, _N02_READ),
+     Quantity('entry_pressure', 'pressure at the bite entry, by the pin', 'MPa', 1e-6, 'measured',
+              BAND, _N02_READ),
+     Quantity('mean_pressure_theory', "mean pressure in the bite, the author's calculation", 'MPa',
+              1e-6, 'published model value', BAND, _N02_READ),
+     Quantity('top_pressure_theory', "highest pressure in the bite, the author's calculation", 'MPa',
+              1e-6, 'published model value', BAND, _N02_READ)),
+    (_n02_row('lubricated, 3.080 to 2.172 mm', 'lubricated', 3.080, 2.172,
+              (0.0658, 0.0725, 0.0808), 179.00, 1.492),
+     _n02_row('dry, 3.094 to 2.546 mm', 'dry', 3.094, 2.546,
+              (0.1027, 0.114, 0.1314), 160.00, 1.232)),
+    (Assumption('strip_width_m', 'width of strip the printed force and torque belong to', 0.1, 0.05,
+                0.1, 'm', 'not printed for these tests: 100 mm is the general description of the '
+                "specimens, about 50 mm is inferred from the thesis's own pressure curves",
+                'research notes'),
+     Assumption('friction_choice', 'which of the three measured frictions (0 roll marks, 1 '
                 'velocimeter, 2 sensor roll)', 1.0, 0.0, 2.0, '',
                 'the thesis measured friction three ways', 'source'),
-     Assumption('torque_rolls', 'rolls the printed torque is for', 2.0, 1.0, 2.0, 'rolls',
-                'not stated at the table; the notes read it as both rolls, the thesis computes its '
-                'own torque per roll', 'research notes'),
      Assumption('flow_factor', 'flow stress over the printed law', 1.0, 0.95, 1.05, '',
                 'the author took the law from an earlier paper, not from this strip', 'our choice'),
      Assumption('roll_modulus_pa', 'Young modulus of the rolls', 210e9, 200e9, 220e9, 'Pa',
                 'steel rolls, constants not found', 'research notes')),
-    'The speed series of 6060-T5: the exit gauge per test is not printed.')
+    'The speed series of 6060-T5: the exit gauge per test is not printed.',
+    'The model is worked out per metre of width and scaled, because it refuses a 50 mm strip of this '
+    'gauge (it asks for at least 20 gauges). "At 50 mm" is also what a 100 mm strip gives if the '
+    'table reports one of the two load cells and the torque of one roll: the numbers cannot tell the '
+    'two apart. Force and torque read "not decisive" because of the source, whatever their ratios. '
+    'The torque over force times contact length is the same on either reading; the contact length is '
+    'that of a round roll, for the table and for the model.')
 
 # --------------------------------------------------------------------------- N-04
 _N04_N, _N04_R = (23.4, 62.35, 101.3), (20.0, 40.0, 60.0)
@@ -248,33 +312,25 @@ N04 = NumberCase(
     'row is run per metre of width, as wide strip.')
 
 # --------------------------------------------------------------------------- N-05
+# Tables 2 and 3 of the paper (mass in a line: upper housing, backup roll, work roll, work roll,
+# backup roll, lower housing; a spring at each end and between) and its Table 4. Kept so that the
+# finding can be worked out again (``published_check.chain_modes``); nothing is compared with it.
+N05_MASSES_KG = (159.8e3, 93.6e3, 9.8e3, 9.8e3, 93.6e3, 56.8e3)
+N05_STIFFNESSES_N_M = (8.91e10, 5.36e10, 8.59e10, 5.13e10, 8.59e10, 6.76e10, 12.66e10)
+N05_PRINTED_HZ = (73.9, 285.8, 372.3, 556.7, 624.6, 714.7)
+
 N05 = NumberCase(
     'N-05', 'Vibration frequency of an 1850 mm four-high aluminium cold mill', '',
     'Wang Q., Zhang Q., Cui M., Wang H. (2021) dynamic characteristics and mechanism of a 1850 '
     'four-high aluminium strip cold mill (in Chinese), J. Vibration, Measurement & Diagnosis '
     '41(5), https://zdcs.nuaa.edu.cn/zdcsyzd/article/pdf/202105023',
-    'FT', 'Tables 1 to 5 and sections 1 to 3 in the text layer', ENTERED,
-    'masses and stiffnesses of the stand are printed, and a measured frequency', 'aluminium 3A21, 5B05',
-    'Table 2 (masses), Table 3 (stiffnesses), Table 4 (frequencies), text (290 Hz)',
-    (Quantity('measured_hz', 'work-roll vibration, gap opening and closing', 'Hz', 1.0, 'measured',
-              BAND, 'spectra; ' + NOT_STATED),
-     Quantity('paper_hz', "the paper's second mode, computed by its authors", 'Hz', 1.0,
-              'published model value', BAND, NOT_STATED),
-     Quantity('chain_hz', "the mode with the work rolls against each other, worked out by us from the "
-              'masses and stiffnesses printed in the paper', 'Hz', 1.0, 'published model value', BAND, NOT_STATED)),
-    (Row('stand of Tables 2 and 3', 'stand',
-         {'work_roll_mass_kg': 9.8e3, 'backup_roll_mass_kg': 93.6e3,
-          'work_backup_stiffness_n_m': 8.59e10, 'strip_stiffness_n_m': 5.13e10,
-          'chain_masses_kg': (159.8e3, 93.6e3, 9.8e3, 9.8e3, 93.6e3, 56.8e3),
-          'chain_stiffnesses_n_m': (8.91e10, 5.36e10, 8.59e10, 5.13e10, 8.59e10, 6.76e10,
-                                    12.66e10)},
-         {'measured_hz': 290.0, 'paper_hz': 285.8, 'chain_hz': None}),),
-    (Assumption('housing_stiffness_n_m', 'the one housing spring of the tool',
-                1 / (1 / 8.91e10 + 1 / 5.36e10), 1 / (1 / 8.91e10 + 1 / 5.36e10), 5.36e10, 'N/m',
-                'the paper has a housing mass between two springs: both springs in line, or the '
-                'housing standing still', 'research notes'),),
-    'The force column of Table 1 (warning list). The speed at which vibration starts: roll '
-    'diameters, tensions and friction are not given.')
+    'FT', 'Tables 1 to 5 and sections 1 to 3 in the text layer', NOT_USABLE,
+    'the source is inconsistent with itself: its tables do not give its own frequencies. Its printed '
+    'masses and stiffnesses, six masses in a line, give 86.9, 132.8, 182.0, 306.3, 497.1 and '
+    '706.0 Hz; it prints 73.9, 285.8, 372.3, 556.7, 624.6 and 714.7 Hz. The same calculation gives '
+    'the six printed frequencies of a second paper (2006, a 2030 mm mill). So the stand model of the '
+    'tool is not checked by any case here. The measured 290 Hz stays as an observation in F-03',
+    'aluminium 3A21, 5B05')
 
 # --------------------------------------------------------------------------- N-06
 _N06_P = (0.5, 1.0, 2.0, 3.0, 3.8)
@@ -463,21 +519,20 @@ FAULT_CASES = (
         'F-03', 'Vertical vibration of an aluminium four-high mill at 290 Hz', '', N05.reference,
         'FT', N05.read_words, '3A21 and 5B05 strip, 1680 mm, 1850 mm four-high cold mill',
         'aluminium', 'self-excited vibration of the work rolls, gap opening and closing',
-        'the measured frequency matches the second mode of the paper\'s stand model; it depends on '
-        'speed, tension and oil. No remedy was tried', 'B', 'fair', 'sheet_mill',
+        'the paper measures a peak at 290 Hz, reports it at every speed, and finds it stronger with '
+        'speed and entry tension and weaker with oil. The match with a stand model '
+        'that the paper also gives is not counted: that model '
+        'does not follow from its own tables (N-05). No remedy was tried', 'B', 'fair', 'sheet_mill',
         (FaultRun('', 'bands', dict(_ACROSS, measured_vibration_hz=290.0, worse_at_higher_speed=True,
                                     worse_at_thinner_gauge=True, changes_with_tension=True),
                   'across the strip; 290 Hz at every speed; worse faster, thinner and with more '
                   'entry tension', ('third_octave_self_excited_chatter',), (),
-                  'thickness variation is stated, not measured; no mark spacing is given'),),
+                  'thickness variation is stated, not measured; no mark spacing is given; the printed '
+                  'masses and stiffnesses of the stand are not used (N-05)'),),
         (('pass.entry_thickness_m', 1.76e-3, 'entry gauge 1.76 mm (Table 1, first row)'),
          ('pass.exit_thickness_m', 1.36e-3, 'exit gauge 1.36 mm'),
          ('pass.width_m', 1.68, 'width 1680 mm'),
-         ('pass.exit_speed_m_s', 12.5, '750 m/min, the middle test speed'),
-         ('stand.work_roll_mass_kg', 9.8e3, 'work-roll mass 9.8 t'),
-         ('stand.backup_roll_mass_kg', 93.6e3, 'backup-roll mass 93.6 t'),
-         ('stand.work_backup_contact_stiffness_n_m', 8.59e10, 'k3'),
-         ('stand.housing_stiffness_n_m', 1 / (1 / 8.91e10 + 1 / 5.36e10), 'k1 and k2 in line'))),
+         ('pass.exit_speed_m_s', 12.5, '750 m/min, the middle test speed'))),
     FaultCase(
         'F-04', 'Mill lines along the strip after going from narrow to wide', 'PK-S16', _PKS16,
         'note', "the repository's note", '1145 foil, foil mill', 'aluminium',
@@ -668,6 +723,8 @@ NOT_TESTED = (
     'Flatness measured together with the settings that produced it.',
     'Thermal crown measured on an aluminium cold or foil mill.',
     'The speed at which chatter starts on an aluminium mill, with the pass inputs.',
+    'The vibration frequencies of a stand against its own masses and stiffnesses: the one aluminium '
+    'case (N-05) is withdrawn.',
     'Winding stress or pressure between laps measured in an aluminium coil.',
     'Residual oil on the strip, and oil film at foil speed in a kerosene-type oil.',
     'Exit gauge response on a production mill.',

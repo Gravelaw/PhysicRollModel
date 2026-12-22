@@ -16,6 +16,8 @@ Outcome of a number, per row and quantity:
 - ``outside``: it is not, and it stays on the same side at both ends of every assumption;
 - ``not decisive``: the model is inside, but an assumption moves it by more than the uncertainty;
   or it is outside, but would not be at an end of some assumption;
+- ``not decisive: <why>``: the source itself leaves the comparison open, whatever the ratio; the
+  readings of the source stand side by side;
 - ``not runnable: <why>``: the engine refuses the row.
 
 Outcome of a fault: where "Find causes" puts the confirmed cause. ``in the top three`` counts the
@@ -31,7 +33,7 @@ import sys
 from . import band_diagnosis, band_faults, band_plain, wound_roll
 from . import published_cases as pc
 from .bite_tribology import Lubricant, inlet_film_thickness
-from .chatter import BitePass, StandModel, converged_bite_state, natural_frequencies
+from .chatter import BitePass, StandModel, converged_bite_state
 
 WITHIN, OUTSIDE, NOT_DECISIVE = 'within', 'outside', 'not decisive'
 NOT_RUNNABLE = 'not runnable'
@@ -73,11 +75,17 @@ def film_model(x, a):
 
 
 def force_torque_model(x, a):
+    """Per metre of width; the force and torque are scaled to the width assumed."""
     flow = a['flow_factor'] * mean_flow_stress_pa(199.60e6, 201.8, 0.097, x['entry_m'], x['exit_m'])
-    s = _bite(x['entry_m'], x['exit_m'], x['width_m'], x['radius_m'], flow,
+    s = _bite(x['entry_m'], x['exit_m'], 1.0, x['radius_m'], flow,
               x['friction'][int(a['friction_choice'])], a['roll_modulus_pa'])['slab']
-    return {'force': s['separating_force_n'],
-            'torque': a['torque_rolls'] * s['torque_per_work_roll_nm']}
+    force, torque = s['separating_force_n'], 2 * s['torque_per_work_roll_nm']
+    mean = force / s['contact_length_m']
+    return {'force': a['strip_width_m'] * force, 'torque': a['strip_width_m'] * torque,
+            'lever': torque / (force * math.sqrt(x['radius_m'] * (x['entry_m'] - x['exit_m']))),
+            'mean_pressure': mean, 'mean_pressure_theory': mean,
+            'top_pressure': s['max_pressure_pa'], 'top_pressure_theory': s['max_pressure_pa'],
+            'entry_pressure': s['entry_pressure_pa']}
 
 
 def torque_at_force_model(x, a):
@@ -150,23 +158,6 @@ def chain_modes(masses, stiffnesses):
     return out
 
 
-def gap_mode_hz(masses, stiffnesses):
-    """The lowest chain mode in which the two work rolls (3rd and 4th mass) move against each
-    other and further than the backup rolls: the shape the paper prints for its second mode."""
-    for hz, s in chain_modes(masses, stiffnesses):
-        if s[2] * s[3] < 0 and min(abs(s[2]), abs(s[3])) > max(abs(s[1]), abs(s[4])):
-            return hz
-    raise ValueError('no mode has the work rolls against each other')
-
-
-def stand_model(x, a):
-    stand = StandModel(x['work_roll_mass_kg'], x['backup_roll_mass_kg'],
-                       x['work_backup_stiffness_n_m'], a['housing_stiffness_n_m'], 0.0, 0.0)
-    f = natural_frequencies(stand, x['strip_stiffness_n_m'])
-    hz = f['third_octave_candidate_hz']       # what the tool holds against a measured vibration
-    return {'measured_hz': hz, 'paper_hz': hz, 'chain_hz': f['symmetric_hz'][1]}
-
-
 def stack_model(x, a):
     law = THICK_STACK_LAW if a['thick_stack'] else {'kind': 'published', 'name': wound_roll.OND20_LAW}
     return {'modulus': wound_roll.radial_modulus_pa(law, x['pressure_pa'], hoop_modulus_pa=70e9,
@@ -182,7 +173,7 @@ def stretch_model(x, a):
 
 
 MODELS = {'N-01': film_model, 'N-02': force_torque_model, 'N-04': torque_at_force_model,
-          'N-05': stand_model, 'N-06': stack_model, 'N-07': stretch_model}
+          'N-06': stack_model, 'N-07': stretch_model}
 
 
 # --------------------------------------------------------------------------- family N
@@ -202,17 +193,14 @@ def run_number_case(case):
     base_a = {a.key: a.value for a in case.assumptions}
     out = []
     for row in case.rows:
-        published = dict(row.published)
-        if case.id == 'N-05':
-            published['chain_hz'] = gap_mode_hz(row.inputs['chain_masses_kg'],
-                                                row.inputs['chain_stiffnesses_n_m'])
+        published = row.published
         try:
             base = model(row.inputs, base_a)
         except ValueError as exc:
             out += [{'case': case.id, 'row': row.label, 'series': row.series, 'quantity': q.key,
                      'published': published[q.key], 'model': None, 'ratio': None,
                      'outcome': f'{NOT_RUNNABLE}: {exc}', 'sensitivity': [], 'matters_most': None,
-                     'extra': {}} for q in case.quantities]
+                     'readings': [], 'extra': {}} for q in case.quantities]
             continue
         ends = []
         for a in case.assumptions:
@@ -230,10 +218,19 @@ def run_number_case(case):
                     for a, v, r, why in ends]
             known = [s for s in sens if s['model'] is not None]
             most = max(known, key=lambda s: abs(s['change']))
-            outcome = judge(m, b, [s['model'] for s in known], q.uncertainty)
+            outcome = (f'{NOT_DECISIVE}: {q.undecided}' if q.undecided else
+                       judge(m, b, [s['model'] for s in known], q.uncertainty))
+            readings = []
+            if q.side_by_side:
+                key, values = q.side_by_side
+                for v, words in values:
+                    r = b if v == base_a[key] else next(
+                        s['model'] for s in sens if (s['assumption'], s['at']) == (key, v))
+                    readings.append({'words': words, 'model': r, 'ratio': r / m})
             out.append({'case': case.id, 'row': row.label, 'series': row.series, 'quantity': q.key,
                         'published': m, 'model': b, 'ratio': b / m, 'outcome': outcome,
                         'sensitivity': sens, 'matters_most': most['assumption'],
+                        'readings': readings,
                         'extra': {k[1:]: v for k, v in base.items() if k.startswith('_')}})
     return out
 
@@ -329,24 +326,28 @@ READINGS = {
         'Same oil, same gauges, two formulas: the tool\'s has no roll curve and no shortage of oil, '
         'the thesis\'s has both. They are close at low speed and part as the film grows.',
     ('N-02', 'force'):
-        'The printed force looks doubtful, not only the model. Spread over the contact it gives a mean '
-        'pressure of 177 and 204 MPa, below the strip\'s own plane-strain yield stress of 324 and '
-        '307 MPa, which no roll-gap model can return. If the strip had been 50 mm wide, not 100 mm, '
-        'the force ratios would be 0.99 and 0.91. The thesis tables must be looked at again before '
-        'this case counts for or against the tool.',
+        'Not a verdict on the tool. The table does not fit the rest of its own thesis: on 100 mm the '
+        "printed force is a mean pressure of 177 and 204 MPa, while the thesis's own pressure curves "
+        'for the same two tests have means of about 305 to 370 MPa. The table fits about half the '
+        'system: a strip of about 50 mm, or one of two load cells. The thesis does not say which.',
     ('N-02', 'torque'):
-        'Same doubt as the force. Read as the torque of one roll, or as both rolls on 50 mm strip, '
-        'the ratios would be 1.13 and 0.86.',
+        'Same doubt as the force: both rolls on about 50 mm, or one roll on 100 mm.',
+    ('N-02', 'lever', 'lubricated'):
+        'Model form, as in N-04: for the force it gives, the tool gives 14 % too much torque. This '
+        'needs no width, but it takes the printed force and torque as belonging to the same half.',
+    ('N-02', 'mean_pressure', 'lubricated'):
+        'Close to the limit: 11 % above the pin, which the thesis says reads low near the exit, and '
+        "equal to the author's own calculation.",
+    ('N-02', 'top_pressure'):
+        'The tool has a pressure peak that the pin does not show; the author\'s own calculation has '
+        'it too, and higher. The thesis says the pin reads low near the exit.',
+    ('N-02', 'entry_pressure'):
+        'Model form: the tool takes one mean yield stress for the whole bite, so it starts too high '
+        'at the entry, where the strip has not hardened yet. The mean over the bite is close.',
     ('N-04', 'torque'):
         'Model form: one constant friction gives the force, and then 7 to 16 % too much torque at '
         'every point. The tool overstates the torque, or the friction it needs for the force, on '
         'this mill.',
-    ('N-05', 'measured_hz'):
-        'Missing or wrong input in the source is likely. The masses and stiffnesses the paper prints '
-        'do not give its own 285.8 Hz in our hands: worked out as six masses in a line they give '
-        '86.9, 132.8, 182.0, 306.3, 497.1 and 706.0 Hz. So the case cannot tell whether the tool\'s '
-        'stand model or the printed table is wrong.',
-    ('N-05', 'paper_hz'): 'See the row above: the printed table does not give the printed frequency.',
     ('N-06', 'modulus', '10 µm foil'):
         'Model form at low pressure: the source finds a constant stiffness of 140 MPa up to 1 MPa, '
         'the tool\'s law keeps falling. From 2 MPa up the two are close.',
@@ -369,8 +370,10 @@ FAULT_READINGS = {
                   'when the speed doubles puts both mill vibrations far down. Herringbone comes first '
                   'only because 5.35 mm is close to the contact length of the typical mill we had to '
                   'assume.',
-    ('F-03', ''): 'A hit, but not through the stand model: from the printed stand, with its own '
-                  'estimate of the strip, the tool computes 102 Hz. 290 Hz passes on the general range of 90 to 300 Hz, near its upper end.',
+    ('F-03', ''): 'A hit, but not through the stand model: for the typical sheet mill assumed here the '
+                  'tool computes 150 Hz. 290 Hz passes on the general range of 90 to 300 Hz, near its '
+                  'upper end. The strongest point, the speed margin, also comes from the assumed '
+                  'mill, not from the source.',
     ('F-07', 'holes'): 'Missing question: "follows the coil" is not asked for holes, so nothing '
                        'speaks for any of the six entries.',
     ('F-07', 'roll marks'): 'Level in points with herringbone, which is ahead on the reduction and '
@@ -432,8 +435,8 @@ def _table(head, rows):
 
 def _tally(rows):
     keys = [r['outcome'].split(':')[0] for r in rows]
-    if len(keys) == 1:
-        return keys[0]
+    if len(keys) == 1 or len({r['outcome'] for r in rows}) == 1 and ':' in rows[0]['outcome']:
+        return rows[0]['outcome']
     return ', '.join(f'{k} {keys.count(k)} of {len(keys)}' for k in ORDER + (NOT_RUNNABLE,)
                      if k in keys)
 
@@ -451,6 +454,25 @@ def _place_words(p):
     level = '' if p['level_from'] == p['level_to'] else (
         f', level with places {p["level_from"]} to {p["level_to"]}')
     return f'{p["title"]}: place {p["place"]}{level}'
+
+
+def _by_reading(rows, key, tail=''):
+    return '; '.join(f'{_span([r["readings"][i][key] for r in rows])}{tail} {x["words"]}'
+                     for i, x in enumerate(rows[0]['readings']))
+
+
+def _model_cell(rows, unit):
+    if not rows:
+        return '-'
+    if rows[0]['readings']:
+        return _by_reading(rows, 'model', f' {unit}')
+    return f'{_span([r["model"] for r in rows])} {unit}'.strip()
+
+
+def _ratio_cell(rows):
+    if not rows:
+        return '-'
+    return _by_reading(rows, 'ratio') if rows[0]['readings'] else _span([r['ratio'] for r in rows])
 
 
 def summary(results):
@@ -482,18 +504,27 @@ def render(results):
            'this page.',
            '- Nothing in the tool was changed to make a case pass. A miss stays a miss.',
            '- What a source does not give is assumed. Each assumption has a range, set before the '
-           'first run, and the page shows how far it moves the answer.',
+           'first run except for the strip width of N-02, and the page shows how far it moves the '
+           'answer.',
            '- Two set-ups were completed after the first run. N-04 is run as wide strip, because the '
            'tool refuses the narrow strip of the test. N-07 has a second comparison with an offset '
            'its authors print; the first comparison stays beside it.',
+           '- Two sources were read again after the first run. N-05 was withdrawn: its tables do not '
+           'give its own frequencies. In N-02 the strip width is not printed for the two tests, so '
+           'its force and torque are shown on both readings and settle nothing; comparisons that '
+           'need no width were added.',
            '- "Our reading" is our opinion on why a case missed. It is not a finding of the source.',
            '', '## In short', '']
     m = s['measured']
     out += [f'- Numbers against a measurement: {sum(m.values())} comparisons. Within: '
             f'{m.get(WITHIN, 0)}. Outside: {m.get(OUTSIDE, 0)}. Not decisive: '
             f'{m.get(NOT_DECISIVE, 0)}. Not runnable: {m.get(NOT_RUNNABLE, 0)}.',
-            '- They come from six papers, so rows of one paper are not independent; '
-            'the 12 rows of N-07 count twice, without and with an offset.']
+            f'- They come from {len({r["case"] for r in results["numbers"]})} papers, so rows of one '
+            'paper are not independent; the 12 rows of N-07 count twice, without and with an offset, '
+            'and the pressures of N-02 are three readings of one curve.',
+            f'- {sum(bool(r["readings"]) for r in results["numbers"])} of the "not decisive" are '
+            'open because of the source (force and torque of N-02), not '
+            'because of an assumption of ours.']
     f = s['faults']
     out += [f'- Faults: {len(results["faults"])} runs of {len(pc.FAULT_CASES)} cases. Confirmed cause '
             f'in the top three: {f.get(TOP_THREE, 0)}, of which '
@@ -514,9 +545,8 @@ def render(results):
         what = next((a.what for a in c.assumptions if a.key == name), '-')
         rows.append([cid, f'{c.source_id or "no id"}; {HOW[c.read_level]}',
                      f'{q.name} ({q.kind}), {series}, {len(g)} row{"s" if len(g) > 1 else ""}',
-                     f'{_span([r["published"] for r in g])} {q.unit}',
-                     f'{_span([r["model"] for r in ok])} {q.unit}' if ok else '-',
-                     _span([r['ratio'] for r in ok]) if ok else '-', _tally(g), what])
+                     f'{_span([r["published"] for r in g])} {q.unit}'.strip(),
+                     _model_cell(ok, q.unit), _ratio_cell(ok), _tally(g), what])
     out += _table(('case', 'source, how read', 'what is compared', 'published', 'model', 'ratio',
                    'outcome', 'assumption that matters most'), rows)
     out += ['### Our reading of the misses', '']
@@ -555,9 +585,11 @@ def render(results):
         q = next(q for q in by_id[r['case']].quantities if q.key == r['quantity'])
         ends = [x['model'] for x in r['sensitivity'] if x['assumption'] == r['matters_most']
                 and x['model'] is not None]
-        rows.append([r['case'], r['row'], q.key.replace('_', ' '), _n(r['published']), _n(r['model']),
+        rows.append([r['case'], r['row'], q.key.replace('_', ' '), _n(r['published']),
+                     _by_reading([r], 'model') if r['readings'] else _n(r['model']),
+                     _by_reading([r], 'ratio') if r['readings'] else
                      '-' if r['ratio'] is None else f'{r["ratio"]:.2f}', r['outcome'],
-                     _span(ends + [r['model']]) + f' {q.unit}' if ends else '-'])
+                     f'{_span(ends + [r["model"]])} {q.unit}'.strip() if ends else '-'])
     out += _table(('case', 'row', 'quantity', 'published', 'model', 'ratio', 'outcome',
                    'model over that range'), rows)
     out += ['## Faults with a confirmed cause', '',

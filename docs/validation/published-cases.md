@@ -7,14 +7,16 @@ This page runs the tool on cases other people published: measured passes on othe
 - What it is: agreement with published cases, on other mills, alloys and decades.
 - What it is not: agreement with your mill. No trust level in the app changes because of this page.
 - Nothing in the tool was changed to make a case pass. A miss stays a miss.
-- What a source does not give is assumed. Each assumption has a range, set before the first run, and the page shows how far it moves the answer.
+- What a source does not give is assumed. Each assumption has a range, set before the first run except for the strip width of N-02, and the page shows how far it moves the answer.
 - Two set-ups were completed after the first run. N-04 is run as wide strip, because the tool refuses the narrow strip of the test. N-07 has a second comparison with an offset its authors print; the first comparison stays beside it.
+- Two sources were read again after the first run. N-05 was withdrawn: its tables do not give its own frequencies. In N-02 the strip width is not printed for the two tests, so its force and torque are shown on both readings and settle nothing; comparisons that need no width were added.
 - "Our reading" is our opinion on why a case missed. It is not a finding of the source.
 
 ## In short
 
-- Numbers against a measurement: 77 comparisons. Within: 4. Outside: 58. Not decisive: 15. Not runnable: 0.
-- They come from six papers, so rows of one paper are not independent; the 12 rows of N-07 count twice, without and with an offset.
+- Numbers against a measurement: 84 comparisons. Within: 6. Outside: 57. Not decisive: 21. Not runnable: 0.
+- They come from 5 papers, so rows of one paper are not independent; the 12 rows of N-07 count twice, without and with an offset, and the pressures of N-02 are three readings of one curve.
+- 4 of the "not decisive" are open because of the source (force and torque of N-02), not because of an assumption of ours.
 - Faults: 18 runs of 15 cases. Confirmed cause in the top three: 10, of which 1 by the order of the list only. Listed lower: 2. No answer speaks for it: 1. No entry in the tool: 5.
 
 ## Numbers
@@ -27,16 +29,25 @@ Ratio is model over published value. "Within" means inside the uncertainty of th
 | N-01 | AS-SUT89; full text, the parts named | the same film by the thesis's own theory (published model value), strip of 2.4 mm, 9 rows | 0.38 to 9.22 µm | 0.386 to 19.8 µm | 1.02 to 2.14 | within 2 of 9, not decisive 3 of 9, outside 4 of 9 | oil temperature at the inlet minus the printed roll temperature |
 | N-01 | AS-SUT89; full text, the parts named | mean oil film at the bite entry (measured), strip of 0.43 mm, 20 rows | 0.61 to 4.94 µm | 1.11 to 24.3 µm | 1.08 to 5.46 | within 1 of 20, outside 19 of 20 | inlet heating factor of the tool (0 off, 1 on) |
 | N-01 | AS-SUT89; full text, the parts named | the same film by the thesis's own theory (published model value), strip of 0.43 mm, 20 rows | 1.01 to 9.22 µm | 1.11 to 24.3 µm | 0.866 to 2.64 | within 1 of 20, not decisive 3 of 20, outside 16 of 20 | inlet heating factor of the tool (0 off, 1 on) |
-| N-02 | AS-LIU02; research note of this repository | roll force (measured), lubricated, 1 row | 179 kN | 356 kN | 1.99 | outside | flow stress over the printed law |
-| N-02 | AS-LIU02; research note of this repository | roll torque (measured), lubricated, 1 row | 1.49 kN m | 3.38 kN m | 2.26 | outside | rolls the printed torque is for |
-| N-02 | AS-LIU02; research note of this repository | roll force (measured), dry, 1 row | 160 kN | 290 kN | 1.81 | outside | flow stress over the printed law |
-| N-02 | AS-LIU02; research note of this repository | roll torque (measured), dry, 1 row | 1.23 kN m | 2.12 kN m | 1.72 | not decisive | rolls the printed torque is for |
+| N-02 | AS-LIU02; full text, the parts named | roll force (measured), lubricated, 1 row | 179 kN | 356 kN at 100 mm; 178 kN at 50 mm | 1.99 at 100 mm; 0.994 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | width of strip the printed force and torque belong to |
+| N-02 | AS-LIU02; full text, the parts named | roll torque, both rolls (measured), lubricated, 1 row | 1.49 kN m | 3.38 kN m at 100 mm; 1.69 kN m at 50 mm | 2.26 at 100 mm; 1.13 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | width of strip the printed force and torque belong to |
+| N-02 | AS-LIU02; full text, the parts named | torque over force times contact length (needs no width) (measured), lubricated, 1 row | 0.825 | 0.939 | 1.14 | outside | which of the three measured frictions (0 roll marks, 1 velocimeter, 2 sensor roll) |
+| N-02 | AS-LIU02; full text, the parts named | mean pressure in the bite, by the pin (measured), lubricated, 1 row | 305 MPa | 338 MPa | 1.11 | not decisive | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | highest pressure in the bite, by the pin (measured), lubricated, 1 row | 340 MPa | 379 MPa | 1.11 | not decisive | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | pressure at the bite entry, by the pin (measured), lubricated, 1 row | 228 MPa | 324 MPa | 1.42 | outside | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | mean pressure in the bite, the author's calculation (published model value), lubricated, 1 row | 338 MPa | 338 MPa | 1 | within | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | highest pressure in the bite, the author's calculation (published model value), lubricated, 1 row | 390 MPa | 379 MPa | 0.971 | within | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | roll force (measured), dry, 1 row | 160 kN | 290 kN at 100 mm; 145 kN at 50 mm | 1.81 at 100 mm; 0.907 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | width of strip the printed force and torque belong to |
+| N-02 | AS-LIU02; full text, the parts named | roll torque, both rolls (measured), dry, 1 row | 1.23 kN m | 2.12 kN m at 100 mm; 1.06 kN m at 50 mm | 1.72 at 100 mm; 0.86 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | width of strip the printed force and torque belong to |
+| N-02 | AS-LIU02; full text, the parts named | torque over force times contact length (needs no width) (measured), dry, 1 row | 0.981 | 0.93 | 0.948 | within | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | mean pressure in the bite, by the pin (measured), dry, 1 row | 338 MPa | 350 MPa | 1.04 | within | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | highest pressure in the bite, by the pin (measured), dry, 1 row | 366 MPa | 407 MPa | 1.11 | not decisive | which of the three measured frictions (0 roll marks, 1 velocimeter, 2 sensor roll) |
+| N-02 | AS-LIU02; full text, the parts named | pressure at the bite entry, by the pin (measured), dry, 1 row | 261 MPa | 307 MPa | 1.18 | outside | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | mean pressure in the bite, the author's calculation (published model value), dry, 1 row | 366 MPa | 350 MPa | 0.956 | within | flow stress over the printed law |
+| N-02 | AS-LIU02; full text, the parts named | highest pressure in the bite, the author's calculation (published model value), dry, 1 row | 444 MPa | 407 MPa | 0.917 | within | which of the three measured frictions (0 roll marks, 1 velocimeter, 2 sensor roll) |
 | N-04 | AS-SKL18; full text, the parts named | torque of both rolls per width (measured), 20 % reduction, 3 rows | 10.5 to 11.7 N m/mm | 12.1 to 12.5 N m/mm | 1.07 to 1.16 | not decisive 2 of 3, outside 1 of 3 | force over the printed surface |
 | N-04 | AS-SKL18; full text, the parts named | torque of both rolls per width (measured), 40 % reduction, 3 rows | 21.5 to 23.9 N m/mm | 23.6 to 26.9 N m/mm | 1.1 to 1.12 | outside 3 of 3 | force over the printed surface |
 | N-04 | AS-SKL18; full text, the parts named | torque of both rolls per width (measured), 60 % reduction, 3 rows | 38.7 to 42.4 N m/mm | 42.1 to 48.9 N m/mm | 1.09 to 1.15 | not decisive 1 of 3, outside 2 of 3 | force over the printed surface |
-| N-05 | no id; full text, the parts named | work-roll vibration, gap opening and closing (measured), stand, 1 row | 290 Hz | 146 Hz | 0.502 | outside | the one housing spring of the tool |
-| N-05 | no id; full text, the parts named | the paper's second mode, computed by its authors (published model value), stand, 1 row | 286 Hz | 146 Hz | 0.51 | outside | the one housing spring of the tool |
-| N-05 | no id; full text, the parts named | the mode with the work rolls against each other, worked out by us from the masses and stiffnesses printed in the paper (published model value), stand, 1 row | 706 Hz | 706 Hz | 1 | within | the one housing spring of the tool |
 | N-06 | no id; full text, the parts named | radial stack modulus (measured), 10 µm foil, 5 rows | 140 to 330 MPa | 76.5 to 329 MPa | 0.546 to 0.996 | within 1 of 5, not decisive 2 of 5, outside 2 of 5 | which fit of the tool's 13 µm source (0 the 5.7 mm stack the tool uses, 1 the 54 mm stack) |
 | N-06 | no id; full text, the parts named | radial stack modulus (measured), 35 µm foil, 5 rows | 170 to 896 MPa | 76.5 to 329 MPa | 0.367 to 0.675 | outside 5 of 5 | which fit of the tool's 13 µm source (0 the 5.7 mm stack the tool uses, 1 the 54 mm stack) |
 | N-07 | BM-DALARNA-2011; full text, the parts named | exit gauge above the set gap, against force / modulus (measured), dry run 4, 12 rows | 0.12 to 0.522 mm | 0.0384 to 0.326 mm | 0.32 to 0.624 | outside 12 of 12 | the one mill modulus the tool takes |
@@ -46,11 +57,13 @@ Ratio is model over published value. "Within" means inside the uncertainty of th
 
 - N-01, mean oil film at the bite entry: Two things. The tool takes the inlet as a straight wedge. That holds while the film is thin beside half the draft; here it is up to 2.4 times half the draft, and the thesis itself says the roll curve matters then. On the 0.43 mm strip the film measured is also well below the thesis's own theory, by a factor 1.25 to 2.1. A foil-mill film is a small part of the draft, so the first point should matter less there; the second is open.
 - N-01, the same film by the thesis's own theory: Same oil, same gauges, two formulas: the tool's has no roll curve and no shortage of oil, the thesis's has both. They are close at low speed and part as the film grows.
-- N-02, roll force: The printed force looks doubtful, not only the model. Spread over the contact it gives a mean pressure of 177 and 204 MPa, below the strip's own plane-strain yield stress of 324 and 307 MPa, which no roll-gap model can return. If the strip had been 50 mm wide, not 100 mm, the force ratios would be 0.99 and 0.91. The thesis tables must be looked at again before this case counts for or against the tool.
-- N-02, roll torque: Same doubt as the force. Read as the torque of one roll, or as both rolls on 50 mm strip, the ratios would be 1.13 and 0.86.
+- N-02, roll force: Not a verdict on the tool. The table does not fit the rest of its own thesis: on 100 mm the printed force is a mean pressure of 177 and 204 MPa, while the thesis's own pressure curves for the same two tests have means of about 305 to 370 MPa. The table fits about half the system: a strip of about 50 mm, or one of two load cells. The thesis does not say which.
+- N-02, roll torque, both rolls: Same doubt as the force: both rolls on about 50 mm, or one roll on 100 mm.
+- N-02, torque over force times contact length (needs no width), lubricated: Model form, as in N-04: for the force it gives, the tool gives 14 % too much torque. This needs no width, but it takes the printed force and torque as belonging to the same half.
+- N-02, mean pressure in the bite, by the pin, lubricated: Close to the limit: 11 % above the pin, which the thesis says reads low near the exit, and equal to the author's own calculation.
+- N-02, highest pressure in the bite, by the pin: The tool has a pressure peak that the pin does not show; the author's own calculation has it too, and higher. The thesis says the pin reads low near the exit.
+- N-02, pressure at the bite entry, by the pin: Model form: the tool takes one mean yield stress for the whole bite, so it starts too high at the entry, where the strip has not hardened yet. The mean over the bite is close.
 - N-04, torque of both rolls per width: Model form: one constant friction gives the force, and then 7 to 16 % too much torque at every point. The tool overstates the torque, or the friction it needs for the force, on this mill.
-- N-05, work-roll vibration, gap opening and closing: Missing or wrong input in the source is likely. The masses and stiffnesses the paper prints do not give its own 285.8 Hz in our hands: worked out as six masses in a line they give 86.9, 132.8, 182.0, 306.3, 497.1 and 706.0 Hz. So the case cannot tell whether the tool's stand model or the printed table is wrong.
-- N-05, the paper's second mode, computed by its authors: See the row above: the printed table does not give the printed frequency.
 - N-06, radial stack modulus, 10 µm foil: Model form at low pressure: the source finds a constant stiffness of 140 MPa up to 1 MPa, the tool's law keeps falling. From 2 MPa up the two are close.
 - N-06, radial stack modulus, 35 µm foil: Outside the law's scope: the tool uses it from 9 to 20 µm and flags other gauges. The case shows the flag is needed: a 35 µm stack is 1.5 to 2.7 times stiffer.
 - N-07, exit gauge above the set gap, against force / modulus: Model form: a mill is soft at low force and stiffens. One modulus from zero force gives a third to two thirds of the real stretch. The tool is safe for small changes about a working force, not for setting a gap from zero.
@@ -69,14 +82,16 @@ Not entered: Tables 5.1a and 5.1b (rough roll or rough strip, lead): the tool's 
 | inlet heating factor of the tool (0 off, 1 on) | 0 | 0 to 1 | the tool's case default is off; the thesis finds its own factor mostly above 0.95 | tool default | -22.4 to +0.0 % |
 | plane-strain yield stress | 85 MPa | 76.5 to 93.5 MPa | printed as 1.15 times the 0.2 % proof stress; ±10 % because no scatter is given | source | -1.6 to +2.1 % |
 
-**N-02. Roll force and torque at a measured friction, 5052-H34, two-high laboratory mill.** Liu Y.J. (2002) Friction at strip-roll interface in cold rolling, PhD thesis, University of Wollongong, https://ro.uow.edu.au/theses/1827. Read: Tables 5.1 and 5.2 through the repository's note (page images read there); the flow law and section 5.3 seen again in a text rendering. Numbers from: Tables 5.1 and 5.2, p. 138; flow law eq. 5-3, p. 124. Uncertainty: not stated by the source; the 10 % agreement band of the benchmarks stands in.
+**N-02. Roll force, torque and bite pressure at a measured friction, 5052-H34, two-high laboratory mill.** Liu Y.J. (2002) Friction at strip-roll interface in cold rolling, PhD thesis, University of Wollongong, https://ro.uow.edu.au/theses/1827. Read: Tables 5.1 and 5.2 and figures 5.12 and 5.13 on the page images; the text on widths and load cells (sections 4.4, 4.5) by the notes. Numbers from: Tables 5.1 and 5.2, p. 138; figures 5.12 and 5.13, p. 137 and 138; flow law eq. 5-3, p. 124. Uncertainty: not stated by the source; the 10 % agreement band of the benchmarks stands in; pressures read off the page images to within 20 MPa (4 to 9 %), the error of the pin not stated; the 10 % agreement band of the benchmarks stands in.
+
+Run: The model is worked out per metre of width and scaled, because it refuses a 50 mm strip of this gauge (it asks for at least 20 gauges). "At 50 mm" is also what a 100 mm strip gives if the table reports one of the two load cells and the torque of one roll: the numbers cannot tell the two apart. Force and torque read "not decisive" because of the source, whatever their ratios. The torque over force times contact length is the same on either reading; the contact length is that of a round roll, for the table and for the model.
 
 Not entered: The speed series of 6060-T5: the exit gauge per test is not printed.
 
 | assumption | value | range | why | from | moves the model by (all rows) |
 |---|---|---|---|---|---|
-| which of the three measured frictions (0 roll marks, 1 velocimeter, 2 sensor roll) | 1 | 0 to 2 | the thesis measured friction three ways | source | -2.2 to +3.3 % |
-| rolls the printed torque is for | 2 rolls | 1 to 2 rolls | not stated at the table; the notes read it as both rolls, the thesis computes its own torque per roll | research notes | -50.0 to +0.0 % |
+| width of strip the printed force and torque belong to | 0.1 m | 0.05 to 0.1 m | not printed for these tests: 100 mm is the general description of the specimens, about 50 mm is inferred from the thesis's own pressure curves | research notes | -50.0 to +0.0 % |
+| which of the three measured frictions (0 roll marks, 1 velocimeter, 2 sensor roll) | 1 | 0 to 2 | the thesis measured friction three ways | source | -3.7 to +5.9 % |
 | flow stress over the printed law | 1 | 0.95 to 1.05 | the author took the law from an earlier paper, not from this strip | our choice | -5.3 to +5.4 % |
 | Young modulus of the rolls | 210000 MPa | 200000 to 220000 MPa | steel rolls, constants not found | research notes | -0.3 to +0.3 % |
 
@@ -92,14 +107,6 @@ Not entered: Friction: the paper prints no measured curve, so force alone tests 
 | widening of the 25 mm strip in the pass | 0 | 0 to 0.05 | narrow strip, widening not reported | our choice | +0.0 to +1.1 % |
 | flow stress over the printed law | 1 | 0.95 to 1.05 | compression test of the same alloy, no scatter given | our choice | -0.7 to +0.8 % |
 | Young modulus of the rolls | 210000 MPa | 200000 to 220000 MPa | the authors' own model value | source | -0.4 to +0.4 % |
-
-**N-05. Vibration frequency of an 1850 mm four-high aluminium cold mill.** Wang Q., Zhang Q., Cui M., Wang H. (2021) dynamic characteristics and mechanism of a 1850 four-high aluminium strip cold mill (in Chinese), J. Vibration, Measurement & Diagnosis 41(5), https://zdcs.nuaa.edu.cn/zdcsyzd/article/pdf/202105023. Read: Tables 1 to 5 and sections 1 to 3 in the text layer. Numbers from: Table 2 (masses), Table 3 (stiffnesses), Table 4 (frequencies), text (290 Hz). Uncertainty: spectra; not stated by the source; the 10 % agreement band of the benchmarks stands in; not stated by the source; the 10 % agreement band of the benchmarks stands in.
-
-Not entered: The force column of Table 1 (warning list). The speed at which vibration starts: roll diameters, tensions and friction are not given.
-
-| assumption | value | range | why | from | moves the model by (all rows) |
-|---|---|---|---|---|---|
-| the one housing spring of the tool | 33467 kN/mm | 33467 to 53600 kN/mm | the paper has a housing mass between two springs: both springs in line, or the housing standing still | research notes | +0.0 to +11.8 % |
 
 **N-06. Stiffness of a stack of 8011 foil, 10 µm and 35 µm.** Materna A., Ondráček J., Karlík M., Cieslar M. (2018) A numerical investigation of the effect of aluminum sheet thickness on wound roll stresses, 16th Int. Aluminum Alloys Conference, ISBN 978-1-926872-41-4. Read: whole paper; Table 1 checked, its operators are as the notes placed them. Numbers from: Table 1 (laws fitted by the authors to stack compression tests). Uncertainty: not stated by the source; the 10 % agreement band of the benchmarks stands in.
 
@@ -183,10 +190,22 @@ The last column gives the model at the two ends of the assumption that moves it 
 | N-01 | 0.432 to 0.385 mm, 0.92 m/s, 19 °C | theory | 8.22 | 15.5 | 1.89 | outside | 12.4 to 15.5 µm |
 | N-01 | 0.432 to 0.375 mm, 0.92 m/s, 19 °C | film | 3.62 | 13.9 | 3.85 | outside | 11.1 to 13.9 µm |
 | N-01 | 0.432 to 0.375 mm, 0.92 m/s, 19 °C | theory | 7.28 | 13.9 | 1.91 | outside | 11.1 to 13.9 µm |
-| N-02 | lubricated, 3.080 to 2.172 mm | force | 179 | 356 | 1.99 | outside | 337 to 375 kN |
-| N-02 | lubricated, 3.080 to 2.172 mm | torque | 1.49 | 3.38 | 2.26 | outside | 1.69 to 3.38 kN m |
-| N-02 | dry, 3.094 to 2.546 mm | force | 160 | 290 | 1.81 | outside | 275 to 306 kN |
-| N-02 | dry, 3.094 to 2.546 mm | torque | 1.23 | 2.12 | 1.72 | not decisive | 1.06 to 2.12 kN m |
+| N-02 | lubricated, 3.080 to 2.172 mm | force | 179 | 356 at 100 mm; 178 at 50 mm | 1.99 at 100 mm; 0.994 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | 178 to 356 kN |
+| N-02 | lubricated, 3.080 to 2.172 mm | torque | 1.49 | 3.38 at 100 mm; 1.69 at 50 mm | 2.26 at 100 mm; 1.13 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | 1.69 to 3.38 kN m |
+| N-02 | lubricated, 3.080 to 2.172 mm | lever | 0.825 | 0.939 | 1.14 | outside | 0.935 to 0.943 |
+| N-02 | lubricated, 3.080 to 2.172 mm | mean pressure | 305 | 338 | 1.11 | not decisive | 321 to 355 MPa |
+| N-02 | lubricated, 3.080 to 2.172 mm | top pressure | 340 | 379 | 1.11 | not decisive | 359 to 398 MPa |
+| N-02 | lubricated, 3.080 to 2.172 mm | entry pressure | 228 | 324 | 1.42 | outside | 307 to 340 MPa |
+| N-02 | lubricated, 3.080 to 2.172 mm | mean pressure theory | 338 | 338 | 1.00 | within | 321 to 355 MPa |
+| N-02 | lubricated, 3.080 to 2.172 mm | top pressure theory | 390 | 379 | 0.97 | within | 359 to 398 MPa |
+| N-02 | dry, 3.094 to 2.546 mm | force | 160 | 290 at 100 mm; 145 at 50 mm | 1.81 at 100 mm; 0.907 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | 145 to 290 kN |
+| N-02 | dry, 3.094 to 2.546 mm | torque | 1.23 | 2.12 at 100 mm; 1.06 at 50 mm | 1.72 at 100 mm; 0.86 at 50 mm | not decisive: the source does not fix the width or which load cell the table reports | 1.06 to 2.12 kN m |
+| N-02 | dry, 3.094 to 2.546 mm | lever | 0.981 | 0.93 | 0.95 | within | 0.927 to 0.933 |
+| N-02 | dry, 3.094 to 2.546 mm | mean pressure | 338 | 350 | 1.04 | within | 332 to 368 MPa |
+| N-02 | dry, 3.094 to 2.546 mm | top pressure | 366 | 407 | 1.11 | not decisive | 392 to 431 MPa |
+| N-02 | dry, 3.094 to 2.546 mm | entry pressure | 261 | 307 | 1.18 | outside | 292 to 322 MPa |
+| N-02 | dry, 3.094 to 2.546 mm | mean pressure theory | 366 | 350 | 0.96 | within | 332 to 368 MPa |
+| N-02 | dry, 3.094 to 2.546 mm | top pressure theory | 444 | 407 | 0.92 | within | 392 to 431 MPa |
 | N-04 | 20 % reduction, 23.4 rpm (0.18 m/s) | torque | 11.7 | 12.5 | 1.07 | not decisive | 12 to 13.1 N m/mm |
 | N-04 | 20 % reduction, 62.35 rpm (0.49 m/s) | torque | 11.1 | 12.1 | 1.09 | not decisive | 11.5 to 12.6 N m/mm |
 | N-04 | 20 % reduction, 101.3 rpm (0.80 m/s) | torque | 10.5 | 12.2 | 1.16 | outside | 11.7 to 12.8 N m/mm |
@@ -196,9 +215,6 @@ The last column gives the model at the two ends of the assumption that moves it 
 | N-04 | 60 % reduction, 23.4 rpm (0.18 m/s) | torque | 42.4 | 48.9 | 1.15 | outside | 46.8 to 50.9 N m/mm |
 | N-04 | 60 % reduction, 62.35 rpm (0.49 m/s) | torque | 40.5 | 45.1 | 1.11 | outside | 43.2 to 46.9 N m/mm |
 | N-04 | 60 % reduction, 101.3 rpm (0.80 m/s) | torque | 38.7 | 42.1 | 1.09 | not decisive | 40.4 to 43.8 N m/mm |
-| N-05 | stand of Tables 2 and 3 | measured hz | 290 | 146 | 0.50 | outside | 146 to 163 Hz |
-| N-05 | stand of Tables 2 and 3 | paper hz | 286 | 146 | 0.51 | outside | 146 to 163 Hz |
-| N-05 | stand of Tables 2 and 3 | chain hz | 706 | 706 | 1.00 | within | 706 Hz |
 | N-06 | 10 µm at 0.5 MPa | modulus | 140 | 76.5 | 0.55 | outside | 76.5 to 81.5 MPa |
 | N-06 | 10 µm at 1 MPa | modulus | 140 | 115 | 0.82 | outside | 113 to 115 MPa |
 | N-06 | 10 µm at 2 MPa | modulus | 207 | 191 | 0.92 | within | 175 to 191 MPa |
@@ -265,7 +281,7 @@ In brackets: A a change was made and the fault went; B a measurement found the c
 
 - F-01: No entry for an intermediate roll. What the case could still test fails: with marks back after every roll change the tool puts a mill vibration first, not a pattern from the roll grinder. It has no spacing or grinder data to go on.
 - F-02: No entry for a side support roll. The rule under test works: a spacing that stays when the speed doubles puts both mill vibrations far down. Herringbone comes first only because 5.35 mm is close to the contact length of the typical mill we had to assume.
-- F-03: A hit, but not through the stand model: from the printed stand, with its own estimate of the strip, the tool computes 102 Hz. 290 Hz passes on the general range of 90 to 300 Hz, near its upper end.
+- F-03: A hit, but not through the stand model: for the typical sheet mill assumed here the tool computes 150 Hz. 290 Hz passes on the general range of 90 to 300 Hz, near its upper end. The strongest point, the speed margin, also comes from the assumed mill, not from the source.
 - F-07, holes: Missing question: "follows the coil" is not asked for holes, so nothing speaks for any of the six entries.
 - F-07, roll marks: Level in points with herringbone, which is ahead on the reduction and oil film of the typical foil mill, not on anything seen.
 - F-08: Not evidence that the tool finds such faults: the entry for residue from the oil was written after this case and from the same source. It stands level with three others: the look is the only answer that speaks for it.
@@ -282,7 +298,7 @@ In brackets: A a change was made and the fault went; B a measurement found the c
 |---|---|---|---|---|---|---|---|
 | F-01 | Chatter marks, six-high mill: rolls marked in the roll grinder. https://www.vibremo.com/post/marked-rolls-in-cold-rolling-mill and its two follow-up pages (2024-12 to 2025-04) | vendor or trade page: all three pages, by the notes | aluminium strip, six-high cold mill | flat steady rests in place of curved ones: rolls ground afterwards showed no marks | fair as a story; no number is published (no spacing, frequency or roll size) | spacing, faces and frequency are not given | nothing |
 | F-02 | Marks across the strip, cluster mill: worn side support rolls. Papini S., Valigi M.C. (2016) Diagnostyka 17(4), and companion paper, https://bibliotekanauki.pl/articles/329438.pdf | extract: both papers, by the notes | metal strip, S6-high cluster mill | the marks went when the cassettes were replaced; the spectra show no peak afterwards | fair for the rule "spacing fixed when the speed changes"; the mill type is outside the tool | the spacing is computed from the two printed frequencies; the roll diameters are not given | strip speed 40 m/min |
-| F-03 | Vertical vibration of an aluminium four-high mill at 290 Hz. Wang Q., Zhang Q., Cui M., Wang H. (2021) dynamic characteristics and mechanism of a 1850 four-high aluminium strip cold mill (in Chinese), J. Vibration, Measurement & Diagnosis 41(5), https://zdcs.nuaa.edu.cn/zdcsyzd/article/pdf/202105023 | full text, the parts named: Tables 1 to 5 and sections 1 to 3 in the text layer | 3A21 and 5B05 strip, 1680 mm, 1850 mm four-high cold mill | the measured frequency matches the second mode of the paper's stand model; it depends on speed, tension and oil. No remedy was tried | fair | thickness variation is stated, not measured; no mark spacing is given | entry gauge 1.76 mm (Table 1, first row); exit gauge 1.36 mm; width 1680 mm; 750 m/min, the middle test speed; work-roll mass 9.8 t; backup-roll mass 93.6 t; k3; k1 and k2 in line |
+| F-03 | Vertical vibration of an aluminium four-high mill at 290 Hz. Wang Q., Zhang Q., Cui M., Wang H. (2021) dynamic characteristics and mechanism of a 1850 four-high aluminium strip cold mill (in Chinese), J. Vibration, Measurement & Diagnosis 41(5), https://zdcs.nuaa.edu.cn/zdcsyzd/article/pdf/202105023 | full text, the parts named: Tables 1 to 5 and sections 1 to 3 in the text layer | 3A21 and 5B05 strip, 1680 mm, 1850 mm four-high cold mill | the paper measures a peak at 290 Hz, reports it at every speed, and finds it stronger with speed and entry tension and weaker with oil. The match with a stand model that the paper also gives is not counted: that model does not follow from its own tables (N-05). No remedy was tried | fair | thickness variation is stated, not measured; no mark spacing is given; the printed masses and stiffnesses of the stand are not used (N-05) | entry gauge 1.76 mm (Table 1, first row); exit gauge 1.36 mm; width 1680 mm; 750 m/min, the middle test speed |
 | F-04 | Mill lines along the strip after going from narrow to wide. Mansell M. (2007) PhD thesis, University of Technology Sydney, http://hdl.handle.net/10453/44028 | research note of this repository: the repository's note | 1145 foil, foil mill | plant practice (roll change, wide-to-narrow order), no documented trial | weak: the decisive answers are nearly the cause itself | positions and widths are not given | nothing |
 | F-05 | Herringbone when the oil runs warm. Mansell M. (2007) PhD thesis, University of Technology Sydney, http://hdl.handle.net/10453/44028 | research note of this repository: the repository's note | 1145 foil, foil mill | the plant's temperature window (38 to 42 °C), which moved when the additive was raised | partly: the plant's main clue, oil temperature, is not a question of the tool | the notes write "transverse, chevron": the tool has one field with one value for it, chevron; oil temperature cannot be answered as an observation | nothing |
 | F-06 | Pinholes in battery pouch foil. Zhang K. et al. (2025) Coatings 15(4):472, https://doi.org/10.3390/coatings15040472 | extract: abstract, methods, sections 3.1 and 4.2, by the notes | 8021 foil, tens of µm | better melt filters, oil filter cloth and mill enclosure: 70 down to at most 1 per 10⁴ m² | weak: the one answer, a particle at the hole, is nearly the cause | hole size, gauge trend and doubling are not given | nothing |
@@ -323,6 +339,7 @@ In brackets: A a change was made and the fault went; B a measurement found the c
 
 | case | why |
 |---|---|
+| N-05 | Vibration frequency of an 1850 mm four-high aluminium cold mill: the source is inconsistent with itself: its tables do not give its own frequencies. Its printed masses and stiffnesses, six masses in a line, give 86.9, 132.8, 182.0, 306.3, 497.1 and 706.0 Hz; it prints 73.9, 285.8, 372.3, 556.7, 624.6 and 714.7 Hz. The same calculation gives the six printed frequencies of a second paper (2006, a 2030 mm mill). So the stand model of the tool is not checked by any case here. The measured 290 Hz stays as an observation in F-03 |
 | C-1 | Force drop once per backup-roll turn: steel on a hot mill: the size does not carry over (used as fault case F-14) |
 | C-2 | Fast vibration with a printed mark spacing: a six-high steel mill the stand model does not describe; the authors call the 12 mm marks "very indistinct" and confirm no cause |
 
@@ -353,6 +370,7 @@ No usable published case was found for:
 - Flatness measured together with the settings that produced it.
 - Thermal crown measured on an aluminium cold or foil mill.
 - The speed at which chatter starts on an aluminium mill, with the pass inputs.
+- The vibration frequencies of a stand against its own masses and stiffnesses: the one aluminium case (N-05) is withdrawn.
 - Winding stress or pressure between laps measured in an aluminium coil.
 - Residual oil on the strip, and oil film at foil speed in a kerosene-type oil.
 - Exit gauge response on a production mill.

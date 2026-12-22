@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LETTER = {chk.WITHIN: 'W', chk.OUTSIDE: 'O', chk.NOT_DECISIVE: 'N'}
 
 # recorded 2026-12-22 on b1ca049: outcome per row (W within, O outside, N not decisive) and the
-# ratio model / published
+# ratio model / published. The same day, after both sources were read again: N-05 withdrawn, force
+# and torque of N-02 open because of the source, the width-free comparisons of N-02 added.
 NUMBERS = {
     ('N-01', 'film', 'strip of 2.4 mm'): ('WONOOOONN', (
         0.9414, 1.3898, 1.0153, 0.8041, 2.2182, 1.7642, 2.4257, 1.1138, 0.8625)),
@@ -35,26 +36,44 @@ NUMBERS = {
     ('N-01', 'theory', 'strip of 0.43 mm'): ('OOOOONNOOWNOOOOOOOOO', (
         1.4348, 2.6368, 1.6678, 1.1990, 1.2613, 0.8657, 1.1596, 1.4839, 1.3442, 1.0969, 1.1373,
         1.2507, 1.7350, 1.7154, 1.8121, 1.9297, 1.8504, 1.7303, 1.8880, 1.9121)),
-    ('N-02', 'force', 'lubricated'): ('O', (
+    ('N-02', 'force', 'lubricated'): ('N', (
         1.9886,)),
-    ('N-02', 'torque', 'lubricated'): ('O', (
+    ('N-02', 'torque', 'lubricated'): ('N', (
         2.2645,)),
-    ('N-02', 'force', 'dry'): ('O', (
+    ('N-02', 'lever', 'lubricated'): ('O', (
+        1.1388,)),
+    ('N-02', 'mean_pressure', 'lubricated'): ('N', (
+        1.1091,)),
+    ('N-02', 'top_pressure', 'lubricated'): ('N', (
+        1.1134,)),
+    ('N-02', 'entry_pressure', 'lubricated'): ('O', (
+        1.4197,)),
+    ('N-02', 'mean_pressure_theory', 'lubricated'): ('W', (
+        1.0000,)),
+    ('N-02', 'top_pressure_theory', 'lubricated'): ('W', (
+        0.9706,)),
+    ('N-02', 'force', 'dry'): ('N', (
         1.8141,)),
     ('N-02', 'torque', 'dry'): ('N', (
         1.7205,)),
+    ('N-02', 'lever', 'dry'): ('W', (
+        0.9484,)),
+    ('N-02', 'mean_pressure', 'dry'): ('W', (
+        1.0367,)),
+    ('N-02', 'top_pressure', 'dry'): ('N', (
+        1.1125,)),
+    ('N-02', 'entry_pressure', 'dry'): ('O', (
+        1.1760,)),
+    ('N-02', 'mean_pressure_theory', 'dry'): ('W', (
+        0.9560,)),
+    ('N-02', 'top_pressure_theory', 'dry'): ('W', (
+        0.9171,)),
     ('N-04', 'torque', '20 % reduction'): ('NNO', (
         1.0661, 1.0893, 1.1590)),
     ('N-04', 'torque', '40 % reduction'): ('OOO', (
         1.1220, 1.0971, 1.1011)),
     ('N-04', 'torque', '60 % reduction'): ('OON', (
         1.1534, 1.1135, 1.0891)),
-    ('N-05', 'measured_hz', 'stand'): ('O', (
-        0.5024,)),
-    ('N-05', 'paper_hz', 'stand'): ('O', (
-        0.5098,)),
-    ('N-05', 'chain_hz', 'stand'): ('W', (
-        0.9998,)),
     ('N-06', 'modulus', '10 µm foil'): ('OOWNN', (
         0.5464, 0.8196, 0.9248, 0.9720, 0.9956)),
     ('N-06', 'modulus', '35 µm foil'): ('OOOOO', (
@@ -138,20 +157,20 @@ class Data(unittest.TestCase):
                          [f'N-{i:02d}' for i in range(1, 14)] + ['C-1', 'C-2'])
         self.assertEqual([c.id for c in pc.FAULT_CASES], [f'F-{i:02d}' for i in range(1, 16)])
         self.assertEqual({c.id for c in pc.NUMBER_CASES if c.status == pc.ENTERED},
-                         {'N-01', 'N-02', 'N-04', 'N-05', 'N-06', 'N-07'})
+                         {'N-01', 'N-02', 'N-04', 'N-06', 'N-07'})
         self.assertEqual({c.id for c in pc.NUMBER_CASES if c.carry_over}, {'C-1', 'C-2'})
         self.assertEqual({c.id for c in pc.FAULT_CASES if c.carry_over}, {'F-13', 'F-14'})
 
     def test_validate_refuses_broken_cases(self):
-        n5 = pc.number_case('N-05')
-        a = n5.assumptions[0]
+        n7 = pc.number_case('N-07')
+        a = n7.assumptions[0]
         broken = (
-            replace(n5, reason=''), replace(n5, read_level='X'), replace(n5, status='done'),
-            replace(n5, assumptions=()),
-            replace(n5, assumptions=(replace(a, low=a.value, high=a.value),)),
-            replace(n5, assumptions=(replace(a, why=''),)),
-            # the force column of the 1850 mm mill paper is on the warning list
-            replace(n5, quantities=(replace(n5.quantities[0], key='force'),)))
+            replace(n7, reason=''), replace(n7, read_level='X'), replace(n7, status='done'),
+            replace(n7, assumptions=()),
+            replace(n7, assumptions=(replace(a, low=a.value, high=a.value),)),
+            replace(n7, assumptions=(replace(a, why=''),)),
+            # the force column of the pilot-mill thesis is on the warning list
+            replace(n7, quantities=(replace(n7.quantities[0], key='force'),)))
         for case in broken:
             with mock.patch.object(pc, 'NUMBER_CASES', (case,)), self.assertRaises(ValueError):
                 pc.validate()
@@ -217,11 +236,44 @@ class Judge(unittest.TestCase):
         self.assertAlmostEqual(s2[0] * s2[1], -1.0, places=6)
 
     def test_printed_stand_does_not_give_the_printed_frequencies(self):
-        x = pc.number_case('N-05').rows[0].inputs
-        got = [f for f, _ in chk.chain_modes(x['chain_masses_kg'], x['chain_stiffnesses_n_m'])]
-        for f, want in zip(got, (86.9, 132.8, 182.0, 306.3, 497.1, 706.0)):
-            self.assertAlmostEqual(f, want, delta=0.06)
-        # printed: 73.9, 285.8, 372.3, 556.7, 624.6, 714.7
+        def modes(masses, stiffnesses):
+            return [round(f, 1) for f, _ in chk.chain_modes(masses, stiffnesses)]
+        got = modes(pc.N05_MASSES_KG, pc.N05_STIFFNESSES_N_M)
+        self.assertEqual(got, [86.9, 132.8, 182.0, 306.3, 497.1, 706.0])
+        for f in got + list(pc.N05_PRINTED_HZ):
+            self.assertIn(f'{f:.1f}', pc.N05.reason)
+        self.assertGreater(max(abs(f / p - 1) for f, p in zip(got, pc.N05_PRINTED_HZ)), 0.5)
+        # the same layout and units in a second paper (J. System Simulation 18(6), 2006, a 2030 mm
+        # mill) give its six printed frequencies: the calculation and the units are right
+        self.assertEqual(modes([m * 1e3 for m in (119, 75, 9.2, 9.2, 75, 36.5)],
+                               [k * 1e10 for k in (6.9, 3, 6.06, 2.8, 6.06, 4.4, 10.1)]),
+                         [81.1, 124.6, 163.4, 324.2, 434.9, 576.6])
+
+    def test_a_withdrawn_case_is_not_run_but_named(self):
+        self.assertEqual((pc.N05.status, pc.N05.rows, pc.N05.quantities), (pc.NOT_USABLE, (), ()))
+        self.assertNotIn('N-05', chk.MODELS)
+        f3 = pc.fault_case('F-03')
+        self.assertFalse([k for k, _, _ in f3.printed if k.startswith('stand.')])
+
+    def test_open_because_of_the_source_whatever_the_ratio(self):
+        rows = {(r['quantity'], r['series']): r for r in chk.run_number_case(pc.N02)}
+        for q, s, ratios in (('force', 'lubricated', (1.9886, 0.9943)),
+                             ('force', 'dry', (1.8141, 0.9070)),
+                             ('torque', 'lubricated', (2.2645, 1.1323)),
+                             ('torque', 'dry', (1.7205, 0.8602))):
+            r = rows[q, s]
+            self.assertEqual(r['outcome'], 'not decisive: the source does not fix the width or '
+                                           'which load cell the table reports')
+            self.assertEqual([x['words'] for x in r['readings']], ['at 100 mm', 'at 50 mm'])
+            for x, want in zip(r['readings'], ratios, strict=True):
+                self.assertAlmostEqual(x['ratio'], want, delta=1e-3)
+        for (q, _), r in rows.items():          # the others do not feel the width
+            if q not in ('force', 'torque'):
+                self.assertEqual([x['change'] for x in r['sensitivity']
+                                  if x['assumption'] == 'strip_width_m'], [0.0], q)
+        self.assertAlmostEqual(rows['lever', 'lubricated']['published'], 0.825, delta=1e-3)
+        self.assertAlmostEqual(rows['lever', 'dry']['published'], 0.981, delta=1e-3)
+        self.assertAlmostEqual(pc.curve_mean(((0, 1), (1, 3), (3, 3))), 8 / 3)
 
 
 class Outcomes(unittest.TestCase):
@@ -237,7 +289,7 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(list(got), list(NUMBERS))
         for key, rows in got.items():
             letters, ratios = NUMBERS[key]
-            self.assertEqual(''.join(LETTER[r['outcome']] for r in rows), letters, key)
+            self.assertEqual(''.join(LETTER[r['outcome'].split(':')[0]] for r in rows), letters, key)
             for r, want in zip(rows, ratios, strict=True):
                 self.assertAlmostEqual(r['ratio'], want, delta=1e-3, msg=(key, r['row']))
 
@@ -256,10 +308,10 @@ class Outcomes(unittest.TestCase):
 
     def test_register_row_has_todays_counts(self):
         s = chk.summary(self.result)
-        self.assertEqual(s['measured'], {chk.WITHIN: 4, chk.OUTSIDE: 58, chk.NOT_DECISIVE: 15})
+        self.assertEqual(s['measured'], {chk.WITHIN: 6, chk.OUTSIDE: 57, chk.NOT_DECISIVE: 21})
         self.assertEqual((s['faults'][chk.TOP_THREE], s['top_three_by_list_order_only']), (10, 1))
         t = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
-        self.assertIn('Of 77 comparisons with a measurement 4 are within, 58 outside and 15 not '
+        self.assertIn('Of 84 comparisons with a measurement 6 are within, 57 outside and 21 not '
                       'decisive', t)
         self.assertIn('in the top three in 10 of 18 fault runs, once by list order only', t)
 
