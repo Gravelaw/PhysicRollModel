@@ -105,7 +105,7 @@
     var rid = String(S.run && S.run.id);
     if (V3.mode !== 'setup' || V3.runId !== rid) { V3.runId = rid; V3.sel = null; V3.hover = null; V3.side = 'pass'; V3.pb = null; V3.playing = false; m3dvForget(); }
     return '<section class="card noprint m3dcard" id="onmill"><h2>On the mill</h2>' +
-      '<p class="howto">How to read this: each part has the colour of its closest limit on the pass chosen. Select a part to see its rows.</p>' +
+      '<p class="howto">How to read this: each part has the colour of its closest limit on the pass chosen. Select a part to see its rows.</p>' + m3dvalHow() +
       '<div class="m3d m3ds" data-m3d="setup" data-m3d-state="loading" role="group" aria-label="The mill in 3D with the limits of one pass"><div data-m3ds-part="legend">' + m3dsLegend() + '</div>' +
       '<div class="m3d-grid"><div class="m3ds-bar" data-m3ds-part="bar">' + m3dsBar() + '</div>' + m3dStage(false) + '<div class="m3ds-play" data-m3ds-part="play">' + m3dsPlayRow() + '</div>' +
       '<div class="m3d-side" id="m3d-side" data-m3ds-part="side">' + m3dsSide() + '</div></div>' + m3dHonest(m3dWords().limits) + '</div></section>';
@@ -116,7 +116,7 @@
       var st = m3dsStatus(m3dsParts(p)), worst = Object.keys(st).map(function (k) { return st[k]; }).sort(function (a, b) { return m3dsRank(a) - m3dsRank(b); })[0], on = p.label === sel.label;
       return '<button type="button" class="m3d-pl' + (on ? ' cur' : '') + '" data-m3ds-pass="' + esc(p.label) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(p.short + (worst ? ': worst part ' + KIND_SHORT[worst] : '')) + '">' +
         (worst ? '<span class="k-' + worst + ' m3ds-dot">' + scMark(worst) + '</span>' : '') + esc(m3dsName(p)) + '</button>';
-    }).join('') + '</div><div class="m3ds-set" role="group" aria-label="Colours of the parts"><span class="lab2">Colours</span>' + [['limit', w.by_limit], ['part', w.by_part]].map(function (x) {
+    }).join('') + m3dvalRouteButton() + '</div><div class="m3ds-set m3ds-cols" role="group" aria-label="Colours of the parts"><span class="lab2">Colours</span>' + [['limit', w.by_limit], ['part', w.by_part]].map(function (x) {
       return '<button type="button" class="m3d-pl' + (V3.by === x[0] ? ' cur' : '') + '" data-m3ds-by="' + x[0] + '" aria-pressed="' + (V3.by === x[0] ? 'true' : 'false') + '">' + esc(x[1]) + '</button>';
     }).join('') + '</div>' + m3dvBar(S.summary);
   }
@@ -130,7 +130,7 @@
   function m3dsSide() {
     if (V3.side === 'coil' && m3dsNow()) { return m3dsSideCoil(); }
     var p = m3dsPass(), parts = m3dsParts(p);
-    return V3.side === 'part' && V3.sel ? m3dsSidePart(p, parts[V3.sel] || []) : m3dvPanel(S.summary) + m3dsSidePass(p, parts);
+    return V3.side === 'part' && V3.sel ? m3dsSidePart(p, parts[V3.sel] || []) : m3dvPanel(S.summary) + (m3dvOn(S.summary) === 'values' ? '' : m3dsSidePass(p, parts));
   }
   // the pass: its parts, the worst first; those that say nothing in one line
   function m3dsSidePass(p, parts) {
@@ -182,7 +182,7 @@
     key = key || html;
     if (!el || el.m3dsKey === key) { return; }
     var act = document.activeElement, sel = null;
-    if (act && el.contains(act)) { ['data-m3ds-pass', 'data-m3ds-by', 'data-m3dv', 'data-m3d-place', 'data-m3ds-line', 'data-m3ds-go', 'data-m3ds-act'].forEach(function (a) { if (!sel && act.hasAttribute(a)) { sel = '[' + a + '="' + act.getAttribute(a).replace(/["\\]/g, '\\$&') + '"]'; } }); }
+    if (act && el.contains(act)) { ['data-m3ds-pass', 'data-m3ds-by', 'data-m3dv', 'data-m3d-place', 'data-m3ds-line', 'data-m3ds-go', 'data-m3ds-act', 'data-m3dval', 'data-m3dval-route'].forEach(function (a) { if (!sel && act.hasAttribute(a)) { sel = '[' + a + '="' + act.getAttribute(a).replace(/["\\]/g, '\\$&') + '"]'; } }); }
     el.innerHTML = html; el.m3dsKey = key;
     var f = sel && (el.querySelector(sel) || el.querySelector('button'));
     if (f) { f.focus({preventScroll: true}); }

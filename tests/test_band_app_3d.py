@@ -16,6 +16,7 @@ interface only; the model is a schematic, never a computation.
 """
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import unittest
@@ -27,6 +28,7 @@ from physicroll import band_faults as bfault
 from physicroll import band_plain as bpl
 from physicroll import band_report as breport
 from physicroll import band_signatures as bsig
+from physicroll import band_width as bw
 from physicroll import reject_register
 from physicroll import run_stage
 from tests.test_band_app import Client, ServerCase, fake_engine
@@ -171,7 +173,7 @@ class PlaceMappingTest(unittest.TestCase):
     def test_no_earlier_name_in_the_3d_texts(self):
         texts = [json.dumps(bpl.mill_places())]
         texts += [p.read_text(encoding='utf-8') for p in sorted(SOURCES.glob('06*mill3d*.js'))]
-        self.assertEqual(len(texts), 6)
+        self.assertEqual(len(texts), 7)
         for t in texts:
             self.assertNotRegex(t, r'(?i)band.screening')
 
@@ -327,6 +329,203 @@ DEMOS = ROOT / 'artifacts' / 'band_diagnosis'
 
 def demo_result(name):
     return json.loads((DEMOS / f'{name}-demo.result.json').read_text(encoding='utf-8'))
+
+
+# what each worked example holds of the pass (a cause result) or of each pass (a set-up result):
+# all of MILL_VALUES but these
+_GAP_ONLY = {'temperature_roll', 'coil_pressure', 'stand_vibration'}
+CAUSE_LACKS = {
+    'battery-foil': {'roll_torque', 'drive_power', 'coil_pressure'},
+    'realistic-header': {'roll_torque', 'drive_power', 'coil_pressure'},
+    'lengthwise-bands': {'roll_torque', 'drive_power', 'coil_pressure'},
+    'bearing-order': {'roll_torque', 'drive_power', 'temperature_strip', 'temperature_roll',
+                      'coil_pressure'},
+    'thin-gauge-chatter': {'roll_torque', 'drive_power', 'temperature_strip', 'temperature_roll',
+                           'coil_pressure'},
+    'mill-data': {'coil_pressure'},
+}
+SETUP_EXAMPLES = ('setup-check', 'along-coil', 'setup-check-forces', 'machine-today', 'recipe')
+
+
+class MillValuesTest(unittest.TestCase):
+    """"Computed values": the numbers of the pass drawn where they act."""
+
+    def _ids(self, mv):
+        return {v['id'] for v in mv['values']}
+
+    def _value(self, mv, qid):
+        return next(v for v in mv['values'] if v['id'] == qid)
+
+    def _whole(self, mv, name):
+        have, lack = self._ids(mv), {m['id'] for m in mv['missing']}
+        self.assertEqual(have & lack, set(), name)
+        self.assertEqual(have | lack, set(bpl.MILL_VALUES), name)
+        for m in mv['missing']:
+            self.assertIn(m['reason'], bpl.MILL_VALUE_MISSING.values())
+        for v in mv['values']:
+            self.assertTrue(math.isfinite(v['value']), (name, v))
+
+    def test_the_table_is_complete_and_well_formed(self):
+        kinds = {k[0] for k in bpl.MILL_VALUE_KINDS}
+        css = assets.APP_CSS
+        for _, _, token in bpl.MILL_VALUE_KINDS:
+            self.assertEqual(css.count(token + ':'), 2, token)       # light and dark
+        for qid, q in bpl.MILL_VALUES.items():
+            self.assertIn(q['place'], bpl.MILL_PLACE_IDS, qid)
+            self.assertIn(q['glyph'], bpl.MILL_VALUE_GLYPHS, qid)
+            self.assertIn(q['kind'], kinds | {''}, qid)
+            self.assertIn(q['unit'], ('MN', 'kN', 'kN m', 'kW', 'm/s', '%', 'mm', '°C', 'MPa',
+                                      'Hz'), qid)
+            self.assertEqual(q['digits'], 3, qid)
+            self.assertTrue(q['name'] and q['short'] and q['direction'].endswith('.'), qid)
+            self.assertLessEqual(len(q['look'].split()), 20, qid)
+            self.assertTrue(q['look'].endswith('.'), qid)
+            self.assertEqual([w for w in bpl.FORBIDDEN if w in json.dumps(q).lower()], [], qid)
+        self.assertEqual(set(q['kind'] for q in bpl.MILL_VALUES.values()), kinds | {''})
+        # drawn before anything is selected: what shows the direction of the pass, no more
+        self.assertEqual([k for k, q in bpl.MILL_VALUES.items() if q['shown']],
+                         ['roll_force', 'tension_entry', 'tension_exit', 'speed_entry',
+                          'speed_roll', 'speed_exit', 'forward_slip'])
+        self.assertEqual(bpl.MILL_VALUES['forward_slip']['look'],
+                         'The strip should leave a little faster than the roll surface: a few '
+                         'per cent.')
+        mp = bpl.mill_places()
+        self.assertEqual([v['id'] for v in mp['values']], list(bpl.MILL_VALUES))
+        # the page draws every quantity of the table, and names none that is not in it
+        part = (SOURCES / '06p_mill3d_values.js').read_text(encoding='utf-8')
+        for qid in bpl.MILL_VALUES:
+            self.assertIn(f"'{qid}'", part, qid)
+
+    def test_the_hints_are_data_with_reasons(self):
+        for hid, h in bpl.MILL_VALUE_HINTS.items():
+            self.assertIn(h['quantity'], bpl.MILL_VALUES, hid)
+            self.assertIn(h['test'], bpl.MILL_VALUE_TESTS, hid)
+            self.assertIsInstance(h['threshold'], float, hid)
+            self.assertTrue(h['text'].endswith('.') and h['why'].endswith('.'), hid)
+            self.assertIn('Check', h['text'], hid)
+            self.assertEqual([w for w in bpl.FORBIDDEN if w in json.dumps(h).lower()], [], hid)
+        words = bpl.MILL_VIEW_WORDS
+        self.assertIn('not a limit', words['values_hint'])
+        self.assertIn('checks direction and size, not', words['values_note'])
+        # each rule by a value just inside and just outside it
+        T = {k: h['threshold'] for k, h in bpl.MILL_VALUE_HINTS.items()}
+        self.assertEqual((T['slip_negative'], T['slip_large'], T['exit_tension_much_larger'],
+                          T['strip_very_hot']), (0.0, 0.15, 3.0, 473.15))
+        base = {'roll_force': 1e6, 'forward_slip': 0.05, 'roll_torque': 1e3, 'tension_entry': 1e3,
+                'tension_exit': 1e3, 'tension_entry_stress': 30e6, 'tension_exit_stress': 35e6,
+                'strength': 150e6, 'contact_length': 0.003, 'work_roll_radius': 0.135,
+                'temperature_strip': 330.0, 'temperature_roll': 325.0, 'oil_temperature': 318.0}
+
+        def hints(**kw):
+            return [h['id'] for h in bpl.mill_value_hints(dict(base, **kw))]
+        self.assertEqual(hints(), [])
+        for change, want in (
+                ({'roll_force': 0.0}, 'force_not_positive'),
+                ({'forward_slip': -0.001}, 'slip_negative'),
+                ({'forward_slip': 0.151}, 'slip_large'),
+                ({'roll_torque': -1.0}, 'torque_negative'),
+                ({'tension_entry': 0.0}, 'entry_tension_not_positive'),
+                ({'tension_exit': -5.0}, 'exit_tension_not_positive'),
+                ({'tension_exit_stress': 91e6}, 'exit_tension_much_larger'),
+                ({'tension_entry_stress': 151e6}, 'entry_tension_above_strength'),
+                ({'tension_exit_stress': 151e6, 'tension_entry_stress': 140e6},
+                 'exit_tension_above_strength'),
+                ({'contact_length': 0.136}, 'contact_longer_than_radius'),
+                ({'temperature_strip': 317.0}, 'strip_colder_than_oil'),
+                ({'temperature_strip': 474.0}, 'strip_very_hot'),
+                ({'temperature_roll': 317.0}, 'roll_colder_than_oil'),
+                ({'temperature_roll': 474.0}, 'roll_very_hot')):
+            self.assertEqual(hints(**change), [want], change)
+        for change in ({'forward_slip': 0.15}, {'forward_slip': 0.0}, {'forward_slip': None},
+                       {'tension_exit_stress': 90e6}, {'oil_temperature': None}):
+            self.assertEqual(hints(**change), [], change)
+
+    def test_a_cause_result_holds_what_it_holds(self):
+        for name, lacks in CAUSE_LACKS.items():
+            res = demo_result(name)
+            sv = bpl.plain_summary(res)['strip_view']
+            mv = sv['mill_values']
+            self._whole(mv, name)
+            self.assertEqual(self._ids(mv), set(bpl.MILL_VALUES) - lacks, name)
+            v = {x['id']: x['value'] for x in mv['values']}
+            p, b = res['inputs']['pass'], res['bite']
+            self.assertEqual(v['roll_force'], b['separating_force_n'])
+            self.assertEqual(v['forward_slip'], b['forward_slip_fraction'])
+            self.assertEqual(v['contact_length'], b['contact_length_m'])
+            self.assertEqual(v['speed_exit'], p['exit_speed_m_s'])
+            for side in ('entry', 'exit'):
+                t = self._value(mv, 'tension_' + side)
+                self.assertEqual(t['stress_pa'], p[side + '_tension_pa'])
+                self.assertAlmostEqual(t['value'] / (p[side + '_tension_pa'] * p['width_m'] *
+                                                     p[side + '_thickness_m']), 1, places=5)
+            # the same strip goes in as comes out
+            self.assertAlmostEqual(v['speed_entry'] * p['entry_thickness_m'] /
+                                   (v['speed_exit'] * p['exit_thickness_m']), 1, places=5)
+            self.assertAlmostEqual(v['speed_exit'] / v['speed_roll'] - 1, v['forward_slip'],
+                                   places=5)
+            self.assertEqual(v['stand_vibration'], res['stand_modes']['natural_frequencies'][
+                'third_octave_candidate_hz'])
+
+    def test_a_setup_result_holds_what_it_holds_on_each_pass(self):
+        for name in SETUP_EXAMPLES:
+            res = demo_result(name)
+            res['path'] = 'setup'
+            passes = bpl.setup_summary(res)['setup_view']['passes']
+            sweep = {r['label']: r for r in res['schedule_sweep']['rows']}
+            for p, own in zip(passes, res['setup_check']['passes']):
+                mv, key = p['mill_values'], (name, p['label'])
+                self._whole(mv, key)
+                lacks = {'coil_pressure'} if p['is_case_pass'] else _GAP_ONLY
+                self.assertEqual(self._ids(mv), set(bpl.MILL_VALUES) - lacks, key)
+                v = {x['id']: x['value'] for x in mv['values']}
+                rows, sw = {r['class_id']: r for r in own['rows']}, sweep[own['label']]
+                # the numbers of the table of the check
+                for qid, rid in (('roll_force', 'mill_force'), ('roll_torque', 'mill_torque'),
+                                 ('drive_power', 'mill_power'), ('speed_roll', 'mill_speed'),
+                                 ('tension_entry', 'reel_tension_entry'),
+                                 ('tension_exit', 'reel_tension_exit'),
+                                 ('forward_slip', 'skidding'), ('temperature_strip', 'fire')):
+                    self.assertAlmostEqual(v[qid] / rows[rid]['value'], 1, places=6, msg=(key, qid))
+                self.assertEqual(v['speed_exit'], sw['exit_speed_m_s'])
+                self.assertEqual(v['reduction'], sw['reduction_fraction'])
+                slip = self._value(mv, 'forward_slip')
+                self.assertEqual(slip.get('unreliable', False),
+                                 bpl.SLIP_NOT_RELIABLE in sw['bite_flags'], key)
+                self.assertEqual([h['id'] for h in mv['hints']],
+                                 ['slip_large'] if v['forward_slip'] > 0.15 else [], key)
+                if p['is_case_pass']:
+                    # the contact length formed for the other passes is the one stored for this
+                    only = dict(res, bite={})
+                    got = bpl._mill_values(only, own)
+                    self.assertIn('derived', self._value(got, 'contact_length'))
+                    self.assertAlmostEqual(self._value(got, 'contact_length')['value'] /
+                                           res['bite']['contact_length_m'], 1, places=4)
+
+    def test_a_roll_gap_that_is_not_used_is_not_drawn(self):
+        res = demo_result('setup-check')
+        res['foil_regime'] = dict(res.get('foil_regime') or {}, thin_fallback_not_used=[
+            {'label': 'case pass', 'reason': 'not credible'}])
+        mv = bpl._mill_values(res, res['setup_check']['passes'][-1])
+        self._whole(mv, 'not used')
+        for qid in ('roll_force', 'speed_roll', 'forward_slip', 'roll_torque', 'contact_length'):
+            self.assertIn({'id': qid, 'reason': bpl.MILL_VALUE_MISSING['no_gap']}, mv['missing'])
+        self.assertLessEqual({'tension_entry', 'tension_exit', 'speed_exit'}, self._ids(mv))
+        # nothing at all: not offered
+        none = bpl._mill_values({'inputs': {}})
+        self.assertFalse(none['available'])
+        self.assertTrue(none['reason'].endswith('.'))
+
+    def test_the_pressure_in_the_coil(self):
+        # the shape of width.coil_winding: lanes across the width, radii from the core out
+        res = demo_result('battery-foil')
+        res['width']['coil_winding'] = {
+            'status': bw.CW_STATUS, 'radius_m': [0.1, 0.2, 0.3, 0.4, 0.5],
+            'per_lane': [{'centre_m': 0.1}, {'centre_m': 0.74}, {'centre_m': 1.3}],
+            'pressure_pa': [[1.0] * 5, [3e6, 2e6, 1.5e6, 1e6, 1e4], [2.0] * 5]}
+        v = self._value(bpl._mill_values(res), 'coil_pressure')
+        self.assertEqual(v['value'], 3e6)
+        self.assertEqual([(p['at'], p['radius_m'], p['pressure_pa']) for p in v['points']],
+                         [('core', 0.1, 3e6), ('middle', 0.3, 1.5e6), ('outside', 0.5, 1e4)])
 
 
 class OverlayDataTest(unittest.TestCase):

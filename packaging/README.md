@@ -189,7 +189,7 @@ called Band Screening and that the runs are kept.
 
 The automatic tests draw the 3D view in Chromium without a graphics card. Check it by hand on a laptop
 with a real one, once in Edge and once in Chrome (start the app, copy its address into the other
-browser). Use the worked examples; nothing of your own is needed. About 25 minutes.
+browser). Use the worked examples; nothing of your own is needed. About 30 minutes.
 
 What to try:
 
@@ -224,6 +224,9 @@ What to try:
 12. **While it computes.** Start "Find causes" and "Check a set-up". After two or three seconds the mill
     runs; the orange parts, the line under the picture and the marked step change together. Try "Back to
     the answers" and turn the switch off and on meanwhile.
+13. **Computed values.** Set-up example, "Show": "Computed values". Purple arrows push the rolls apart, blue ones
+    pull the strip away on both sides, green ones follow the strip. Select a few lines of the list, click
+    an arrow, change the pass and press "Play the route". Every plate can be read and none covers another.
 
 What to report back, with the browser and its version, the laptop's graphics card (Task Manager,
 Performance, GPU) and the window size:

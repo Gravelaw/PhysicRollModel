@@ -1013,6 +1013,14 @@ class SummaryTest(unittest.TestCase):
                 # every number of the views is a number of the result
                 engine = set(numbers_in(r))
                 sv = s['strip_view']
+                # the computed values of the 3D view: the result's numbers, but for those that say
+                # how they were formed from them (tests/test_band_app_3d.py checks these)
+                mv = sv.pop('mill_values')
+                for v in mv['values']:
+                    if 'derived' not in v:
+                        self.assertIn(v['value'], engine, f'{name}: {v}')
+                    for x in numbers_in({k: a for k, a in v.items() if k != 'value'}):
+                        self.assertIn(x, engine, f'{name}: {v}')
                 if sv.get('geometry_basis'):        # v1 case: strip edges from the inputs
                     self.assertEqual(sv['strip_start_m'], bpl.strip_edge_m(r['inputs']))
                     engine |= {sv['strip_start_m'], sv['strip_end_m']}

@@ -13,14 +13,17 @@ label outside its part and the rolls the strip turns are checked the same way. W
 changes. The state is read from the panel's data attributes, never from pixels (apart from the
 one "not blank" check). Package 2: the card on a set-up result (the class SetupOnTheMill). Headless Chromium draws WebGL in software (SwiftShader); no flag needed.
 Package 3 (the class OverlaysOnTheMill): the control "Show", the numbers drawn against the summary's.
+Package 7 (the class ComputedValues): "Computed values", the arrows and plates against the list and the summary.
 Package 4 (the class StepsAndFaults): the picture in steps 1 and 2, the card on holes and edge faults.
 """
 import json
+from pathlib import Path
 import shutil
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_faults as bf
 from physicroll import band_plain as bpl
+from physicroll import band_width as bw
 
 from tests_browser.base import BrowserCase
 
@@ -796,7 +799,9 @@ def make_run(root, ids, demo, new, name, change):
 
 OLD_SETUP, OLD_CAUSE, DEPENDS, ROLL_MARKS = ('c' * 31 + str(i) for i in range(4))
 MID = {'width': 1600, 'height': 900}
-CAUSE_IDS, SETUP_IDS = ['', 'heat', 'flat', 'marks'], ['', 'flat', 'chatter']
+NEGATIVE, WOUND = ('d' * 31 + str(i) for i in range(2))
+ARTIFACTS = Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
+CAUSE_IDS, SETUP_IDS = ['', 'values', 'heat', 'flat', 'marks'], ['', 'values', 'flat', 'chatter']
 
 
 class OverlaysOnTheMill(BrowserCase):
@@ -807,7 +812,7 @@ class OverlaysOnTheMill(BrowserCase):
     def prepare_runs(cls, root, ids):
         def old_setup(s):
             for p in s['setup_view']['passes']:
-                del p['mill3d']
+                del p['mill3d'], p['mill_values']
             for p in s['along_coil_view']['passes']:
                 del p['coils']
 
@@ -821,7 +826,8 @@ class OverlaysOnTheMill(BrowserCase):
             s['strip_view']['mill3d']['marks'].update(cause='work_roll_borne_marks', cause_name='Work-roll marks', source='',
                                              place='work_rolls', pitch_m=0.468, marks_per_turn=2)
         make_run(root, ids, SETUP, OLD_SETUP, 'stored before the coil sizes', old_setup)
-        make_run(root, ids, DEMO, OLD_CAUSE, 'stored before the overlays', lambda s: s['strip_view'].pop('mill3d'))
+        make_run(root, ids, DEMO, OLD_CAUSE, 'stored before the overlays', 
+                 lambda s: (s['strip_view'].pop('mill3d'), s['strip_view'].pop('mill_values')))
         make_run(root, ids, 'setup-check-forces-demo', DEPENDS, 'depends on the estimate', depends)
         make_run(root, ids, 'bearing-order-demo', ROLL_MARKS, 'marks of a work roll', roll_marks)
 
@@ -861,9 +867,9 @@ class OverlaysOnTheMill(BrowserCase):
             self.assertLess(calls, 260)
 
     def test_offered_where_the_result_has_the_numbers(self):
-        for demo, ids, on in ((DEMO, CAUSE_IDS, ['heat', 'flat']), ('bearing-order-demo', CAUSE_IDS, ['marks']),
-                              ('thin-gauge-chatter-demo', CAUSE_IDS, []), (SETUP, SETUP_IDS, ['flat']),
-                              ('setup-check-demo', SETUP_IDS, ['flat'])):
+        for demo, ids, on in ((DEMO, CAUSE_IDS, ['values', 'heat', 'flat']), ('bearing-order-demo', CAUSE_IDS, ['values', 'marks']),
+                              ('thin-gauge-chatter-demo', CAUSE_IDS, ['values']), (SETUP, SETUP_IDS, ['values', 'flat']),
+                              ('setup-check-demo', SETUP_IDS, ['values', 'flat'])):
             page = self._open(demo)
             self.assertEqual(self._offered(page), (ids, on), demo)
             self._one(page, '')                                             # nothing by itself
@@ -1051,6 +1057,195 @@ class OverlaysOnTheMill(BrowserCase):
                         self.assertTrue(key[2] <= tools[0] or key[3] <= tools[1], (key, tools))
                         self.assertLessEqual(key[3], stage[3])
                 page.close()
+
+
+class ComputedValues(BrowserCase):
+    """"Computed values": the numbers of the pass as arrows and plates where they act, and as a list."""
+    engine_demo = SETUP
+
+    @classmethod
+    def prepare_runs(cls, root, ids):
+        def negative(s):            # the last pass with a strip that leaves slower than the roll
+            r = json.loads((ARTIFACTS / 'setup-check-demo.result.json').read_text(encoding='utf-8'))
+            own, v2 = r['setup_check']['passes'][-1], r['inputs']['pass']['exit_speed_m_s']
+            sweep = next(x for x in r['schedule_sweep']['rows'] if x['label'] == own['label'])
+            sweep.update(forward_slip_fraction=-0.06, bite_flags=[])
+            r['bite'].update(forward_slip_fraction=-0.06, flags=[])
+            for m in r['mill_limits']['passes']:
+                if m['label'] in ('case pass', own['label']):
+                    m.update(forward_slip_fraction=-0.06, roll_surface_speed_m_s=v2 / 0.94, flags=[])
+            s['setup_view']['passes'][-1]['mill_values'] = bpl._mill_values(r, own)
+
+        def coil(s):
+            r = json.loads((ARTIFACTS / 'setup-check-demo.result.json').read_text(encoding='utf-8'))
+            r['width']['coil_winding'] = {
+                'status': bw.CW_STATUS, 'radius_m': [0.1, 0.2, 0.3], 'per_lane': [{'centre_m': 0.6}],
+                'pressure_pa': [[2.4e6, 1.7e6, 2e4]]}
+            s['setup_view']['passes'][-1]['mill_values'] = bpl._mill_values(r, r['setup_check']['passes'][-1])
+        make_run(root, ids, 'setup-check-demo', NEGATIVE, 'a negative slip', negative)
+        make_run(root, ids, 'setup-check-demo', WOUND, 'a wound coil', coil)
+
+    _open, _box, _num = OverlaysOnTheMill._open, SetupOnTheMill._box, OverlaysOnTheMill._num
+
+    def _values(self, demo, *a, **k):
+        page = self._open(demo, *a, **k)
+        OverlaysOnTheMill._show(self, page, 'values')
+        return page
+
+    def _attr(self, page, name):
+        return page.get_attribute(M3D, 'data-m3dv-' + name)
+
+    def _still(self, page):
+        page.wait_for_selector(f'{M3D}[data-m3d-moving="no"]')
+
+    def _listed(self, page):
+        return page.eval_on_selector_all('#m3d-side [data-m3dval]', "els => els.map(e => [e.dataset.m3dval, e.querySelector('b').textContent])")
+
+    def _plates(self, page):
+        """The plates lie apart, inside the picture and off its buttons; their texts by quantity."""
+        got = page.eval_on_selector_all('.m3dval-tag', """els => els.map(e => { const r = e.getBoundingClientRect();
+            return [e.dataset.m3dvalTag, e.textContent, r.left, r.top, r.right, r.bottom, e.scrollWidth - e.clientWidth]; })""")
+        stage, tools = self._box(page, '#onmill .m3d-stage'), self._box(page, '.m3d-tools')
+        boxes = [g[2:6] for g in got] + [tools]
+        for i, a in enumerate(boxes):
+            self.assertTrue(a[0] >= stage[0] and a[1] >= stage[1] and a[2] <= stage[2] and a[3] <= stage[3], (i, got))
+            for b in boxes[:i]:
+                self.assertTrue(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (a, b, got))
+        self.assertEqual([g for g in got if g[6] > 1], [])                  # each text fits its plate
+        return {g[0]: g[1] for g in got}
+
+    def test_arrows_and_the_list_say_the_same(self):
+        shown = [k for k, q in bpl.MILL_VALUES.items() if q['shown']]
+        for demo in ('setup-check-demo', DEMO):
+            page = self._values(demo)
+            sv = self.view.get('setup_view')
+            mv = sv['passes'][-1]['mill_values'] if demo != DEMO else self.view['strip_view']['mill_values']
+            self.assertEqual([x[0] for x in self._listed(page)], [v['id'] for v in mv['values']])
+            self.assertEqual(self._attr(page, 'drawn').split(' '), shown)
+            self.assertEqual(self._num(page, 'arrows'), 8)                  # force two; the others one each
+            self.assertEqual(self._attr(page, 'turned'), '')
+            self.assertLessEqual(set(self._plates(page)), set(shown))
+            text = page.inner_text('#m3d-side')
+            for m in mv['missing']:
+                self.assertIn(bpl.MILL_VALUES[m['id']]['name'].lower(), text.lower())
+                self.assertIn(m['reason'], text)
+            self.assertEqual(text.count(bpl.MILL_VIEW_WORDS['values_note']), 1)
+            force = next(v['value'] for v in mv['values'] if v['id'] == 'roll_force')
+            self.assertEqual(dict(self._listed(page))['roll_force'], '%.3g MN' % (force / 1e6))
+            tris, calls = map(int, page.get_attribute(M3D, 'data-m3d-cost').split())
+            self.assertLess(tris, 40000)
+            self.assertLess(calls, 260)
+            self.assert_clean()
+            page.close()
+
+    def test_a_line_and_its_arrow(self):
+        page = self._values('setup-check-demo')
+        base = self._num(page, 'arrows')
+        more = {'roll_torque': 2, 'stand_vibration': 2}
+        for qid, _ in self._listed(page):
+            page.focus(f'#m3d-side [data-m3dval="{qid}"]')                  # by the keyboard
+            page.keyboard.press('Enter')
+            self._still(page)
+            self.assertEqual(self._attr(page, 'sel'), qid)
+            self.assertIn(qid, self._attr(page, 'drawn').split(' '))
+            self.assertEqual(self._num(page, 'arrows'), base + more.get(qid, 0), qid)
+            self.assertEqual(page.eval_on_selector_all('#m3d-side [data-m3dval][aria-pressed="true"]', 'els => els.map(e => e.dataset.m3dval)'), [qid])
+            self.assertEqual(page.evaluate('document.activeElement.dataset.m3dval'), qid)
+            self.assertIn(bpl.MILL_VALUES[qid]['look'], page.inner_text('#m3d-side'))
+            self.assertEqual(page.eval_on_selector_all('.m3dval-tag.on', 'els => els.map(e => e.dataset.m3dvalTag)'), [qid])
+            self.assertIn(qid, self._plates(page))
+        page.click('#m3d-side [data-m3dval="stand_vibration"]')             # again: nothing selected
+        self.assertEqual((self._attr(page, 'sel'), self._num(page, 'arrows')), ('', base))
+        self._still(page)
+        # the plate, then the arrow itself in the picture, selects its line
+        page.click('.m3dval-tag[data-m3dval-tag="tension_entry"]')
+        self.assertEqual(page.get_attribute('#m3d-side [data-m3dval="tension_entry"]', 'aria-pressed'), 'true')
+        page.click('.m3dval-tag[data-m3dval-tag="tension_entry"]')
+        self.assertEqual(self._attr(page, 'sel'), '')
+        page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+        self._still(page)
+        at = page.eval_on_selector_all('#onmill .m3d-stage svg circle', 'els => els.map(e => { const r = e.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; })')
+        hit = set()
+        for x, y in at:
+            page.mouse.click(x, y)
+            hit.add(self._attr(page, 'sel'))
+        self.assertLessEqual({'roll_force', 'tension_entry', 'speed_exit'}, hit)
+        self.assert_clean()
+
+    def test_the_pass_changes_the_values(self):
+        page = self._values('setup-check-demo')
+        passes, seen = self.view['setup_view']['passes'], set()
+        for i, p in enumerate(passes):
+            page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()
+            got = dict(self._listed(page))
+            self.assertEqual(set(got), {v['id'] for v in p['mill_values']['values']})
+            seen.add((got['roll_force'], got['speed_exit'], got['tension_entry']))
+            self._plates(page)
+        self.assertEqual(len(seen), len(passes))
+        # one scale for the route: the legend names the pass with the longest arrow
+        top = max(passes, key=lambda p: p['mill_values']['values'][0]['value'])
+        self.assertIn(top['label'].split(' ')[0], page.inner_text('[data-m3dval-kind="force"]'))
+        self.assertIn(bpl.MILL_VIEW_WORDS['values_scale_note'], page.inner_text('.m3dval-scale'))
+
+    def test_a_negative_slip(self):
+        page = self._values(NEGATIVE)
+        side = page.inner_text('#m3d-side')
+        text = bpl.MILL_VALUE_HINTS['slip_negative']['text']
+        self.assertEqual(self._attr(page, 'hints'), 'slip_negative')
+        self.assertLess(side.index(text), side.index('Roll force'))         # first
+        self.assertEqual(self._attr(page, 'turned'), 'forward_slip')
+        self.assertIn('\u22126 %', self._plates(page)['forward_slip'])
+        page.click('.m3dval-hints summary')
+        for word in (bpl.MILL_VALUE_HINTS['slip_negative']['why'], bpl.MILL_VIEW_WORDS['values_hint']):
+            self.assertIn(word, page.inner_text('.m3dval-hints'))
+
+    def test_the_pressure_in_the_coil(self):
+        page = self._values(WOUND)
+        base = self._num(page, 'arrows')
+        page.click('#m3d-side [data-m3dval="coil_pressure"]')
+        self._still(page)
+        self.assertEqual(self._num(page, 'arrows'), base + 9)               # three at each radius
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-view'), 'coil')
+        for word in ('Core 2.4 MPa', 'middle 1.7 MPa', 'outside 0.02 MPa'):
+            self.assertIn(word, page.inner_text('#m3d-side'))
+
+    def test_not_reliable_is_said_and_plates_lie_apart(self):
+        for size in (SIZE, WIDE):
+            for scheme in ('light', 'dark'):
+                page = self._values('setup-check-demo', size, color_scheme=scheme)
+                self.assertIn('not reliable', self._plates(page)['forward_slip'])
+                self.assertEqual(page.locator('.m3dval-tag.faint').count(), 1)
+                self.assertEqual(self.sideways_overflow(page), 0)
+                self.assertLessEqual(self._box(page, '#onmill')[3] - self._box(page, '#onmill')[1], size['height'] - 60)
+                page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
+                self._plates(page)
+                page.close()
+
+    def test_play_the_route(self):
+        page = self._values('setup-check-demo')
+        button, name = '[data-m3dval-route]', lambda: page.get_attribute(M3D, 'data-m3ds-pass')
+        labels = [p['label'] for p in self.view['setup_view']['passes']]
+        self.assertEqual(page.inner_text(button), bpl.MILL_VIEW_WORDS['route_play'])
+        page.click(button)
+        self.assertEqual(name(), labels[0])
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-route'), 'yes')
+        self.assertEqual(page.inner_text(button), bpl.MILL_VIEW_WORDS['route_stop'])
+        page.wait_for_selector(f'{M3D}[data-m3ds-pass="{labels[1]}"]', timeout=15000)
+        page.click(button)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-route'), 'no')
+        at = name()
+        page.wait_for_timeout(3000)
+        self.assertEqual(name(), at)
+        page.close()
+        # reduced motion: it goes by hand only
+        page = self._values('setup-check-demo', reduced_motion='reduce')
+        self.assertEqual(page.inner_text(button), bpl.MILL_VIEW_WORDS['route_next'])
+        for want in labels[:2]:
+            page.click(button)
+            self.assertEqual(name(), want)
+        page.wait_for_timeout(3000)
+        self.assertEqual(name(), labels[1])
+        self.assert_clean()
 
 
 class StepsAndFaults(BrowserCase):

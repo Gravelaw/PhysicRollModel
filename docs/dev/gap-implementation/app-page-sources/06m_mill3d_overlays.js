@@ -10,15 +10,16 @@
     rolls: {az: -1.0, el: 0.3, parts: ['work_rolls']}};       // views only an overlay goes to
   var M3DV_GO = {heat: 'rolls', flat: 'exit', marks: 'whole', chatter: 'stand'};
   var M3DV_HIGH = 0.15, M3DV_WAVE = 0.24, M3DV_HZ = 1.5, M3DV_SHAKE = 0.07;  // metres of the drawing: the highest place, the length of a wave; the slowed shake a second, its opening
-  function m3dvIds(sum) { return sum.fault_kind ? Object.keys((sum.fault_view || {}).mill3d || {}) : m3dsResult(sum) ? ['flat', 'chatter'] : ['heat', 'flat', 'marks']; }
+  function m3dvIds(sum) { return sum.fault_kind ? Object.keys((sum.fault_view || {}).mill3d || {}) : m3dsResult(sum) ? ['values', 'flat', 'chatter'] : ['values', 'heat', 'flat', 'marks']; }
   function m3dvName(sum, id) { return m3dWords()[id === 'flat' && m3dsResult(sum) ? 'waves' : id]; }
   function m3dvData(sum, id) {
+    if (id === 'values') { return (m3dsResult(sum) ? m3dsPass() : sum.strip_view || {}).mill_values || {available: false, reason: m3dWords().show_old}; }
     var d = m3dsResult(sum) ? m3dsPass().mill3d : ((sum.fault_kind ? sum.fault_view : sum.strip_view) || {}).mill3d;
     return d && d[id] || {available: false, reason: m3dWords().show_old};
   }
   // the overlay drawn now: the one asked for, where this result (this pass) has its numbers
   function m3dvOn(sum) { return V3.show && m3dvIds(sum).indexOf(V3.show) >= 0 && m3dvData(sum, V3.show).available ? V3.show : ''; }
-  function m3dvForget() { V3.show = ''; V3.why = ''; }
+  function m3dvForget() { V3.show = ''; V3.why = ''; V3.val = ''; m3dvalStop(); }
 
   // ------------------------------------------------------------------ the control and the panel
   function m3dvBar(sum) {
@@ -29,7 +30,7 @@
         (d.available ? '' : ' aria-disabled="true" title="' + esc(d.reason) + '"') + '>' + esc(label) + '</button>';
     }
     return '<div class="m3ds-set" role="group" aria-label="What the model computed, drawn on the mill"><span class="lab2">' + esc(m3dWords().show) + '</span>' + b('', m3dWords().show_none, {available: true}) +
-      m3dvIds(sum).map(function (id) { return b(id, m3dvName(sum, id), m3dvData(sum, id)); }).join('') + '</div>';
+      m3dvIds(sum).map(function (id) { return b(id, m3dvName(sum, id), m3dvData(sum, id)); }).join('') + '</div>' + m3dvalLegend(sum);
   }
   function m3dvList(rows) { return '<dl class="m3ds-dl">' + rows.filter(Boolean).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>'; }
   // the words of what is drawn, or why it is not
@@ -259,7 +260,7 @@
   // the pass or the model changed, the one before it taken off
   function m3dvApply(slot) {
     var sum = m3dInput(V3.mode) ? null : S.summary, on = sum && V3.root ? m3dvOn(sum) : '', kind = on === 'flat' && V3.mode === 'setup' ? 'waves' : on;
-    var key = on ? [kind, S.run && S.run.id, V3.mode === 'setup' ? m3dsPass().label : '', V3.key, V3.bandKey, m3dReduce(), m3dTok('--m3-loose')].join('|') : '';
+    var key = on ? [kind, S.run && S.run.id, V3.mode === 'setup' ? m3dsPass().label : '', V3.key, V3.bandKey, m3dReduce(), m3dTok('--m3-loose'), on === 'values' ? V3.val + (V3.val === 'coil_pressure' ? V3.coils.rewind.R.toFixed(3) : '') : ''].join('|') : '';
     if (V3.ovKey !== key) {
       m3dvOff();
       if (on) {
@@ -271,6 +272,7 @@
     }
     var o = V3.ov, k = slot.querySelector('.m3d-key');
     if (o && o.place) { V3.hi = o.place; V3.name = o.name; }
+    if (o && o.vals && V3.mode !== 'setup') { V3.hi = null; V3.name = ''; V3.nozHi = {}; }      // orange is the value selected
     if (o && o.kind === 'heat') { m3dvWeak(sum).forEach(function (n) { V3.nozHi[n.index] = true; }); }
     if (V3.bands) { V3.bands.children.forEach(function (b) { if (b.userData.flat) { b.visible = !(o && o.sheet); } }); }
     if (V3.seen) { V3.seen.visible = !(o && o.marks); }
@@ -278,7 +280,7 @@
     Object.keys(slot.dataset).forEach(function (n) { if (/^m3dv/.test(n)) { delete slot.dataset[n]; } });
     slot.setAttribute('data-m3dv-on', on);
     if (o) { Object.keys(o.data).forEach(function (n) { slot.setAttribute('data-m3dv-' + n, String(o.data[n])); }); slot.setAttribute('data-m3dv-shake', o.shake ? 'yes' : 'no'); }
-    if (k) { k.hidden = !o; if (o && k.m3dvKey !== o.key) { k.m3dvKey = o.key; k.innerHTML = '<span class="m3dv-t">' + esc(m3dvName(sum, on)) + '</span>' + o.key; } }
+    if (k) { k.hidden = !o || !o.key; if (o && o.key && k.m3dvKey !== o.key) { k.m3dvKey = o.key; k.innerHTML = '<span class="m3dv-t">' + esc(m3dvName(sum, on)) + '</span>' + o.key; } }
     m3dvLoop();
   }
   function m3dvOff() {
@@ -328,14 +330,20 @@
   }
 
   // ------------------------------------------------------------------ choosing
+  // the card of a cause result, after what is drawn changed (the button with the focus keeps it)
+  function m3dvCausePaint(sum) {
+    var side = V3.slot.querySelector('#m3d-side'), act = document.activeElement, val = act && side.contains(act) && act.getAttribute('data-m3dval');
+    V3.slot.querySelector('[data-m3dv-part="bar"]').innerHTML = m3dvBar(sum); side.innerHTML = m3dSideResult(sum);
+    m3dShow(V3.slot, m3dShowCause(sum)); m3dColours(); m3dDraw(); m3dPin();
+    var b = val && side.querySelector('[data-m3dval="' + val + '"]'); if (b) { b.focus({preventScroll: true}); }
+  }
   function m3dvPick(id) {
     var sum = S.summary, d = id ? m3dvData(sum, id) : {available: true}, was = m3dvOn(sum);
+    m3dvalStop(); if (id !== V3.show) { V3.val = ''; }
     if (d.available) { V3.show = id; V3.why = ''; } else { V3.why = V3.why === id ? '' : id; }
     if (V3.mode === 'setup') { if (!V3.playing) { V3.side = 'pass'; V3.sel = null; } m3dsPaint(); }
     else {
-      var bar = V3.slot.querySelector('[data-m3dv-part="bar"]'), side = V3.slot.querySelector('#m3d-side');
-      bar.innerHTML = m3dvBar(sum); side.innerHTML = m3dSideResult(sum); side.scrollTop = 0;
-      m3dShow(V3.slot, m3dShowCause(sum)); m3dColours(); m3dDraw(); m3dPin();
+      m3dvCausePaint(sum); V3.slot.querySelector('#m3d-side').scrollTop = 0;
     }
     var b = V3.slot.querySelector('[data-m3dv="' + id + '"]'), on = m3dvOn(sum);
     if (b) { b.focus({preventScroll: true}); }

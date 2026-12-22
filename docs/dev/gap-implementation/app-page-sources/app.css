@@ -1206,10 +1206,10 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
    colours of the parts (band_plain.MILL_PART_KINDS): one token each, light and dark */
 :root{--m3-bg:#DCE4E6;--m3-floor:#C8D2D4;--m3-edge:#33424D;--m3-core:#6B7780;--m3-strip:#F4F7F8;--m3-work:#93AABA;
 --m3-backup:#465A69;--m3-guide:#6F8E9C;--m3-frame:#7F9A8A;--m3-spray:#2F6FA3;--m3-measure:#8E4A86;--m3-drive:#8F7C5C;--m3-band:#14202B;--m3-none:#A9B4BA;
---m3-mid:#F4F1EC;--m3-loose:#8A1F6B;--m3-tight:#1F5E9C}
+--m3-mid:#F4F1EC;--m3-loose:#8A1F6B;--m3-tight:#1F5E9C;--m3-v-force:#8A1F6B;--m3-v-tension:#1F5E9C;--m3-v-speed:#0F6B6B;--m3-v-other:#33424D}
 @media (prefers-color-scheme:dark){:root{--m3-bg:#1B2731;--m3-floor:#263541;--m3-edge:#0B1117;--m3-core:#6B7A85;--m3-strip:#D3DCE1;--m3-work:#8FA3B1;
 --m3-backup:#4E616F;--m3-guide:#7395A6;--m3-frame:#668673;--m3-spray:#4F96D0;--m3-measure:#B878AE;--m3-drive:#8E7A58;--m3-band:#0E161D;--m3-none:#66757F;
---m3-mid:#D9D6D0;--m3-loose:#A32C80;--m3-tight:#2A6FB5}}
+--m3-mid:#D9D6D0;--m3-loose:#A32C80;--m3-tight:#2A6FB5;--m3-v-force:#E07BC0;--m3-v-tension:#6FB1F0;--m3-v-speed:#5CC4C0;--m3-v-other:#D3DCE1}}
 .t3d{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;cursor:pointer;min-height:40px}
 .t3d input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--ink)}
 .t3d:has(input:disabled){color:var(--soft);cursor:not-allowed}
@@ -1419,5 +1419,27 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 #app .m3dw-line{margin:.5rem 0 0;font-weight:600;max-width:none}
 #app .m3dw-note{margin:.1rem 0 0;max-width:none}
 @media (max-width:1000px){.m3dw-cols{grid-template-columns:minmax(0,1fr)}}
+/* the computed values where they act: the plates of the arrows, the scale above the picture, the list */
+.m3dcard .m3d[data-m3dv-on="values"]{--m3h:clamp(260px,40vh,620px)}
+.m3dval-tag{position:absolute;height:20px;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--soft);border-radius:4px;font-size:12px;font-weight:600;
+line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:auto;cursor:pointer}
+.m3dval-tag:hover{border-color:var(--ink)}
+.m3dval-tag.faint{border-style:dashed;color:var(--soft)}
+.m3dval-tag.on{border:2px solid var(--orange);line-height:16px;color:var(--ink)}
+/* the parts are pale then: their colours say nothing */
+.m3dcard:has(.m3d[data-m3dv-on="values"]) :is(.howto:not(.m3dval-how),.m3d-legend,.m3ds-cols),.m3dcard:not(:has(.m3d[data-m3dv-on="values"])) .m3dval-how{display:none}
+.m3dval-hints summary{cursor:pointer;width:max-content}
+#app .m3dval-scale{flex:1 0 100%;max-width:none;margin:0;font-size:.84rem;color:var(--soft)}
+.m3dval-scale span{white-space:nowrap}
+.m3dval-scale i,.m3dval-list i{display:inline-block;flex:none;width:.7rem;height:.7rem;border-radius:2px;margin:0 .3rem 0 0}
+.m3dval-list,.m3dval-hints{list-style:none;margin:.2rem 0 .4rem;padding:0;max-width:none}
+.m3dval-hints li{border-left:4px solid var(--amber);padding:.1rem 0 .1rem .5rem;margin:0 0 .4rem;line-height:1.35}
+.m3dval-list li{border-top:1px solid var(--line)}
+.m3dval-list button{display:flex;align-items:center;gap:.2rem;width:100%;min-height:28px;padding:.1rem .2rem;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.m3dval-list button>span{flex:1;min-width:0;line-height:1.25}
+.m3dval-list button>b{font-weight:600;font-size:.88rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m3dval-list button:hover{background:var(--panel)}
+.m3dval-list li.on{box-shadow:inset 3px 0 0 var(--orange);background:var(--panel)}
+.m3dval-more{padding:0 .4rem .2rem .7rem}
 @media print{.m3d,.m3dcard{display:none!important}}
 @media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}

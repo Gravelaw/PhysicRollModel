@@ -1463,6 +1463,7 @@ result has no numbers for has a dashed edge; click it (or point at it) for the r
 
 | Show | Way in | What is drawn | Scale | When it can be chosen |
 |---|---|---|---|---|
+| Computed values | both | the values of the pass as arrows and small plates where they act, with a list beside the picture (see below) | the longest arrow of each kind is named above the picture | the run computed any of them (a result of the app does) |
 | Spray and roll heat | Find causes | colour along both work rolls: how much hotter the roll surface is than with every nozzle working (without a stripe: than the coolant); weak nozzles with the share they spray; the backup rolls see-through meanwhile | colour, from 0 to the largest rise in K | the run computed the temperature across the roll |
 | Band at the exit | Find causes | the model's flatness across the width on the exit strip: higher and one colour where it is loose, lower and the other where it is tight; two dark lines enclose each band you saw | "10 I-units drawn N mm high" | the run computed the flatness across the width and it is not a straight line |
 | Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it; the panel names the part in plain words first, then the model's own name for it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil; for holes, scratches and thickness that varies, one turn of a roll |
@@ -1479,6 +1480,37 @@ zoom, and so does the wheel once you have clicked the model (before that the whe
 page); **Reset view** goes back to the first view. The view moves smoothly from one to the next,
 or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
 the places below the model are buttons.
+
+**Computed values: is each one the right way round, in the right place and of a sensible size?**
+Choose "Computed values" under "Show". The mill turns pale, and at once you see the values that give
+the pass its direction:
+
+- **Roll force**, purple: two arrows from the roll gap, up and down. The strip pushes the rolls apart.
+- **Entry and exit tension**, blue: both pull the strip away from the roll gap, given in kN and MPa.
+- **Speeds**, green, below the strip: the strip in, the roll surface and the strip out. The last two
+  start at one line, so the longer one is the faster one. Between their tips stands the **forward
+  slip**. Where the roll-gap model marks the slip as not reliable, it is pale and says so.
+
+The others are drawn when you select them in the list: roll torque (round each work roll, the way it turns),
+drive power, contact length (much longer than to scale), reduction (the thickness before and after
+as two bars), the strip and roll temperature, the pressure between the laps (at the core, the
+middle and the outside of the rewind coil) and the vibration of the stand. Select a line and its
+arrow turns orange; click an arrow or a plate and its line opens, with what to look for. With the
+keyboard: Tab to the list, Enter selects.
+
+- **Lengths.** Compare arrows of one kind only, for example the roll force of two passes. A force arrow
+  says nothing against a tension arrow. The line above the picture names the longest of each kind.
+- **Directions** are fixed by a table. A value below zero turns its arrow round.
+- **Hints** stand first in the list when a value looks odd, for example "Forward slip is negative: the
+  strip leaves slower than the roll." "Why it is marked" gives the reason. A hint is this view's own;
+  it is not a limit and changes no result.
+- **Not computed for this pass** lists what is missing, and why. The app invents nothing. On a set-up result the
+  roll temperature, the coil and the vibration are computed for the pass under study only.
+- **Several passes.** The arrows change with the pass. **Play the route** shows the passes one after the other;
+  a click or a key stops it. With "reduce motion" set, the button is **Next pass**.
+
+A value that looks right can still be wrong: the picture checks direction and size, not how exact a
+value is. See L-APP-49 in [limitations.md](limitations.md).
 
 **Not yet in the 3D view:** a window of 860 pixels or narrower, as on a phone; the machines after the mill (doubler,
 slitter, furnace); the shape of a badly wound coil (steps, a tower, a collapse); the change in thickness

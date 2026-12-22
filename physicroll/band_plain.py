@@ -6916,8 +6916,221 @@ MILL_VIEW_WORDS = {
     'marks': 'Mark spacing',
     'waves': 'Flatness waves',
     'chatter': 'Chatter',
+    # the computed values of a pass, drawn where they act
+    'values': 'Computed values',
+    'values_note': 'These are the values the model computed, drawn where they act. A value that '
+                   'looks right can still be wrong: this picture checks direction and size, not '
+                   'how exact a value is.',
+    'values_missing': 'Not computed for this pass',
+    'values_scale': 'Arrow length',
+    'values_scale_note': 'Compare lengths only within one kind.',
+    'values_how': 'How to read this: each arrow or plate is a value the model computed for this '
+                  'pass, drawn where it acts. Select one in the picture or in the list.',
+    'values_why': 'Why it is marked',
+    'values_hint': 'A hint of this picture, not a limit.',
+    'values_look': 'What to look for',
+    'values_slip': 'The model overstates this slip on very thin strip: do not rely on it.',
+    'route_play': 'Play the route',
+    'route_stop': 'Stop',
+    'route_next': 'Next pass',
     'waves_scale': 'The length of the waves is only for the drawing: the model gives none.',
     'chatter_scale': 'Drawn slowed down and much larger: the model gives no size of the shake.',
+}
+# "Computed values" of "Show": each quantity the result holds for a pass, drawn at its place with its
+# value. Quantity id -> its name (and the short one of the plate on the picture), its place (an id
+# of ``MILL_PLACES``), its glyph (``MILL_VALUE_GLYPHS``), its direction in plain words, its unit with
+# what a stored SI value is multiplied by (and what is added), the kind of quantity it is compared
+# with by arrow length (``MILL_VALUE_KINDS``; '' for a glyph of fixed size), whether it is drawn
+# before anything is selected, and what to look for. Data only: the page draws from it, and
+# ``_mill_values`` forms the values from the finished result.
+MILL_VALUE_GLYPHS = ('arrow', 'curved arrow', 'bracket', 'label')
+MILL_VALUE_KINDS = (           # id, name in the scale line, CSS token
+    ('force', 'roll force', '--m3-v-force'),
+    ('tension', 'tension', '--m3-v-tension'),
+    ('speed', 'speed', '--m3-v-speed'),
+    ('torque', 'torque', '--m3-v-other'),
+    ('pressure', 'pressure in the coil', '--m3-v-other'),
+)
+
+
+def _mval(name, short, place, glyph, direction, unit, per, kind, shown, look, add=0.0):
+    return {'name': name, 'short': short, 'place': place, 'glyph': glyph,
+            'direction': direction, 'unit': unit, 'per': per, 'add': add, 'digits': 3,
+            'kind': kind, 'shown': shown, 'look': look}
+
+
+MILL_VALUES = {
+    'roll_force': _mval(
+        'Roll force', 'Roll force', 'gap', 'arrow',
+        'Two arrows from the roll gap, up and down: the strip pushes the rolls apart. The backup '
+        'rolls carry the force into the housing (thin line).', 'MN', 1e-6, 'force', True,
+        'It pushes the rolls apart. Harder strip, more reduction or more friction should raise '
+        'it.'),
+    'tension_entry': _mval(
+        'Entry tension', 'Entry tension', 'strip', 'arrow',
+        'Along the strip, away from the roll gap towards the unwind reel, which holds the strip '
+        'back.', 'kN', 1e-3, 'tension', True,
+        'It pulls back towards the unwind reel. In MPa it should stay well below the strip\'s '
+        'strength.'),
+    'tension_exit': _mval(
+        'Exit tension', 'Exit tension', 'strip', 'arrow',
+        'Along the strip, away from the roll gap towards the rewind reel, which pulls the strip '
+        'out.', 'kN', 1e-3, 'tension', True,
+        'It pulls towards the rewind reel. In MPa it is usually near the entry tension.'),
+    'speed_entry': _mval(
+        'Strip speed, entry', 'Strip in', 'strip', 'arrow',
+        'Along the strip, into the roll gap.', 'm/s', 1.0, 'speed', True,
+        'The strip should enter slower than it leaves: by the ratio of the two thicknesses.'),
+    'speed_roll': _mval(
+        'Roll surface speed', 'Roll surface', 'work_rolls', 'arrow',
+        'The way the roll surface moves at the roll gap: with the strip.', 'm/s', 1.0, 'speed',
+        True, 'It should lie between the entry and the exit speed of the strip, close to the '
+        'exit speed.'),
+    'speed_exit': _mval(
+        'Strip speed, exit', 'Strip out', 'strip', 'arrow',
+        'Along the strip, out of the roll gap.', 'm/s', 1.0, 'speed', True,
+        'The strip should leave a little faster than the roll surface.'),
+    'forward_slip': _mval(
+        'Forward slip', 'Slip', 'gap', 'arrow',
+        'Between the tips of the roll and the strip arrow (two short lines): forwards when the '
+        'strip leaves faster, back when the slip is negative. A small slip is drawn larger.', '%', 100.0, '', True,
+        'The strip should leave a little faster than the roll surface: a few per cent.'),
+    'roll_torque': _mval(
+        'Torque per work roll', 'Torque', 'work_rolls', 'curved arrow',
+        'Round the neck of each work roll, the way it turns; against it when the value is '
+        'negative.', 'kN m', 1e-3, 'torque', False,
+        'The drive turns the rolls into the strip. It should fall when the reduction or the '
+        'force falls.'),
+    'drive_power': _mval(
+        'Drive power', 'Power', 'drive', 'label', 'No direction: a value at the main drive.',
+        'kW', 1e-3, '', False,
+        'Torque times roll speed for both rolls. It should be below the power of your motor.'),
+    'contact_length': _mval(
+        'Contact length', 'Contact', 'gap', 'bracket',
+        'Along the strip, between the rolls; drawn much longer than to scale.', 'mm', 1e3, '',
+        False, 'A few millimetres on cold strip and foil: far shorter than the roll radius.'),
+    'reduction': _mval(
+        'Reduction', 'Reduction', 'gap', 'bracket',
+        'The thickness before and after the roll gap as two bars: their ratio is to scale, their '
+        'size is not.', '%', 100.0, '', False,
+        'The strip leaves thinner than it enters. Compare it with your pass schedule.'),
+    'temperature_strip': _mval(
+        'Strip temperature, exit', 'Strip leaves at', 'strip', 'label',
+        'No direction: a value on the strip after the roll gap.', '°C', 1.0, '', False,
+        'Rolling warms the strip: it should be warmer than the oil and than the strip coming '
+        'in.', add=-273.15),
+    'temperature_roll': _mval(
+        'Roll surface temperature, hottest', 'Roll at most', 'work_rolls', 'label',
+        'No direction: a value at the hottest place along the work roll.', '°C', 1.0, '', False,
+        'It should be a little warmer than the coolant and cooler than the strip leaving.',
+        add=-273.15),
+    'coil_pressure': _mval(
+        'Pressure between the laps', 'Coil', 'rewind', 'arrow',
+        'Inwards, towards the core: each lap presses on those under it.', 'MPa', 1e-6,
+        'pressure', False,
+        'It should be highest near the core or inside the coil and fall to zero at the '
+        'outside.'),
+    'stand_vibration': _mval(
+        'Stand vibration, natural frequency', 'Vibration', 'stand', 'arrow',
+        'Up and down: the upper and the lower rolls move apart and together. An arrow of fixed '
+        'size: no size of the shake is computed.', 'Hz', 1.0, '', False,
+        'Chatter of this kind is usually heard as a hum between about 100 and 300 Hz.'),
+}
+# a value formed from values the result holds, by the model's own definition: said with it
+MILL_VALUE_DERIVED = {
+    'tension': 'Formed as the tension in MPa times the width and the thickness of the strip.',
+    'speed_entry': 'Formed from the exit speed and the two thicknesses.',
+    'speed_roll': 'Formed from the exit speed and the forward slip.',
+    'contact_length': 'Formed from the flattened roll radius of this pass.',
+    'reduction': 'Formed from the two thicknesses.',
+}
+# what the panel says for a value the pass does not have, unless a better reason is known
+MILL_VALUE_MISSING = {
+    'case_pass_only': 'computed for the pass under study only',
+    'no_gap': 'the roll-gap model gave no usable result for this pass',
+    'no_limits_check': 'needs the values of your mill data sheet',
+    'no_winding': 'the winding of the coil was not entered',
+    'no_heat': 'the heat of the pass was not computed',
+    'no_modes': 'the vibration of the stand was not computed',
+    'not_held': 'not in this result',
+}
+# Plausibility hints of the view: a rule holds when the value read is below (above, not above) the
+# threshold, which is a plain number or, with ``against``, that many times another value of the same
+# pass. A hint says that a value is unusual on a picture of a mill. It is not a limit of the
+# product or of the mill, colours nothing, and moves no score, row or verdict.
+MILL_VALUE_TESTS = ('below', 'above', 'not_above')
+
+
+def _mhint(quantity, reads, test, threshold, against, text, why):
+    return {'quantity': quantity, 'reads': reads, 'test': test, 'threshold': threshold,
+            'against': against, 'text': text, 'why': why}
+
+
+MILL_VALUE_HINTS = {
+    'force_not_positive': _mhint(
+        'roll_force', 'roll_force', 'not_above', 0.0, None,
+        'The roll force is zero or negative. Check the thicknesses and the strength of the '
+        'strip.', 'Rolling always pushes the rolls apart.'),
+    'slip_negative': _mhint(
+        'forward_slip', 'forward_slip', 'below', 0.0, None,
+        'Forward slip is negative: the strip leaves slower than the roll. Check the friction and '
+        'the tensions.', 'With enough grip the strip leaves a little faster than the roll; below '
+        'zero the rolls slip over it.'),
+    'slip_large': _mhint(
+        'forward_slip', 'forward_slip', 'above', 0.15, None,
+        'Forward slip is above 15 %: the strip leaves much faster than the roll. Check the '
+        'friction and the tensions, and do not rely on the roll speed.',
+        'A few per cent is usual. A roll-gap model with one constant friction value gives more on '
+        'foil than mill trials found. 15 % is our own mark.'),
+    'torque_negative': _mhint(
+        'roll_torque', 'roll_torque', 'below', 0.0, None,
+        'The torque is negative: the strip tension drives the rolls. Check the exit tension.',
+        'The drive normally turns the rolls; only a high exit tension on a light reduction pulls '
+        'them.'),
+    'entry_tension_not_positive': _mhint(
+        'tension_entry', 'tension_entry', 'not_above', 0.0, None,
+        'The entry tension is zero or negative: nothing holds the strip back. Check the value '
+        'entered.', 'A strip can only pull; without tension it runs slack and wanders.'),
+    'exit_tension_not_positive': _mhint(
+        'tension_exit', 'tension_exit', 'not_above', 0.0, None,
+        'The exit tension is zero or negative: nothing pulls the strip out. Check the value '
+        'entered.', 'A strip can only pull; without tension it runs slack and winds loosely.'),
+    'exit_tension_much_larger': _mhint(
+        'tension_exit', 'tension_exit_stress', 'above', 3.0, 'tension_entry_stress',
+        'The exit tension is more than 3 times the entry tension (in MPa). Check both values.',
+        'The two are usually of similar size, so a large ratio is often a slip in the unit. 3 is '
+        'our own mark.'),
+    'entry_tension_above_strength': _mhint(
+        'tension_entry', 'tension_entry_stress', 'above', 1.0, 'strength',
+        'The entry tension is above the strength of the strip used for this pass. Check the '
+        'tension and the strength.', 'The strip would stretch or break before it reaches the '
+        'rolls.'),
+    'exit_tension_above_strength': _mhint(
+        'tension_exit', 'tension_exit_stress', 'above', 1.0, 'strength',
+        'The exit tension is above the strength of the strip used for this pass. Check the '
+        'tension and the strength.', 'The strip would stretch or break behind the rolls.'),
+    'contact_longer_than_radius': _mhint(
+        'contact_length', 'contact_length', 'above', 1.0, 'work_roll_radius',
+        'The contact length is longer than the roll radius. Check the roll diameter and the '
+        'strength of the strip.', 'In cold rolling the contact is a small part of the roll '
+        'radius; the roll-gap models assume it.'),
+    'strip_colder_than_oil': _mhint(
+        'temperature_strip', 'temperature_strip', 'below', 1.0, 'oil_temperature',
+        'The strip leaves colder than the oil. Check the temperatures entered.',
+        'Rolling turns work into heat, so the strip leaves warmer than it came in.'),
+    'strip_very_hot': _mhint(
+        'temperature_strip', 'temperature_strip', 'above', 473.15, None,
+        'The strip leaves above 200 °C. Check the speed, the reduction and the heat share.',
+        'Cold rolling with oil stays well below this: the oil would burn or stain.'),
+    'roll_colder_than_oil': _mhint(
+        'temperature_roll', 'temperature_roll', 'below', 1.0, 'oil_temperature',
+        'The roll is colder than the coolant. Check the temperatures entered.',
+        'The strip heats the roll and the coolant takes the heat away, so the roll is the warmer '
+        'one.'),
+    'roll_very_hot': _mhint(
+        'temperature_roll', 'temperature_roll', 'above', 473.15, None,
+        'The roll surface is above 200 °C. Check the sprays and the heat share.',
+        'Work rolls are cooled to far below this; a hotter roll would lose its shape.'),
 }
 # "Mark spacing" is drawn for a cause that is a turning part: cause id -> the key of its
 # prediction with the worst relative mismatch of the entered spacings, and the largest one the
@@ -6966,6 +7179,8 @@ MILL_STAGES = {
              'Along the coil: threading, speeding up, steady running and slowing down, as the '
              'coils change size.'),
 }
+# the flag of the roll gap that marks its forward slip as overstated
+SLIP_NOT_RELIABLE = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'
 # below this the model's flatness across the width is a straight line (I-units)
 MILL_FLAT_NOTHING = 0.05
 
@@ -7008,6 +7223,9 @@ def mill_places():
             'neutral': dict(zip(('id', 'label', 'token'), MILL_NEUTRAL)),
             'along_phases': {k: list(v) for k, v in MILL_ALONG_PHASES.items()},
             'stages': {k: {'places': list(p), 'line': line} for k, (p, line) in MILL_STAGES.items()},
+            'values': [dict(v, id=k) for k, v in MILL_VALUES.items()],
+            'value_kinds': [{'id': i, 'label': lab, 'token': tok}
+                            for i, lab, tok in MILL_VALUE_KINDS],
             'words': dict(MILL_VIEW_WORDS)}
 
 # engine evidence criterion -> (plain label, question ids that would answer it)
@@ -9143,6 +9361,171 @@ def _mill3d_pass(result, p, rows):
                 'frequencies_hz': [x for x in (sw.get('onset_frequency_hz'), sw.get(
                     'onset_frequency_without_bite_damping_hz')) if _isnum(x)]}
     return {'flat': flat, 'chatter': chat}
+
+
+def _mv_source(result, p):
+    """The case row of a pass: the pass under study, or the pass of the route (a proposed pass by
+    the search's own); {} when there is none."""
+    inp = result.get('inputs') or {}
+    if p is None or p.get('is_case_pass'):
+        return inp.get('pass') or {}
+    return next((x for x in inp.get('schedule') or []
+                 if isinstance(x, dict) and x.get('label') == p.get('label')), {})
+
+
+def _mv_row(rows, label, case):
+    """The row of a pass in a list of rows by label (the pass under study may be "case pass")."""
+    rows = [x for x in rows or [] if isinstance(x, dict)]
+    return next((x for x in rows if x.get('label') == label), None) or (
+        next((x for x in rows if x.get('label') == 'case pass'), None) if case else None) or {}
+
+
+def _mv_coil(cw, centre):
+    """The pressure between the laps at the core, half way and at the outside, in the lane nearest
+    the middle of the strip."""
+    lanes, rad, pr = cw.get('per_lane') or [], cw.get('radius_m') or [], cw.get('pressure_pa') or []
+    if not lanes or len(rad) < 3 or len(pr) != len(lanes):
+        return None
+    k = min(range(len(lanes)), key=lambda i: abs((lanes[i].get('centre_m') or 0.0) - centre))
+    row, mid = pr[k], (rad[0] + rad[-1]) / 2
+    if len(row) != len(rad):
+        return None
+    at = (0, min(range(len(rad)), key=lambda i: abs(rad[i] - mid)), len(rad) - 1)
+    return [{'at': w, 'radius_m': rad[i], 'pressure_pa': row[i]}
+            for w, i in zip(('core', 'middle', 'outside'), at)]
+
+
+def mill_value_hints(reads):
+    """The hints of ``MILL_VALUE_HINTS`` that hold for the values read (missing ones are None)."""
+    out = []
+    for hid, h in MILL_VALUE_HINTS.items():
+        x, limit = reads.get(h['reads']), h['threshold']
+        if h['against'] is not None:
+            other = reads.get(h['against'])
+            limit = limit * other if _isnum(other) and other > 0 else None
+        if not _isnum(x) or limit is None:
+            continue
+        if {'below': x < limit, 'above': x > limit, 'not_above': x <= limit}[h['test']]:
+            out.append({'id': hid, 'quantity': h['quantity'], 'text': h['text'],
+                        'why': h['why']})
+    return out
+
+
+def _mill_values(result, p=None):
+    """What the 3D view draws as "Computed values" (issue 97): the quantities of one pass the
+    finished result holds, by the ids of ``MILL_VALUES``, in SI units, with what is missing and
+    why, and the hints that hold. A value is the result's own number, or ``derived`` says how it was
+    formed. ``p``: a pass of the set-up check; None: the pass of a cause
+    result. The model is never run again here: ``MILL_VALUE_DERIVED`` applies its own definitions to
+    values it stores, where it stores the value itself for some passes only."""
+    case = p is None or bool(p.get('is_case_pass'))
+    label = (p or {}).get('label')
+    src = _mv_source(result, p)
+    inp = result.get('inputs') or {}
+    pas = inp.get('pass') or {}
+    bite = result.get('bite') if case and isinstance(result.get('bite'), dict) else {}
+    sweep = result.get('schedule_sweep')
+    sw = _mv_row(sweep.get('rows') if _good(sweep) else None, label, False) if label else {}
+    lim = result.get('mill_limits')
+    ml = _mv_row(lim.get('passes') if _good(lim) else None, label, case)
+    heat = (result.get('process') or {}).get('heating')
+    if not _good(heat):
+        ht = {}
+    elif case and isinstance(heat.get('operating'), dict):
+        ht = heat['operating']
+    else:
+        ht = _mv_row(heat.get('schedule'), label, False)
+    width = result.get('width') if case and _good(result.get('width')) else {}
+
+    def first(*xs):
+        return next((x for x in xs if _isnum(x)), None)
+    # a roll gap that was not used by the check: nothing of it is drawn
+    thin = (result.get('foil_regime') or {}).get('thin_fallback_not_used') or []
+    names = {label} | ({'case pass'} if case else set())
+    no_gap = any(isinstance(x, dict) and x.get('label') in names for x in thin) or (
+        ml.get('bite_status') == 'NO_BITE') or 'rejected' in sw
+    h1, h2 = (_sc_pass_gauges(result, p) if p else
+              (src.get('entry_thickness_m'), src.get('exit_thickness_m')))
+    w, R = first(src.get('width_m'), pas.get('width_m')), pas.get('work_roll_radius_m')
+    v2 = first(sw.get('exit_speed_m_s'), ml.get('exit_speed_m_s'), src.get('exit_speed_m_s'))
+    t1 = first(sw.get('entry_tension_pa'), src.get('entry_tension_pa'))
+    t2 = first(sw.get('exit_tension_pa'), src.get('exit_tension_pa'))
+    gauges = _isnum(h1) and _isnum(h2) and h1 > 0 and h2 > 0
+    slip = None if no_gap else first(ml.get('forward_slip_fraction'),
+                                     sw.get('forward_slip_fraction'),
+                                     bite.get('forward_slip_fraction'))
+    out, missing, why, how = {}, {}, MILL_VALUE_MISSING, MILL_VALUE_DERIVED
+
+    def put(qid, value, reason, **more):
+        if _isnum(value):
+            out[qid] = dict({'id': qid, 'value': value}, **{k: v for k, v in more.items()
+                                                                if v not in (None, '', False)})
+        else:
+            missing[qid] = why[reason]
+    gap = 'no_gap' if no_gap else 'not_held'
+    put('roll_force', None if no_gap else first(ml.get('force_n'), sw.get('separating_force_n'),
+                                                bite.get('separating_force_n')), gap)
+    for qid, key, t, h in (('tension_entry', 'entry_reel_tension_n', t1, h1),
+                           ('tension_exit', 'exit_reel_tension_n', t2, h2)):
+        held = _isnum(ml.get(key))
+        put(qid, ml[key] if held else r6(t * w * h) if all(_isnum(x) for x in (t, w, h)) else None,
+            'not_held', stress_pa=t, derived='' if held else how['tension'])
+    put('speed_entry', r6(v2 * h2 / h1) if gauges and _isnum(v2) else None, 'not_held',
+        derived=how['speed_entry'])
+    vr = ml.get('roll_surface_speed_m_s')
+    put('speed_roll', None if slip is None else vr if _isnum(vr) else
+        r6(v2 / (1 + slip)) if _isnum(v2) and slip > -1 else None, gap,
+        derived='' if _isnum(vr) else how['speed_roll'])
+    put('speed_exit', v2, 'not_held')
+    flags = [f for x in (ml.get('flags'), sw.get('bite_flags'), bite.get('flags')) for f in x or []]
+    doubt = SLIP_NOT_RELIABLE in flags
+    put('forward_slip', slip, gap, unreliable=doubt and slip is not None)
+    torque = 'no_gap' if no_gap else 'not_held' if ml else 'no_limits_check'
+    put('roll_torque', None if no_gap else ml.get('torque_per_work_roll_nm'), torque)
+    put('drive_power', None if no_gap else first(ml.get('motor_power_w'),
+                                                 ml.get('roll_mechanical_power_w')), torque,
+        note='Read it as an upper estimate: the roll gap overstates the slip.' if doubt else '')
+    k, L, stored = sw.get('contact_radius_ratio'), None, _isnum(bite.get('contact_length_m'))
+    if not no_gap:
+        L = bite.get('contact_length_m')
+        if L is None and all(_isnum(x) for x in (k, R)) and gauges and h1 > h2:
+            q = k * R * (h1 - h2) - ((h1 - h2) / 2) ** 2
+            L = r6(math.sqrt(q)) if q > 0 else None
+    put('contact_length', L, gap, derived='' if stored else how['contact_length'])
+    red = sw.get('reduction_fraction')
+    put('reduction', red if _isnum(red) else r6(1 - h2 / h1) if gauges else None, 'not_held',
+        entry_thickness_m=h1, exit_thickness_m=h2,
+        derived='' if _isnum(red) else how['reduction'])
+    # the strip temperature as the table of the check has it (after the waits entered, if any)
+    fire = next((r for r in (p or {}).get('rows') or [] if r.get('class_id') == 'fire'), {})
+    put('temperature_strip', None if no_gap else first(fire.get('value'),
+                                                       ht.get('exit_temperature_k')),
+        'no_gap' if no_gap else 'no_heat',
+        note=WITH_WAITS_WORDS[:1].upper() + WITH_WAITS_WORDS[1:] + '.'
+        if _isnum(fire.get('entry_temperature_offset_k')) else '')
+    only = 'case_pass_only' if not case else None
+    ts = width.get('thermal_steady')
+    tr = max(ts['surface_temperature_k']) if _good(ts) and ts.get('surface_temperature_k') else None
+    put('temperature_roll', tr, only or 'not_held')
+    cw, pts = width.get('coil_winding'), None
+    if _good(cw):
+        pts = _mv_coil(cw, (ts or {}).get('strip_centre_m') or 0.0)
+    put('coil_pressure', max(x['pressure_pa'] for x in pts) if pts else None,
+        only or 'no_winding', points=pts)
+    modes = result.get('stand_modes') if case else None
+    nf = (modes.get('natural_frequencies') or {}) if _good(modes) else {}
+    put('stand_vibration', nf.get('third_octave_candidate_hz'), only or 'no_modes')
+    wm = inp.get('width_model') or {}
+    reads = {k: v['value'] for k, v in out.items()}
+    reads.update(tension_entry_stress=t1, tension_exit_stress=t2, work_roll_radius=R,
+                 strength=first(sw.get('mean_flow_stress_pa'), src.get('mean_flow_stress_pa'),
+                                (inp.get('material') or {}).get('yield_stress_pa')),
+                 oil_temperature=first(wm.get('coolant_temperature_k'), (
+                     inp.get('tribology') or {}).get('inlet_temperature_k')))
+    return {'available': bool(out), 'reason': '' if out else 'This run has no value of the pass.',
+            'values': [out[k] for k in MILL_VALUES if k in out],
+            'missing': [{'id': k, 'reason': missing[k]} for k in MILL_VALUES if k in missing],
+            'hints': mill_value_hints(reads)}
 
 
 def _along_view(result, names):
@@ -14707,7 +15090,8 @@ def setup_view(result):
                        # where their row is folded into "cannot say"
                        'thin_apart': thin_apart, 'noise_apart': noise_apart,
                        # issue 97: what the 3D view can draw of this pass
-                       'mill3d': _mill3d_pass(result, p, rows)})
+                       'mill3d': _mill3d_pass(result, p, rows),
+                       'mill_values': _mill_values(result, p)})
     rr_ = [_row_view(r, sc_, None, names_case) for r in sc_.get('route_rows') or []]
     route_shown = [r for r in rr_ if r['status'] in breport.SC_MARGIN_STATUSES]
     near = []
@@ -17719,7 +18103,9 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'flags_plain': _flags_plain(result),
         'notes_screen': trust_notes(_flags_plain(result)),
         # mill3d (issue 97): what the 3D view can draw on the mill, a key inside this open view
-        'strip_view': dict(_strip_view(result), mill3d=_mill3d_view(result, names)),
+        # mill_values: the computed values of the pass, drawn where they act
+        'strip_view': dict(_strip_view(result), mill3d=_mill3d_view(result, names),
+                           mill_values=_mill_values(result)),
         'along_view': _along_view(result, names),
         'gauge_view': _gauge_view(result),
         'temperature_view': _temperature_view(result),
