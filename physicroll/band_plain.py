@@ -63,6 +63,7 @@ NOT done here: any physics, any re-scoring, any plant validation. The engine own
 """
 from dataclasses import dataclass, field
 import copy
+from datetime import datetime
 import decimal
 import json
 import math
@@ -78,6 +79,9 @@ from . import bite_tribology as bt
 from . import band_process as bproc
 from . import band_signatures as bsig
 from . import band_products as bprod
+from . import plausible
+from . import value_origin as vorigin
+from . import view_parts as vparts
 from . import band_sensors as bsensors
 from . import band_survey as bsurvey
 from . import band_thermal as bthermal
@@ -159,8 +163,8 @@ WEAK_NOZZLE_LEVEL = 0.5     # analyst choice for the page's "weak" nozzle (demos
 # data); 2.5 m of barrel at 5 mm is 500 nozzles.
 MIN_NOZZLE_SPACING_M = 0.005    # analyst choice (issue 93): the smallest nozzle spacing checked
 MAX_NOZZLE_COUNT = 1000         # analyst choice (issue 93): the most nozzles of one header
-NOTE_PREFIX = 'Band app: '
-ORIGIN_NOTE = NOTE_PREFIX + 'value origins'
+NOTE_PREFIX = vorigin.NOTE_PREFIX
+ORIGIN_NOTE = vorigin.ORIGIN_NOTE
 
 # ============================================================================= units
 # id -> (label, multiply, divide, offset): SI = value * multiply / divide + offset. Exact powers
@@ -336,7 +340,10 @@ class Question:
                 # issue 95 (rank 2): the kinds of fault step 1 asks it for (null outside step 1)
                 'fault_kinds': (list(fault_kinds_of(self)) if self.step == 'see' else None),
                 'fault_order': {k: ids.index(self.id) for k, ids in FAULT_KIND_ORDER.items()
-                                if self.id in ids},
+                                if self.id in ids}
+                | {k: b[self.id] for k, b in FAULT_KIND_BORROWS.items() if self.id in b},
+                **({'also_kinds': [k for k, b in FAULT_KIND_BORROWS.items() if self.id in b]}
+                   if any(self.id in b for b in FAULT_KIND_BORROWS.values()) else {}),
                 'kind_words': {k: {'wording': w, 'help': h, **self._field_words(k)}
                                for k, w, h in self.kind_words},
                 # rank 8: the headings over the kinds of fault ("What kind of fault is it?")
@@ -532,7 +539,7 @@ OBSERVATION_QUESTIONS = (
                       'Compare the matt side at two speeds of the doubled pass.'),)),
     # ---- transverse, ask first (section 5.2)
     _obs('pitch_observations', 'pitch_observations', 'list',
-         'How far apart are the marks along the strip, and at what speed?',
+         'At what speed was the strip rolled, and how far apart are the marks along it?',
          'Stone or etch a sample and measure the distance between marks along the rolling '
          'direction, with the steady speed it was rolled at. Do it at two speeds at least 20 % '
          'apart: if the spacing grows with speed the source vibrates at a fixed frequency; if '
@@ -540,18 +547,18 @@ OBSERVATION_QUESTIONS = (
          fields=(Field('exit_speed_m_s', 'Exit speed', unit='m_min'),
                  Field('pitch_m', 'Mark spacing', unit='mm')),
          ask_first=True, family='transverse', group='The marks',
-         kind_words=(('holes', 'If the holes repeat, how far apart are they along the strip, '
-                      'and at what speed?',
+         kind_words=(('holes', 'If the holes repeat, at what speed was the strip rolled, and '
+                      'how far apart are they along it?',
                       'Measure the distance between holes that repeat along the rolling '
                       'direction, with the speed it was rolled at. Leave it empty if the holes '
                       'are random. The tool compares the spacing with the roll circumferences '
                       'under "Your mill".'),
-                     ('thickness', 'If it repeats, how long is one repeat along the strip, and at '
-                      'what speed?',
+                     ('thickness', 'If it repeats, at what speed was the strip rolled, and how '
+                      'long is one repeat along it?',
                       'From the exit gauge trace: strip speed times the time of one repeat. The '
                       'tool compares it with the turn of each roll and coil under "Your mill".'),
-                     ('scratch', 'If the scratch repeats, how far apart along the strip, and at '
-                      'what speed?',
+                     ('scratch', 'If the scratch repeats, at what speed was the strip rolled, '
+                      'and how far apart are the marks along it?',
                       'Measure from one mark to the next along the strip. Leave it empty if it '
                       'does not repeat. The tool compares it with the rolls under "Your '
                       'mill".')),
@@ -795,6 +802,11 @@ FAULT_KIND_ORDER = {'holes': ('pitch_observations', 'gone_after_wr_change', 'par
                                   'tracks_speed', 'follows_mother'),
                     'after_anneal': ('anneal_look', 'anneal_place', 'coil_tightness',
                                      'under_drip', 'ironing_roll')}
+
+
+# issue 100: questions of another step a kind also asks in step 1 (one stored answer), with their
+# place among the kind's own: "doubled" decides whether two causes of holes can apply at all
+FAULT_KIND_BORROWS = {'holes': {'doubled': 4.5}}
 
 
 def fault_kinds_of(q):
@@ -1273,7 +1285,8 @@ MILL_QUESTIONS = (
        'From your own tests only. One published base oil showed no limit up to 0.045.',
        unit='ratio', group='Rolling oil'),
     _m('roll_roughness', 'tribology.surface_finish.roll_roughness_rq_m', 'number',
-       'Work-roll roughness Rq', 'Measured on the roll.', unit='um', group='Rolling oil'),
+       'Work-roll roughness Rq', 'Measured on the roll, for the pass you are looking at. The tool '
+       'has one value for all passes.', unit='um', group='Rolling oil'),
     _m('strip_roughness', 'tribology.surface_finish.strip_roughness_rq_m', 'number',
        'Strip roughness Rq', 'Measured on the strip.', unit='um', group='Rolling oil'),
     _m('closure_mu_b', 'tribology.friction_closure.mu_b', 'number',
@@ -2114,12 +2127,17 @@ DISTURBANCE_HELP = ' In per cent of the value, plus or minus. "Don\'t know":'
 # issue 95 rank 9: questions asked only for some products; the page applies the same rules from
 # ``show_rule_data``
 SHOW_RULES = {'battery_foil': 'only for battery collector foil',
-              'annealed': 'only for a product annealed after rolling (temper O)'}
+              'annealed': 'only for a product annealed after the last pass (temper O, or an H2 '
+                          'temper such as H22 or H24)',
+              'battery_or_annealed': 'only for battery collector foil, or a product annealed after '
+                                     'the last pass'}
 
 
 def show_rule_holds(rule, vals, origins=None):
     """Whether a question with this ``show_rule`` applies to the product and temper answered; a
     temper that is still the starting point's is no answer (``after_mill`` reads the case so)."""
+    if rule == 'battery_or_annealed':
+        return any(show_rule_holds(x, vals, origins) for x in ('battery_foil', 'annealed'))
     if rule == 'battery_foil':
         return vals.get('product') in amill.BATTERY
     temper = None if (origins or {}).get('temper') == 'preset' else vals.get('temper')
@@ -2129,7 +2147,9 @@ def show_rule_holds(rule, vals, origins=None):
 def show_rule_data():
     """What the page needs for the same decision (``after_mill.annealed``)."""
     return {'battery': list(amill.BATTERY), 'always_annealed': list(amill.always_annealed()),
-            'soft_tempers': list(amill.SOFT_WORDS)}
+            'always_partly_annealed': list(amill.always_partly_annealed()),
+            'soft_tempers': list(amill.SOFT_WORDS), 'partial_tempers': list(amill.PARTIAL_WORDS),
+            'partial_pattern': amill.PARTIAL_PATTERN}
 
 
 def _target(id_, key, kind, wording, help_, **kw):
@@ -2241,7 +2261,15 @@ SETUP_QUESTIONS = (
             'coil is run" entered, leave out the threading, it is counted there. "Don\'t know": '
             'the output with handling is not shown.',
             unit='min', lo_si=0.0, hi_si=outen.HANDLING_MAX_S),
-    # issue 95 rank 9: battery foil before coating (3B); the final anneal of a soft product (3A)
+    # issue 95 rank 9: the last pass's rolls, for both parts; battery foil before coating (3B); the
+    # final anneal (3A)
+    _target('last_pass_roughness', 'setup_check.after_mill.last_pass_roll_roughness_rq_m', 'number',
+            'Work-roll roughness Rq in the last pass',
+            'Measured on the rolls that roll the final gauge. Read only by "Surface for coating" '
+            'and by the time range of the final anneal; friction and the oil film use the '
+            'roughness under "Rolling oil". "Don\'t know": that one is used here too, and the '
+            'result says so.', unit='um', lo_si=1e-9, hi_si=1.0e-4,
+            show_rule='battery_or_annealed'),
     _target('corona_treated', 'setup_check.after_mill.corona_at_slitter', 'yesno',
             'Corona treatment at the slitter?',
             'Chooses which published lines on the wetting value the result shows. The tool does '
@@ -2262,7 +2290,7 @@ SETUP_QUESTIONS = (
             'distillation.', unit='degc', lo_si=300.0, hi_si=900.0, show_rule='annealed'),
     _target('anneal_time', 'setup_check.after_mill.anneal_time_s', 'number', 'Anneal time',
             'How long the coil is held in the final anneal. The result sets it beside the time '
-            'range of one published rule.', unit='h', lo_si=1.0, hi_si=1.0e8,
+            'range of one published rule, for a soft temper only.', unit='h', lo_si=1.0, hi_si=1.0e8,
             show_rule='annealed'),
 )
 
@@ -2404,14 +2432,15 @@ SETUP_ADDON_GROUPS = (
       'disturbance_friction', 'disturbance_entry_tension', 'disturbance_exit_tension',
       'disturbance_speed', 'disturbance_stock_gauge',
       'stock_flatness', 'stock_crown', 'stock_trim', 'stock_trim_thickness',
-      'handling_time', 'corona_treated', 'days_to_coating', 'oil_end_point', 'anneal_temperature',
-      'anneal_time')),
+      'handling_time', 'last_pass_roughness', 'corona_treated', 'days_to_coating', 'oil_end_point',
+      'anneal_temperature', 'anneal_time')),
 )
 SETUP_ADDON_SUBHEADINGS = {
     'product_targets': (('The stock and its edge trim',
                          ('stock_flatness', 'stock_crown', 'stock_trim',
                           'stock_trim_thickness')),
                         ('Between two coils', ('handling_time',)),
+                        ('The rolls of the last pass', ('last_pass_roughness',)),
                         ('Before coating', ('corona_treated', 'days_to_coating')),
                         ('Final anneal', ('oil_end_point', 'anneal_temperature',
                                           'anneal_time')))}
@@ -3298,6 +3327,89 @@ def _outside_words(q):
     return f'{_head(q)} must be {low}{join}{hi}.'
 
 
+def _digits(x):
+    """A typed number as typed: 0.018, 35000000 (no exponent, no thousands sign)."""
+    text = format(decimal.Decimal(repr(float(x))), 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
+def _implausible_words(name, key, si, value, unit):
+    """Issue 100: the refusal of a value that no mill rolls (``plausible``), most likely typed in
+    another unit; '' for a value inside the bounds or a key without any."""
+    bound = plausible.bound_of(key)
+    side = plausible.outside(bound, si) if bound is not None else 0
+    if not side:
+        return ''
+    lab = unit_label(unit)
+    text = f'{name}: {_digits(value)} {lab} is {bound.low if side < 0 else bound.high}. '
+    got = plausible.slip(bound, value, unit)
+    if got is not None:
+        return text + (f'Did you mean {_digits(value)} {got[0]} '
+                       f'({_digits(float(f"{from_si(got[1], unit):.6g}"))} {lab})?')
+    lo, hi = (_digits(float(f'{from_si(x, unit):.4g}')) for x in (bound.lo_si, bound.hi_si))
+    return text + f'Check the number and its unit: {lo} to {hi} {lab} is accepted.'
+
+
+def _plain_name(q):
+    return f'"{q.wording}"' if q.wording.endswith('?') or ',' in q.wording else q.wording
+
+
+def check_plausible(q, value, way_in=None):
+    """Refuse an answer (in the units of the form) outside the plausibility bounds of its
+    quantity, in the question's own words and unit."""
+    found = []
+    if value is None:
+        return
+    if q.kind in ('number', 'numbers') and q.unit and q.unit != 'pos_mm':
+        many = q.kind == 'numbers'
+        found = [(_plain_name(q), q.key + ('[]' if many else ''), v, q.unit)
+                 for v in (value if many else [value])]
+    elif q.kind == 'list':
+        for n, item in enumerate(value, 1):
+            who = (f'pass "{item.get("label") or f"pass {n}"}"' if q.key == 'schedule'
+                   else f'entry {n}')
+            found += [(f'{_plain_name(q)}, {who}, {f.label[:1].lower()}{f.label[1:]}',
+                       f'{q.key}[].{f.name}', item.get(f.name), f.unit)
+                      for f in q.fields if f.kind == 'number' and f.unit and f.unit != 'pos_mm']
+    for name, key, v, unit in found:
+        if _isnum(v):
+            words = _implausible_words(name, key, to_si(v, unit), v, unit)
+            if words:
+                raise AnswerError(way_words(words, way_in), q.id)
+
+
+def check_plausible_case(case, way_in=None):
+    """The same bounds on a whole case (built by the app, or an opened case file): a value the
+    form does not show is refused as one typed there."""
+    for key in plausible.BY_KEY:
+        root, _, name = key.partition('[]')
+        q = QUESTION_BY_KEY.get(root) or next(
+            (x for x in RECIPE_QUESTIONS if x.key == root), None)
+        f = next((x for x in q.fields if x.name == name.lstrip('.')), None) if q else None
+        own, unit = plausible.FILE_ONLY[key] if q is None else (_plain_name(q),
+                                                                f.unit if f else q.unit)
+        entries = [(n, x) for n, x in enumerate(_entries(case, root), 1)] if f else [(0, case)]
+        for n, item in entries:
+            label = own
+            if f:
+                who = item.get('label') if q.key == 'schedule' and isinstance(item, dict) else None
+                label += (f', pass "{who}"' if who else f', entry {n}') \
+                    + f', {f.label[:1].lower()}{f.label[1:]}'
+            for si in plausible.values_at(item, name.lstrip('.') if f else key):
+                if si <= 0:
+                    continue
+                words = _implausible_words(label, key, si, from_si(si, unit), unit)
+                if words:
+                    raise AnswerError(way_words(words, way_in), q.id if q else None)
+
+
+def _entries(case, root):
+    here = case
+    for part in root.split('.'):
+        here = here.get(part) if isinstance(here, dict) else None
+    return here if isinstance(here, list) else []
+
+
 def answer_to_si(q, value, origin_m=0.0):
     """One answer in display units -> the case value (SI). ``None`` means unknown."""
     if value is None:
@@ -3306,11 +3418,14 @@ def answer_to_si(q, value, origin_m=0.0):
         out = _num_si(q, q.wording, value, q.unit, origin_m)
         if q.lo_si is not None and out < q.lo_si or q.hi_si is not None and out > q.hi_si:
             raise AnswerError(_outside_words(q), q.id)
+        check_plausible(q, value)                # issue 100: a slip of the unit
         return out
     if q.kind in ('positions', 'numbers', 'nozzles'):
         if not isinstance(value, list):
             raise AnswerError(f'{_head(q)} must be a list of numbers.', q.id)
-        return [_num_si(q, q.wording, v, q.unit, origin_m) for v in value]
+        out = [_num_si(q, q.wording, v, q.unit, origin_m) for v in value]
+        check_plausible(q, value)
+        return out
     if q.kind == 'yesno':
         if not isinstance(value, bool):
             raise AnswerError(f'{_head(q)} must be yes, no or unknown.', q.id)
@@ -3340,6 +3455,7 @@ def answer_to_si(q, value, origin_m=0.0):
     if q.key in PARALLEL_LISTS:                 # rows -> one object of parallel arrays
         if not value:
             return None
+        check_plausible(q, value)
         arrays, defaults = PARALLEL_LISTS[q.key]
         rows = [{f.name: _field_si(q, f, item.get(f.name), origin_m) for f in q.fields}
                 for item in value]
@@ -3355,6 +3471,7 @@ def answer_to_si(q, value, origin_m=0.0):
         rec = {}
         for f in q.fields:
             rec[f.name] = _field_si(q, f, item.get(f.name), origin_m)
+        check_plausible(q, [{}] * len(out) + [item])           # issue 100: names this entry
         if q.key == 'schedule' and not rec.get('label'):
             rec['label'] = f'pass {len(out) + 1}'
         if q.key == 'schedule':
@@ -3810,6 +3927,7 @@ def file_preset(case):
     millimetre is refused in plain words before the engine lays out the nozzles)."""
     if isinstance(case, dict):
         check_spray_bounds(case)
+        check_plausible_case(case)
     return {'id': 'case_file', 'label': f'Case file: {case.get("name", "unnamed")}',
             'description': 'Opened from a case file.', 'kind': 'file',
             'generated_by_model': False, 'case': as_v2(case)}
@@ -3888,6 +4006,76 @@ def _set(case, key, value, created, missing_section):
     cur[parts[-1]] = value
 
 
+# which hidden questions ``shown_answers`` leaves out: step 1 (the way in, the kind of fault), the
+# questions of another product, the set-up questions when finding causes
+HIDDEN_SEE, HIDDEN_PRODUCT, HIDDEN_SETUP = 'see', 'product', 'setup'
+HIDDEN_ALL = (HIDDEN_SEE, HIDDEN_PRODUCT, HIDDEN_SETUP)
+
+
+def _hidden_in_form(q, eff, origins, way, which=HIDDEN_ALL):
+    """Whether the form does not show the question for the chosen way in and kind of fault."""
+    if q.step == 'see':
+        if HIDDEN_SEE not in which:
+            return False
+        if way == 'setup':
+            return True
+        if (eff('fault_kind') or bfault.BANDS) not in fault_kinds_of(q):
+            return True
+        if q.id in FAULT_KIND_IDS and q.show_if and eff(q.show_if[0]) not in q.show_if[1]:
+            return True
+    if way != 'setup' and q.id in SETUP_ONLY_IDS:
+        return HIDDEN_SETUP in which
+    if q.show_rule and HIDDEN_PRODUCT in which:
+        vals = {k: eff(k) for k in ('product', 'temper')}
+        return not show_rule_holds(q.show_rule, vals, origins)
+    return False
+
+
+def shown_answers(answers, preset, which=HIDDEN_ALL):
+    """Issue 100: the answers without those the form does not show for the way in and the kind of
+    fault chosen (questions of another kind left over from before, step 1 on the set-up path,
+    questions of another product): they neither enter the case nor are stored with it. A question
+    of step 1 for another kind of fault counts as not answered; any other hidden one keeps the
+    starting point's value. The page's own answers are not touched, so going back to a kind
+    finds them again. ``case_from_answers`` leaves out step 1's; the app the rest, for a run."""
+    values, origins, _, _ = _norm_answers(answers)
+    if not values:
+        return answers
+    way = answers.get('way_in') or 'causes'
+    base = _preset_of(preset)['case']
+    first = {}
+
+    def start(qid):
+        # as the form would show it (some answers are made of several case keys)
+        if not first:
+            first.update(answers_from_case(base)['values'])
+        return first.get(qid)
+
+    def eff(qid):
+        v = values.get(qid)
+        if QUESTION_BY_ID[qid].unknown == 'preset' and (v is None
+                                                        or origins.get(qid) == 'preset'):
+            return start(qid)
+        return v
+
+    # the starting point's own temper is no answer for an annealed product
+    marks = dict(origins)
+    if values.get('temper') is None:
+        marks['temper'] = 'preset'
+    out = {}
+    for qid, v in values.items():
+        q = QUESTION_BY_ID.get(qid)
+        if q is None or _empty(v) or not _hidden_in_form(q, eff, marks, way, which):
+            continue
+        kept = start(qid) if q.step != 'see' or way == 'setup' else None
+        if kept != v:
+            out[qid] = kept
+    if not out:
+        return answers
+    return dict(answers, values={**values, **out},
+                origins={k: o for k, o in origins.items() if k not in out})
+
+
 def _decide(q, values, origins, base, base_origin, new_origin):
     """(use_answer, si_value, origin) for one question."""
     given = values.get(q.id)
@@ -3916,19 +4104,6 @@ def _origin_note(origins_by_key):
             'preset).')
 
 
-def _parse_origin_note(notes):
-    out = {}
-    for n in notes or []:
-        if n.startswith(ORIGIN_NOTE):
-            body = n[len(ORIGIN_NOTE):].strip(' ().')
-            for part in body.split('; '):
-                o, _, ks = part.partition(': ')
-                if o in ORIGINS[:2] and ks != 'none':
-                    for k in ks.split(', '):
-                        out[k.strip()] = o
-    return out
-
-
 def case_from_answers(answers, preset):
     """Build a validated ``physicroll.band_case.v2`` dict from form answers and a starting point
     (an entry of ``presets()``, ``file_preset(case)`` or a case dict).
@@ -3936,6 +4111,7 @@ def case_from_answers(answers, preset):
     ``answers``: {'values': {question id: display value or None}, 'origins': {question id:
     'measured' | 'estimated' | 'preset'}, 'own_mill': bool ("these are my mill's real
     values"), 'name': text}. Raises ``ValueError`` naming the question in plain words."""
+    answers = shown_answers(answers, preset, (HIDDEN_SEE,))      # issue 100
     values, origins, own, name = _norm_answers(answers)
     values = _feed_hidden(values)                 # SPEC30 package 12
     flat_target = values.get('flatness_target') == 'flat'
@@ -4084,6 +4260,7 @@ def case_from_answers(answers, preset):
                 del ob[key]
     case = json.loads(json.dumps(case, allow_nan=False))
     check_spray_bounds(case)                     # issue 93: before the engine lays out nozzles
+    check_plausible_case(case, (answers or {}).get('way_in'))       # issue 100: every value
     bd.validate_case(case)
     canonical_nozzles(case)                      # one set of nozzle marks, as the engine reads
     bd.validate_case(case)
@@ -4236,6 +4413,11 @@ SETUP_SECTION_DEFAULTS = {'product': None, 'route_labels': None, 'targets': None
                           'disturbances': None, 'per_pass': 'all', 'per_pass_workers': None,
                           'sensitivity': None, 'provenance': APP_PROV['provenance']}
 PRODUCT_REQUIRED_TEXT = 'Choose the product: the limits come from it.'
+# issue 100: the engine works out the last pass as one sheet (gauge, force, torque, power, reel
+# pull, temperature) and compares none of its rows until the kind of the pass is known; said
+# before the run and first in the result
+DOUBLED_NEEDED_TEXT = ('Say whether the last pass is rolled doubled: without it the last pass is '
+                       'not checked.')
 
 
 def _product_name(pid):
@@ -4243,6 +4425,20 @@ def _product_name(pid):
         return bprod.product(pid).name
     except (KeyError, ValueError, AttributeError):
         return next((p.name for p in bprod.products() if p.id == pid), str(pid))
+
+
+def doubled_notice(answers, case):
+    """Issue 100: on the set-up path, a product rolled either way with "rolled doubled?" left
+    unanswered: the last pass will not be checked, said under that question before the run."""
+    pid = (case.get('material') or {}).get('product')
+    if (answers or {}).get('way_in') != 'setup' or not pid or recipe_asked(case):
+        return []
+    try:
+        word = rreg.last_pass_doubled(pid, case)[0]
+    except (KeyError, ValueError):
+        return []
+    return ([{'question': 'doubled', 'kind': 'check', 'text': DOUBLED_NEEDED_TEXT}]
+            if word == 'not_known' else [])
 
 
 def setup_product_notice(answers, preset):
@@ -5284,7 +5480,7 @@ def _tidy_optional(case, values):
 def value_origins(case):
     """{dotted key: 'measured' | 'estimated' | 'preset'} for every mill, pass and material value
     of a case, from the band app's origin note (keys without a note: 'preset')."""
-    noted = _parse_origin_note(case.get('notes'))
+    noted = vorigin.noted(case.get('notes'))
     out = {}
     for q in QUESTIONS:
         if q.origin_tracked and _get(case, q.key) is not None:
@@ -5296,7 +5492,7 @@ def answers_from_case(case):
     """Form answers that reproduce a case (``case_from_answers(answers_from_case(c), c)``)."""
     case = as_v2(case) if case.get('case_schema') != bd.CASE_SCHEMA_V2 else case
     origin = strip_edge_m(case)
-    noted = _parse_origin_note(case.get('notes'))
+    noted = vorigin.noted(case.get('notes'))
     values, origins = {}, {}
     for q in QUESTIONS:
         if not _has_path(case, q.key) and q.unknown == 'preset':
@@ -5992,7 +6188,7 @@ def reconcile_answers(answers, preset):
                             'text': f'The strip ({width_mm:.0f} mm) does not fit on the roll '
                                     f'barrel ({barrel * 1000:.0f} mm) where it is placed. Check '
                                     'the strip width, the barrel length or the strip centre.'})
-    return out, notices + setup_product_notice(out, preset)
+    return out, notices + doubled_notice(out, case) + setup_product_notice(out, preset)
 
 
 def _waits_follow_route(vals, case, notices):
@@ -11748,7 +11944,8 @@ def _setup_line(vals, origins=None):
         bits.append('the handling time')
     for rule, words in (('battery_foil', 'before coating'), ('annealed', 'the final anneal')):
         if show_rule_holds(rule, vals, origins) and any(
-                not _empty(vals.get(q.id)) for q in SETUP_QUESTIONS if q.show_rule == rule):
+                not _empty(vals.get(q.id)) for q in SETUP_QUESTIONS
+                if q.show_rule in (rule, 'battery_or_annealed')):
             bits.append(words)
     return ', '.join(bits) or None
 
@@ -12036,6 +12233,37 @@ PASS_VIEWS = ('gauge_view', 'temperature_view', 'friction_view', 'heat_share_vie
 CASE_PASS_LABELS = ('case', 'case pass')
 ALTERNATIVE = re.compile(r'(?<![\w-])(alt(ernative)?|ALT\d+)(?![\w-])', re.I)
 PASS_CODE = re.compile(r'[A-Z]{1,4}\d{1,2}')
+
+
+MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+RUN_SUFFIX = re.compile(r'( \((?:updated|what-if)\))*$')
+
+
+def run_name(meta):
+    """Issue 100: the name "Previous runs" and the page show for a run stored without one (its
+    stored name is the typical mill's, or the set-up path's own): the way in, the kind of fault
+    or the product, the exit gauge, the date and time. None for a run somebody named. Worked out
+    when shown; the stored record is not touched."""
+    name = meta.get('name') or ''
+    cut = RUN_SUFFIX.search(name).start()
+    stem, suffix = name[:cut], name[cut:]
+    setup = meta.get('way_in') == 'setup'
+    product = next((p.name for p in bprod.products() if p.id == meta.get('product')), None)
+    own = 'Set-up check' + (f', {sentence_name(product)}' if product else '')
+    if stem not in ('', 'default foil mill', 'default sheet mill', 'band app case') and not (
+            setup and stem == own):
+        return None
+    kind = FAULT_KIND_GROUPS.get(meta.get('fault_kind') or '', 'Bands')
+    parts = [own if setup else f'Causes: {kind[:1].lower()}{kind[1:]}']
+    h = meta.get('exit_thickness_m')
+    if _isnum(h):
+        parts.append(f'{_um_words(h * 1e6)} µm' if h < 1e-4 else f'{h * 1e3:.4g} mm')
+    try:
+        t = datetime.fromisoformat(meta.get('created')).astimezone()
+        parts.append(f'{t.day} {MONTHS[t.month - 1]} {t.year} {t:%H:%M}')
+    except (TypeError, ValueError):
+        pass
+    return ', '.join(parts) + suffix
 
 
 def gauge_words(entry_m, exit_m):
@@ -14025,6 +14253,8 @@ def setup_view(result):
                        'is_last': p['label'] == last, 'closest_of_route': p['label'] == route_w,
                        'doubtful': clean(words(doubt)), 'counts': _counts(rows),
                        'closest': closest, 'groups': groups,
+                       # issue 100: why no row of the last pass is compared ('' otherwise)
+                       'not_checked': (breport.SC_NOT_CHECKED if breport.sc_unsaid(p) else ''),
                        'cannot_say': _cannot_say([r for r in rows if r not in shown]),
                        'estimate_names': names, 'friction': fric,
                        'rests_tag': RESTS_TAG if rests else '',
@@ -14050,6 +14280,8 @@ def setup_view(result):
     doubled_first = ('Whether the last pass is doubled is not entered; set it under What are '
                      'you rolling (More details, Material).'
                      if rt.get('last_pass_doubled') in ('either', 'inferred_yes') else
+                     DOUBLED_NEEDED_TEXT + ' It is under What are you rolling (More details, '
+                     'Material).' if rt.get('last_pass_doubled') == 'not_known' else
                      'The last pass is doubled and is not checked; the check stops at the pass '
                      'before it.' if rt.get('last_pass_doubled') == 'yes' else '')
     final = next((p for p in passes if p['is_last']), passes[-1] if passes else None)
@@ -14057,6 +14289,8 @@ def setup_view(result):
     if final and final['closest']:
         head = (f'On {final["pass_name"]}, the last checked pass, the margin closest to an '
                 f'entered or published limit: {final["closest"]["text"]}')
+    elif final and final['not_checked']:
+        head = f'{final["pass_name"]}, the last pass, is not checked: {final["not_checked"]}.'
     elif final:
         head = (f'On {final["pass_name"]} no row has a margin against an entered or published '
                 'limit.')
@@ -14083,7 +14317,8 @@ def setup_view(result):
                   'rule': ('the route as entered' if 'route_labels' in (rt.get('rule') or '')
                            else clean(rt.get('rule') or '')),
                   'doubled_words': (dbl[:1].upper() + dbl[1:] + '.') if dbl else '',
-                  'line': route_count_line(len(rt.get('checked_labels') or []), len(left))},
+                  'line': route_count_line(len(rt.get('checked_labels') or []), len(left),
+                                          sum(1 for p in passes if p.get('not_checked')))},
         'headline': {'text': head, 'route_note': route_note,
                      'short': screen['short'], 'conditions': screen['conditions'],
                      'kind': final['closest']['kind'] if final and final['closest']
@@ -14112,27 +14347,29 @@ def setup_view(result):
         'estimate_note': _estimate_note(sc_, passes),
         # SPEC28 package 8 (A4): the whole route, checks as rows and passes as columns, from the
         # same rows as the pass-by-pass tables (in every set-up summary, whatever the view chosen)
-        'route_matrix': route_matrix(passes, pass_rows),
+        'route_matrix': vparts.part('The whole route', lambda: route_matrix(passes, pass_rows)),
         'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
         # SPEC29 package 18: the doubled last pass as an estimate (None without one)
-        'doubled_part': doubled_part(sc_),
+        'doubled_part': vparts.part('The doubled last pass', lambda: doubled_part(sc_)),
         # SPEC30 package 10: once per table, when a row read a roll stack made with flat rolls
-        'flat_rolls': (flat_rolls_view(result) if any(
+        'flat_rolls': (vparts.part('Flat rolls', lambda: flat_rolls_view(result)) if any(
             isinstance(r.get('camber_basis'), dict) for p in sc_.get('passes') or []
             for r in (p.get('rows') or []) + (sc_.get('route_rows') or [])) else None),
         # SPEC30 package 12: the one-sided part under the table (None: nothing shown)
-        'one_sided': one_sided_view(result),
+        'one_sided': vparts.part('One side only', lambda: one_sided_view(result)),
         # issue 95 rank 5 (added key): the strip break indicators, apart from every row, count
         # and mark above (None in a result made before them)
-        'break_indicators': break_view(sc_, names_case),
+        'break_indicators': vparts.part('Strip break indicators',
+                                        lambda: break_view(sc_, names_case)),
         # issue 95 rank 7 (added key): output and drive energy, computed figures apart from every
         # row, count and mark above (None in a result made before them)
-        'output_energy': output_view(sc_, names_case),
+        'output_energy': vparts.part('Output and drive energy',
+                                     lambda: output_view(sc_, names_case)),
         # issue 95 rank 9 (added keys): the surface for coating of battery foil and the final
         # anneal of an annealed product, published figures apart from every row, count and mark
         # above (None where the block does not apply, and in a result made before them)
-        'surface_for_coating': coating_view(sc_),
-        'final_anneal': anneal_view(sc_),
+        'surface_for_coating': vparts.part('Surface for coating', lambda: coating_view(sc_)),
+        'final_anneal': vparts.part('After the mill: final anneal', lambda: anneal_view(sc_)),
     })
 
 
@@ -14230,15 +14467,17 @@ def coating_view(sc_):
             'answers': w['answers_sentence'], 'lead': w['lead'],
             'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read']}
                       for m in w['movers'] if m['applies']],
-            'notes': [w['note'], w['pens']],
-            'roughness': r['sentence'], 'roughness_notes': list(r['caveats']),
+            'notes': [w['note'], w['pens'], amill.COIL_HOLD_BASIS],
+            'roughness': r['sentence'], 'roughness_hint': r.get('hint'),
+            'roughness_notes': list(r['caveats']), 'roughness_reference': r.get('reference'),
             'source_line': _sources_line(b['sources'], 'patents for the most part')}
 
 
 def anneal_view(sc_):
     """``setup_check.final_anneal`` for the page (issue 95 rank 9): the rule as a time range, the
-    answers beside it, the stated facts and the line on what the rule is. No status and no mark of
-    the limits. None without the block (every hard product)."""
+    answers beside it, the stated facts and the line on what the rule is; in the short form (a
+    partly annealed temper) no rule, no range and nothing on the time. No status and no mark of the
+    limits. None without the block (every hard product)."""
     b = sc_.get('final_anneal')
     if not isinstance(b, dict):
         return None
@@ -14246,15 +14485,18 @@ def anneal_view(sc_):
         return {'available': False, 'title': amill.ANNEAL_TITLE,
                 'reason': 'This part could not be formed; nothing else in the result depends on '
                           'it.'}
-    rng = b['time_range']
-    return {'available': True, 'title': b['title'], 'caveat': b['caveat'],
+    rng, short = b['time_range'], b.get('form') == 'SHORT'
+    return {'available': True, 'title': b['title'], 'short': short, 'caveat': b['caveat'],
             'why': clean(b['annealed_sentence']), 'range': b['time_range_sentence'],
             'beside': [b[k]['sentence'] for k in ('temperature', 'time') if b[k]],
-            'rule': b['rule_sentence'],
+            'doubled': (rng or {}).get('doubled_sentence'), 'rule': b['rule_sentence'],
             'lines': [{'id': x['id'], 'text': x['text'], 'read': x['read']} for x in b['facts']],
-            'notes': ([rng['examples_sentence']] if rng else []) + b['basis'][1:],
-            'source_line': _sources_line(b['sources'], 'two patents, one producer\'s report and a '
-                                                       'training text')}
+            'notes': ([rng['examples_sentence']] if rng else []) + b['basis'][0 if short else 1:]
+            + [amill.BETWEEN_PASSES],
+            'source_line': _sources_line(b['sources'], 'patents for the most part, with standards, a '
+                                         'handbook, a producer\'s report and trade texts' if short
+                                         else 'two patents, one producer\'s report and a training '
+                                         'text')}
 
 
 def off_gauge_view(sc_):
@@ -16659,6 +16901,9 @@ def setup_screen_headline(final, rv, head):
         return {'short': head.split('. ')[0].rstrip('.') + '.', 'conditions': ''}
     pw = _pass_words(final['pass_name'])
     c = final.get('closest')
+    if not c and final.get('not_checked'):
+        return {'short': f'{pw}: not checked. Say whether it is rolled doubled.',
+                'conditions': ''}
     if not c:
         t = f'{pw}: no margin against an entered or published limit.'
         return {'short': t if word_count(t) <= SCREEN_HEADLINE_WORDS else
@@ -16673,9 +16918,12 @@ def setup_screen_headline(final, rv, head):
     return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
 
 
-def route_count_line(checked, left_out):
-    """'5 passes checked, 2 left out' (the route line of the set-up result's top)."""
-    t = _plural(checked, 'pass', 'passes') + ' checked'
+def route_count_line(checked, left_out, unsaid=0):
+    """'5 passes checked, 2 left out' (the route line of the set-up result's top); ``unsaid``: of
+    them the last pass that is not checked, "rolled doubled?" being unanswered (issue 100)."""
+    t = _plural(checked - unsaid, 'pass', 'passes') + ' checked'
+    if unsaid:
+        t += f', {unsaid} not checked'
     return t + (f', {left_out} left out' if left_out else '')
 
 
@@ -16900,12 +17148,21 @@ def spray_bands_view(result):
             'num': _numd(value=value if _isnum(value) else None, unit='W/(m2 K)')}
 
 
+# the place of a part that could not be drawn (view_parts): absent, as a part never computed
+PART_NOT_DRAWN = {'available': False, 'reason': 'this part could not be drawn'}
+
+
 def setup_summary(result, case=None):
     """The plain summary of a set-up run (the set-up path, ``result['path'] == 'setup'``): the
     set-up views, the flags in plain words and the standing statements; no shortlist (the
     set-up path does not score causes)."""
     case = case if case is not None else result['inputs']
-    sv = _rename_proposed(setup_view(result), result)
+    # each part on its own (issue 100): one that cannot be drawn is named on the page, its error
+    # goes to the log, and the others are drawn
+    drawn = vparts.part
+    sv = drawn('The table, pass by pass', lambda: _rename_proposed(setup_view(result), result),
+               {'available': False, 'part_failed': True,
+                'reason': 'this part could not be drawn'})
     out = {'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
            'way_in': 'setup',
            'status_words': SETUP_STATEMENT, 'case_name': result.get('case_name'),
@@ -16913,17 +17170,20 @@ def setup_summary(result, case=None):
            'headline': {'text': sv.get('headline', {}).get('text') or
                         ('The set-up check could not be shown: ' + sv.get('reason', '') + '.')},
            'setup_view': sv,
-           'setup_sensitivity_view': _rename_proposed(setup_sensitivity_view(result), result),
-           'along_coil_view': _recipe_names(along_coil_view(result), result),
+           'setup_sensitivity_view': drawn('What moves it', lambda: _rename_proposed(
+               setup_sensitivity_view(result), result), dict(PART_NOT_DRAWN)),
+           'along_coil_view': drawn('Along the coil', lambda: _recipe_names(
+               along_coil_view(result), result), dict(PART_NOT_DRAWN)),
            # SPEC30 package 11: the part "Between the passes" ({'available': False} without waits)
-           'between_passes_view': _rename_proposed(between_passes_view(result), result),
+           'between_passes_view': drawn('Between the passes', lambda: _rename_proposed(
+               between_passes_view(result), result), dict(PART_NOT_DRAWN)),
            # SPEC27 package 7: the card "The proposed passes" (with "Propose passes for me")
-           'setup_recipe_view': _rename_entered(_rename_proposed(recipe_view(result), result),
-                                                result),
+           'setup_recipe_view': drawn('The proposed passes', lambda: _rename_entered(
+               _rename_proposed(recipe_view(result), result), result), dict(PART_NOT_DRAWN)),
            'flags_plain': _flags_plain(result),
            'notes_screen': trust_notes(_flags_plain(result)),
            # SPEC29 package 18: the spray coefficient's reference bands (None without them)
-           'spray_bands': spray_bands_view(result),
+           'spray_bands': drawn(SPRAY_BANDS_TITLE, lambda: spray_bands_view(result)),
            'limitations': list(SETUP_STANDING),
            'pass': {k: result['inputs']['pass'][k] for k in ('entry_thickness_m',
                                                              'exit_thickness_m', 'width_m',
@@ -16951,7 +17211,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     own = (not case.get('synthetic', True)) if own_mill is None else own_mill
     edge = strip_edge_m(result['inputs'])
     causes = [_cause(h, edge) for h in result['hypotheses']]
-    rsv = roll_set_view(result)
+    rsv = vparts.part('Roll set', lambda: roll_set_view(result), dict(PART_NOT_DRAWN))
     for c in causes if rsv['available'] else ():
         # SPEC30 package 10: a cause whose mark rule names a roll shows a roll fact its evidence
         # line does not carry (a work-roll pair not matched), only when there is one
@@ -16998,6 +17258,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     for text in bhist.checks(obs, [c['text'] for c in checks]):
         checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
                        'from_history': True})
+    drawn = vparts.part              # issue 100: each view on its own (``setup_summary``)
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': 'Screening result from a model that has not been compared with plant '
@@ -17015,40 +17276,68 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'next_checks': checks,
         # issue 95 (revision 9): "What changed before it started", published cases of each
         # change named; None when nothing was ticked or answered yes
-        'history_view': bhist.view(obs),
+        'history_view': drawn('What changed before it started', lambda: bhist.view(obs)),
         'trust': _trust(result, causes, origins, own, asked, answered),
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
         'notes_screen': trust_notes(_flags_plain(result)),
-        'strip_view': _strip_view(result),
-        'along_view': _along_view(result, names),
-        'gauge_view': _gauge_view(result),
-        'temperature_view': _temperature_view(result),
-        'shapemeter_view': _shapemeter_view(result),
-        'temperature_flatness_view': _temperature_flatness_view(result),
-        'friction_view': _friction_view(result, case),
-        'roll_profile_view': _roll_profile_view(result),
-        'gauge_sensor_view': _gauge_sensor_view(result),
-        'roll_gap_model_view': _roll_gap_model_view(result),
-        'friction_records_view': _friction_records_view(result),
-        'route_friction_view': _route_friction_view(result),
-        'heat_share_view': _heat_share_view(result),
-        'roll_surface_view': _roll_surface_view(result),
-        'flow_stress_view': _flow_stress_view(result),
-        'control_loop_view': _control_loop_view(result),
-        'step_test_view': _step_test_view(result),
-        'hot_stripe_view': _hot_stripe_view(result, case),
-        'feedback_check_view': _feedback_check_view(result),
-        'waves_view': _waves_view(result, case),
-        'coil_view': _coil_view(result),
-        'alignment_view': _alignment_view(result),
-        'gauge_loop_view': _gauge_loop_view(result),
-        'mill_limits_view': _mill_limits_view(result),
-        'roll_stack_view': _roll_stack_view(result),
-        'roll_set_view': roll_set_view(result),          # SPEC30 package 10
-        'recipe_view': _recipe_view(result),
+        'strip_view': drawn('Where across the width', lambda: _strip_view(result),
+                            dict(PART_NOT_DRAWN)),
+        'along_view': drawn('Along the strip', lambda: _along_view(result, names),
+                            dict(PART_NOT_DRAWN)),
+        'gauge_view': drawn('Gauge', lambda: _gauge_view(result),
+                            dict(PART_NOT_DRAWN)),
+        'temperature_view': drawn('Temperature', lambda: _temperature_view(result),
+                                  dict(PART_NOT_DRAWN)),
+        'shapemeter_view': drawn('Shapemeter', lambda: _shapemeter_view(result),
+                                 dict(PART_NOT_DRAWN)),
+        'temperature_flatness_view': drawn('Temperature flatness',
+                                           lambda: _temperature_flatness_view(result),
+                                           dict(PART_NOT_DRAWN)),
+        'friction_view': drawn('Friction', lambda: _friction_view(result, case),
+                               dict(PART_NOT_DRAWN)),
+        'roll_profile_view': drawn('Roll profile', lambda: _roll_profile_view(result),
+                                   dict(PART_NOT_DRAWN)),
+        'gauge_sensor_view': drawn('Gauge sensor', lambda: _gauge_sensor_view(result),
+                                   dict(PART_NOT_DRAWN)),
+        'roll_gap_model_view': drawn('Roll gap model', lambda: _roll_gap_model_view(result),
+                                     dict(PART_NOT_DRAWN)),
+        'friction_records_view': drawn('Friction records', lambda: _friction_records_view(result),
+                                       dict(PART_NOT_DRAWN)),
+        'route_friction_view': drawn('Route friction', lambda: _route_friction_view(result),
+                                     dict(PART_NOT_DRAWN)),
+        'heat_share_view': drawn('Heat share', lambda: _heat_share_view(result),
+                                 dict(PART_NOT_DRAWN)),
+        'roll_surface_view': drawn('Roll surface', lambda: _roll_surface_view(result),
+                                   dict(PART_NOT_DRAWN)),
+        'flow_stress_view': drawn('Flow stress', lambda: _flow_stress_view(result),
+                                  dict(PART_NOT_DRAWN)),
+        'control_loop_view': drawn('Control loop', lambda: _control_loop_view(result),
+                                   dict(PART_NOT_DRAWN)),
+        'step_test_view': drawn('Step test', lambda: _step_test_view(result),
+                                dict(PART_NOT_DRAWN)),
+        'hot_stripe_view': drawn('Hot stripe', lambda: _hot_stripe_view(result, case),
+                                 dict(PART_NOT_DRAWN)),
+        'feedback_check_view': drawn('Feedback check', lambda: _feedback_check_view(result),
+                                     dict(PART_NOT_DRAWN)),
+        'waves_view': drawn('Waves', lambda: _waves_view(result, case),
+                            dict(PART_NOT_DRAWN)),
+        'coil_view': drawn('Coil', lambda: _coil_view(result),
+                           dict(PART_NOT_DRAWN)),
+        'alignment_view': drawn('Alignment', lambda: _alignment_view(result),
+                                dict(PART_NOT_DRAWN)),
+        'gauge_loop_view': drawn('Gauge loop', lambda: _gauge_loop_view(result),
+                                 dict(PART_NOT_DRAWN)),
+        'mill_limits_view': drawn('Mill limits', lambda: _mill_limits_view(result),
+                                  dict(PART_NOT_DRAWN)),
+        'roll_stack_view': drawn('Roll stack', lambda: _roll_stack_view(result),
+                                 dict(PART_NOT_DRAWN)),
+        'roll_set_view': drawn('Roll set', lambda: roll_set_view(result),
+                               dict(PART_NOT_DRAWN)),          # SPEC30 package 10
+        'recipe_view': drawn('Recipe', lambda: _recipe_view(result),
+                             dict(PART_NOT_DRAWN)),
         # SPEC29 package 18: the spray coefficient's reference bands (None without them)
-        'spray_bands': spray_bands_view(result),
+        'spray_bands': drawn(SPRAY_BANDS_TITLE, lambda: spray_bands_view(result)),
         'not_assessable': _not_assessable(result, causes),
         'roll_gap_failed': bool(result.get('bite_error')),
         'limitations': list(STANDING_LIMITATIONS),
@@ -17067,9 +17356,12 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     # SPEC28 package 8: the pass views' charts, from the passes as named on the screen; beside
     # the views (every number of a view is a number of the result; a chart's are in its axes'
     # units)
-    out['pass_view_charts'] = {'gauge': gauge_charts(out['gauge_view']),
-                               'temperature': temperature_chart(out['temperature_view'])}
-    out['addon_cards'], out['addon_more'] = _cards_and_more(out, result, case)
+    out['pass_view_charts'] = {
+        'gauge': drawn('Gauge', lambda: gauge_charts(out['gauge_view'])),
+        'temperature': drawn('Temperature', lambda: temperature_chart(out['temperature_view']))}
+    out['addon_cards'], out['addon_more'] = drawn(
+        'The add-on cards', lambda: _cards_and_more(out, result, case),
+        ([], {'items': [], 'text': '', 'groups': []}))
     try:
         status = addon_status(case if case is not None else result['inputs'])
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -17123,7 +17415,8 @@ def fault_summary(result, case=None):
                        'statement': view['statement'], 'best_id': view['best_id'],
                        'rows': rows},
         'next_checks': checks,
-        'history_view': bhist.view(obs),
+        'history_view': vparts.part('What changed before it started',
+                                    lambda: bhist.view(obs)),
         'trust': {'level': 'LOW', 'levels': list(TRUST_LEVELS), 'step': 1,
                   'reasons': [{'cap': 'LOW', 'text': bfault.trust_reason(view['kind'])}],
                   'rule': FAULT_TRUST_RULE, 'status': STATUS,

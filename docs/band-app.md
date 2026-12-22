@@ -181,8 +181,16 @@ it, and nothing is sent anywhere) and are given back after a reload, with the li
 answers you had not run yet." They go through the same check as typing: an answer this version
 of the app no longer accepts is left out and named, not applied. A case file you had opened is
 not kept over a reload (the page says so; open it again). With session storage switched off the
-app works the same, without this. **New screening** (top right) asks before it clears answers
+app works the same, without this. Once a run is started from them they are the run's answers: the
+app's own address, opened again in the same tab, is then a fresh start, and "Change the answers"
+on the result brings them back (issue 100). **New screening** (top right) asks before it clears answers
 you gave ("Start a new screening? This clears 2 answers you gave.").
+
+**A value in the wrong unit (issue 100).** A thickness, width, roll or coil size, speed, tension,
+force or temperature far outside anything rolled is refused beside its field, with the likely
+unit: "0.018 µm is thinner than any foil. Did you mean 0.018 mm (18 µm)?" The data sheet's review
+and an opened case file meet the same rule. The bounds are wide and are this tool's own choice
+(`physicroll/plausible.py`, register L-APP-48).
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -252,11 +260,13 @@ bands the band questions of the step (the
 pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
 questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
 
-- **Holes**: if the holes repeat, how far apart they are along the strip and at what speed (the
-  mark spacing of the band questions, in the words of holes); did they disappear after a
+- **Holes**: if the holes repeat, at what speed the strip was rolled and how far apart they are
+  (the mark spacing of the band questions, in the words of holes); did they disappear after a
   work-roll change; are there more at thinner exit gauge; under a magnifier, is there a particle
-  or a dark rim at the hole; are they larger than 0.2 mm; and, when the thinnest pass is rolled
-  doubled (step 2), are they at the same place on both sheets.
+  or a dark rim at the hole; are they larger than 0.2 mm; is the thinnest pass rolled doubled (the
+  question of step 2, asked here too since issue 100: one answer); and, when it is, are they at
+  the same place on both sheets. "Matt-side valley meeting an oil pit" does not fit foil rolled
+  single: only doubled foil has a matt side.
 - **Edge faults**: which is it (cracks, burr, or a raised edge on the coil); on one edge or
   both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
   coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
@@ -267,7 +277,7 @@ questions, all yes / no / don't know or a short choice, and "Before it started" 
   mill speeds up; did it follow a stop or a strip break; is the damage near the core.
 - **Thickness that varies** (along the coil, not across the width): how does it vary (regular,
   only at the head and the tail, a slow drift); does the repeat length change through the coil at
-  steady speed (asked for regular); how long is one repeat and at what speed; is it already in
+  steady speed (asked for regular); at what speed and how long is one repeat; is it already in
   the entry gauge trace; did it start at a stop.
 - **Scratches or rub marks**: what do they look like (one continuous line, short dashes, a patch
   of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
@@ -294,7 +304,10 @@ mother coil). For thickness the spacing column is called "Repeat length". The da
 lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
 come last, each marked "only if" its kind; a sheet made with a kind
 chosen lists that kind's questions in its words. With these, step 1 asks 66 questions
-(53 before rank 8, 43 before rank 6, 35 before rank 2).
+(53 before rank 8, 43 before rank 6, 35 before rank 2). Only the answers to questions the form
+shows for the way in and the kind chosen enter the case and are stored with the run (issue 100):
+answers given for another kind stay on the page, and come back with that kind. A "Computed" line
+that rests on the typical mill's values says so.
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -1419,6 +1432,10 @@ says "Made from a run that was deleted since" where the button back to it was. A
 shows a deleted run (in another tab or window) says "This run is no longer here" when you next
 act on it. You can still delete a folder by hand while the app is stopped.
 
+A run made without a name is listed by what it is: "Causes: holes, 12 µm, 22 Dec 2026 13:42" or
+"Set-up check, household foil, 14 µm, 22 Dec 2026 13:42" (issue 100). The name is worked out when
+the list is shown; the stored files keep theirs, and a run you named keeps its name.
+
 ## 8. Safeguards
 
 - **Only this computer.** The app listens on 127.0.0.1 only and refuses any request whose address
@@ -1541,6 +1558,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
   "PhysicRoll" (`BandScreening.exe`) in the Task Manager and start it again (a run it was
   computing is then listed
   as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
+- **"This part could not be drawn: ... The reason is in the app's log."** One part of the result
+  could not be worked out (issue 100); the rest of the page and of the report is drawn as usual.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
   The app's address carries its port, so after the app was restarted on another port the earlier
@@ -1580,12 +1599,15 @@ The set-up path has two steps, the existing ones with the same questions:
   its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
   edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
   strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
-  coils (min), read only by the output (section 11.3). For battery collector foil "Before coating"
-  follows: "Corona treatment at the slitter?" (yes / no) and "Days between rolling and coating". For
-  a product annealed after rolling (temper O entered, or, with no temper entered, a product the
-  catalogue lists in the soft temper only) "Final anneal" follows: the oil's end of distillation
-  (°C), the anneal temperature (°C) and the anneal time (h). Any other product is asked neither; an
-  answer given before the product or temper was changed is kept and not used.
+  coils (min), read only by the output (section 11.3). For the products of the next two parts
+  "Work-roll roughness Rq in the last pass" (µm) follows, read only by those parts and never filled
+  in from a starting point. For battery collector foil "Before coating" follows: "Corona treatment
+  at the slitter?" (yes / no) and "Days between rolling and coating". For a product annealed after
+  the last pass (temper O or an H2 temper such as H22 or H24 entered, or, with no temper entered, a
+  product whose every temper in the catalogue is one of these) "Final anneal" follows: the oil's end
+  of distillation (°C), the anneal temperature (°C) and the anneal time (h, read for a soft temper
+  only). Any other product is asked none of them; an answer given before the product or temper was
+  changed is kept and not used.
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1626,6 +1648,12 @@ closed), and the kind of run with "Run in detail". Passes are named by their gau
 roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
 go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
 the tool." is shown once, on the first card that needs it, and later cards point back to it.
+
+**The last pass and "rolled doubled?" (issue 100).** The figures of the last pass are
+worked out for one sheet, so none is compared with a limit until you say whether the pass is
+rolled doubled. While the question is unanswered the form says "Say
+whether the last pass is rolled doubled: without it the last pass is not checked.", a link to the
+question; a run made without the answer says first that the last pass is not checked.
 
 ### 11.3 How close each limit is: pass by pass, the whole route, or both
 
@@ -1708,16 +1736,29 @@ limit, kept out of every count, headline, closest margin, sort, copied row and C
 
 - **Surface for coating**, battery collector foil only: the wetting tension the product must have,
   the line that the tool does not predict it, and what is published to move it with the size (the
-  additive level, the first day, 100 days in store, corona, a hold under vacuum, less oil carried
-  over), each with how it was read; the two answers choose which lines are shown. Then the
-  roughness: the foil comes out about as rough as the work roll you entered, and where that lies
-  against the window one patent claims for coating (Ra 0.15 to 2.0 µm), with three notes. Without
-  an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
-- **After the mill: final anneal**, annealed products only: the time range of one published rule for
-  your coil width and roughness, the anneal temperature beside the oil's end of distillation and
-  the anneal time beside the range when you gave them, in words without a mark, and what is
-  published on sticking and stains. Its first line says that it is one patent, read through a
-  translation with its tables missing, and not a furnace recipe (register L-SET-22, L-SET-23).
+  additive level, the first day, 100 days in store, corona, a hold under vacuum, a hold of the hard
+  coil at 80 to 160 °C, lamps at the slitter, less oil carried over), each with how it was read; the
+  answers on corona and days choose which lines are shown. Then the roughness: across the rolling
+  direction the foil comes out about as rough as the work roll of the last pass, and where that lies
+  against the window one patent claims for coating (Ra 0.15 to 2.0 µm along and across rolling).
+  Along the rolling direction foil is smoother, so a roll roughness does not place it in the window
+  there, and the sentence says so. Without a value for the last pass the mill's one "Work-roll
+  roughness Rq" stands in, which the sentence says too, with a hint when it is above the published
+  finishing rolls. Published finishing rolls and foils stand beside it for reference, never in its
+  place. Without an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
+- **After the mill: final anneal**, products annealed after the last pass only. For a soft temper
+  (O, soft, dead soft, annealed): the time range of one published rule for your coil width and
+  roughness (the strip roughness entered, else the last pass's roll, else the mill's roll, named in
+  the sentence; for a doubled last pass it adds that a roll gives the bright faces only and the
+  times read long), the anneal temperature beside the oil's end of distillation and the anneal time
+  beside the range when you gave them, in words without a mark, and what is published on sticking
+  and stains. Its first line says that it is one patent, read through a translation with its tables
+  missing, and not a furnace recipe. For a partly annealed temper (H21 to H28, "partly annealed") a
+  short form: the temperature beside the oil's end of distillation and the published facts, with
+  what is published on partial anneals, and a line in place of the time range that the rule is
+  published for foil annealed soft and not worked out here. H1, H3 and H4 tempers, "hard" and words
+  such as "semi-hard" do not show the part. Anneals between passes are not looked at (register
+  L-SET-22 to L-SET-24).
 
 Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll

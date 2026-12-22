@@ -109,6 +109,7 @@ import webbrowser
 
 from . import band_diagnosis as bd
 from . import band_plain as bpl
+from . import view_parts as vparts
 from . import band_products as bprod
 from . import band_sheet as bsheet
 from .__main__ import _save_complete
@@ -520,7 +521,10 @@ class RunStore:
                                     'run again.', first['question'],
                                bpl.QUESTION_BY_ID[first['question']].step,
                                extra={'reconciled': notices, 'answers_patch': patch})
+        which = bpl.HIDDEN_ALL if for_run else (bpl.HIDDEN_SEE, bpl.HIDDEN_PRODUCT)
         try:
+            if isinstance(fixed, dict):       # issue 100: only what the form shows
+                fixed = bpl.shown_answers(fixed, preset, which)
             return bpl.case_from_answers(fixed, preset), notices, patch
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             err = bpl.plain_error(exc, (answers or {}).get('way_in')
@@ -570,7 +574,9 @@ class RunStore:
             meta['kind'] = kind
             meta['estimate'] = estimate
         stored = {'preset': preset['id'], 'preset_ref': preset.get('ref'), 'profile': profile,
-                  'answers': answers, 'base_run_id': base_run_id, 'changes': changes or []}
+                  # issue 100: only the answers to questions the form showed
+                  'answers': bpl.shown_answers(answers, preset), 'base_run_id': base_run_id,
+                  'changes': changes or []}
         if way == 'setup' and view_pref is not None:
             # SPEC28 package 9 (A4): the set-up view chosen, beside the answers (never in them)
             meta['view_pref'] = view_pref
@@ -608,6 +614,9 @@ class RunStore:
         base = out.get('base_run_id')
         if base:
             out['base_deleted'] = base not in self.runs
+        shown = bpl.run_name(out)                     # issue 100: a run without a name
+        if shown:
+            out.update(name=shown, stored_name=meta.get('name'))
         return out
 
     def get(self, run_id):
@@ -863,14 +872,19 @@ class RunStore:
         self._write(run_id, 'result.json', bd.result_json(result))
         report_ok = True
         try:
-            self._write(run_id, 'report.html', render_band_report(result))
+            with vparts.guarded(self.log_exception):      # issue 100: part by part
+                report = render_band_report(result)
+            self._write(run_id, 'report.html', report)
         except Exception:                             # keep the result; say so on the page
             self.log_exception()
             report_ok = False
         summary, summary_error = None, None
         try:
-            summary = self.summarise(result, case, bpl.value_origins(case),
-                                     own_mill=not case['synthetic'])
+            with vparts.guarded(self.log_exception) as failed:
+                summary = self.summarise(result, case, bpl.value_origins(case),
+                                         own_mill=not case['synthetic'])
+            if failed:                                # only when a part could not be drawn
+                summary['failed_parts'] = [vparts.failed_text(t) for t in failed]
             summary['profile'] = {'id': meta['profile'], 'label': meta['profile_label'],
                                   'left_out': left_out,
                                   'description': bpl.PROFILES[meta['profile']]['description']}
@@ -1560,6 +1574,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             # SPEC28 package 9: the set-up view of the run comes back with its answers
             shown = ({'display': {'setup_view': meta['view_pref']}}
                      if meta.get('view_pref') in bpl.SETUP_VIEWS else {})
+            shown['name'] = meta.get('name')              # issue 100: as the page shows it
             if pid in store.presets:
                 stored = store.read_json(run_id, 'answers.json')
                 return dict({'preset': pid, 'preset_info': None,

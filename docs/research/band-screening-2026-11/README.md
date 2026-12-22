@@ -8,8 +8,9 @@ reports, the coil transitions, the aluminium friction-against-speed data, what e
 could simulate, final gauges of 4 to 8 µm, the lowest foil gauge by kind of last pass, the second
 literature pass through open research data bases, spray headers by product, the re-read of
 five sources for the engine build, the audit of idealisations against real mills, the two
-reports on plant-level gaps and the report on other defects and nip defects),
-thirty in all. They are kept as they were
+reports on plant-level gaps, the report on other defects and nip defects, and the note on two
+judgements of the set-up check: annealed tempers and the last pass's roll roughness),
+thirty-one in all. They are kept as they were
 delivered: only file names in cross-references were changed when they were moved here. They are
 working research notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
@@ -56,6 +57,7 @@ Maintained documents built from these reports:
 | [plant-gaps-changes-breaks-yield.md](plant-gaps-changes-breaks-yield.md) (2026-12-22) | What the tool does not look at around the stand, first part: which recent changes published cases link to defects (oil, filter, stock, grinder, maintenance, weather) and the check that separates each; strip breaks (rates from two foil plants, cause shares, a tension rule from steel cluster mills); yield, scrap and energy (sector averages, standard limits); what the app already asks; candidate packages and a ranked recommendation; what could not be found. Issue 95 | `PG-` |
 | [plant-gaps-equipment-automation-downstream.md](plant-gaps-equipment-automation-downstream.md) (2026-12-22) | Second part: roll and equipment life (roll change intervals, backup rolls, damage after a break, gap hydraulics, chocks: mostly steel sources), the plant's own automation (gauge control by pass, flatness targets with loose edges), after the mill (separating, final anneal with one patent's rule for the anneal time, battery foil wetting and roughness, slitting, pinhole inspection); candidate packages and a ranked recommendation; what could not be found. Issue 95 | `GP-` |
 | [other-defects-and-nip.md](other-defects-and-nip.md) (2026-12-22) | Defects the cause finder cannot start from (holes, edges, wrinkles, scratches, smudge and streaks, thickness variation, the coil, after the anneal, the matt side of doubled foil) with the published causes and what separates them, from four public defect catalogues; nip defects at rolls outside the roll gap (ironing, pinch, bridle, deflector), with two published nip air film formulas and the wound-on tension rule, and in the roll gap itself; every defect sorted into computed, rule only or too little published; a proposal for one front question "What kind of fault is it?" with questions and rule rows per kind. Issue 95 | `OD-` |
+| [anneal-tempers-and-last-pass-roughness.md](anneal-tempers-and-last-pass-roughness.md) (2026-12-22) | Two judgements in "Check a set-up": which tempers show "After the mill: final anneal" (what O, H1, H2, H3 and H4 mean, partial against full anneals, whether the oil concern applies to a partial anneal, the scope of the one patent with a time rule, low-temperature holds of hard battery foil), and which roll the foil takes its roughness from (roll roughness by pass, foil against roll, along against across rolling, the matt face, Rq against Ra, roll wear); the recommendation and the words for the app for each, and what stays open. Issue 95 | `JA-` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.
@@ -273,3 +275,16 @@ maintained documents by SPEC29 package 1 (the notes themselves are not edited):
 - **"Which 13 the limitations register does not list"** (idealisations note, Part 4): listed
   since SPEC30 package 1 as register area 2.17 "The machine as it is", rows `L-MACH-01` to
   `L-MACH-13`, in the order of the note's Part 4.
+
+Found by the note on annealed tempers and the last pass's roughness
+([anneal-tempers-and-last-pass-roughness.md](anneal-tempers-and-last-pass-roughness.md)), corrected
+in the catalogue (the notes themselves are not edited):
+
+- **`OD-ZHJ08` "Zhang Jun (2008)"**: the authors are Sun Jianlin, Sun Yanwei, Ma Yanli, Wang Lu and
+  Zhang Jun, J. Univ. Sci. Technol. Beijing 30(2), 137-140.
+- **`GP-D3` and `SS-S74`** are the same patent (US 4,325,753), since read in full; the catalogue
+  carries it as `SS-S74`.
+- **`RG6` and `BF-S13`** are the same patent (CN111438187A); the catalogue carries it as `BF-S13`.
+- **`GP-D2`** (the anneal time rule), added to its account: Ra is measured along the length of the
+  foil; the faces of Example 1 are 0.35 µm (doubled) and 0.13 µm (bright); the background says the
+  final anneal softens the foil; Example 2 is 1.0 m wide and Example 3 is 0.8 m wide.

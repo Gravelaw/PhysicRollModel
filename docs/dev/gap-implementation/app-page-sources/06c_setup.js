@@ -286,6 +286,7 @@
     h += rt.line ? '<details class="route rtl small"><summary>' + esc(rt.line) + '</summary><p>' + routeText + '</p></details>' : '<p class="route small">' + routeText + '</p>';
     h += '<p class="small lab2">Closest to an entered or published limit, per checked pass:</p><ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' + esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
+        p.not_checked ? chip('no_comparison', 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -460,7 +461,10 @@
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    if (!v.available) {
+    h += failedParts(sum);
+    if (!v.available && v.part_failed) {        // issue 100: the table alone could not be drawn
+      part('Along the coil', function () { h = h + alongCard(sum); });
+    } else if (!v.available) {
       h += '<section class="card errorbox"><h2>The set-up check could not be shown</h2><p>' + esc(v.reason) + '</p></section>';
     } else {
       part('Set-up check', function () { h += setupTop(sum, run); });

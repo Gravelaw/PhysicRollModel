@@ -50,6 +50,7 @@ import math
 from . import band_history as bhist
 from . import band_products as bprod
 from . import band_signatures as bs
+from . import value_origin as vorigin
 
 KIND_KEY = 'fault_kind'
 BANDS = 'bands'
@@ -289,6 +290,7 @@ class Rule:
     sources: tuple          # ((source id, read level), ...)
     note: str = ''          # one study, one plant, a laboratory, our own reading: said here
     computed: str = ''      # '' or one of COMPUTED
+    only_with: tuple = ()   # those of ``supports`` that speak for it only beside another one
 
     @property
     def read(self):
@@ -365,7 +367,8 @@ HOLES = (
          'In doubled foil an oil pit on the bright side meets a deep valley on the matt side, and '
          'the foil tears through under the two tensions.',
          (('PQF-SHEN18', 'AB'), ('OD-NIE21', 'EX')),
-         'From an abstract and a review.'),
+         'From an abstract and a review. Only doubled foil has a matt side, so by definition foil '
+         'rolled single cannot show it.', only_with=((DOUBLED, True),)),
     Rule('holes', 'scratch_print', 'A scratch on one sheet printed through',
          ((DOUBLED, True), ('holes_same_place_both_sheets', True)),
          ((DOUBLED, False), ('holes_same_place_both_sheets', False)),
@@ -373,7 +376,7 @@ HOLES = (
          'In a doubled pass a scratch on one sheet presses through the other, so the holes sit '
          'at the same place on both sheets.',
          (('OD-KD07', 'EX'),),
-         'One study.'),
+         'One study.', only_with=((DOUBLED, True),)),
     Rule('holes', 'gas_channel', 'Gas channel in the stock',
          (), (),
          'Look for a crushed stripe along rolling before the split; see whether it follows the '
@@ -973,6 +976,8 @@ def answers(case):
 def standing(rule, ans):
     """(standing, [answers for], [answers against]) of one rule."""
     pro = [c for c in rule.supports if ans.get(c[0]) is not None and ans.get(c[0]) == c[1]]
+    if all(c in rule.only_with for c in pro):       # issue 100: "doubled" alone is no sign
+        pro = []
     con = [c for c in rule.contradicts if ans.get(c[0]) is not None and ans.get(c[0]) == c[1]]
     st = 'does_not_fit' if con else 'fits' if pro else 'open'
     return st, pro, con
@@ -1019,15 +1024,36 @@ def roll_pitch(case, mill):
                 if name not in seen:
                     seen.add(name)
                     parts.append(f'{name} ({_mm(h["strip_pitch_m"])}, '
-                                 f'{h["relative_pitch_mismatch"] * 100:.1f} % off)')
+                                 f'{h["relative_pitch_mismatch"] * 100:.1f} % off'
+                                 f'{_typical_roll(case, h["source_group"])})')
             lines.append(f'{what} {_mm(ob["pitch_m"])} fits one turn of '
                          + ', and also of '.join(parts) + '.')
             if kind_of(case) == 'thickness' and not any(
                     h['source_group'] in ('work_roll', 'backup_roll') for h in hits):
                 lines[-1] += NO_GAP_ROLL
         else:
-            lines.append(f'{what} {_mm(ob["pitch_m"])} fits no roll\'s circumference entered.')
+            lines.append(f'{what} {_mm(ob["pitch_m"])} fits no roll\'s circumference entered.'
+                         + vorigin.sentence(case, _roll_items(case)))
     return {'kind': 'roll_pitch', 'rows': rows, 'lines': lines, 'note': SLIP_NOTE}
+
+
+_ROLL_KEYS = (('work_roll', 'the work-roll diameter', 'pass.work_roll_radius_m'),
+              ('backup_roll', 'the backup-roll diameter', 'kinematics.backup_roll_diameter_m'),
+              ('deflector_roll', 'the deflector-roll diameter',
+               'kinematics.deflector_roll_diameters_m'))
+
+
+def _roll_items(case, group=None):
+    """The roll diameters the matcher read, as ``value_origin.sentence`` takes them. Rolls of the
+    roll set are the person's own entries."""
+    own = case.get('roll_set') is not None
+    return [(words, (key,)) for g, words, key in _ROLL_KEYS if group in (None, g)
+            and not (own and g != 'deflector_roll')]
+
+
+def _typical_roll(case, group):
+    got = [k for _, keys in _roll_items(case, group) for k in vorigin.not_given(case, keys)]
+    return f'; from {vorigin.whose(case)} diameter, not yours' if got else ''
 
 
 def _roll_name(hit):
@@ -1049,10 +1075,13 @@ COIL_PITCH_NOTE = ('A coil fits many lengths, because its diameter changes: meas
 MATCH_TOLERANCE = 0.08                  # the matcher's default (band_signatures)
 
 
+UNWIND, REWIND = 'the unwind coil', 'the rewind coil'
+
+
 def _coil_spans(case):
-    """((name, smallest diameter, largest diameter, stretch onto the exit strip), ...) of the
-    coils the case gives: the full range where core and coil size are given, else the one
-    diameter of ``kinematics``."""
+    """((name, smallest diameter, largest diameter, stretch onto the exit strip, case keys), ...)
+    of the coils the case gives, the unwind coil first (the one the source of the rule names): the
+    full range where core and coil size are given, else the one diameter of ``kinematics``."""
     p, k = case['pass'], case.get('kinematics') or {}
     wm = case.get('width_model') if isinstance(case.get('width_model'), dict) else {}
     wound = wm.get('coil') if isinstance(wm.get('coil'), dict) else {}
@@ -1061,52 +1090,71 @@ def _coil_spans(case):
     reel = reel if isinstance(reel, dict) else {}
     ratio = p['entry_thickness_m'] / p['exit_thickness_m']
     out = []
-    for name, lo, hi, now, stretch in (
-            ('the rewind coil', wound.get('inner_radius_m'), wound.get('outer_radius_m'),
-             k.get('exit_coil_diameter_m'), 1.0),
-            ('the unwind coil', reel.get('core_radius_m'), reel.get('coil_radius_m'),
-             k.get('entry_coil_diameter_m'), max(1.0, ratio))):
+    for name, lo, hi, keys, one, stretch in (
+            (UNWIND, reel.get('core_radius_m'), reel.get('coil_radius_m'), (),
+             'entry_coil_diameter_m', max(1.0, ratio)),
+            (REWIND, wound.get('inner_radius_m'), wound.get('outer_radius_m'),
+             ('width_model.coil.inner_radius_m', 'width_model.coil.outer_radius_m'),
+             'exit_coil_diameter_m', 1.0)):
+        now = k.get(one)
         if lo and hi:
-            out.append((name, 2 * min(lo, hi), 2 * max(lo, hi), stretch))
+            out.append((name, 2 * min(lo, hi), 2 * max(lo, hi), stretch, keys))
         elif now:
-            out.append((name, now, now, stretch))
+            out.append((name, now, now, stretch, (f'kinematics.{one}',)))
     return out
 
 
 def coil_pitch(case):
-    """Whether each measured repeat length is one turn of the rewind or the unwind coil at a
-    diameter that coil has (``band_signatures.coil_locked_pitch_m``; the unwind coil's turn is
-    stretched by the reduction). None without a repeat length or a coil diameter."""
+    """Whether each measured repeat length is one turn of the unwind coil, which the source of the
+    rule names, or of the rewind coil (the tool's own addition, said so) at a diameter that coil
+    has (``band_signatures.coil_locked_pitch_m``; the unwind coil's turn is stretched by the
+    reduction). None without a repeat length or a coil diameter."""
     pitches = (case.get('observation') or {}).get('pitch_observations') or []
     spans = _coil_spans(case)
     if not pitches or not spans:
         return None
+    have = [s[0] for s in spans]
     lines, rows = [], []
     for ob in pitches:
         fits, matches = [], []
-        for name, lo, hi, stretch in spans:
+        for name, lo, hi, stretch, keys in spans:
             a, b = (bs.coil_locked_pitch_m(d) * stretch for d in (lo, hi))
             pitch = ob['pitch_m']
             if a * (1 - MATCH_TOLERANCE) <= pitch <= b * (1 + MATCH_TOLERANCE):
                 d = min(hi, max(lo, pitch / (math.pi * stretch)))
                 size = (f'(entered as {_mm(lo)} across)' if lo == hi else
                         f'when it is about {_mm(d)} across (it runs from {_mm(lo)} to {_mm(hi)})')
+                if vorigin.not_given(case, keys):
+                    size = size.replace('entered as ', '') + \
+                        f', {vorigin.whose(case)} value, not yours'
                 fits.append(f'{name} {size}')
                 matches.append({'coil': name, 'diameter_m': d, 'range_m': [lo, hi]})
         rows.append({'pitch_m': ob['pitch_m'], 'matches': matches})
         what = f'{SPACING_WORDS["thickness"]} {_mm(ob["pitch_m"])}'
-        lines.append(f'{what} fits one turn of ' + ', and also of '.join(fits) + '.' if fits else
-                     f'{what} fits no coil at the diameters entered.')
+        line = (f'{what} fits one turn of ' + ', and also of '.join(fits) + '.' if fits else
+                f'{what} fits no coil at the diameters '
+                + ('known.' if any(vorigin.not_given(case, s[4]) for s in spans) else 'entered.')
+                + vorigin.sentence(case, [(f'the size of {s[0]}', s[4]) for s in spans]))
+        if UNWIND not in have:
+            line += NO_UNWIND
+        elif any(m['coil'] == REWIND for m in matches):
+            line += REWIND_IS_OURS
+        lines.append(line)
     return {'kind': 'coil_pitch', 'rows': rows, 'lines': lines, 'note': COIL_PITCH_NOTE}
 
 
-HOOP_NOTE = ('From the tool\'s winding model and the values you entered, for an even strip. It changes '
+NO_UNWIND = (' The source of this cause names the unwind coil, whose diameter is not entered: '
+             'enter it under "Your mill".')
+REWIND_IS_OURS = ' The source of this cause names the unwind coil only.'
+
+
+HOOP_NOTE = ('From the tool\'s winding model and the values of this case, for an even strip. It changes '
              'no standing: no limit is published for when the laps buckle.')
 _AIR_CASE = {'none': 'With no air between the laps', 'nip': 'With the air past the ironing roll',
              'all': 'With all the air the strip carries in'}
 
 
-def coil_hoop(winding):
+def coil_hoop(winding, case=None):
     """The line of the winding model on hoop compression, from ``band_width.coil_beside_fault``
     (its ``winding``); None when the case has no winding inputs."""
     w = (winding or {}).get('winding')
@@ -1127,6 +1175,10 @@ def coil_hoop(winding):
                          f'at most {_mpa(-c["min_hoop_stress_pa"])}).')
         else:
             lines.append(f'{lead}, no lap is in hoop compression.')
+    if case is not None:
+        lines[-1] += vorigin.sentence(case, _COIL_SIZE + (
+            ('the winding tension', ('width_model.coil.winding_tension_pa',)),
+            ('the exit gauge', ('pass.exit_thickness_m',))))
     return {'kind': 'coil_hoop', 'status': w['status'], 'cases': w['cases'], 'lines': lines,
             'note': HOOP_NOTE}
 
@@ -1135,7 +1187,11 @@ def _mpa(x):
     return f'{x / 1e6:.2g} MPa'
 
 
-def coil_air(winding):
+_COIL_SIZE = (('the coil size', ('width_model.coil.inner_radius_m',
+                                'width_model.coil.outer_radius_m')),)
+
+
+def coil_air(winding, case=None):
     """The air wound in, from ``band_width.coil_beside_fault`` (its ``air``): the film past the
     ironing roll from a published formula, or the two bounds. None without a wound coil."""
     a = (winding or {}).get('air')
@@ -1154,6 +1210,10 @@ def coil_air(winding):
                 f'and {size} (none pressed out).')
         note = ('Two bounds for a smooth strip, not checked on aluminium foil. The load, diameter '
                 'and surface of the ironing roll under "Your mill" narrow them.')
+    if case is not None:
+        line += vorigin.sentence(case, _COIL_SIZE + (
+            ('the exit gauge', ('pass.exit_thickness_m',)),
+            ('the exit speed', ('pass.exit_speed_m_s',))))
     return {'kind': 'coil_air', 'lines': [line], 'note': note, **{k: a[k] for k in (
         'film_at_core_m', 'film_at_outer_radius_m', 'exit_thickness_m')}, 'air': a['kind'],
         **({'source': a['source']} if a.get('source') else {})}
@@ -1171,7 +1231,7 @@ def _kpa(x):
     return f'{abs(x) / 1e3:.3g} kPa'
 
 
-def span_troughs(spans):
+def span_troughs(spans, case=None):
     """The sideways stress at which troughs form in each free span, from
     ``band_width.spans_beside_fault``, beside the entered (or alignment) stress when there is
     one. None when no span gives a threshold."""
@@ -1199,12 +1259,27 @@ def span_troughs(spans):
                      + '. No sideways stress is entered to compare with.')
     if not lines:
         return None
+    if case is not None:
+        n = {'entry_span': 'entry', 'exit_span': 'exit'}
+        sides = [n[r['span']] for r in rows]
+        lines[-1] += vorigin.sentence(case, (
+            ('the span lengths', [f'spans.{s}_span_length_m' for s in sides]),
+            ('the tensions', [f'pass.{s}_tension_pa' for s in sides]),
+            ('the gauges', [f'pass.{s}_thickness_m' for s in sides])))
     return {'kind': 'span_troughs', 'rows': rows, 'lines': lines,
             'note': SPAN_NOTE + (SPAN_FOIL_NOTE if wide else '')}
 
 
 def _um(x):
     return f'{x * 1e6:.2g} µm'
+
+
+_TRIM_WORDS = {
+    True: 'You answered that the edge was trimmed since the last anneal; at which gauge is not '
+          'asked, so the reduction since that trim is not known here.',
+    False: 'You answered that the edge was not trimmed since the last anneal; at which gauge that '
+           'anneal was is not asked.',
+    None: 'Whether the edge was trimmed since the last anneal is not answered.'}
 
 
 def route_reduction(case):
@@ -1222,8 +1297,11 @@ def route_reduction(case):
     return {'kind': 'route_reduction', 'entry_thickness_m': h0, 'exit_thickness_m': h1,
             'reduction': r,
             'lines': [f'From {_gauge(h0)} at the first pass of the route to {_gauge(h1)}: '
-                      f'{r * 100:.1f} % thinner. Whether the edge was trimmed or annealed in '
-                      'between is not in the case.'],
+                      f'{r * 100:.1f} % thinner. '
+                      + _TRIM_WORDS[(case.get('observation') or {}).get(
+                          'edge_trimmed_since_anneal')]
+                      + vorigin.sentence(case, (('the route', ('schedule',)),
+                                                ('the exit gauge', ('pass.exit_thickness_m',))))],
             'note': 'No crack threshold is published for foil alloys.'}
 
 
@@ -1252,11 +1330,11 @@ def evaluate(case, mill=None, winding=None, spans=None):
         elif r.computed == 'coil_pitch':
             comp = coil_pitch(case)
         elif r.computed == 'coil_hoop':
-            comp = coil_hoop(winding)
+            comp = coil_hoop(winding, case)
         elif r.computed == 'coil_air':
-            comp = coil_air(winding)
+            comp = coil_air(winding, case)
         elif r.computed == 'span_troughs':
-            comp = span_troughs(spans)
+            comp = span_troughs(spans, case)
         rows.append({
             'id': r.id, 'name': r.name, 'standing': st, 'standing_words': STANDING_WORDS[st],
             'speaks_for': [answer_words(kind, c) for c in pro],

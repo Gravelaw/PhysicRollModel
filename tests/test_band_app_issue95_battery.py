@@ -28,13 +28,15 @@ ART = ROOT / 'artifacts' / 'band_diagnosis'
 KEYS = ('surface_for_coating', 'final_anneal')
 DEMOS = ('setup_check', 'along_coil', 'setup_check_forces', 'recipe', 'machine_today')
 RESULTS = {n: n.replace('_', '-') + '-demo' for n in DEMOS}
+ROUGH = 'last_pass_roughness'
 IDS = ('corona_treated', 'days_to_coating', 'oil_end_point', 'anneal_temperature', 'anneal_time')
 PRESETS = {p['id']: p for p in bpl.presets(band_app.load_worked_examples(ROOT / 'scenarios'))}
-SOURCE_ID = re.compile(r'\b(?:PT|GP|BF|P4|PK|SS|OD)-[A-Z]*\d+')
+SOURCE_ID = re.compile(r'\b(?:PT|GP|BF|P[34]|PK|SS|OD|JA|HX|PQ[FS]|WE)-[A-Z]*\d+|\bRG\d+')
 LIMIT_WORDS = re.compile(r'\b(?:within the limit|close to|outside|WITHIN|CLOSE|OUTSIDE)\b')
 HAND = {'corona_at_slitter': True, 'time_to_coating_s': 30 * am.DAY_S,
         'oil_distillation_end_point_k': 533.15, 'anneal_temperature_k': 573.15,
-        'anneal_time_s': 24 * 3600.0, 'provenance': 'test'}
+        'anneal_time_s': 24 * 3600.0, 'last_pass_roll_roughness_rq_m': 0.1e-6,
+        'provenance': 'test'}
 
 
 def committed(name):
@@ -46,8 +48,8 @@ def scenario(name='setup_check'):
 
 
 def context(product='battery_collector_foil', temper='H18', width=1.2, roll=0.15e-6,
-            strip=0.2e-6, notes=(), gauge=18e-6):
-    case = {'material': {'temper': temper}, 'pass': {'width_m': width}, 'notes': list(notes),
+            strip=0.2e-6, notes=(), gauge=18e-6, doubled=None):
+    case = {'material': {'temper': temper, 'final_pass_doubled': doubled}, 'pass': {'width_m': width}, 'notes': list(notes),
             'tribology': None, 'lubrication': {'roll_roughness_rq_m': roll,
                                                'strip_roughness_rq_m': strip}}
     return types.SimpleNamespace(case=case, product_id=product,
@@ -146,15 +148,59 @@ class WhichProducts(unittest.TestCase):
         for t in ('O', 'o', 'soft', 'Soft', 'dead-soft', ' annealed '):
             self.assertEqual(am.annealed('household_foil', t), 'ENTERED_TEMPER', t)
             self.assertEqual(am.annealed(None, t), 'ENTERED_TEMPER', t)
-        for t in ('H18', 'H19', 'H22', 'hard', 'H0'):
+        for t in ('H18', 'H19', 'hard', 'H0'):
             self.assertIsNone(am.annealed('household_foil', t), t)
+        # partly annealed: none before the judgement on tempers, the short form since
+        self.assertEqual(am.annealed('household_foil', 'H22'), 'ENTERED_PARTIAL_TEMPER')
         for t in (None, '', '  '):
             self.assertEqual(am.annealed('household_foil', t), 'CATALOGUE')
             self.assertIsNone(am.annealed('pharma_blister_foil', t))
             self.assertIsNone(am.annealed(None, t))
         for p in am.BATTERY:
-            for t in ('O', None, 'H18'):
+            for t in ('O', None, 'H18', 'H24', 'partly annealed'):
                 self.assertIsNone(am.annealed(p, t))
+
+    def test_the_temper_table(self):
+        soft, partial = 'ENTERED_TEMPER', 'ENTERED_PARTIAL_TEMPER'
+        for t, want in (('O', soft), ('soft', soft), ('H22', partial), ('H24', partial),
+                        ('H26', partial), ('H28', partial), ('H21', partial), ('h24', partial),
+                        ('H-24', partial), ('H241', partial), ('partly annealed', partial),
+                        ('Partially annealed', partial), ('H14', None), ('H18', None),
+                        ('H19', None), ('H32', None), ('H48', None), ('H2', None), ('H20', None),
+                        ('H29', None), ('H2411', None), ('hard', None), ('semi-hard', None)):
+            for product in ('household_foil', 'hvac_fin_stock', None):
+                with self.subTest(temper=t, product=product):
+                    self.assertEqual(am.annealed(product, t), want)
+                    b = anneal(product=product, temper=t)
+                    self.assertEqual(b and b['form'], {soft: 'FULL', partial: 'SHORT'}.get(want))
+        # none entered: soft only, soft or partly annealed only, and with a hard temper too
+        for product, want in (('household_foil', 'CATALOGUE'),
+                              ('hvac_fin_stock', 'CATALOGUE_PARTIAL'),
+                              ('brazing_sheet_tube', None)):
+            self.assertEqual(am.annealed(product, None), want)
+
+    def test_the_products_of_soft_or_partly_annealed_tempers_only(self):
+        self.assertEqual(am.always_partly_annealed(),
+                         ('container_foil_wrinkle_wall', 'container_foil_smooth_wall',
+                          'hvac_fin_stock'))
+
+    def test_why_it_is_shown(self):
+        def why(product, temper):
+            return anneal(product=product, temper=temper)['annealed_sentence']
+        self.assertEqual(why('household_foil', 'O'), 'Shown because the temper entered is O: the '
+                         'coil is annealed soft after the last pass.')
+        self.assertEqual(why('household_foil', None), 'Shown because the catalogue lists this '
+                         'product in the soft temper only.')
+        self.assertIn('in short form because the temper entered is H24. An H2 temper is rolled '
+                      'harder than wanted', why('hvac_fin_stock', 'H24'))
+        self.assertIn('is partly annealed: the coil is annealed part of the way',
+                      why('hvac_fin_stock', 'partly annealed'))
+        s = why('hvac_fin_stock', None)
+        self.assertIn('(O, H22, H24, H26)', s)
+        self.assertIn('Enter the temper O', s)
+        s = why('container_foil_wrinkle_wall', None)
+        self.assertIn('(H21, H22, H24)', s)
+        self.assertNotIn('Enter the temper O', s)
 
     def test_the_products_of_the_soft_temper_only(self):
         ids = am.always_annealed()
@@ -175,6 +221,127 @@ class WhichProducts(unittest.TestCase):
             s = committed(name)['setup_check']
             self.assertNotIn('final_anneal', s)
             self.assertEqual(s['surface_for_coating']['status'], am.STATUS)
+
+
+class ShortForm(unittest.TestCase):
+    """A partly annealed temper: the temperature and the published facts, nothing on the time."""
+
+    def short(self, after=None, **kw):
+        return anneal(after, **dict({'product': 'hvac_fin_stock', 'temper': 'H24'}, **kw))
+
+    def test_no_time_range_and_no_time_verdict(self):
+        for after in (None, HAND, {'anneal_time_s': 3600.0}):
+            b = self.short(after)
+            self.assertEqual([b[k] for k in ('time_range', 'time', 'rule_sentence', 'rule_range')],
+                             [None] * 4)
+            self.assertEqual(b['time_range_sentence'], am.NO_RANGE_SHORT)
+            self.assertIn('is not worked out for a partly annealed temper', am.NO_RANGE_SHORT)
+            text = json.dumps(b, ensure_ascii=False)
+            for word in ('at least', 'Your anneal time', 'the patent asks'):
+                self.assertNotIn(word, text)
+            self.assertIn('Not a furnace recipe', b['caveat'])
+            self.assertFalse(b['counted_in_the_table'])
+
+    def test_the_temperature(self):
+        def at(t):
+            return self.short({'anneal_temperature_k': t, 'oil_distillation_end_point_k': 533.15})[
+                'temperature']
+        self.assertEqual(at(523.15)['status'], 'BELOW_THE_END_POINT')
+        self.assertIn('250 °C is below the 260 °C', at(523.15)['sentence'])
+        self.assertIn('drives the oil out at or above that temperature', at(523.15)['sentence'])
+        self.assertEqual(at(533.15)['status'], 'AT_OR_ABOVE_THE_END_POINT')
+        self.assertIn('one patent on soft foil advises against', at(640.0)['sentence'])
+        self.assertIsNone(self.short()['temperature'])
+
+    def test_the_facts(self):
+        ids = [f['id'] for f in self.short()['facts']]
+        self.assertEqual(ids, ['practice', 'sticking', 'causes', 'stains', 'partial_cycles',
+                               'partial_too_short', 'fin_standard', 'vacuum_furnace',
+                               'other_ways'])
+        full = {f['id'] for f in anneal()['facts']}
+        self.assertEqual(full, set(ids[:4]))
+        text = ' '.join(f['text'] for f in self.short()['facts'])
+        for word in ('Practice for a full anneal', '10 to 15 hours', '25 to 120 hours',
+                     'A to F for H22, H24 and H26', '180 to 220 °C for 8 to 16 hours'):
+            self.assertIn(word, text)
+
+    def test_between_passes_is_said_in_both_forms(self):
+        for b in (anneal(), self.short()):
+            self.assertIn(am.BETWEEN_PASSES, b['limitations'])
+
+
+class LastPassRoll(unittest.TestCase):
+    """The roughness of the last pass's roll: its order, each fallback said, the doubled face."""
+    LAST = {'last_pass_roll_roughness_rq_m': 0.1e-6}
+
+    def test_the_order_of_the_anneal_rule(self):
+        r = anneal(self.LAST)['time_range']                     # the strip roughness first
+        self.assertEqual((r['roughness_from'], r['roughness_m']), ('STRIP_ROUGHNESS', 0.2e-6))
+        self.assertIsNone(r['doubled_sentence'])
+        r = anneal(self.LAST, strip=None)['time_range']         # then the last pass's roll
+        self.assertEqual((r['roughness_from'], r['roughness_m']), ('LAST_PASS_ROLL', 0.1e-6))
+        self.assertIn('the roughness of the last pass\'s work roll (0.1 µm', r['sentence'])
+        r = anneal(strip=None)['time_range']                    # then the mill's
+        self.assertEqual((r['roughness_from'], r['roughness_m']), ('ROLL_ROUGHNESS', 0.15e-6))
+        self.assertIn('entered for the mill (0.15 µm; no value was entered for the last pass\'s '
+                      'rolls)', r['sentence'])
+        r = anneal(self.LAST, strip=None, roll=None)['time_range']
+        self.assertEqual(r['roughness_from'], 'LAST_PASS_ROLL')
+
+    def test_a_doubled_last_pass(self):
+        for product, doubled, want in (('household_foil', None, True),
+                                       ('household_foil', False, False),
+                                       ('transformer_strip', None, False),
+                                       ('transformer_strip', True, True), (None, None, False),
+                                       (None, True, True)):
+            for after in (None, self.LAST):
+                r = anneal(after, strip=None, product=product, doubled=doubled)['time_range']
+                self.assertEqual(r['doubled_sentence'], am.DOUBLED_SENTENCE if want else None,
+                                 (product, doubled))
+            self.assertIsNone(anneal(product=product, doubled=doubled)['time_range'][
+                'doubled_sentence'])                            # the strip's own roughness
+        note = 'Band app: value origins; anything not named here was entered. Preset values: x'
+        with mock.patch.object(bpl, 'value_origins',
+                               lambda c: {'material.final_pass_doubled': 'preset'}):
+            r = anneal(strip=None, doubled=False, notes=[note])['time_range']
+        self.assertEqual(r['doubled_sentence'], am.DOUBLED_SENTENCE)   # the catalogue's yes
+
+    def test_the_coating_line(self):
+        r = coating(self.LAST)['roughness']
+        self.assertEqual((r['status'], r['foil_roughness_m'], r['relation'], r['hint']),
+                         ('LAST_PASS_ROLL', 0.1e-6, 'BELOW', None))
+        self.assertIn('the work roll of the last pass has Rq 0.1 µm', r['sentence'])
+        self.assertNotIn(am.ROUGHNESS_ROLL_SETS, r['caveats'])
+        r = coating()['roughness']
+        self.assertEqual((r['status'], r['foil_roughness_m']), ('MILL_ROLL', 0.15e-6))
+        self.assertIn('no value was entered for the rolls of the last pass', r['sentence'])
+        self.assertIn('If the last pass runs on these rolls', r['sentence'])
+        self.assertIn(am.ROUGHNESS_ROLL_SETS, r['caveats'])
+        for v, want in ((0.17e-6, None), (0.18e-6, am.ROUGHNESS_HINT)):
+            self.assertEqual(coating(roll=v)['roughness']['hint'], want)
+        self.assertIsNone(coating({'last_pass_roll_roughness_rq_m': 0.3e-6})['roughness']['hint'])
+
+    def test_the_direction_is_always_said(self):
+        for after in (None, self.LAST):
+            for v in (0.05e-6, 0.3e-6, 2.5e-6):
+                r = coating(after and {'last_pass_roll_roughness_rq_m': v}, roll=v)['roughness']
+                for word in ('cross the rolling direction', '2.0 µm along and across rolling',
+                             am.ALONG_WORDS):
+                    self.assertIn(word, r['sentence'])
+                self.assertIn(am.ROUGHNESS_DIRECTION, r['caveats'])
+                self.assertEqual(r['reference'], am.ROUGHNESS_REFERENCE)
+        self.assertIsNone(coating(roll=None)['roughness']['reference'])
+        self.assertIn('inside the window across', am.COATING_BASIS[-1])
+
+    def test_the_matt_face_of_a_doubled_foil(self):
+        self.assertNotIn(am.ROUGHNESS_MATT, coating()['roughness']['caveats'])
+        self.assertEqual(coating(doubled=True)['roughness']['caveats'][-1], am.ROUGHNESS_MATT)
+
+    def test_a_preset_value_would_not_count(self):
+        note = 'Band app: value origins; anything not named here was entered. Preset values: x'
+        with mock.patch.object(bpl, 'value_origins', lambda c: {'.'.join(am.LAST_PASS_KEY):
+                                                                'preset'}):
+            self.assertEqual(coating(self.LAST, notes=[note])['roughness']['status'], 'MILL_ROLL')
 
 
 class CoatingLines(unittest.TestCase):
@@ -199,6 +366,22 @@ class CoatingLines(unittest.TestCase):
         self.assertIn('120 days between rolling and coating, longer than the 100 days', s)
         self.assertIn('1 day between', coating({'time_to_coating_s': am.DAY_S})['wetting'][
             'answers_sentence'])
+
+    def test_the_two_movers_of_a_hard_coil(self):
+        m = {x['id']: x for x in coating()['wetting']['movers']}
+        for word in ('hard coil at 80 to 160 °C', '47°', '43° (100 °C, 30 hours)',
+                     '35° (120 °C, 30 hours)', '32° (160 °C, 1 hour)', '180, 175 and 160 MPa',
+                     'cannot cure it'):
+            self.assertIn(word, m['coil_hold']['text'])
+        self.assertEqual((m['coil_hold']['sources'], m['lamps']['sources']),
+                         (['JA-11', 'GP-D6'], ['JA-12']))
+        for word in ('at the slitter', '60 to 80 °C', 'corona', '34 to 35 mN/m'):
+            self.assertIn(word, m['lamps']['text'])
+        for i in ('coil_hold', 'lamps'):
+            self.assertIn('patent', m[i]['read'])
+            self.assertIn('read in full', m[i]['read'])
+        self.assertIn('not the coil temperature limit', am.COIL_HOLD_BASIS)
+        self.assertIn(am.COIL_HOLD_BASIS, coating()['basis'])
 
     def test_no_value_is_predicted(self):
         for after in (None, HAND):
@@ -312,6 +495,8 @@ class CaseKey(unittest.TestCase):
                     {'anneal_time_s': 0, 'provenance': 'x'},
                     {'anneal_time_s': True, 'provenance': 'x'},
                     {'anneal_temperature_k': 20, 'provenance': 'x'},
+                    {'last_pass_roll_roughness_rq_m': 0, 'provenance': 'x'},
+                    {'last_pass_roll_roughness_rq_m': 0.1, 'provenance': 'x'},
                     {'oil_distillation_end_point_k': 900, 'provenance': 'x'}):
             c['setup_check']['after_mill'] = bad
             with self.assertRaises(ValueError, msg=str(bad)):
@@ -326,18 +511,28 @@ class Questions(unittest.TestCase):
         a['values'].update(values)
         return a, p
 
-    def test_five_questions_with_their_rule(self):
+    def test_six_questions_with_their_rule(self):
         (_, _, _, qs), = bpl.SETUP_ADDON_GROUPS
         self.assertEqual(qs[-5:], IDS)
         self.assertEqual([bpl.QUESTION_BY_ID[q].show_rule for q in IDS],
                          ['battery_foil'] * 2 + ['annealed'] * 3)
         self.assertEqual(bpl.SETUP_ADDON_SUBHEADINGS['product_targets'][2:],
-                         (('Before coating', IDS[:2]), ('Final anneal', IDS[2:])))
-        for q in IDS:
+                         (('The rolls of the last pass', (ROUGH,)), ('Before coating', IDS[:2]), ('Final anneal', IDS[2:])))
+        self.assertEqual(qs[-6], ROUGH)
+        self.assertEqual(bpl.QUESTION_BY_ID[ROUGH].show_rule, 'battery_or_annealed')
+        self.assertEqual(bpl.QUESTION_BY_ID[ROUGH].wording,
+                         'Work-roll roughness Rq in the last pass')
+        for q in (ROUGH,) + IDS:
             x = bpl.QUESTION_BY_ID[q]
             self.assertEqual((x.ask_first, x.unknown), (False, 'null'))
         # every other question is sent as before
-        self.assertEqual([q.id for q in bpl.QUESTIONS if 'show_rule' in q.to_dict()], list(IDS))
+        self.assertEqual([q.id for q in bpl.QUESTIONS if 'show_rule' in q.to_dict()],
+                         [ROUGH] + list(IDS))
+
+    def test_the_last_pass_is_never_preset(self):
+        for pid, p in PRESETS.items():
+            a = bpl.answers_from_case(p['case'])
+            self.assertIsNone(a['values'].get(ROUGH), pid)
 
     def test_the_rule_and_the_page(self):
         for vals, origins, want in (
@@ -347,21 +542,26 @@ class Questions(unittest.TestCase):
                 ({'product': 'household_foil', 'temper': 'H18'}, {'temper': 'preset'},
                  (False, True)),
                 ({'product': 'pharma_blister_foil', 'temper': None}, {}, (False, False)),
+                ({'product': 'household_foil', 'temper': 'H24'}, {}, (False, True)),
+                ({'product': 'hvac_fin_stock', 'temper': None}, {}, (False, True)),
                 ({'product': None, 'temper': 'soft'}, {}, (False, True))):
             self.assertEqual(tuple(bpl.show_rule_holds(r, vals, origins)
                                    for r in ('battery_foil', 'annealed')), want, vals)
+            self.assertEqual(bpl.show_rule_holds('battery_or_annealed', vals, origins), any(want))
         store = band_app.RunStore.__new__(band_app.RunStore)
         store.presets = PRESETS
         g, = band_app.page_meta(store)['setup_addon_groups']
         self.assertEqual(g['show_rules'], {
             'battery': list(am.BATTERY), 'always_annealed': list(am.always_annealed()),
-            'soft_tempers': list(am.SOFT_WORDS)})
+            'always_partly_annealed': list(am.always_partly_annealed()),
+            'soft_tempers': list(am.SOFT_WORDS), 'partial_tempers': list(am.PARTIAL_WORDS),
+            'partial_pattern': am.PARTIAL_PATTERN})
 
     def test_answers_to_the_case_and_back(self):
         a, p = self.answers()
         self.assertNotIn('after_mill', bpl.case_from_answers(a, p)['setup_check'])
         given = dict(corona_treated=True, days_to_coating=30, oil_end_point=260,
-                     anneal_temperature=300, anneal_time=24)
+                     anneal_temperature=300, anneal_time=24, last_pass_roughness=0.1)
         a, p = self.answers(**given)
         case = bpl.case_from_answers(a, p)
         got = case['setup_check']['after_mill']
@@ -380,21 +580,25 @@ class Questions(unittest.TestCase):
         sheet = bs.make('setup', p, a['values'].get('product'), [], a)
         rows = {r['id']: r for r in sheet['rows']}
         self.assertEqual([i for i in IDS if i in rows], list(IDS[:2]))
+        self.assertIn(ROUGH, rows)
         self.assertIn('only for battery collector foil', rows['corona_treated']['only_if'])
         rows['corona_treated']['value'] = 'yes'
         rows['days_to_coating']['value'] = '30'
+        rows[ROUGH]['value'] = '0.1'
         for data in (bs.to_xlsx(sheet), bs.to_json(sheet)):
             rv = bs.judge(bs.read(data), a, p, 'setup')
             case = bpl.case_from_answers(bs.apply(a, rv, 'setup'), p)
             got = case['setup_check']['after_mill']
             self.assertIs(got['corona_at_slitter'], True)
             self.assertAlmostEqual(got['time_to_coating_s'], 30 * am.DAY_S)
+            self.assertAlmostEqual(got['last_pass_roll_roughness_rq_m'], 0.1e-6)
 
     def test_the_data_sheet_of_an_annealed_product(self):
         a, p = self.answers(product='household_foil', temper='O')
         sheet = bs.make('setup', p, 'household_foil', [], a)
         rows = {r['id']: r for r in sheet['rows']}
         self.assertEqual([i for i in IDS if i in rows], list(IDS[2:]))
+        self.assertIn(ROUGH, rows)
         rows['anneal_time']['value'] = '24'
         rv = bs.judge(bs.read(bs.to_json(sheet)), a, p, 'setup')
         self.assertIn('anneal_time', {x['id'] for x in rv['accepted']})
@@ -403,10 +607,10 @@ class Questions(unittest.TestCase):
 
 
 class PageAndReport(unittest.TestCase):
-    def annealed(self, after=None):
+    def annealed(self, after=None, **kw):
         r = committed('setup_check')
         r['setup_check'].pop('surface_for_coating')
-        r['setup_check']['final_anneal'] = json.loads(json.dumps(anneal(after)))
+        r['setup_check']['final_anneal'] = json.loads(json.dumps(anneal(after, **kw)))
         return r
 
     def test_the_view_apart_from_everything_else(self):
@@ -431,7 +635,9 @@ class PageAndReport(unittest.TestCase):
     def test_the_words_on_the_page(self):
         v = [bpl.setup_view(committed('setup_check'))['surface_for_coating'],
              bpl.setup_view(self.annealed(HAND))['final_anneal'],
-             bpl.setup_view(self.annealed())['final_anneal']]
+             bpl.setup_view(self.annealed())['final_anneal'],
+             bpl.setup_view(self.annealed(HAND, temper='H24'))['final_anneal'],
+             bpl.setup_view(self.annealed(strip=None))['final_anneal']]
         for x in v:
             for t in screen_strings(x):
                 self.assertNotRegex(t, SOURCE_ID)
@@ -440,6 +646,11 @@ class PageAndReport(unittest.TestCase):
         self.assertEqual(v[0]['no_prediction'], am.NO_PREDICTION)
         self.assertEqual(v[1]['caveat'], am.ANNEAL_CAVEAT)
         self.assertEqual((len(v[1]['beside']), v[2]['beside']), (2, []))
+        self.assertEqual((v[3]['short'], v[3]['rule'], v[3]['doubled'], len(v[3]['beside'])),
+                         (True, None, None, 1))
+        self.assertEqual((v[4]['short'], v[4]['doubled']), (False, am.DOUBLED_SENTENCE))
+        for x in v[1:]:
+            self.assertIn(am.BETWEEN_PASSES, x['notes'])
 
     def test_no_mark_and_no_export(self):
         js = assets.APP_JS
@@ -464,27 +675,40 @@ class PageAndReport(unittest.TestCase):
         self.assertIn(am.ANNEAL_CAVEAT, part)
         for s in am.ANNEAL_SOURCES:
             self.assertIn(s['id'] + ' (', part)
+        html = brep.render_band_report(self.annealed(HAND, temper='H24'))
+        i = html.index(f'<h3>{am.ANNEAL_TITLE}</h3>')
+        part = html[i:html.index('</details>', i)]
+        self.assertIn(am.NO_RANGE_SHORT, part)
+        self.assertNotIn(brep._e(am.RULE_WORDS), part)
+        for s in am.SHORT_SOURCES:
+            self.assertIn(s['id'] + ' (', part)
+        self.assertIn(brep._e(am.DOUBLED_SENTENCE),
+                      brep.render_band_report(self.annealed(strip=None)))
 
     def test_sources_and_register(self):
         known = bprod.sources()
-        cited = {i for m in am.MOVERS for i in m[3]} | {i for f in am.ANNEAL_FACTS
+        cited = {i for m in am.MOVERS for i in m[3]} | {i for f in am.SHORT_FACTS
                                                          for i in f['sources']}
-        listed = {s['id'] for s in am.COATING_SOURCES + am.ANNEAL_SOURCES}
+        listed = {s['id'] for s in am.COATING_SOURCES + am.ANNEAL_SOURCES
+                  + am.SHORT_SOURCES}
         self.assertLessEqual(cited, listed)
         self.assertLessEqual(listed, set(known))
         want = {'GP-D2': 'excerpt', 'GP-D6': 'excerpt', 'GP-D7': 'excerpt',
                 'GP-D10': 'abstract_or_snippet', 'GP-D11': 'abstract_or_snippet',
                 'GP-D13': 'abstract_or_snippet', 'GP-R4': 'vendor_or_trade_page',
-                'SS-S74': 'excerpt', 'P4-US974': 'excerpt'}
+                'SS-S74': 'excerpt', 'P4-US974': 'excerpt', 'JA-1': 'excerpt',
+                'JA-3': 'full_text', 'JA-4': 'excerpt', 'JA-5': 'excerpt',
+                'JA-9': 'vendor_or_trade_page', 'JA-11': 'full_text', 'JA-12': 'full_text'}
         self.assertEqual({i: known[i].read_status for i in want}, want)
         text = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')
-        for i in ('L-SET-20', 'L-SET-21', 'L-SET-22', 'L-SET-23'):
+        for i in ('L-SET-20', 'L-SET-21', 'L-SET-22', 'L-SET-23', 'L-SET-24'):
             self.assertIn(f'| {i} | ', text)
 
     def test_listed_in_the_verify_script(self):
         t = (ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh').read_text()
         i = t.index('tests.test_band_app_issue95_battery')
         self.assertLess(i, t.index('&\n', i))
+        self.assertNotIn('\n', t[i:t.index('2>&1 &', i)])      # in a run, not behind its end
 
 
 if __name__ == '__main__':

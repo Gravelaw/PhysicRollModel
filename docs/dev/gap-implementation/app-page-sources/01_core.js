@@ -84,6 +84,12 @@
     reportError('part', err, {part: title});
     return '<section class="card partfail" role="note"><p>This part could not be drawn: <strong>' + esc(title) + '</strong>. The full report has it.</p></section>';
   }
+  // issue 100: the parts the app itself could not form (named in the summary; the rest is drawn)
+  function failedParts(sum) {
+    return (Array.isArray(sum.failed_parts) ? sum.failed_parts : []).map(function (t) {
+      return '<section class="card partfail" role="note"><p>' + esc(t) + '</p></section>';
+    }).join('');
+  }
   function drawPart(title, fn) { try { return fn(); } catch (err) { return partFailed(title, err); } }
 
   // ------------------------------------------------------------------ helpers
@@ -262,6 +268,13 @@
   function ssSet(obj) { try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (err) { /* no storage */ } }
   function ssDel() { try { window.sessionStorage.removeItem(STORE_KEY); } catch (err) { /* no storage */ } }
   var persistTimer = null;
+  // issue 100: a run was started from these answers: they are the run's now, no longer unsent
+  function answersRan(rev) {
+    if (rev !== S.rev) { return; }        // changed since the start: still unsent
+    S.ranRev = rev;
+    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
+    ssDel();
+  }
   function schedulePersist() {
     if (S.restoring || !M) { return; }
     if (persistTimer) { clearTimeout(persistTimer); }
@@ -283,7 +296,8 @@
     // is (true, false or not set: each draws differently), are kept with them
     var pfe = S.answers.pass_flow_stress_estimated;
     var before = ssGet();                 // SPEC28 4.2: the mark of a reload made by a restart stays
-    ssSet({v: 1, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
+    // issue 100: answers unchanged since their run was started are not "not run yet"
+    ssSet({v: 1, ran: S.ranRev === S.rev ? true : undefined, reloaded: before && before.reloaded ? before.reloaded : undefined, way: S.wayIn, step: S.step, preset: pid, preset_run: ref && ref.run ? ref.run : null, profile: S.profile,
       values: own, origins: origins, own_mill: !!S.answers.own_mill, name: S.answers.name || '',
       dependent: Object.keys(S.dependent || {}).filter(function (k) { return S.touched[k]; }),
       flow_estimated: pfe === true || pfe === false ? pfe : null,
@@ -305,7 +319,7 @@
   function restoreUnsent(saved) {
     if (!saved || saved.v !== 1 || typeof saved.values !== 'object' || !saved.values) { return Promise.resolve(null); }
     S.restoring = true;
-    var info = {restored: 0, dropped: [], lost_file: false};
+    var info = {restored: 0, dropped: [], lost_file: false, ran: !!saved.ran};
     var start;
     if (saved.preset === 'case_file') { info.lost_file = true; start = Promise.resolve(false); }
     else if (saved.preset_run && /^[0-9a-f]{32}$/.test(String(saved.preset_run))) {
@@ -343,7 +357,7 @@
       if (saved.way && M.ways_in.some(function (w) { return w.id === saved.way; })) { S.wayIn = saved.way; }
       touch();
       return dropRefused(ids, info, 0);
-    }).then(function (res) { S.restoring = false; S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
+    }).then(function (res) { S.restoring = false; if (res && res.ran) { S.ranRev = S.rev; } S.banner = null; S.bannerBack = null; schedulePersist(); return res; },
       function () { S.restoring = false; return null; });
   }
   function dropRefused(ids, info, n) {
@@ -468,14 +482,15 @@
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
   function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
-  // issue 95 rank 9: battery foil only, or an annealed product only (the engine's own lists; a
-  // temper that is still the starting point's is no answer)
+  // issue 95 rank 9: battery foil only, or a product annealed after the last pass only, soft or
+  // partly (the engine's own lists; a temper that is still the starting point's is no answer)
   function showRule(rule) {
     var R = M.setup_addon_groups[0].show_rules, p = val('product'), battery = R.battery.indexOf(p) >= 0;
     if (rule === 'battery_foil') { return battery; }
-    if (battery) { return false; }
+    if (battery) { return rule === 'battery_or_annealed'; }
     var t = S.answers.origins.temper === 'preset' ? '' : String(val('temper') || '').replace(/-/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
-    return t ? R.soft_tempers.indexOf(t) >= 0 : R.always_annealed.indexOf(p) >= 0;
+    return t ? R.soft_tempers.indexOf(t) >= 0 || R.partial_tempers.indexOf(t) >= 0 || new RegExp(R.partial_pattern).test(t) :
+      R.always_annealed.indexOf(p) >= 0 || R.always_partly_annealed.indexOf(p) >= 0;
   }
   function shown(q) {
     if (q.unknown !== 'preset') { return true; }
@@ -551,6 +566,8 @@
   }
   function isFoil() { var g = val('exit_gauge'); return isNum(g) && g < 100; }
   function obsVisible(q, askFirstOnly) {
+    // issue 100: a question of another step the kind also asks here ("rolled doubled?" for holes)
+    if (q.also_kinds && q.also_kinds.indexOf(faultKind()) >= 0) { return askFirstOnly === undefined && visible(q); }
     if (q.step !== 'see' || q.id === 'orientation' || q.id === 'fault_kind') { return false; }
     // issue 95 (rank 2): only the questions of the kind of fault chosen; another kind than
     // bands has no direction of the marks, only its own questions (and "Before it started")

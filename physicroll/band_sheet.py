@@ -488,7 +488,8 @@ def _may_apply(rule, product):
     temper may still be filled in on the sheet, so an annealed product's rows say their
     condition."""
     battery = product in bpl.amill.BATTERY
-    return product is None or battery == (rule == 'battery_foil')
+    return (product is None or rule == 'battery_or_annealed'
+            or battery == (rule == 'battery_foil'))
 
 
 def make(way_in, preset, product=None, groups=(), answers=None, tool_version='', made=None):
@@ -1536,6 +1537,14 @@ def parse_value(q, text):
     raise _Bad('not_understood', 'not a value of this question')
 
 
+def _plausible(q, value, way):
+    """Issue 100: the form's own refusal of a value no mill rolls, in the same words."""
+    try:
+        bpl.check_plausible(q, value, way)
+    except bpl.AnswerError as exc:
+        raise _Bad('out_of_range', str(exc))
+
+
 def parse_field(f, text):
     if f.kind == 'number':
         return _number(text, bpl.unit_label(f.unit) if f.unit else '', f.unit in bpl.INTEGER_UNITS)
@@ -1668,6 +1677,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
                 raise _Bad('unit', f'the sheet\'s unit for this row is {r["unit"]}; this version '
                            f'of the tool asks it in {_unit(q) or "plain numbers"}')
             v = parse_value(q, text)
+            _plausible(q, v, way)
             origin, said = _origin(r.get('origin')) if q.origin_tracked else (None, False)
         except _Bad as exc:
             add(look, rid, q, text, exc.status, exc.reason)
@@ -1690,6 +1700,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
                 rid, _, why = lst['problems'][0]
                 raise _Bad('not_understood', f'{_item_words(q, rid, kind)}: {why}')
             value = _list_value(q, lst['items'], form_values.get(lid), kind)
+            _plausible(q, value, way)
             origin, _ = _origin(lst['origin']) if q.origin_tracked else (None, False)
         except _Bad as exc:
             add(look, lid, q, shown_text, exc.status, exc.reason + ' The list is not used until '

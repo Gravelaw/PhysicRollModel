@@ -6,6 +6,7 @@ Standard library only."""
 import contextlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import re
 import sys
@@ -170,6 +171,12 @@ class VersionAndNotesTest(unittest.TestCase):
                         '## Install the Python wheel', '## Check a download', '## Known limits',
                         '## What the release step checks'):
             self.assertIn('\n' + heading + '\n', text)
+        checks = ' '.join(text[text.index('## What the release step checks'):].split())
+        for want in ('This version installs over the published Band Screening 0.3.0rc1.',
+                     'a run made with the old app is still there and opens',
+                     'It does not check any result against a mill.'):
+            self.assertIn(want, checks)
+        self.assertNotIn('does not install this version over', checks)
 
     def test_notes_problems_finds_what_is_missing(self):
         with tempfile.TemporaryDirectory() as d:
@@ -338,7 +345,7 @@ class WorkflowTest(unittest.TestCase):
         scripts = run_scripts(self.text)
         self.assertGreater(len(scripts), 20)
         action_scripts = run_scripts(self.action)
-        self.assertEqual(len(action_scripts), 6)
+        self.assertEqual(len(action_scripts), 7)
         for script in scripts + action_scripts:
             self.assertNotIn('${{', script)
 
@@ -367,7 +374,8 @@ class WorkflowTest(unittest.TestCase):
             '    - name: Find Inno Setup (ISCC.exe)',
             '    - name: Compile the installer',
             '    - name: Smoke test (install, start, run a worked example, quit, second start, '
-            'update, uninstall)'])
+            'update, uninstall)',
+            '    - name: Smoke test of the update from the published 0.3.0rc1 (U1 to U7)'])
         # a composite action has no default shell: every step names its own
         for s in st:
             self.assertIn('\n      shell: pwsh\n      run: |\n', s)
@@ -412,6 +420,45 @@ class WorkflowTest(unittest.TestCase):
                           "          python-version: '3.12'", st[1])
             self.assertGreater(build, 1)
             self.assertNotIn('continue-on-error', st[build])
+
+    def test_the_check_of_the_update_from_the_published_version(self):
+        head = self.action[:self.action.index('\nruns:\n')]
+        inputs = head[head.index('\ninputs:\n'):head.index('\noutputs:\n')]
+        self.assertEqual(re.findall(r'(?m)^  ([\w-]+):$', inputs), ['upgrade-check'])
+        self.assertIn('    default: best-effort', inputs)
+        for word in ('required (', 'best-effort (', 'off'):
+            self.assertIn(word, inputs)
+        # the last step: after the smoke test that leaves no version installed
+        step = action_steps(self.action)[-1]
+        self.assertIn("\n      if: inputs.upgrade-check != 'off'\n", step)
+        self.assertIn('\n        UPGRADE_CHECK: ${{ inputs.upgrade-check }}\n', step)
+        self.assertIn('python packaging/windows/smoke_upgrade.py --installer '
+                      '"build\\installer\\$env:SETUP_NAME.exe" --version $env:APP_VERSION '
+                      '--mode $env:UPGRADE_CHECK --out build\\smoke\\upgrade ', step)
+        self.assertTrue(step.rstrip().endswith('if ($LASTEXITCODE) { exit $LASTEXITCODE }'))
+        # a release must not go out unchecked; an ordinary build takes the default
+        for job in ('release', 'release-rehearsal'):
+            build = next(s for s in steps(self.jobs[job]) if 'windows-installer' in s)
+            self.assertRegex(build, r'\n        with:\n(?: +#.*\n)*'
+                                    r'          upgrade-check: required\s*\Z')
+        self.assertNotIn('upgrade-check', self.jobs['frozen-app'])
+        self.assertEqual(self.text.count('upgrade-check: required'), 2)
+
+    def test_the_steps_of_that_check_and_its_pinned_installer(self):
+        win = ROOT / 'packaging' / 'windows'
+        script = (win / 'smoke_upgrade.py').read_text(encoding='utf-8')
+        listed = script[script.index('    def steps(self):'):]
+        self.assertEqual(re.findall(r"\('(U\d)', self\.(u\d)\)", listed),
+                         [(f'U{i}', f'u{i}') for i in range(1, 8)])
+        pin = json.loads((win / 'published_release.json').read_text(encoding='utf-8'))
+        self.assertRegex(pin['sha256'], r'\A[0-9a-f]{64}\Z')
+        self.assertIs(type(pin['size']), int)
+        self.assertTrue(pin['url'].startswith(
+            'https://github.com/Gravelaw/PhysicRollModel/releases/download/v0.3.0rc1/'))
+        # in one place: neither the script, the action nor the workflow repeats them
+        for text in (script, self.action, self.text):
+            for value in (pin['sha256'], str(pin['size']), pin['url']):
+                self.assertNotIn(value, text)
 
     def test_the_token_only_where_gh_runs(self):
         for job in IF:

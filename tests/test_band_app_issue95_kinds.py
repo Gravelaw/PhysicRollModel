@@ -501,8 +501,8 @@ class Questions(unittest.TestCase):
         # one stored answer, the kind's words
         q = bpl.QUESTION_BY_ID['pitch_observations']
         self.assertEqual(q.to_dict()['kind_words']['holes']['wording'],
-                         'If the holes repeat, how far apart are they along the strip, and at '
-                         'what speed?')
+                         'If the holes repeat, at what speed was the strip rolled, and how far '
+                         'apart are they along it?')      # issue 100: the columns' order
         self.assertEqual(q.key, 'observation.pitch_observations')
 
     def test_counts_old_and_new(self):
