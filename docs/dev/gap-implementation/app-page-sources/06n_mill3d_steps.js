@@ -167,15 +167,15 @@
     m3dColours(); m3dDraw();
   }
   // the last of the two counts: a question reached with Tab wins over a pointer that rests on another
-  // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it)
-  var m3dqSpot = '';
+  // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it), until
+  // the pointer is moved again: also when it is moved within the question it came to rest on, which
+  // sends no mouseover at all
   // lit where the focus stops (m3dAsked, which also marks the tag), not at every field passed with Tab
   document.addEventListener('focusin', function () { V3.over = null; });
   var m3dqOutT = null;
   document.addEventListener('focusout', function () { if (m3dqLive()) { clearTimeout(m3dqOutT); m3dqOutT = setTimeout(m3dqLight, 170); } });
-  document.addEventListener('mouseover', function (e) {
-    var spot = e.clientX + ' ' + e.clientY, still = spot === m3dqSpot; m3dqSpot = spot;
-    if (still || !m3dqLive()) { return; }
+  document.addEventListener('mousemove', function (e) {
+    if (!m3dqLive()) { return; }
     var q = m3dqAsk(e.target);
     if (q !== V3.over) { V3.over = q; m3dqLight(); }
   });

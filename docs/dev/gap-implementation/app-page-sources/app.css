@@ -1271,8 +1271,11 @@ font-size:.7rem;font-weight:700;line-height:1.05rem;text-align:center}
 .m3d-sw{width:.8rem;height:.8rem;border-radius:3px;border:1px solid var(--soft)}
 .m3d-for{margin:0}
 .q.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
+/* a framed group: the bar in the room inside its frame; a group of the list "add-ons" has no frame and
+   its text starts at its own edge: the bar goes outside it, in the room of the fold around it. Nothing
+   moves when a block is marked */
 details.m3d-here{box-shadow:inset 4px 0 0 var(--orange)}
-details.m3d-here>summary{padding-left:10px}
+.addon-group>details.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 .picks.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 .picks.flash,details.flash>summary{animation:flash 1.6s ease-out}
 /* steps 1 and 2: the picture above the questions, small and foldable; beside them on a wide window */

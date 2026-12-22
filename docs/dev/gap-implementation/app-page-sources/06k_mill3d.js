@@ -1183,11 +1183,16 @@
     var r = node.getBoundingClientRect(), mine = V3.bring = {node: node};
     if (r.top < room.top + 4 || r.bottom > room.bottom - 4) {
       window.scrollBy({top: m3dFar(node, room), behavior: m3dReduce() ? 'auto' : 'smooth'});
-      // drawings that open with a group can move what follows: put right once, unless the person scrolled
-      setTimeout(function () {
+      // what opens or is drawn on the way can move what follows: once the page has come to rest the
+      // place is put right, unless the person scrolled, typed or clicked meanwhile
+      var at = null, left = 25;
+      var rest = function () {
         var now = V3.bring === mine && app.contains(node) && m3dRoom(); if (!now) { return; }
-        var off = m3dFar(node, now); if (Math.abs(off) > 24) { window.scrollBy({top: off, behavior: 'auto'}); }
-      }, 900);
+        var y = window.scrollY; left -= 1;
+        if (y !== at && left > 0) { at = y; setTimeout(rest, 100); return; }
+        var off = m3dFar(node, now); if (Math.abs(off) > 2) { window.scrollBy({top: off, behavior: 'auto'}); }
+      };
+      setTimeout(rest, 500);
     }
     m3dFlash(node);
     return true;

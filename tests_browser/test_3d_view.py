@@ -1157,6 +1157,23 @@ class StepsAndFaults(BrowserCase):
         page.wait_for_selector('.m3d[data-m3dq-for="zone_switching"]')
         page.mouse.move(2, 450)
         page.wait_for_selector('.m3d[data-m3dq-for="positions_move_after_wr_change"]')
+        # a pointer at rest does not win over the focus when the page moves under it; moved again, even
+        # within the question it came to rest on, it does
+        q = page.locator('#f-q-zone_switching label.chip').first
+        q.hover()
+        page.wait_for_selector('.m3d[data-m3dq-for="zone_switching"]')
+        page.focus('#f-q-only_after_release input')
+        page.wait_for_selector('.m3d[data-m3dq-for="only_after_release"]')
+        b = q.bounding_box()
+        page.evaluate("() => { window.moves = 0; document.addEventListener('mouseover', () => { window.moves++; }, true); }")
+        page.evaluate("scrollBy({top: 200, behavior: 'instant'})")
+        page.wait_for_function('() => window.moves > 0')            # another element is under the pointer
+        page.evaluate("scrollBy({top: -200, behavior: 'instant'})")
+        page.wait_for_function("() => document.querySelector('#f-q-zone_switching label.chip').matches(':hover')")
+        self.assertEqual(self._data(page)['m3dqFor'], 'only_after_release')
+        page.mouse.move(b['x'] + b['width'] / 2 + 3, b['y'] + b['height'] / 2)
+        page.wait_for_selector('.m3d[data-m3dq-for="zone_switching"]')
+        page.mouse.move(2, 450)
         # a question of more than one place, and one that is not on the mill
         for qid in ('after_narrower_coil', 'changed_before'):
             loc = page.locator(f'#f-q-{qid} input').first
@@ -1396,6 +1413,26 @@ FIRST_JS = """sel => { const n = document.querySelector(sel); if (!n) return nul
 SETTLED_JS = """() => new Promise(done => { let y = -1, since = 0; const t0 = performance.now(), look = () => {
   const now = performance.now(); if (scrollY !== y) { y = scrollY; since = now; }
   if (now - t0 > 1100 && now - since > 250) done(true); else setTimeout(look, 40); }; look(); })"""
+# every marked block shown: the bar at its left edge (from its shadows) against the text and the fields in
+# it, whether the bar is cut off, and how far the text moves with the mark
+BAR_JS = """() => Array.from(document.querySelectorAll('.m3d-here')).filter(n => n.checkVisibility()).map(n => {
+  const cs = getComputedStyle(n), r = n.getBoundingClientRect(), orange = getComputedStyle(document.querySelector('.m3d-pl.on')).borderTopColor;
+  const walk = () => { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) {
+      const t = w.currentNode, g = document.createRange(); if (!t.data.trim() || t.parentElement.closest('.sr')) continue;
+      g.selectNodeContents(t); const b = g.getBoundingClientRect(); if (b.width > 1) out.push([b.left, t.data.trim().slice(0, 30)]); }
+    n.querySelectorAll('input,select,textarea,button').forEach(f => { const b = f.getBoundingClientRect();
+      if (b.width > 1 && getComputedStyle(f).opacity !== '0' && !f.closest('.sr')) out.push([b.left, f.tagName + ' ' + f.id]); });
+    return out; };
+  const shadows = cs.boxShadow.split(/,(?![^(]*\\))/).map(s => ({c: s.match(/rgba?\\([^)]*\\)/)[0], x: parseFloat(s.replace(/rgba?\\([^)]*\\)/, '')), inset: /inset/.test(s)}));
+  const bar = shadows.find(s => s.c === orange), over = shadows.find(s => !s.inset && s !== bar);
+  if (!bar) return {id: n.id, bar: null};
+  const left = bar.inset ? r.left + parseFloat(cs.borderLeftWidth) : r.left + bar.x;
+  const right = bar.inset ? left + bar.x : r.left + (over ? over.x : 0);
+  let cut = left < 0; for (let a = n.parentElement; a; a = a.parentElement)
+    if (getComputedStyle(a).overflowX !== 'visible' && a !== document.body && a !== document.documentElement && a.getBoundingClientRect().left > left) cut = true;
+  const at = walk(), first = at.reduce((a, b) => b[0] < a[0] ? b : a); n.classList.remove('m3d-here');
+  const moved = walk().reduce((m, b, i) => Math.max(m, Math.abs(b[0] - at[i][0])), 0); n.classList.add('m3d-here');
+  return {id: n.dataset.q || n.dataset.group || n.dataset.more || n.className, tag: n.tagName, frame: parseFloat(cs.borderLeftWidth) > 0, left, right, first, cut, moved}; })"""
 # the WebGL pictures made and the frames of the 3D view still asked for
 COUNT_JS = """(() => { window.gl = new Set(); window.frames3d = new Map();
   const g = HTMLCanvasElement.prototype.getContext, rq = window.requestAnimationFrame, cx = window.cancelAnimationFrame;
@@ -1465,6 +1502,34 @@ class ChooseAndWait(BrowserCase):
             self._settled(page)
             self.assertEqual(page.evaluate('scrollY'), y, what)
             page.close()
+        self.assert_clean()
+
+    def test_the_mark_covers_no_text(self):
+        """The orange bar at a marked block stands clear of its first letters and fields, in every step,
+        and marking a block moves none of its text."""
+        kinds = set()
+        for size in (SIZE, WIDE, {'width': 2560, 'height': 1440}):
+            page = self._step('see', size)
+            for step in ('see', 'rolling', 'mill'):
+                if step != 'see':
+                    page.click(f'.progress [data-step="{step}"]')
+                    page.wait_for_selector(f'.m3d[data-m3d="{step}"][data-m3d-state="ready"]')
+                    page.wait_for_load_state('networkidle')
+                for place in page.eval_on_selector_all('.m3d-places [data-m3d-place]', 'e => e.map(x => x.dataset.m3dPlace)'):
+                    self._tag(page, place).evaluate('b => b.click()')
+                    blocks = page.evaluate(BAR_JS)
+                    self.assertTrue(blocks, (step, place))
+                    for b in blocks:
+                        what = (size['width'], step, place, b)
+                        self.assertIsNotNone(b.get('left'), what)
+                        self.assertAlmostEqual(b['right'] - b['left'], 4, delta=0.1, msg=str(what))
+                        self.assertGreaterEqual(b['first'][0], b['right'] + 3, what)
+                        self.assertLess(b['moved'], 0.1, what)
+                        self.assertFalse(b['cut'], what)
+                        kinds.add((step == 'mill', b['tag'], b['frame']))
+            page.close()
+        # a question by itself, a framed fold, and a group of the list without a frame
+        self.assertLessEqual({(True, 'DIV', False), (True, 'DETAILS', True), (True, 'DETAILS', False), (False, 'DIV', False)}, kinds)
         self.assert_clean()
 
     def test_the_part_in_the_picture_brings_the_form(self):

@@ -1303,8 +1303,11 @@ font-size:.7rem;font-weight:700;line-height:1.05rem;text-align:center}
 .m3d-sw{width:.8rem;height:.8rem;border-radius:3px;border:1px solid var(--soft)}
 .m3d-for{margin:0}
 .q.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
+/* a framed group: the bar in the room inside its frame; a group of the list "add-ons" has no frame and
+   its text starts at its own edge: the bar goes outside it, in the room of the fold around it. Nothing
+   moves when a block is marked */
 details.m3d-here{box-shadow:inset 4px 0 0 var(--orange)}
-details.m3d-here>summary{padding-left:10px}
+.addon-group>details.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 .picks.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 .picks.flash,details.flash>summary{animation:flash 1.6s ease-out}
 /* steps 1 and 2: the picture above the questions, small and foldable; beside them on a wide window */
@@ -9311,11 +9314,16 @@ APP_JS = r''''use strict';
     var r = node.getBoundingClientRect(), mine = V3.bring = {node: node};
     if (r.top < room.top + 4 || r.bottom > room.bottom - 4) {
       window.scrollBy({top: m3dFar(node, room), behavior: m3dReduce() ? 'auto' : 'smooth'});
-      // drawings that open with a group can move what follows: put right once, unless the person scrolled
-      setTimeout(function () {
+      // what opens or is drawn on the way can move what follows: once the page has come to rest the
+      // place is put right, unless the person scrolled, typed or clicked meanwhile
+      var at = null, left = 25;
+      var rest = function () {
         var now = V3.bring === mine && app.contains(node) && m3dRoom(); if (!now) { return; }
-        var off = m3dFar(node, now); if (Math.abs(off) > 24) { window.scrollBy({top: off, behavior: 'auto'}); }
-      }, 900);
+        var y = window.scrollY; left -= 1;
+        if (y !== at && left > 0) { at = y; setTimeout(rest, 100); return; }
+        var off = m3dFar(node, now); if (Math.abs(off) > 2) { window.scrollBy({top: off, behavior: 'auto'}); }
+      };
+      setTimeout(rest, 500);
     }
     m3dFlash(node);
     return true;
@@ -10419,15 +10427,15 @@ APP_JS = r''''use strict';
     m3dColours(); m3dDraw();
   }
   // the last of the two counts: a question reached with Tab wins over a pointer that rests on another
-  // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it)
-  var m3dqSpot = '';
+  // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it), until
+  // the pointer is moved again: also when it is moved within the question it came to rest on, which
+  // sends no mouseover at all
   // lit where the focus stops (m3dAsked, which also marks the tag), not at every field passed with Tab
   document.addEventListener('focusin', function () { V3.over = null; });
   var m3dqOutT = null;
   document.addEventListener('focusout', function () { if (m3dqLive()) { clearTimeout(m3dqOutT); m3dqOutT = setTimeout(m3dqLight, 170); } });
-  document.addEventListener('mouseover', function (e) {
-    var spot = e.clientX + ' ' + e.clientY, still = spot === m3dqSpot; m3dqSpot = spot;
-    if (still || !m3dqLive()) { return; }
+  document.addEventListener('mousemove', function (e) {
+    if (!m3dqLive()) { return; }
     var q = m3dqAsk(e.target);
     if (q !== V3.over) { V3.over = q; m3dqLight(); }
   });
