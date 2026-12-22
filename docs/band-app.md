@@ -1342,18 +1342,29 @@ rolls, Backup rolls, Stand and housing, Roll gap and gap cylinders, Spray header
 Rolling oil, Thickness gauge, Flatness roll, Exit rolls, Ironing roll, Rewind reel and coil,
 Main drive and spindles, The strip, and "Not on the mill" for model settings). Select a part on
 the model or a place in the list: its question groups open in the form, are marked at
-their left edge, and are listed beside the model; each item of the list leads to its group. A
-place marked with an amber "!" has key values still at the typical ones. The form itself is unchanged: the
+their left edge, and are listed beside the model, and **the form goes to the first of them**, which
+lights up for a moment; each item of the list leads to its group. The keyboard focus stays where it
+was. Selecting the same place again clears it and leaves the form where it is; pointing at a place
+never moves the form. In a window narrower than 1600 pixels the model stays at the top of the window
+above the questions (its list of part colours scrolls away), so that both are in sight. In a window
+less than 640 pixels high there is no room for both: the model scrolls with the page, the form is not
+moved, and the list beside the model leads to the questions. A place marked with an amber "!" has key values still at the typical ones. **It works the other way round
+too:** click or tab into a question, or onto the title of a group, and its part is lit, its place
+marked in the list and named beside the model; "Not on the mill" for a question that has no part. The
+form does not move and what you type is not touched. The form itself is unchanged: the
 answers are typed there as before. Which group belongs to which place is one table of the plain
 layer (`band_plain.MILL_GROUP_PLACES` and `MILL_QUESTION_PLACES`).
 
 **While you answer (steps 1 and 2).** With the switch on, "What do you see?" and "What are you
 rolling?" have a small picture of the mill above the questions; it stays at the top of the window
-while you answer (in a window at least 800 pixels high), and **Hide the picture** folds it to one
+while you answer (in a window at least 640 pixels high), and **Hide the picture** folds it to one
 line, which is remembered in that browser tab. In a window of 1600 pixels or wider it stands beside
 the questions and is always open. The picture shows what you entered; nothing is computed yet, and the
 panel says so. The question you are in, or point at, lights its place on the mill in orange with its
-name; a question that has no place there (the product, for example) lights nothing.
+name; a question that has no place there (the product, for example) lights nothing and marks "Not on
+the mill". Beside its title are the places this step asks about: select one, or a part in the picture,
+and the form goes to its first question, as in step 3. For a part this step asks nothing about the
+panel says so and the form stays where it is.
 
 - Step 1 draws what you see on the strip after the roll gap: bands at the places you entered (wider
   than to scale), three stripes when you gave only the direction, marks across, at an angle or
@@ -1372,6 +1383,17 @@ step 1 with its drawing.
 
 Which question belongs to which place is one table (`band_plain.MILL_STEP_QUESTION_PLACES`; for "What
 the product must meet", asked in step 2 of a set-up check, `MILL_TARGET_QUESTION_PLACES`).
+
+**While a run is computed.** With the switch on, the waiting view also lists the steps the tool works
+through, with the one it is in now, and after two and a half seconds shows the mill running with the
+parts of that step in orange and one line on what is worked out. The step shown is the one the
+calculation has really reached; there is no pass number and no share done, because the passes of a
+route are computed several at a time and are not counted. Nothing in the picture is a result: no value,
+no band, no colour by a limit, and the motion is only illustrative. A run that the last one of its kind
+finished in less than four and a half seconds shows no picture, so that nothing flashes by. With
+"reduce motion" set on the computer the mill stands still with its parts lit. The buttons stay where
+they are, and with the switch off the waiting view is as before. Which step belongs to which places is
+one table (`band_plain.MILL_STAGES`).
 
 **On the mill (the result of Find causes).** A band result gets the card "On the mill" after the
 headline: the same model with the part where the selected cause sits highlighted in orange

@@ -77,6 +77,7 @@ from contextlib import contextmanager
 from . import band_process as bproc
 from . import band_roll_stack as brs
 from . import reject_register as rr
+from . import run_stage
 from . import setup_check as sc
 
 STATUS = 'SENSITIVITY_SCREENING_LINEAR_ABOUT_THE_SET_UP'
@@ -973,16 +974,20 @@ def section(mctx, sc_in):
     passes, jobs = plan(mctx, sv)
     workers = workers_to_use(sv)
     tag = _tagger(mctx)
+    run_stage.reached('settings')
     results = run_states([tag(j) for _, j in jobs], workers)
     states = {k: r for (k, _), r in zip(jobs, results)}
     ljobs = law_jobs(mctx, passes, states)
     first = assemble(mctx, copy.deepcopy(passes), states, other_ends=False)
     wjobs = window_jobs(mctx, first)
     round2 = ljobs + wjobs
+    if not ljobs:
+        run_stage.reached('windows')
     for (k, _), r in zip(round2, run_states([tag(j) for _, j in round2], workers)):
         states[k] = r
     built = assemble(mctx, passes, states)
     checks = [(k, j) for k, j in window_jobs(mctx, built) if k not in states]
+    run_stage.reached('windows')
     for (k, _), r in zip(checks, run_states([tag(j) for _, j in checks], workers)):
         states[k] = r
     finish_windows(mctx, built, states)

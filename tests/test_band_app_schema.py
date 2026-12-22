@@ -335,12 +335,16 @@ class Contract(unittest.TestCase):
             self.valid('run', waiting)
             self.invalid('run', {k: v for k, v in waiting.items() if k != 'estimate'},
                          'a waiting run without its expected time')
+            self.assertEqual(waiting['stage']['index'], 0)
+            self.invalid('run', {k: v for k, v in waiting.items() if k != 'stage'},
+                         'a waiting run without its stages')
         finally:
             self.gate.release()
         done = self.wait(out['id'])
         self.valid('run', done)
         self.valid('summary', done['summary'])
         self.invalid('run', dict(done, estimate={'text': 'x'}), 'a done run with an estimate')
+        self.invalid('run', dict(done, stage=None), 'a done run with stages')
         bad = copy.deepcopy(done)
         bad['run']['id'] = '../x'
         self.invalid('run', bad, 'a run id that is not 32 hex digits')

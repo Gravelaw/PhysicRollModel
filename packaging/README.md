@@ -189,7 +189,7 @@ called Band Screening and that the runs are kept.
 
 The automatic tests draw the 3D view in Chromium without a graphics card. Check it by hand on a laptop
 with a real one, once in Edge and once in Chrome (start the app, copy its address into the other
-browser). Use the worked examples; nothing of your own is needed. About 20 minutes.
+browser). Use the worked examples; nothing of your own is needed. About 25 minutes.
 
 What to try:
 
@@ -215,11 +215,21 @@ What to try:
    available", restart the browser. The browser may still draw the model, slowly; or the switch says
    "3D is not available on this computer." and the page works as with the switch off. Turn the setting
    on again.
+10. **From the part to the form.** Set-up example, step 3: press "Flatness roll (shapemeter)" below the
+    model, then a roll in the model itself. The form goes to the first question of that part, which
+    lights up for a moment, and the model stays in sight. The same in steps 1 and 2.
+11. **From the form to the part.** Click into questions of the form, and go through a few with Tab. The
+    part turns orange and its place is marked; the form does not jump and what you type stays. The name
+    of the case marks "Not on the mill".
+12. **While it computes.** Start "Find causes" and "Check a set-up". After two or three seconds the mill
+    runs; the orange parts, the line under the picture and the marked step change together. Try "Back to
+    the answers" and turn the switch off and on meanwhile.
 
 What to report back, with the browser and its version, the laptop's graphics card (Task Manager,
 Performance, GPU) and the window size:
 
-- How the motion feels: smooth, a little jerky, or slow; and on which card or choice of "Show".
+- How the motion feels: smooth, a little jerky, or slow; and on which card or choice of "Show". While a
+  run is computed the processor is busy: say whether the mill of point 12 still runs.
 - Any blank or black picture, and what you did just before it. Does it come back after "Reset view" or
   after the switch off and on?
 - Whether the message of point 9 was shown, and whether the page still worked.

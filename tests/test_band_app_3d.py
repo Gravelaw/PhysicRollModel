@@ -28,6 +28,7 @@ from physicroll import band_plain as bpl
 from physicroll import band_report as breport
 from physicroll import band_signatures as bsig
 from physicroll import reject_register
+from physicroll import run_stage
 from tests.test_band_app import Client, ServerCase, fake_engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,7 +171,7 @@ class PlaceMappingTest(unittest.TestCase):
     def test_no_earlier_name_in_the_3d_texts(self):
         texts = [json.dumps(bpl.mill_places())]
         texts += [p.read_text(encoding='utf-8') for p in sorted(SOURCES.glob('06*mill3d*.js'))]
-        self.assertEqual(len(texts), 5)
+        self.assertEqual(len(texts), 6)
         for t in texts:
             self.assertNotRegex(t, r'(?i)band.screening')
 
@@ -657,6 +658,103 @@ class PageTest(unittest.TestCase):
         css = assets.APP_CSS
         self.assertIn('.m3d-honest{', css)
         self.assertIn('@media print{.m3d,.m3dcard{display:none!important}}', css)
+
+
+def staged_engine(case, path=None):
+    """The fake engine, saying where it is as the engine does; it also names a stage that is not
+    in the run's list and one that is over."""
+    for stage in ('gap', 'coil', 'width', 'gap', 'scores'):
+        run_stage.reached(stage)
+        staged_engine.seen.append(staged_engine.look())
+    return fake_engine(case)
+
+
+class StagesOfARun(ServerCase):
+    """Package 6: the waiting view with the 3D view on: which stage a run is in, and its places."""
+
+    engine = staticmethod(staged_engine)
+    KINDS = ({}, {'way_in': 'setup'}, {'way_in': 'setup', 'recipe': 'propose', 'along_coil': True},
+             {'way_in': 'setup', 'kind': 'sensitivity'},
+             {'way_in': 'setup', 'kind': 'sensitivity', 'recipe': 'propose', 'along_coil': True})
+
+    def test_every_stage_has_places_and_a_line(self):
+        used = {i for m in self.KINDS for i, _ in band_app.run_stages(m)}
+        self.assertEqual(set(bpl.MILL_STAGES), used)
+        self.assertEqual(len(band_app.STAGE_IDS), len(band_app.STAGES))
+        self.assertEqual(len(bpl.SETUP_STAGE_IDS), len(bpl.SETUP_STAGES))
+        self.assertEqual(len(bpl.SENSITIVITY_STAGE_IDS), len(bpl.SENSITIVITY_STAGES))
+        valid = set(bpl.MILL_PLACE_IDS)
+        for sid, (places, line) in bpl.MILL_STAGES.items():
+            self.assertTrue(places, sid)
+            self.assertEqual(len(set(places)), len(places), sid)
+            self.assertTrue(places == (bpl.MILL_PLACE_OFF,) or set(places) <= valid, sid)
+            self.assertLessEqual(len(line.split()), 20, sid)
+            self.assertTrue(line.endswith('.'), sid)
+            self.assertNotRegex(line, r'_|`|SPEC|\bJSON\b|\bengine\b', sid)
+            for word in ('the cause', 'diagnosis', 'confirmed', 'accuracy', 'probability', 'confidence'):
+                self.assertNotIn(word, line.lower(), sid)
+        self.assertEqual(bpl.mill_places()['stages']['gap'],
+                         {'places': list(bpl.MILL_STAGES['gap'][0]), 'line': bpl.MILL_STAGES['gap'][1]})
+
+    def test_the_engine_says_every_stage(self):
+        """Each stage but the first (before the engine) and the report (after it) is named once or
+        more in the engine, and nothing is named that no list has."""
+        code = ''.join((ROOT / 'physicroll' / f).read_text(encoding='utf-8')
+                       for f in ('band_diagnosis.py', 'setup_check.py', 'setup_sensitivity.py'))
+        said = {s for call in re.findall(r'run_stage\.reached\((.*?)\)', code)
+                for s in re.findall(r"'(\w+)'", call)}
+        self.assertEqual(said, set(bpl.MILL_STAGES) - {'inputs', 'report'})
+
+    def test_a_run_reports_its_stage(self):
+        store = self.server.store
+        staged_engine.seen = []
+        staged_engine.look = lambda: next(store.stage(m) for m in store.list()
+                                          if m['status'] == 'running')
+        answers = {'values': {}, 'observations': {}, 'measured': []}
+        st, out = self.client.json('POST', '/api/runs', {'preset': 'example_battery_foil',
+                                                         'answers': answers})
+        self.assertIn(st, (200, 201, 202), out)
+        done, _ = self.wait(out['run']['id'] if 'run' in out else out['id'])
+        self.assertEqual(done['run']['status'], 'done')
+        self.assertNotIn('stage', done)                 # only while it waits or runs
+        # forward only; the stage of another kind of run is passed over
+        self.assertEqual([s['index'] for s in staged_engine.seen], [1, 1, 2, 2, 3])
+        self.assertEqual([(s['id'], s['name']) for s in staged_engine.seen[0]['list']],
+                         list(zip(band_app.STAGE_IDS, band_app.STAGES)))
+        self.assertEqual(store.stage_of, {})
+        meta = dict(done['run'], status='queued')
+        self.assertIsNone(store.stage(meta)['index'])
+        self.assertIsNone(store.stage(dict(meta, fault_kind='holes')))
+
+    def test_nothing_listens_outside_a_run(self):
+        run_stage.reached('gap')                        # no listener: nothing happens
+        got = []
+        with run_stage.listening(got.append):
+            run_stage.reached('gap')
+            with run_stage.listening(lambda s: got.append('inner ' + s)):
+                run_stage.reached('width')
+            run_stage.reached('scores')
+        run_stage.reached('report')
+        self.assertEqual(got, ['gap', 'inner width', 'scores'])
+
+    def test_the_page_behind_the_switch(self):
+        js = assets.APP_JS
+        # the waiting view: nothing added unless the switch is on
+        self.assertIn('function m3dwOn(st) { return !!(V3.on && ', js)
+        for fn in ('m3dwClass', 'm3dwOpen'):
+            self.assertRegex(js, r"function %s\(st\) \{ return m3dwOn\(st\) \? .* : ''; \}" % fn)
+        self.assertIn("if (!m3dwOn(st)) { return ''; }", js[js.index('function m3dwClose(st)'):][:120])
+        # a short run does not flash: the picture waits, and nothing is said of a pass or a share
+        self.assertIn('var M3DW_AFTER_S = 2.5, M3DW_SHORT_S = 4.5;', js)
+        wait = js[js.index('function m3dwOn(st)'):js.index('function m3dwRedraw()')]
+        self.assertNotRegex(wait, r'(?i)%|pass \' \+')
+        # a part chosen brings the form; a question shows its part, without scroll or focus
+        self.assertIn('m3dBring(V3.entries[0].first)', js)
+        asked = js[js.index('function m3dAsked(e)'):js.index("document.addEventListener('focusin', m3dAsked, true)")]
+        self.assertIn('V3.on && V3.slot && m3dInput(V3.mode)', asked)
+        for word in ('scroll', 'focus('):
+            self.assertNotIn(word, asked)
+        self.assertIn("behavior: m3dReduce() ? 'auto' : 'smooth'", js)
 
 
 class PlainMatch(unittest.TestCase):

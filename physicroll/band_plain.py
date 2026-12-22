@@ -6885,6 +6885,11 @@ MILL_VIEW_WORDS = {
               'not a simulation of your mill.',
     'motion': 'The motion is only illustrative.',
     'legend': 'Part colours',
+    # the waiting view
+    'steps': 'What the tool works through',
+    'no_result': 'No result yet.',
+    'stage_lit': 'In orange, what this step is about: {places}.',
+    'stage_unlit': 'This step is not about one part of the mill.',
     'legend_selected': 'Selected part',
     'legend_band': 'Band you saw',
     # package 4: steps 1 and 2, holes and edge faults
@@ -6923,6 +6928,43 @@ MILL_TURNING_CAUSES = {
     'backup_roll_borne_marks': ('mark_count_worst_relative_mismatch', 0.03),
     'order_locked_drive_or_bearing_excitation': ('worst_relative_mismatch', 0.05),
     'coil_or_mandrel_locked_marks': ('matched_coil_worst_relative_mismatch', 0.10),
+}
+# the waiting view: each stage of a run (every id of ``band_app.STAGE_IDS``, ``SETUP_STAGE_IDS`` and
+# ``SENSITIVITY_STAGE_IDS``, with the two optional ones) -> the places it works things out for, lit
+# while the engine is in it (or ``MILL_PLACE_OFF`` alone), and one plain line of what is worked out
+_PASS_PLACES = ('gap', 'work_rolls', 'backup_rolls', 'sprays', 'strip')
+MILL_STAGES = {
+    'inputs': ((MILL_PLACE_OFF,),
+               'Checking the inputs: your answers are checked before anything is worked out.'),
+    'gap': (('gap', 'work_rolls', 'backup_rolls', 'stand'),
+            'Roll gap and stand vibration: the force in the roll gap and how the stand answers '
+            'it.'),
+    'width': (('sprays', 'work_rolls', 'strip'),
+              'Roll temperature and flatness: how the sprays cool the rolls, and how flat the '
+              'strip comes out.'),
+    'scores': ((MILL_PLACE_OFF,),
+               'Scoring: what you saw is compared with what each cause would show.'),
+    'report': ((MILL_PLACE_OFF,),
+               'Writing the report: the result is put into words and saved.'),
+    'recipe': (_PASS_PLACES,
+               'Proposing the passes: the thicknesses between them are searched for the '
+               'fewest passes within the limits.'),
+    'pass': (_PASS_PLACES,
+             'The pass under study: its force, roll bending, temperature and flatness.'),
+    'passes': (_PASS_PLACES,
+               'The other passes of the route: the same for each, on its own.'),
+    'limits': (('gauge', 'strip', 'stand', 'drive'),
+               'Against the limits: each pass is compared with what the product and the mill '
+               'allow.'),
+    'settings': (('gap', 'unwind', 'rewind', 'work_rolls'),
+                 'One setting at a time is moved a little, such as speed or tension, and the '
+                 'pass worked out again.'),
+    'windows': (('gap', 'unwind', 'rewind', 'work_rolls'),
+                'Checking how far each setting may move: the pass is worked out once more '
+                'there.'),
+    'coil': (('unwind', 'rewind', 'drive'),
+             'Along the coil: threading, speeding up, steady running and slowing down, as the '
+             'coils change size.'),
 }
 # below this the model's flatness across the width is a straight line (I-units)
 MILL_FLAT_NOTHING = 0.05
@@ -6965,6 +7007,7 @@ def mill_places():
                           for i, lab, tok in MILL_ROW_KINDS],
             'neutral': dict(zip(('id', 'label', 'token'), MILL_NEUTRAL)),
             'along_phases': {k: list(v) for k, v in MILL_ALONG_PHASES.items()},
+            'stages': {k: {'places': list(p), 'line': line} for k, (p, line) in MILL_STAGES.items()},
             'words': dict(MILL_VIEW_WORDS)}
 
 # engine evidence criterion -> (plain label, question ids that would answer it)
@@ -13684,6 +13727,12 @@ SETUP_STAGES = ('Checking the inputs', 'The pass under study',
 SENSITIVITY_STAGES = SETUP_STAGES + (
     'The pass re-solved with each setting moved, two steps each way',
     'Each window checked by one more re-solved state')
+# what the engine calls them (``run_stage.reached``), in the same order; the page shows the names
+SETUP_STAGE_IDS = ('inputs', 'pass', 'passes', 'limits')
+SENSITIVITY_STAGE_IDS = SETUP_STAGE_IDS + ('settings', 'windows')
+# only in a run that asks for it: after the inputs, and last
+RECIPE_STAGE = ('recipe', 'The passes the tool proposes')
+ALONG_COIL_STAGE = ('coil', 'Along the coil, from threading to the tail')
 SETUP_STATEMENT = breport.SC_STATEMENT
 SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
 CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks

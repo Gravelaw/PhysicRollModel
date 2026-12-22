@@ -1305,6 +1305,8 @@ font-size:.7rem;font-weight:700;line-height:1.05rem;text-align:center}
 .q.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 details.m3d-here{box-shadow:inset 4px 0 0 var(--orange)}
 details.m3d-here>summary{padding-left:10px}
+.picks.m3d-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
+.picks.flash,details.flash>summary{animation:flash 1.6s ease-out}
 /* steps 1 and 2: the picture above the questions, small and foldable; beside them on a wide window */
 .m3dq{margin:.3rem 0 .6rem}
 .m3dcols .m3dq{--m3h:clamp(176px,21vh,300px)}
@@ -1314,6 +1316,11 @@ details.m3d-here>summary{padding-left:10px}
 .m3dq .m3d-grid{grid-template-columns:minmax(0,1fr) clamp(250px,34%,340px)}
 .m3dq .m3d-side{padding:6px 12px;font-size:.88rem}
 .m3dq .m3d-honest{margin:.25rem 0 0}
+.m3dq-head .m3d-places{flex:1;margin:0}
+.m3dq-head .m3d-pl.on{font-weight:inherit}
+#app .m3dq-head h3,.m3dq-head .btn.link{flex:none}
+.m3dq.shut .m3d-places{display:none}
+.m3dq-sel{border-bottom:1px solid var(--line);margin:0 0 .4rem;padding:0 0 .2rem}
 .m3df-pick{text-align:left}
 .faultrows li.m3df-here{box-shadow:-6px 0 0 var(--card),-10px 0 0 var(--orange)}
 /* what the model computed, drawn on the mill ("Show"): the control above the picture, the scale on
@@ -1402,7 +1409,7 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dcols .m3d-side{height:clamp(120px,17vh,250px)}
 .m3dcols>.m3dq{--m3h:clamp(300px,42vh,680px)}
 .m3dcols>.m3dq .m3d-grid{grid-template-columns:minmax(0,1fr)}
-.m3dcols>.m3dq .m3d-side{height:auto;min-height:120px;padding:10px 12px;font-size:.92rem}
+.m3dcols>.m3dq .m3d-side{height:auto;min-height:120px;max-height:clamp(150px,24vh,320px);padding:10px 12px;font-size:.92rem}
 .m3dq-head .btn{display:none}
 }
 @media not all and (min-width:1600px){
@@ -1417,10 +1424,30 @@ background:var(--card);border:1.5px solid currentColor;color:var(--cl)}
 .m3dq .m3ds-dl{margin:0;line-height:1.3}
 }
 /* above the questions the open picture stays in sight while they are answered: the question lights its place */
-@media not all and (min-width:1600px){@media (min-height:800px){
-.m3dq:not(.shut){position:sticky;top:0;z-index:5;background:var(--card);margin-top:0;padding:4px 0 6px;box-shadow:0 1px 0 var(--line)}
-.m3dq:not(.shut)+.m3dform :is(.q,.picks,button,input,select,summary,textarea,a){scroll-margin-top:270px}
+@media not all and (min-width:1600px){@media (min-width:861px) and (min-height:640px){
+.m3dcols>.m3d:not(.shut){position:sticky;top:0;z-index:5;background:var(--card);margin-top:0;padding:4px 0 6px;box-shadow:0 1px 0 var(--line)}
+.m3dcols>.m3d:not(.shut)+.m3dform :is(.q,.picks,button,input,select,summary,textarea,a){scroll-margin-top:var(--m3stick,270px)}
+.m3dcols>.m3d:not(.m3dq){--m3h:clamp(150px,24vh,300px);display:flex;flex-direction:column;top:calc(-1*var(--m3top,0px))}
+.m3dcols>.m3d:not(.m3dq)>.m3d-legend{order:-1;margin:0 0 .35rem}
+.m3dcols>.m3d:not(.m3dq)>.m3d-places{margin-top:.35rem}
 }}
+/* a run computing: today's words at the left, the steps of the run and the mill running at the right.
+   The card has its width from the start, so that nothing moves when the picture comes */
+.running.m3dw{max-width:1500px}
+.m3dw-cols{display:grid;grid-template-columns:minmax(19rem,26rem) minmax(0,1fr);gap:8px 28px;align-items:start}
+/* "Taking longer than last time" may take a second line: kept free, so that the buttons below do not move */
+.m3dw .wb-text{min-height:3.05em}
+.m3dw-side h3{margin:.1rem 0 .3rem;font-size:1rem}
+.m3dw-steps{list-style:none;margin:0 0 .7rem;padding:0;max-width:none}
+.m3dw-steps li{display:flex;gap:.55rem;align-items:baseline;color:var(--soft);padding:.1rem 0;line-height:1.35}
+.m3dw-dot{flex:none;width:.7rem;height:.7rem;border-radius:50%;border:2px solid var(--soft);transform:translateY(1px)}
+.m3dw-steps li[data-k="done"] .m3dw-dot{background:var(--soft)}
+.m3dw-steps li[data-k="now"]{color:var(--ink);font-weight:700}
+.m3dw-steps li[data-k="now"] .m3dw-dot{border-color:var(--orange);background:var(--orange)}
+.m3dw .m3d{margin:0;--m3h:clamp(230px,40vh,560px)}
+#app .m3dw-line{margin:.5rem 0 0;font-weight:600;max-width:none}
+#app .m3dw-note{margin:.1rem 0 0;max-width:none}
+@media (max-width:1000px){.m3dw-cols{grid-template-columns:minmax(0,1fr)}}
 @media print{.m3d,.m3dcard{display:none!important}}
 @media (max-width:600px){.wayrow{grid-template-columns:minmax(0,1fr)}}
 '''
@@ -3530,8 +3557,8 @@ APP_JS = r''''use strict';
   // ------------------------------------------------------------------ running view
   // interface review package 3 (finding 4): the expected time from the app's own records of
   // earlier runs (sent by the server), a bar of the time gone against it that never fills before
-  // the run ends, no step list (the server does not know which step the engine is in), what a
-  // quick run leaves out behind one fold
+  // the run ends, what a quick run leaves out behind one fold; the steps
+  // of the run only with the 3D view on (06o_mill3d_run.js)
   // what a run that comes from another is: the same inputs run again ('rerun'), the answers
   // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
   // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
@@ -3560,7 +3587,7 @@ APP_JS = r''''use strict';
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
     var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
-    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+    app.innerHTML = '<div class="wrap"><section class="card running' + m3dwClass(st) + '">' + m3dwOpen(st) + '<div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
       '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
@@ -3572,7 +3599,7 @@ APP_JS = r''''use strict';
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
       (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div>' + m3dwClose(st) + '</section></div>';
     updateRunning(st);
   }
   // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
@@ -3598,6 +3625,7 @@ APP_JS = r''''use strict';
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
     var t = document.getElementById('run-title');
     if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+    m3dwTick(st);                         // issue 97: the steps and the mill running, only with the 3D view on
   }
 
   // the count of what a quick run leaves out: the run's own list when the server sent it (the
@@ -8113,7 +8141,7 @@ APP_JS = r''''use strict';
   // never a computation: sizes come from the answers where given, typical proportions where not.
   var V3 = {on: false, gl: null, lib: null, r: null, canvas: null, scene: null, cam: null, root: null,
     parts: {}, anchors: {}, corners: null, info: {}, spin: [], ticks: null, path: null, key: null, mode: null,
-    also: [], seen: null, seenKey: '', tags: [], shut: false, over: null, fault: null, builds: 0, made: 0, az: 0, el: 0, dist: 10, home: null, target: null, view: null, move: null, sel: null, hover: null, hi: null, name: '',
+    selAlso: [], from: null, going: false, also: [], seen: null, seenKey: '', tags: [], shut: false, over: null, fault: null, builds: 0, made: 0, az: 0, el: 0, dist: 10, home: null, target: null, view: null, move: null, sel: null, hover: null, hi: null, name: '',
     noz: [], nozHi: {}, status: null, by: 'limit', subs: {}, coils: {}, strips: [], pb: null, side: 'pass', playing: false, raf: 0, last: 0, t: 0, slot: null, visible: true,
     ov: null, ovKey: '', show: '', why: '', halves: [], shakeRaf: 0, mats: [], entries: [], drag: null, ro: null, io: null, mq: null, legend: true, pin: '', failed: false};
   function m3dWords() { return (M && M.mill_places && M.mill_places.words) || {}; }
@@ -8183,6 +8211,7 @@ APP_JS = r''''use strict';
   // the current view drawn again, with or without the 3D parts
   function m3dRedraw() {
     if (S.view === 'input') { render(); }
+    else if (document.getElementById('elapsed')) { m3dwRedraw(); }
     else if (S.view === 'run' && S.run && S.summary && app.querySelector('.result') && m3dHas(S.summary)) { rerenderResult(); }
   }
   function m3dBandResult(sum) { return !!sum && sum.way_in !== 'setup' && !sum.fault_kind; }
@@ -8195,7 +8224,7 @@ APP_JS = r''''use strict';
     if (V3.canvas && V3.canvas.parentNode) { V3.canvas.parentNode.removeChild(V3.canvas); }
     if (V3.ro) { V3.ro.disconnect(); } if (V3.io) { V3.io.disconnect(); }
     V3.r = null; V3.canvas = null; V3.scene = null; V3.root = null; V3.key = null; V3.mode = null; V3.mats = [];
-    V3.sel = null; V3.hover = null; V3.slot = null; V3.target = null; V3.view = null; V3.move = null; V3.touched = false; V3.bands = null; V3.corners = null; V3.labAt = null;
+    V3.sel = null; V3.from = null; V3.selAlso = []; V3.entries = []; V3.hover = null; V3.slot = null; V3.target = null; V3.view = null; V3.move = null; V3.touched = false; V3.bands = null; V3.corners = null; V3.labAt = null;
     V3.status = null; V3.subs = {}; V3.coils = {}; V3.strips = []; V3.pb = null; V3.side = 'pass'; V3.playing = false;
     V3.ov = null; V3.ovKey = ''; V3.halves = []; V3.seen = null; V3.seenKey = ''; V3.tags = []; V3.also = []; V3.over = null; m3dvForget();
     app.querySelectorAll('.m3d-here').forEach(function (n) { n.classList.remove('m3d-here'); });
@@ -8226,7 +8255,7 @@ APP_JS = r''''use strict';
       (bands ? item('--m3-band', bands === true ? w.legend_band || '' : bands, bands === true ? 'band' : 'seen') : '') + '</ul></details>';
   }
   document.addEventListener('toggle', function (e) {
-    if (e.target.getAttribute && e.target.getAttribute('data-m3d-legend')) { V3.legend = e.target.open; m3dPin(); }
+    if (e.target.getAttribute && e.target.getAttribute('data-m3d-legend')) { V3.legend = e.target.open; m3dPin(); if (V3.slot) { m3dStick(); } }
   }, true);
   // step 3: the model at the top of the step, its places below it; on a wide window beside the
   // questions (the frame .m3dcols, closed by m3dMillEnd after the last question)
@@ -8289,7 +8318,7 @@ APP_JS = r''''use strict';
     return '<h3>' + esc(p.label) + '</h3>' + (p.help ? '<p class="small">' + esc(p.help) + '</p>' : '') +
       (info && info.size ? '<p class="small soft">Drawn: ' + esc(info.size) + '</p>' : '') +
       (n ? '<p class="small m3d-warn"><span class="m3d-mark" aria-hidden="true">!</span> ' + n + ' key value' + (n === 1 ? ' is' : 's are') + ' still the typical ' + (n === 1 ? 'one' : 'ones') + '.</p>' : '') +
-      (es.length ? '<p class="small"><strong>Its questions</strong> (opened in the form):</p><ul class="m3d-go">' + es.map(function (e, i) {
+      (es.length ? '<p class="small"><strong>Its questions</strong>' + (V3.from === 'form' ? ':' : ' (opened in the form):') + '</p><ul class="m3d-go">' + es.map(function (e, i) {
         return '<li><button type="button" class="btn link" data-m3d-go="' + i + '">' + esc(e.title) + '</button>' + (e.key ? ' <span class="small soft">key value</span>' : e.also ? ' <span class="small soft">also asked here</span>' : e.n > 1 ? ' <span class="small soft">' + e.n + ' values</span>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="small soft">No question of this place is shown on this way in.</p>');
   }
@@ -8551,7 +8580,7 @@ APP_JS = r''''use strict';
     V3.scene.add(V3.key1); V3.scene.add(V3.key1.target);
     V3.ray = new T.Raycaster();
     m3dEvents(V3.canvas);
-    if (window.ResizeObserver) { V3.ro = new ResizeObserver(function () { m3dResize(); m3dDraw(); m3dPin(); }); }
+    if (window.ResizeObserver) { V3.ro = new ResizeObserver(function () { m3dResize(); m3dDraw(); m3dPin(); m3dStick(); }); }
     if (window.IntersectionObserver) { V3.io = new IntersectionObserver(function (es) { V3.visible = es[es.length - 1].isIntersecting; if (V3.visible && V3.playing) { m3dLoop(); } }); }
     if (window.matchMedia && !V3.mq) {
       V3.mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -9154,21 +9183,21 @@ APP_JS = r''''use strict';
     if (V3.canvas.parentNode !== view) { view.appendChild(V3.canvas); V3.sizeW = 0; }
     if (V3.ro) { V3.ro.disconnect(); V3.ro.observe(view); if (slot.closest('.m3dcard')) { V3.ro.observe(slot.closest('.m3dcard')); } }
     if (V3.io) { V3.io.disconnect(); V3.io.observe(view); }
-    var ask = m3dInput(mode), sum = ask ? null : S.summary;
-    var get = !ask ? function (id) { var v = S.runAnswers && S.runAnswers.values ? S.runAnswers.values[id] : null; return v === undefined ? null : v; } : val;
+    var ask = m3dInput(mode), wait = mode === 'run', sum = ask || wait ? null : S.summary, own = wait ? V3.wait && V3.wait.answers : S.runAnswers;
+    var get = !ask ? function (id) { var v = own && own.values ? own.values[id] : null; return v === undefined ? null : v; } : val;
     var d = m3dDims(get, sum ? sum.strip_view : null);
     if (mode === 'setup') { m3dsDims(d, sum); }
     var key = (ask ? 'ask' : mode) + '|' + JSON.stringify(d) + (sum ? '|' + (S.run && S.run.id) : '');
     var fresh = key !== V3.key;
     if (fresh) { V3.dims = d; m3dBuild(d); V3.key = key; }
     var newMode = mode !== V3.mode, kept = ask && m3dInput(V3.mode) && V3.touched;      // a model the person turned stays turned from step to step
-    if (newMode) { V3.sel = null; V3.hover = null; }
+    if (newMode) { V3.sel = null; V3.from = null; V3.selAlso = []; V3.entries = []; V3.hover = null; }
     V3.mode = mode;
     slot.setAttribute('data-m3d-idle', ['entry', 'exit'].map(function (s) { return s + ':' + d.idle[s].map(function (o) { return Math.round(o.mm); }).join('+'); }).join(' '));
     slot.setAttribute('data-m3d-lies', V3.run.lies);
     m3dResize();
-    if (mode === 'result') {
-      m3dShow(slot, m3dShowCause(sum));
+    if (mode === 'result' || wait) {
+      if (wait) { m3dShow(slot, m3dwData()); } else { m3dShow(slot, m3dShowCause(sum)); }
       if (V3.playState === undefined) { V3.playState = !m3dReduce(); }
       V3.playing = V3.playState;
     } else if (mode === 'setup') {
@@ -9190,13 +9219,13 @@ APP_JS = r''''use strict';
     slot.setAttribute('data-m3d-state', 'ready');
     var msg = slot.querySelector('.m3d-msg'); if (msg) { msg.hidden = true; }
     m3dPlayButton();
-    m3dPin(); m3dResize(); m3dColours(); m3dDraw();
+    m3dPin(); m3dStick(); m3dResize(); m3dColours(); m3dDraw();
     if (V3.playing) { m3dLoop(); } else { m3dStop(); }
   }
   if (window.MutationObserver) {
     new MutationObserver(function () { if (V3.on) { m3dMount(); } }).observe(app, {childList: true});
   }
-  document.addEventListener('visibilitychange', function () { if (V3.on && !document.hidden && V3.playing) { m3dLoop(); } });
+  document.addEventListener('visibilitychange', function () { if (V3.on && V3.slot && !document.hidden && V3.playing) { m3dLoop(); } });
   // step 3: a changed answer may change a size or a mark (drawn again when it did)
   var m3dSoon = null;
   document.addEventListener('change', function (e) {
@@ -9210,11 +9239,22 @@ APP_JS = r''''use strict';
   function m3dPaintSide() {
     var side = app.querySelector('.m3d[data-m3d="mill"] #m3d-side'), pl = app.querySelector('.m3d[data-m3d="mill"] .m3d-places');
     if (side) { var h = m3dSideMill(); if (side.innerHTML !== h) { side.innerHTML = h; } }
-    if (pl) { var h2 = m3dPlaceButtons(); if (pl.innerHTML !== h2) { pl.innerHTML = h2; } }
+    if (pl) { m3dPutTags(pl, m3dPlaceButtons()); }
     m3dLabels();
   }
 
-  // ------------------------------------------------------------------ choosing a place (step 3)
+  // the tags drawn again; the one with the focus keeps it
+  function m3dPutTags(box, h) {
+    if (box.innerHTML === h) { return; }
+    var f = document.activeElement, keep = f && box.contains(f) ? f.getAttribute('data-m3d-place') : null;
+    box.innerHTML = h;
+    var b = keep && box.querySelector('[data-m3d-place="' + keep + '"]'); if (b) { b.focus({preventScroll: true}); }
+  }
+
+  // ------------------------------------------------------------------ choosing a place (steps 1 to 3)
+  // From the view (a tag, or the part in the picture): the place's questions are opened and marked, and
+  // the form goes to the first of them; the focus stays on the tag. From the form (the question with the
+  // focus): the place is lit, its tag marked and the panel shows it; the form is left alone.
   function m3dMarkForm() {
     app.querySelectorAll('.m3d-here').forEach(function (n) { n.classList.remove('m3d-here'); });
     V3.entries.forEach(function (e) { e.node.classList.add('m3d-here'); });
@@ -9225,21 +9265,75 @@ APP_JS = r''''use strict';
   }
   function m3dSelect(place, toggle) {
     if (V3.mode === 'setup') { m3dsSelect(place, toggle); return; }
-    if (V3.mode !== 'mill') { V3.hover = place; m3dColours(); m3dDraw(); return; }
-    V3.sel = toggle && V3.sel === place ? null : place;
-    V3.hi = V3.sel;
-    V3.entries = V3.sel ? m3dEntries(V3.sel) : [];
-    V3.entries.forEach(function (e) { m3dOpen(e.node); });
+    if (!m3dInput(V3.mode)) { V3.hover = place; m3dColours(); m3dDraw(); return; }
+    // the same tag again clears it; a place lit by a question is chosen, not cleared
+    m3dSet(toggle && V3.sel === place && V3.from === 'view' ? null : place, 'view', []);
+  }
+  function m3dSet(place, from, also) {
+    var mill = V3.mode === 'mill', view = from === 'view';
+    clearTimeout(m3dAskT);
+    V3.sel = place; V3.selAlso = also || []; V3.from = place ? from : null;
+    V3.entries = !place ? [] : mill ? m3dEntries(place) : view ? m3dqEntries(place) : [];
+    if (view) { V3.over = null; V3.entries.forEach(function (e) { m3dOpen(e.node); }); }
     m3dMarkForm();
-    if (V3.slot) { V3.slot.setAttribute('data-m3d-place', V3.sel || ''); }
-    var keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-m3d-place');
-    m3dPaintSide();
-    if (keep) { var b = app.querySelector('[data-m3d-place="' + keep + '"]'); if (b) { b.focus({preventScroll: true}); } }
-    m3dColours(); m3dDraw();
-    if (V3.sel) {
-      var p = m3dPlace(V3.sel), n = V3.entries.length;
-      announce(p.label + ': ' + (n ? n + ' group' + (n === 1 ? '' : 's') + ' of questions opened in the form.' : 'no questions shown on this way in.'));
+    if (mill) {
+      V3.hi = V3.sel;
+      if (V3.slot) { V3.slot.setAttribute('data-m3d-place', V3.sel || ''); }
+      m3dPaintSide(); m3dColours(); m3dDraw();
+    } else { m3dqPaint(); m3dqLight(); }
+    var side = V3.slot && V3.slot.querySelector('#m3d-side'); if (side) { side.scrollTop = 0; }
+    if (!place) { V3.bring = null; return; }
+    var p = m3dPlace(place), n = V3.entries.length;
+    if (!view) { announceSoon('On the mill: ' + p.label + '.'); return; }
+    var went = n > 0 && m3dBring(V3.entries[0].first);
+    announce(p.label + ': ' + (!n ? 'no questions shown on this way in.' : (mill ? n + ' group' + (n === 1 ? '' : 's') + ' of questions opened in the form.' : n + ' question' + (n === 1 ? '' : 's') + ' in the form.') +
+      (went ? ' The form is at: ' + V3.entries[0].title + m3dFirstWord(V3.entries[0]) : '')));
+  }
+  // a question inside a group is named after it
+  function m3dFirstWord(e) { var id = e.first !== e.node && e.first.getAttribute('data-q'); return id && Q[id] ? ', ' + qWord(Q[id]) : ''; }
+  // the room of the form beside or below the view, between the view and the run bar; null where the view
+  // does not stay in sight while the page scrolls (a low or narrow window): the form is then not moved,
+  // and the links of the panel lead to the questions
+  function m3dRoom() {
+    var s = V3.slot, form = s && s.parentNode.querySelector('.m3dform'), bar = app.querySelector('.runbar');
+    if (!form || getComputedStyle(s).position !== 'sticky') { return null; }
+    var a = s.getBoundingClientRect(), beside = a.left >= form.getBoundingClientRect().right - 1;
+    var top = beside ? 0 : s.offsetHeight - m3dAway(), bottom = window.innerHeight - (bar ? bar.offsetHeight : 0);
+    return bottom - top > 150 ? {top: top, bottom: bottom} : null;
+  }
+  function m3dFar(node, room) {
+    var r = node.getBoundingClientRect(), free = room.bottom - room.top;
+    return r.top - room.top - Math.max(12, Math.min(free * 0.25, (free - r.height) / 2));
+  }
+  // the form goes to a question: smoothly, or at once under reduced motion; what is in sight stays
+  function m3dBring(node) {
+    var room = m3dRoom(); if (!room) { return false; }
+    var r = node.getBoundingClientRect(), mine = V3.bring = {node: node};
+    if (r.top < room.top + 4 || r.bottom > room.bottom - 4) {
+      window.scrollBy({top: m3dFar(node, room), behavior: m3dReduce() ? 'auto' : 'smooth'});
+      // drawings that open with a group can move what follows: put right once, unless the person scrolled
+      setTimeout(function () {
+        var now = V3.bring === mine && app.contains(node) && m3dRoom(); if (!now) { return; }
+        var off = m3dFar(node, now); if (Math.abs(off) > 24) { window.scrollBy({top: off, behavior: 'auto'}); }
+      }, 900);
     }
+    m3dFlash(node);
+    return true;
+  }
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (n) { document.addEventListener(n, function () { V3.bring = null; }, {capture: true, passive: true}); });
+  function m3dFlash(node) {
+    node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash');
+    setTimeout(function () { node.classList.remove('flash'); }, 1700);
+  }
+  // where the view stays above the form (step 3: without its part colours, which scroll away): the
+  // height it takes there; a question reached with Tab is scrolled clear of it
+  function m3dAway() { var lg = V3.mode === 'mill' && V3.slot.querySelector('.m3d-legend'); return lg ? Math.round(lg.getBoundingClientRect().height) + 4 : 0; }
+  function m3dStick() {
+    var s = V3.slot, c = s && s.parentNode;
+    if (!c || !c.classList.contains('m3dcols')) { return; }
+    var up = m3dAway(), h = (s.offsetHeight - up + 10) + 'px';
+    if (c.style.getPropertyValue('--m3stick') !== h) { c.style.setProperty('--m3stick', h); }
+    if (c.style.getPropertyValue('--m3top') !== up + 'px') { c.style.setProperty('--m3top', up + 'px'); }
   }
   function m3dGo(i) {
     var e = V3.entries[i];
@@ -9247,10 +9341,54 @@ APP_JS = r''''use strict';
     m3dOpen(e.first);
     var target = e.first;
     target.scrollIntoView({block: 'center'});
-    target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+    m3dFlash(target);
     var f = target.tagName === 'DETAILS' ? target.querySelector('summary') : target.querySelector('input,select,button');
-    if (f) { f.focus({preventScroll: true}); }
+    // the place chosen stays chosen: its list is being gone through
+    if (f) { V3.going = true; f.focus({preventScroll: true}); V3.going = false; }
   }
+
+  // ------------------------------------------------------------------ the question with the focus shows its part
+  // the place of a question of step 3: its own, or its group's
+  function m3dPlaceOfQ(q) {
+    var mp = M.mill_places, id = q.getAttribute('data-q'), det;
+    if (mp.questions[id]) { return mp.questions[id]; }
+    for (det = q.closest('details'); det; det = det.parentElement.closest('details')) {
+      var g = det.getAttribute('data-group') || (det.getAttribute('data-more') || '').replace(/^fold_/, '');
+      if (mp.groups[g]) { return mp.groups[g]; }
+    }
+    return mp.off.id;
+  }
+  // the place of what has the focus: a question, a control of a group, or the title of a fold (the
+  // place most of its questions have; none for a fold of folds). null: nothing to show
+  function m3dPlaceAt(n) {
+    var mp = M.mill_places, q = n.closest('.q'), det = n.closest('details'), g;
+    if (q) { return q.hasAttribute('data-q') ? m3dPlaceOfQ(q) : mp.off.id; }
+    if (!det) { return null; }
+    g = mp.groups[det.getAttribute('data-group') || (det.getAttribute('data-more') || '').replace(/^fold_/, '')];
+    return g || (det.querySelector('details[data-group]') ? null : m3dMost(det, m3dPlaceOfQ));
+  }
+  function m3dMost(det, of) {
+    var by = {}, best = null;
+    det.querySelectorAll('.q[data-q]').forEach(function (q) { var p = of(q); by[p] = (by[p] || 0) + 1; if (!best || by[p] > by[best]) { best = p; } });
+    return best;
+  }
+  var m3dAskT = null;
+  function m3dAsked(e) {
+    var n = e.target, live = V3.on && V3.slot && m3dInput(V3.mode) && !V3.going && n.closest;
+    if (!live || !n.closest('.m3dform') || !app.contains(n)) { return; }
+    var mode = V3.mode, got = mode === 'mill' ? {at: [m3dPlaceAt(n)]} : m3dqAt1(n), at = got && got.at;
+    if (!at || !at[0]) { return; }
+    clearTimeout(m3dAskT);
+    // a group also asked under the place chosen: going through its list does not change the place
+    if (V3.sel && (at.indexOf(V3.sel) >= 0 || V3.entries.some(function (x) { return x.also && x.node.contains(n); }))) {
+      if (mode !== 'mill') { m3dAskT = setTimeout(m3dqLight, 160); }
+      return;
+    }
+    // tabbing through the form quickly changes the picture once, where it stops
+    m3dAskT = setTimeout(function () { if (V3.on && V3.mode === mode && V3.slot && app.contains(V3.slot)) { m3dSet(at[0], 'form', at.slice(1)); } }, 160);
+  }
+  document.addEventListener('focusin', m3dAsked, true);
+  document.addEventListener('click', m3dAsked, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('button[data-m3d-place],button[data-m3d-go],button[data-m3d-act],button[data-m3d-view-go]');
     if (!t || !V3.on) { return; }
@@ -10125,7 +10263,7 @@ APP_JS = r''''use strict';
     if (!V3.on || !M.mill_places) { return ''; }
     var w = m3dWords();
     return '<div class="m3dcols m3dq-cols"><div class="m3d m3dq' + (V3.shut ? ' shut' : '') + '" data-m3d="' + step + '" data-m3d-state="loading" role="group" aria-label="The mill in 3D with what you entered">' +
-      '<div class="m3dq-head"><h3>' + esc(w.card) + '</h3><button type="button" class="btn link" data-m3dq-fold="1" aria-expanded="' + (V3.shut ? 'false' : 'true') + '">' + esc(V3.shut ? w.open : w.hide) + '</button></div>' +
+      '<div class="m3dq-head"><h3>' + esc(w.card) + '</h3><div class="m3d-places" role="group" aria-label="Places on the mill"></div><button type="button" class="btn link" data-m3dq-fold="1" aria-expanded="' + (V3.shut ? 'false' : 'true') + '">' + esc(V3.shut ? w.open : w.hide) + '</button></div>' +
       '<div class="m3dq-body"><div class="m3d-grid">' + m3dStage(null) + '<div class="m3d-side" id="m3d-side">' + m3dqSide(step) + '</div></div>' + m3dHonest() + '</div></div><div class="m3dform">';
   }
   document.addEventListener('click', function (e) {
@@ -10212,7 +10350,16 @@ APP_JS = r''''use strict';
       ['Thickness', gauges ? gauges + ', too thin to draw' : 'not entered'],
       i.unwind ? ['Unwind', coil(i.unwind)] : null, i.rewind ? ['Rewind', coil(i.rewind)] : null]);
   }
-  function m3dqSide(step) { return '<p class="small soft" data-m3dq-said="1">' + esc(m3dWords().entered) + '</p>' + (step === 'see' ? m3dqSideSee() : m3dqSideRolling()); }
+  function m3dqSide(step) { return m3dqSideSel(step) + '<p class="small soft" data-m3dq-said="1">' + esc(m3dWords().entered) + '</p>' + (step === 'see' ? m3dqSideSee() : m3dqSideRolling()); }
+
+  // the place chosen, on top of the panel: with the links to its questions when it was chosen in the view
+  function m3dqSideSel(step) {
+    var p = V3.mode === step && V3.sel ? m3dPlace(V3.sel) : null, es = V3.entries;
+    if (!p) { return ''; }
+    return '<div class="m3dq-sel"><h3>' + esc(p.label) + '</h3>' + (V3.from === 'form' ? (p.help ? '<p class="small">' + esc(p.help) + '</p>' : '') :
+      es.length ? '<p class="small"><strong>Its questions</strong> in this step:</p><ul class="m3d-go">' + es.map(function (e, i) { return '<li><button type="button" class="btn link" data-m3d-go="' + i + '">' + esc(e.title) + '</button></li>'; }).join('') + '</ul>' :
+        '<p class="small soft">No question of this place is shown in this step.</p>') + '</div>';
+  }
 
   // ------------------------------------------------------------------ the question lights its place
   function m3dqPlaces(node) {
@@ -10224,22 +10371,60 @@ APP_JS = r''''use strict';
     var at = mp.step_questions[id] || [mp.target_questions[id] || mp.questions[id] || (det && mp.groups[det.getAttribute('data-group')]) || mp.off.id];
     return {id: id, at: at.filter(function (p) { return p !== mp.off.id; })};
   }
+  // the same with "Not on the mill" as a place of its own, for what is under a node of the form: a
+  // question, or the title of a fold (the place most of its questions have)
+  function m3dqOf(q) { var x = m3dqPlaces(q); return !x.id ? null : {id: x.id, at: x.at.length ? x.at : [M.mill_places.off.id]}; }
+  function m3dqAt1(n) {
+    var q = m3dqAsk(n), sum = !q && n.closest('summary'), p;
+    if (q) { return m3dqOf(q); }
+    p = sum && m3dMost(sum.parentNode, function (x) { var o = m3dqOf(x); return o ? o.at[0] : M.mill_places.off.id; });
+    return p ? {id: '', at: [p]} : null;
+  }
+  // the questions of a place in the form as drawn now, from the top
+  function m3dqEntries(place) {
+    var out = [], seen = {};
+    app.querySelectorAll('.m3dform .q[data-q],.m3dform .picks').forEach(function (n) {
+      var o = m3dqOf(n); if (!o || seen[o.id] || o.at.indexOf(place) < 0) { return; }
+      seen[o.id] = true; out.push({node: n, first: n, title: qWord(Q[o.id]), n: 1, key: false});
+    });
+    return out;
+  }
+  // the tags: only the places this step asks about
+  function m3dqTagsHtml() {
+    var mp = M.mill_places, have = {};
+    app.querySelectorAll('.m3dform .q[data-q],.m3dform .picks').forEach(function (n) { var o = m3dqOf(n); if (o) { o.at.forEach(function (p) { have[p] = true; }); } });
+    return mp.places.concat([mp.off]).filter(function (p) { return have[p.id]; }).map(function (p) {
+      var on = V3.sel === p.id;
+      return '<button type="button" class="m3d-pl' + (on ? ' on' : '') + '" data-m3d-place="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(p.label) + '</button>';
+    }).join('');
+  }
+  function m3dqPaint() {
+    var s = V3.slot, side = s && s.querySelector('#m3d-side'), pl = s && s.querySelector('.m3d-places'), h = m3dqSide(V3.mode);
+    if (side && side.innerHTML !== h) { side.innerHTML = h; }
+    if (pl) { m3dPutTags(pl, m3dqTagsHtml()); }
+  }
   function m3dqAsk(n) { var q = n && n.closest && n.closest('.m3dform .q[data-q],.m3dform .picks'); return q && app.contains(q) ? q : null; }
-  function m3dqNow() { return m3dqPlaces(V3.over && app.contains(V3.over) ? V3.over : m3dqAsk(document.activeElement)); }
+  // the question under the pointer, else the one with the focus, else the place chosen
+  function m3dqNow() {
+    var n = m3dqPlaces(V3.over && app.contains(V3.over) ? V3.over : m3dqAsk(document.activeElement));
+    return n.id || !V3.sel ? n : {id: '', at: V3.sel === M.mill_places.off.id ? [] : [V3.sel].concat(V3.selAlso)};
+  }
   function m3dqLive() { var s = V3.on && V3.slot; return s && (V3.mode === 'see' || V3.mode === 'rolling') && app.contains(s) && s.getAttribute('data-m3d-state') === 'ready' ? s : null; }
   function m3dqLight() {
     var s = m3dqLive(); if (!s) { return; }
     var n = m3dqNow(), was = s.getAttribute('data-m3dq-for'), at = n.at.join(' ');
     s.setAttribute('data-m3dq-for', n.id); s.setAttribute('data-m3dq-places', at);
-    if (was === n.id || [V3.hi].concat(V3.also).filter(Boolean).join(' ') === at) { return; }
+    if ((was === n.id && n.id) || [V3.hi].concat(V3.also).filter(Boolean).join(' ') === at) { return; }
     V3.hi = n.at[0] || null; V3.also = n.at.slice(1); s.setAttribute('data-m3d-place', V3.hi || '');
     m3dColours(); m3dDraw();
   }
   // the last of the two counts: a question reached with Tab wins over a pointer that rests on another
   // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it)
   var m3dqSpot = '';
-  document.addEventListener('focusin', function () { V3.over = null; if (m3dqLive()) { m3dqLight(); } });
-  document.addEventListener('focusout', function () { if (m3dqLive()) { setTimeout(m3dqLight, 0); } });
+  // lit where the focus stops (m3dAsked, which also marks the tag), not at every field passed with Tab
+  document.addEventListener('focusin', function () { V3.over = null; });
+  var m3dqOutT = null;
+  document.addEventListener('focusout', function () { if (m3dqLive()) { clearTimeout(m3dqOutT); m3dqOutT = setTimeout(m3dqLight, 170); } });
   document.addEventListener('mouseover', function (e) {
     var spot = e.clientX + ' ' + e.clientY, still = spot === m3dqSpot; m3dqSpot = spot;
     if (still || !m3dqLive()) { return; }
@@ -10247,13 +10432,13 @@ APP_JS = r''''use strict';
     if (q !== V3.over) { V3.over = q; m3dqLight(); }
   });
   function m3dqMounted(slot) {
+    if (V3.from === 'view') { V3.entries = m3dqEntries(V3.sel); m3dMarkForm(); }
     var see = V3.mode === 'see', d = V3.dims, n = m3dqNow(), what = see ? m3dqWhat() : null;
     var bands = see && !isSetup() && faultKind() === 'bands' && val('orientation') === 'longitudinal' ? m3dqBandsMm() : [], bw = m3dqVal('band_width');
     m3dShow(slot, {place: n.at[0], also: n.at.slice(1), seen: what, tags: see ? [] : m3dqTags(),
       bands: bands.map(function (mm) { return {x_m: d.L / 2 + d.zo - d.W / 2 + mm / 1000, width_m: isNum(bw) ? bw / 1000 : null}; }),
       data: {'data-m3dq-for': n.id, 'data-m3dq-places': n.at.join(' '), 'data-m3dq-width': String(Math.round(d.W * 1000)), 'data-m3dq-coils': Math.round(d.Ru * 2000) + ' ' + Math.round(d.Rr * 2000)}});
-    var side = slot.querySelector('#m3d-side'), h = m3dqSide(V3.mode);
-    if (side.innerHTML !== h) { side.innerHTML = h; }
+    m3dqPaint();
   }
   // an answer changed (typed, chosen or placed on a drawing): the picture follows shortly after
   var m3dqWait = null;
@@ -10420,6 +10605,85 @@ APP_JS = r''''use strict';
     m3dShow(V3.slot, m3dShowCause(S.summary)); m3dColours(); m3dDraw(); m3dPin();
     announce(c.name + ': ' + (p ? p.label : 'not placed') + '.');
   });
+  // ------------------------------------------------------------------ the 3D view: the mill running while a run computes (issue 97)
+  // With the switch on, the waiting view shows the steps of the run beside today's words (its names,
+  // and which one the engine says it is in: st.stage) and, below them, the mill with the strip
+  // running and the parts of that step lit (band_plain.MILL_STAGES). Nothing is guessed: no pass, no
+  // share done, no value. The picture comes only when a run takes long enough to look at it, so that a
+  // short run does not flash. With the switch off nothing of this is drawn.
+  var M3DW_AFTER_S = 2.5, M3DW_SHORT_S = 4.5;
+  V3.wait = null;                              // {st: the last answer about the run shown, id, answers: its answers, asked}
+  function m3dwOn(st) { return !!(V3.on && M.mill_places && st && st.stage && st.stage.list.length); }
+  function m3dwClass(st) { return m3dwOn(st) ? ' m3dw' : ''; }
+  function m3dwOpen(st) { return m3dwOn(st) ? '<div class="m3dw-cols"><div class="m3dw-main">' : ''; }
+  function m3dwClose(st) {
+    if (!m3dwOn(st)) { return ''; }
+    return '</div><div class="m3dw-side"><h3 id="m3dw-h">' + esc(m3dWords().steps) + '</h3><ol class="m3dw-steps" aria-labelledby="m3dw-h">' + st.stage.list.map(function (s) {
+      return '<li data-stage="' + esc(s.id) + '"><span class="m3dw-dot" aria-hidden="true"></span><span>' + esc(s.name) + '<span class="sr" data-said></span></span></li>';
+    }).join('') + '</ol><div class="m3dw-at"></div></div></div>';
+  }
+  function m3dwStage(st) { return st.stage.index === null ? null : st.stage.list[st.stage.index]; }
+  function m3dwPlaces(s) { var x = s && M.mill_places.stages[s.id]; return x ? x.places.filter(function (p) { return p !== M.mill_places.off.id; }) : []; }
+  // the wait before the picture: 2.5 s; a run whose like took less than 4.5 s is let finish first
+  function m3dwDue(st) {
+    var full = st.estimate && isNum(st.estimate.full_s) ? st.estimate.full_s : null, el_ = isNum(st.run.elapsed_s) ? st.run.elapsed_s : 0;
+    return st.run.status === 'running' && el_ >= (full !== null && full < M3DW_SHORT_S ? full + 2 : M3DW_AFTER_S);
+  }
+  // each answer about the run: the step it is in, and the picture once it is worth it
+  function m3dwTick(st) {
+    var id = st.run.id, w = V3.wait;
+    if (!w || w.id !== id) { w = V3.wait = {id: id, asked: false, answers: null, said: null}; }
+    w.st = st;
+    var box = app.querySelector('.m3dw-steps');
+    if (!m3dwOn(st) || !box) { return; }
+    var now = st.stage.index;
+    box.querySelectorAll('li').forEach(function (li, i) {
+      var k = now === null || i > now ? '' : i === now ? 'now' : 'done';
+      if ((li.getAttribute('data-k') || '') === k) { return; }
+      li.setAttribute('data-k', k);
+      if (k === 'now') { li.setAttribute('aria-current', 'step'); } else { li.removeAttribute('aria-current'); }
+      li.querySelector('[data-said]').textContent = k === 'done' ? ' (done)' : k === 'now' ? ' (now)' : '';
+    });
+    if (now !== null && w.said !== now) {
+      if (w.said !== null) { announce('Step ' + (now + 1) + ' of ' + st.stage.list.length + ': ' + st.stage.list[now].name + '.'); }
+      w.said = now;
+    }
+    if (app.querySelector('.m3dw-at .m3d')) { m3dwShow(); return; }
+    if (!m3dwDue(st) || w.asked) { return; }
+    // drawn from the answers of this run, not from those of the form or of the last result
+    w.asked = true;
+    api('GET', '/api/runs/' + id + '/answers.json').then(function (r) {
+      w.asked = false;
+      if (r.status === 0) { return; }            // not reached: asked again with the next answer
+      if (r.status === 200) { w.answers = r.data.answers; }
+      var at = app.querySelector('.m3dw-at');
+      if (!at || at.firstChild || V3.wait !== w || !m3dwOn(w.st) || !m3dwStage(w.st)) { return; }
+      at.innerHTML = '<div class="m3d" data-m3d="run" data-m3d-state="loading" role="group" aria-label="The mill in 3D while the run computes">' + m3dStage(true) +
+        '<p class="m3dw-line"></p><p class="small soft m3dw-note"></p>' + m3dHonest(m3dWords().motion) + '</div>';
+      m3dwWords(); m3dMount();
+    }).catch(pageFailed);
+  }
+  function m3dwWords() {
+    var s = m3dwStage(V3.wait.st), line = app.querySelector('.m3dw-line'), note = app.querySelector('.m3dw-note'), w = m3dWords();
+    if (!s || !line) { return; }
+    var names = m3dwPlaces(s).map(function (p) { var l = m3dPlace(p).label; return l.charAt(0).toLowerCase() + l.slice(1); }).join(', ');
+    var a = M.mill_places.stages[s.id].line, b = w.no_result + ' ' + (names ? w.stage_lit.replace('{places}', names) : w.stage_unlit);
+    if (line.textContent !== a) { line.textContent = a; }
+    if (note.textContent !== b) { note.textContent = b; }
+  }
+  // what the model shows: the parts of the step, nothing else
+  function m3dwData() {
+    var s = m3dwStage(V3.wait.st), at = m3dwPlaces(s);
+    return {place: at[0], also: at.slice(1), data: {'data-m3dw-stage': s ? s.id : '', 'data-m3dw-places': at.join(' ')}};
+  }
+  function m3dwShow() {
+    m3dwWords();
+    var s = m3dwStage(V3.wait.st);
+    if (!s || !V3.slot || V3.mode !== 'run' || !app.contains(V3.slot) || V3.slot.getAttribute('data-m3dw-stage') === s.id) { return; }
+    m3dShow(V3.slot, m3dwData()); m3dColours(); m3dDraw();
+  }
+  // the switch turned on or off while a run is waited for
+  function m3dwRedraw() { if (V3.wait && document.getElementById('elapsed')) { renderRunning(V3.wait.st); } }
   // ------------------------------------------------------------------ render and navigation
   function render() {
     var active = document.activeElement && document.activeElement.id;

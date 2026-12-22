@@ -1375,3 +1375,325 @@ class StepsAndFaults(BrowserCase):
         view = self.summary_of(self.ids['bearing-order-demo'])['strip_view']['mill3d']['marks']
         self.assertIn('a work-roll bearing, inner ring', view['source_plain'])
         self._plain_first(page, view)
+
+
+# where on the picture a part can be pressed: the middle of the longest run of points over it
+PART_JS = """place => { const cv = document.querySelector('.m3d canvas'), r = cv.getBoundingClientRect(); let best = null, n = 0;
+  for (let y = r.top + 6; y < r.bottom - 40; y += 5) { let from = null;
+    for (let x = r.left + 6; x < r.right - 6; x += 5) {
+      const top = document.elementFromPoint(x, y) === cv;
+      if (top) cv.dispatchEvent(new PointerEvent('pointermove', {clientX: x, clientY: y, bubbles: true}));
+      const l = top && cv.style.cursor === 'pointer' && document.querySelector('.m3d-lab[data-for="' + place + '"]');
+      if (l) { if (from === null) from = x; if (x - from >= n) { n = x - from; best = [(x + from) / 2, y]; } } else { from = null; } } }
+  cv.dispatchEvent(new PointerEvent('pointerleave')); return best; }"""
+# the first question of the place chosen: is it in the room between the view and the run bar?
+FIRST_JS = """sel => { const n = document.querySelector(sel); if (!n) return null;
+  const v = document.querySelector('.m3d').getBoundingClientRect(), f = document.querySelector('.m3dform').getBoundingClientRect();
+  const r = n.getBoundingClientRect(), above = v.left < f.right;
+  return {top: r.top, head: Math.min(r.bottom, r.top + 120), from: above ? v.bottom : 0, view: v.top,
+    to: document.querySelector('.runbar').getBoundingClientRect().top, id: n.dataset.q || n.dataset.group,
+    open: !n.closest('details:not([open])') && (n.tagName !== 'DETAILS' || n.open)}; }"""
+SETTLED_JS = """() => new Promise(done => { let y = -1, since = 0; const t0 = performance.now(), look = () => {
+  const now = performance.now(); if (scrollY !== y) { y = scrollY; since = now; }
+  if (now - t0 > 1100 && now - since > 250) done(true); else setTimeout(look, 40); }; look(); })"""
+# the WebGL pictures made and the frames of the 3D view still asked for
+COUNT_JS = """(() => { window.gl = new Set(); window.frames3d = new Map();
+  const g = HTMLCanvasElement.prototype.getContext, rq = window.requestAnimationFrame, cx = window.cancelAnimationFrame;
+  HTMLCanvasElement.prototype.getContext = function (k, o) {
+    if (/webgl/.test(String(k))) window.gl.add(this); return g.call(this, k, o); };
+  window.requestAnimationFrame = f => { const id = rq.call(window, t => { window.frames3d.delete(id); f(t); });
+    if (/m3d/.test(String(f))) window.frames3d.set(id, 1); return id; };
+  window.cancelAnimationFrame = id => { window.frames3d.delete(id); cx.call(window, id); }; })();"""
+
+
+class ChooseAndWait(BrowserCase):
+    """Package 6: a part chosen brings the form to its questions, a question shows its part, and the
+    mill runs while a run is computed."""
+
+    engine_demo = DEMO
+
+    def _step(self, step, size=SIZE, example=EXAMPLE, reduced=False):
+        page = self.open_page(size)
+        if reduced:
+            page.emulate_media(reduced_motion='reduce')
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        page.click(f'[data-example="{example}"]')
+        page.wait_for_selector('.progress')
+        page.click(f'.progress [data-step="{step}"]')
+        page.wait_for_selector(f'.m3d[data-m3d="{step}"][data-m3d-state="ready"]')
+        page.wait_for_load_state('networkidle')
+        self._settled(page)
+        return page
+
+    def _settled(self, page):
+        page.evaluate(SETTLED_JS)          # also past the one correction after a group opened
+
+    def _tag(self, page, place):
+        return page.locator(f'.m3d-places [data-m3d-place="{place}"]')
+
+    def _marked(self, page):
+        return page.eval_on_selector_all('.m3d-places [aria-pressed="true"]', 'e => e.map(x => x.dataset.m3dPlace)')
+
+    def _arrived(self, page, what, sel='.m3d-here'):
+        """The first question of the place is open and in sight, with the view beside or above it."""
+        self._settled(page)
+        f = page.evaluate(FIRST_JS, sel)
+        self.assertIsNotNone(f, what)
+        self.assertTrue(f['open'], (what, f))
+        self.assertGreaterEqual(f['top'], f['from'] - 1, (what, f))
+        self.assertLessEqual(f['head'], f['to'] + 1, (what, f))
+        self.assertGreater(f['view'], -60, (what, f))
+        return f
+
+    # ------------------------------------------------------------------ the part, then the form
+    def test_a_tag_brings_the_form(self):
+        for size in (SIZE, {'width': 1536, 'height': 730}, WIDE, {'width': 2560, 'height': 1440}):
+            page = self._step('mill', size)
+            what = f'{size["width"]} flatness roll'
+            self._tag(page, 'shapemeter').click()
+            page.wait_for_selector('.m3d[data-m3d-place="shapemeter"]')
+            self.assertEqual(self._arrived(page, what)['id'], 'flatness_roll')
+            self.assertGreater(page.evaluate('scrollY'), 1000)
+            self.assertEqual(page.evaluate('document.activeElement.dataset.m3dPlace'), 'shapemeter')
+            self.assertTrue(page.locator('body > [aria-live]', has_text='The form is at: A flatness roll').count(), what)
+            # pointing at another tag moves nothing; the same tag again clears it, and the form stays
+            y = page.evaluate('scrollY')
+            self._tag(page, 'gauge').hover()
+            self._tag(page, 'shapemeter').click()
+            page.wait_for_selector('.m3d[data-m3d-place=""]')
+            self._settled(page)
+            self.assertEqual(page.evaluate('scrollY'), y, what)
+            page.close()
+        self.assert_clean()
+
+    def test_the_part_in_the_picture_brings_the_form(self):
+        page = self._step('mill')
+        at = page.evaluate(PART_JS, 'unwind')
+        page.mouse.click(*at)
+        page.wait_for_selector('.m3d[data-m3d-place="unwind"]')
+        first = next(q.id for q in bpl.QUESTIONS if bpl.MILL_QUESTION_PLACES.get(q.id) == 'unwind' and q.step == 'mill')
+        self._arrived(page, 'unwind', f'#f-q-{first}')
+        self.assertEqual(self._marked(page), ['unwind'])
+        self.assertFalse(page.evaluate("() => !!document.activeElement.closest('.m3dform')"))
+        self.assert_clean()
+
+    def test_steps_1_and_2(self):
+        page = self._step('see')
+        for step in ('see', 'rolling'):
+            if step == 'rolling':
+                page.click('.progress [data-step="rolling"]')
+                page.wait_for_selector('.m3d[data-m3d="rolling"][data-m3d-state="ready"]')
+                self._settled(page)
+            tags = page.eval_on_selector_all('.m3d-places [data-m3d-place]', 'e => e.map(x => x.dataset.m3dPlace)')
+            self.assertGreater(len(tags), 3, step)
+            self.assertEqual(tags, [p for p in [*bpl.MILL_PLACE_IDS, 'off'] if p in tags])
+            for place in (tags[0], 'strip', 'off'):
+                self._tag(page, place).click()
+                page.wait_for_function("p => document.querySelector('.m3d-places [aria-pressed=\"true\"]')?.dataset.m3dPlace === p", arg=place)
+                self._arrived(page, (step, place))
+                self.assertEqual(page.evaluate('document.activeElement.dataset.m3dPlace'), place)
+                self.assertGreater(page.locator('#m3d-side [data-m3d-go]').count(), 0)
+            # a part of the picture this step asks nothing about: said so, and the form is left alone
+            self.assertNotIn('drive', tags)
+            y, at = page.evaluate('scrollY'), page.evaluate(PART_JS, 'drive')
+            page.mouse.click(*at)
+            page.wait_for_function("() => /No question of this place/.test(document.getElementById('m3d-side').textContent)")
+            self._settled(page)
+            self.assertEqual(page.evaluate('scrollY'), y, step)
+            self.assertIn('Main drive', page.inner_text('#m3d-side h3'))
+        self.assert_clean()
+
+    def test_a_low_or_narrow_window_is_not_scrolled(self):
+        # the view would leave the window with the form: the links of the panel lead there instead
+        page = self._step('mill', {'width': 1366, 'height': 600})
+        y = page.evaluate('scrollY')
+        self._tag(page, 'shapemeter').click()
+        page.wait_for_selector('.m3d[data-m3d-place="shapemeter"]')
+        self._settled(page)
+        self.assertLess(abs(page.evaluate('scrollY') - y), 400)
+        self.assertGreater(page.locator('#m3d-side [data-m3d-go]').count(), 0)
+        self.assertLess(page.evaluate("document.querySelector('.m3d-stage').getBoundingClientRect().top"), 600)
+        self.assert_clean()
+
+    def test_reduced_motion(self):
+        page = self._step('mill', reduced=True)
+        page.evaluate("""() => { const by = window.scrollBy; window.how = [];
+          window.scrollBy = function (o) { window.how.push(o.behavior); return by.call(window, o); }; }""")
+        self._tag(page, 'shapemeter').click()
+        self._arrived(page, 'reduced')
+        self.assertEqual(set(page.evaluate('window.how')), {'auto'})
+        self.assertEqual(page.evaluate("getComputedStyle(document.querySelector('.m3d-here>summary')).animationName"), 'none')
+        # the mill of the waiting view stands still, its parts lit
+        rid = self._start(page)
+        self._stage(page, rid, 'width')
+        self.assertEqual(page.get_attribute('.m3dw .m3d', 'data-m3d-playing'), 'no')
+        self.assertEqual(page.get_attribute('.m3dw .m3d', 'data-m3dw-places'), 'sprays work_rolls strip')
+        self.assert_clean()
+
+    # ------------------------------------------------------------------ the question, then the part
+    def test_a_question_shows_its_part(self):
+        page = self._step('mill')
+        f = page.locator('#f-in-friction')
+        f.scroll_into_view_if_needed()
+        self._settled(page)
+        y = page.evaluate('scrollY')
+        f.click()
+        page.wait_for_selector('.m3d[data-m3d-place="gap"]')
+        self.assertEqual(self._marked(page), ['gap'])
+        self.assertEqual(page.inner_text('#m3d-side h3'), 'Roll gap and gap cylinders')
+        page.keyboard.press('Control+a')
+        page.keyboard.type('0.045')
+        page.keyboard.press('ArrowLeft')
+        page.wait_for_timeout(500)
+        page.keyboard.type('1')
+        self.assertEqual(f.input_value(), '0.0415')
+        self.assertEqual(page.evaluate('document.activeElement.id'), 'f-in-friction')
+        self.assertEqual(page.evaluate('scrollY'), y)
+        # a question of a fold, by its group; one that is not on the mill; the title of a fold
+        page.focus('#casename')
+        page.wait_for_selector('.m3d[data-m3d-place="off"]')
+        self.assertEqual(self._marked(page), ['off'])
+        page.focus('details[data-more="mill:Rolling oil"] > summary')
+        page.wait_for_selector('.m3d[data-m3d-place="oil"]')
+        self.assertFalse(page.evaluate("document.querySelector('details[data-more=\"mill:Rolling oil\"]').open"))
+        # the links of the panel go through the list of the place chosen without changing it
+        self._tag(page, 'exit_rolls').click()
+        for i in range(page.locator('#m3d-side [data-m3d-go]').count()):
+            page.locator('#m3d-side [data-m3d-go]').nth(i).click()
+            page.wait_for_timeout(250)
+            self.assertEqual(self._marked(page), ['exit_rolls'])
+            self.assertTrue(page.evaluate("() => !!document.activeElement.closest('.m3dform')"))
+        self.assert_clean()
+
+    def test_quick_tabbing_changes_the_picture_once(self):
+        page = self._step('mill')
+        page.focus('#f-in-wr_diameter')
+        page.wait_for_selector('.m3d[data-m3d-place="work_rolls"]')
+        page.evaluate("""() => { window.places = []; new MutationObserver(() => window.places.push(document.querySelector('.m3d').dataset.m3dPlace))
+          .observe(document.querySelector('.m3d'), {attributes: true, attributeFilter: ['data-m3d-place']});
+          ['friction', 'mill_modulus', 'exit_span', 'nozzle_pitch'].forEach(q => document.getElementById('f-in-' + q).focus({preventScroll: true})); }""")
+        page.wait_for_selector('.m3d[data-m3d-place="sprays"]')
+        self.assertEqual(set(page.evaluate('window.places')), {'sprays'})
+        self.assert_clean()
+
+    def test_steps_1_and_2_show_the_part(self):
+        page = self._step('rolling')
+        page.focus('#f-in-strip_width')
+        page.wait_for_function("() => document.querySelector('.m3d-places [aria-pressed=\"true\"]')?.dataset.m3dPlace === 'strip'")
+        self.assertEqual(page.inner_text('#m3d-side h3 >> nth=0'), 'The strip')
+        y = page.evaluate('scrollY')
+        page.fill('#f-in-strip_width', '900')
+        page.wait_for_selector('.m3d[data-m3dq-width="900"]')
+        self.assertEqual(page.evaluate('document.activeElement.id'), 'f-in-strip_width')
+        self.assertEqual(page.evaluate('scrollY'), y)
+        page.focus('#f-in-product')
+        page.wait_for_function("() => document.querySelector('.m3d-places [aria-pressed=\"true\"]')?.dataset.m3dPlace === 'off'")
+        self.assertEqual(page.get_attribute('.m3d', 'data-m3d-place'), '')      # nothing lit
+        self.assert_clean()
+
+    # ------------------------------------------------------------------ the mill while a run computes
+    def _start(self, page):
+        self.gate.hold()
+        if not page.locator('#runbtn').count():
+            page.click('.progress li:last-child [data-step]')
+        page.click('#runbtn')
+        page.wait_for_selector('#elapsed')
+        store = self.server.store
+        self.wait_until(lambda: any(m['status'] == 'running' for m in store.list()), what='the run started')
+        return next(m['id'] for m in store.list() if m['status'] == 'running')
+
+    def _stage(self, page, rid, stage):
+        self.server.store._reached(rid, stage)
+        page.wait_for_selector(f'.m3dw .m3d[data-m3d-state="ready"][data-m3dw-stage="{stage}"]')
+
+    def test_the_mill_runs_while_the_tool_computes(self):
+        page = self._step('mill')
+        rid = self._start(page)
+        # the steps at once, the picture only after a moment; nothing beside it moves
+        names = page.locator('.m3dw-steps li > span:last-child').all_inner_texts()
+        self.assertEqual([n.split('\n')[0] for n in names], list(bpl_stage_names(self.server.store, rid)))
+        self.assertEqual(page.locator('.m3d').count(), 0)
+        back = page.locator('[data-back-input]').bounding_box()
+        self._stage(page, rid, 'gap')
+        self.assertEqual(page.locator('[data-back-input]').bounding_box(), back)
+        self.assertEqual(page.get_attribute('.m3dw .m3d', 'data-m3d-playing'), 'yes')
+        self.assertGreater(page.evaluate(PIXELS_JS), 0.05)
+        for stage in ('gap', 'width', 'scores'):
+            self._stage(page, rid, stage)
+            places, line = bpl.MILL_STAGES[stage]
+            d = page.evaluate("() => Object.assign({}, document.querySelector('.m3d').dataset)")
+            self.assertEqual(d['m3dwPlaces'].split(), [p for p in places if p != 'off'])
+            self.assertEqual(d['m3dPlace'], '' if places == ('off',) else places[0])
+            self.assertEqual(page.inner_text('.m3dw-line'), line)
+            self.assertEqual(page.get_attribute('.m3dw-steps [aria-current="step"]', 'data-stage'), stage)
+            # nothing of a result: no band, no weak nozzle, no colour by a limit
+            self.assertEqual((d.get('m3dBands', '0'), d.get('m3dNozzles', '')), ('0', ''))
+            self.assertIn('No result yet', page.inner_text('.m3dw-note'))
+            self.assertIn('The motion is only illustrative', page.inner_text('.m3dw .m3d-honest'))
+        # turned off meanwhile: today's view, and on again
+        page.click('#t3d')
+        self.assertEqual(page.locator('.m3dw, canvas, .m3d').count(), 0)
+        page.wait_for_selector('#elapsed')
+        page.click('#t3d')
+        self._stage(page, rid, 'scores')
+        self.gate.release()
+        page.wait_for_selector('#onmill .m3d[data-m3d-state="ready"]')
+        self.assertEqual(page.locator('canvas').count(), page.locator('.m3d canvas, .ecchart canvas').count())
+        self.assertEqual(page.locator('.m3d canvas').count(), 1)
+        self.assert_clean()
+
+    def test_waiting_view_unchanged_with_the_switch_off(self):
+        """Every tag and class of the waiting view with the switch off, as before the package, also
+        after the switch was on."""
+        page = self.open_page(SIZE)
+        self.goto(page)
+        page.click(f'[data-example="{EXAMPLE}"]')
+        page.wait_for_selector('.progress')
+        rid = self._start(page)
+        self._reach_wait(page, rid)
+        clean = """() => { const c = document.getElementById('app').cloneNode(true);
+          c.querySelectorAll('#elapsed,.waitbar,.wb-text').forEach(e => { e.textContent = ''; }); return c.innerHTML; }"""
+        before = page.evaluate(clean)
+        self.assertNotIn('m3d', before)
+        self.assertTrue(before.startswith('<div class="wrap"><section class="card running"><div class="runhead">'), before[:120])
+        self.assertEqual(page.locator('.running li[data-stage], .running ol, canvas').count(), 0)
+        page.click('#t3d')
+        page.wait_for_selector('.m3dw .m3d[data-m3d-state="ready"]')
+        page.click('#t3d')
+        self.assertEqual(page.evaluate(clean), before)
+        self.assert_clean()
+
+    def _reach_wait(self, page, rid):
+        self.server.store._reached(rid, 'width')
+        page.wait_for_function("() => parseInt(document.getElementById('elapsed').textContent, 10) >= 3")
+
+    def test_ten_runs_one_picture(self):
+        page = self.open_page(SIZE, init_script=COUNT_JS)
+        self.goto(page)
+        page.set_checked('#t3d', True)
+        page.click(f'[data-example="{EXAMPLE}"]')
+        page.wait_for_selector('.progress')
+        for i in range(10):
+            rid = self._start(page)
+            if i == 0:
+                made = page.evaluate('window.gl.size')      # the picture's own, and the check for WebGL
+            if i in (0, 9):                            # two of them long enough for the picture
+                self._stage(page, rid, 'width')
+            self.gate.release()
+            page.wait_for_selector('#onmill .m3d[data-m3d-state="ready"]')
+            self.assertLessEqual(page.locator('.m3d canvas').count(), 1)
+            self.assertLessEqual(page.evaluate('window.frames3d.size'), 2)
+            page.click('#onmill [data-m3d-act="play"]')
+            page.wait_for_timeout(120)
+            self.assertEqual(page.evaluate('window.frames3d.size'), 0)
+            page.click('#onmill [data-m3d-act="play"]')
+            if i < 9:
+                page.click('.rb-back')
+                page.wait_for_selector('.progress')
+        self.assertLessEqual(page.evaluate('window.gl.size'), max(made, 2))
+        self.assert_clean()
+
+
+def bpl_stage_names(store, rid):
+    return [s['name'] for s in store.stage(store.get(rid))['list']]

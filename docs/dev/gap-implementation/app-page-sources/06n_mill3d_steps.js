@@ -11,7 +11,7 @@
     if (!V3.on || !M.mill_places) { return ''; }
     var w = m3dWords();
     return '<div class="m3dcols m3dq-cols"><div class="m3d m3dq' + (V3.shut ? ' shut' : '') + '" data-m3d="' + step + '" data-m3d-state="loading" role="group" aria-label="The mill in 3D with what you entered">' +
-      '<div class="m3dq-head"><h3>' + esc(w.card) + '</h3><button type="button" class="btn link" data-m3dq-fold="1" aria-expanded="' + (V3.shut ? 'false' : 'true') + '">' + esc(V3.shut ? w.open : w.hide) + '</button></div>' +
+      '<div class="m3dq-head"><h3>' + esc(w.card) + '</h3><div class="m3d-places" role="group" aria-label="Places on the mill"></div><button type="button" class="btn link" data-m3dq-fold="1" aria-expanded="' + (V3.shut ? 'false' : 'true') + '">' + esc(V3.shut ? w.open : w.hide) + '</button></div>' +
       '<div class="m3dq-body"><div class="m3d-grid">' + m3dStage(null) + '<div class="m3d-side" id="m3d-side">' + m3dqSide(step) + '</div></div>' + m3dHonest() + '</div></div><div class="m3dform">';
   }
   document.addEventListener('click', function (e) {
@@ -98,7 +98,16 @@
       ['Thickness', gauges ? gauges + ', too thin to draw' : 'not entered'],
       i.unwind ? ['Unwind', coil(i.unwind)] : null, i.rewind ? ['Rewind', coil(i.rewind)] : null]);
   }
-  function m3dqSide(step) { return '<p class="small soft" data-m3dq-said="1">' + esc(m3dWords().entered) + '</p>' + (step === 'see' ? m3dqSideSee() : m3dqSideRolling()); }
+  function m3dqSide(step) { return m3dqSideSel(step) + '<p class="small soft" data-m3dq-said="1">' + esc(m3dWords().entered) + '</p>' + (step === 'see' ? m3dqSideSee() : m3dqSideRolling()); }
+
+  // the place chosen, on top of the panel: with the links to its questions when it was chosen in the view
+  function m3dqSideSel(step) {
+    var p = V3.mode === step && V3.sel ? m3dPlace(V3.sel) : null, es = V3.entries;
+    if (!p) { return ''; }
+    return '<div class="m3dq-sel"><h3>' + esc(p.label) + '</h3>' + (V3.from === 'form' ? (p.help ? '<p class="small">' + esc(p.help) + '</p>' : '') :
+      es.length ? '<p class="small"><strong>Its questions</strong> in this step:</p><ul class="m3d-go">' + es.map(function (e, i) { return '<li><button type="button" class="btn link" data-m3d-go="' + i + '">' + esc(e.title) + '</button></li>'; }).join('') + '</ul>' :
+        '<p class="small soft">No question of this place is shown in this step.</p>') + '</div>';
+  }
 
   // ------------------------------------------------------------------ the question lights its place
   function m3dqPlaces(node) {
@@ -110,22 +119,60 @@
     var at = mp.step_questions[id] || [mp.target_questions[id] || mp.questions[id] || (det && mp.groups[det.getAttribute('data-group')]) || mp.off.id];
     return {id: id, at: at.filter(function (p) { return p !== mp.off.id; })};
   }
+  // the same with "Not on the mill" as a place of its own, for what is under a node of the form: a
+  // question, or the title of a fold (the place most of its questions have)
+  function m3dqOf(q) { var x = m3dqPlaces(q); return !x.id ? null : {id: x.id, at: x.at.length ? x.at : [M.mill_places.off.id]}; }
+  function m3dqAt1(n) {
+    var q = m3dqAsk(n), sum = !q && n.closest('summary'), p;
+    if (q) { return m3dqOf(q); }
+    p = sum && m3dMost(sum.parentNode, function (x) { var o = m3dqOf(x); return o ? o.at[0] : M.mill_places.off.id; });
+    return p ? {id: '', at: [p]} : null;
+  }
+  // the questions of a place in the form as drawn now, from the top
+  function m3dqEntries(place) {
+    var out = [], seen = {};
+    app.querySelectorAll('.m3dform .q[data-q],.m3dform .picks').forEach(function (n) {
+      var o = m3dqOf(n); if (!o || seen[o.id] || o.at.indexOf(place) < 0) { return; }
+      seen[o.id] = true; out.push({node: n, first: n, title: qWord(Q[o.id]), n: 1, key: false});
+    });
+    return out;
+  }
+  // the tags: only the places this step asks about
+  function m3dqTagsHtml() {
+    var mp = M.mill_places, have = {};
+    app.querySelectorAll('.m3dform .q[data-q],.m3dform .picks').forEach(function (n) { var o = m3dqOf(n); if (o) { o.at.forEach(function (p) { have[p] = true; }); } });
+    return mp.places.concat([mp.off]).filter(function (p) { return have[p.id]; }).map(function (p) {
+      var on = V3.sel === p.id;
+      return '<button type="button" class="m3d-pl' + (on ? ' on' : '') + '" data-m3d-place="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(p.label) + '</button>';
+    }).join('');
+  }
+  function m3dqPaint() {
+    var s = V3.slot, side = s && s.querySelector('#m3d-side'), pl = s && s.querySelector('.m3d-places'), h = m3dqSide(V3.mode);
+    if (side && side.innerHTML !== h) { side.innerHTML = h; }
+    if (pl) { m3dPutTags(pl, m3dqTagsHtml()); }
+  }
   function m3dqAsk(n) { var q = n && n.closest && n.closest('.m3dform .q[data-q],.m3dform .picks'); return q && app.contains(q) ? q : null; }
-  function m3dqNow() { return m3dqPlaces(V3.over && app.contains(V3.over) ? V3.over : m3dqAsk(document.activeElement)); }
+  // the question under the pointer, else the one with the focus, else the place chosen
+  function m3dqNow() {
+    var n = m3dqPlaces(V3.over && app.contains(V3.over) ? V3.over : m3dqAsk(document.activeElement));
+    return n.id || !V3.sel ? n : {id: '', at: V3.sel === M.mill_places.off.id ? [] : [V3.sel].concat(V3.selAlso)};
+  }
   function m3dqLive() { var s = V3.on && V3.slot; return s && (V3.mode === 'see' || V3.mode === 'rolling') && app.contains(s) && s.getAttribute('data-m3d-state') === 'ready' ? s : null; }
   function m3dqLight() {
     var s = m3dqLive(); if (!s) { return; }
     var n = m3dqNow(), was = s.getAttribute('data-m3dq-for'), at = n.at.join(' ');
     s.setAttribute('data-m3dq-for', n.id); s.setAttribute('data-m3dq-places', at);
-    if (was === n.id || [V3.hi].concat(V3.also).filter(Boolean).join(' ') === at) { return; }
+    if ((was === n.id && n.id) || [V3.hi].concat(V3.also).filter(Boolean).join(' ') === at) { return; }
     V3.hi = n.at[0] || null; V3.also = n.at.slice(1); s.setAttribute('data-m3d-place', V3.hi || '');
     m3dColours(); m3dDraw();
   }
   // the last of the two counts: a question reached with Tab wins over a pointer that rests on another
   // (the browser sends a mouseover without a move when the page scrolls or is redrawn under it)
   var m3dqSpot = '';
-  document.addEventListener('focusin', function () { V3.over = null; if (m3dqLive()) { m3dqLight(); } });
-  document.addEventListener('focusout', function () { if (m3dqLive()) { setTimeout(m3dqLight, 0); } });
+  // lit where the focus stops (m3dAsked, which also marks the tag), not at every field passed with Tab
+  document.addEventListener('focusin', function () { V3.over = null; });
+  var m3dqOutT = null;
+  document.addEventListener('focusout', function () { if (m3dqLive()) { clearTimeout(m3dqOutT); m3dqOutT = setTimeout(m3dqLight, 170); } });
   document.addEventListener('mouseover', function (e) {
     var spot = e.clientX + ' ' + e.clientY, still = spot === m3dqSpot; m3dqSpot = spot;
     if (still || !m3dqLive()) { return; }
@@ -133,13 +180,13 @@
     if (q !== V3.over) { V3.over = q; m3dqLight(); }
   });
   function m3dqMounted(slot) {
+    if (V3.from === 'view') { V3.entries = m3dqEntries(V3.sel); m3dMarkForm(); }
     var see = V3.mode === 'see', d = V3.dims, n = m3dqNow(), what = see ? m3dqWhat() : null;
     var bands = see && !isSetup() && faultKind() === 'bands' && val('orientation') === 'longitudinal' ? m3dqBandsMm() : [], bw = m3dqVal('band_width');
     m3dShow(slot, {place: n.at[0], also: n.at.slice(1), seen: what, tags: see ? [] : m3dqTags(),
       bands: bands.map(function (mm) { return {x_m: d.L / 2 + d.zo - d.W / 2 + mm / 1000, width_m: isNum(bw) ? bw / 1000 : null}; }),
       data: {'data-m3dq-for': n.id, 'data-m3dq-places': n.at.join(' '), 'data-m3dq-width': String(Math.round(d.W * 1000)), 'data-m3dq-coils': Math.round(d.Ru * 2000) + ' ' + Math.round(d.Rr * 2000)}});
-    var side = slot.querySelector('#m3d-side'), h = m3dqSide(V3.mode);
-    if (side.innerHTML !== h) { side.innerHTML = h; }
+    m3dqPaint();
   }
   // an answer changed (typed, chosen or placed on a drawing): the picture follows shortly after
   var m3dqWait = null;

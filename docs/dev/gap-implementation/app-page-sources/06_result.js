@@ -1,8 +1,8 @@
   // ------------------------------------------------------------------ running view
   // interface review package 3 (finding 4): the expected time from the app's own records of
   // earlier runs (sent by the server), a bar of the time gone against it that never fills before
-  // the run ends, no step list (the server does not know which step the engine is in), what a
-  // quick run leaves out behind one fold
+  // the run ends, what a quick run leaves out behind one fold; the steps
+  // of the run only with the 3D view on (06o_mill3d_run.js)
   // what a run that comes from another is: the same inputs run again ('rerun'), the answers
   // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
   // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
@@ -31,7 +31,7 @@
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
     var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
-    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+    app.innerHTML = '<div class="wrap"><section class="card running' + m3dwClass(st) + '">' + m3dwOpen(st) + '<div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
       '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
@@ -43,7 +43,7 @@
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
       (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div>' + m3dwClose(st) + '</section></div>';
     updateRunning(st);
   }
   // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
@@ -69,6 +69,7 @@
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
     var t = document.getElementById('run-title');
     if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+    m3dwTick(st);                         // issue 97: the steps and the mill running, only with the 3D view on
   }
 
   // the count of what a quick run leaves out: the run's own list when the server sent it (the

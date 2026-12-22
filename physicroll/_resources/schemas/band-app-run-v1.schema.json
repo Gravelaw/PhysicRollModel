@@ -179,6 +179,47 @@
         }
       }
     },
+    "stage": {
+      "description": "The stages of a waiting or running run, in order, and the index of the one the calculation is in (null while the run waits); null for a run without stages.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "list"
+      ],
+      "properties": {
+        "index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
     "sensitivity_runs": {
       "type": "array",
       "items": {
@@ -234,13 +275,23 @@
       },
       "then": {
         "required": [
-          "estimate"
+          "estimate",
+          "stage"
         ]
       },
       "else": {
         "not": {
-          "required": [
-            "estimate"
+          "anyOf": [
+            {
+              "required": [
+                "estimate"
+              ]
+            },
+            {
+              "required": [
+                "stage"
+              ]
+            }
           ]
         }
       }

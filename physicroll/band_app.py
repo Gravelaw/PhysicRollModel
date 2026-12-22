@@ -31,8 +31,8 @@ Routes (all JSON unless stated):
   GET  /api/runs                 the list for the "previous runs" drawer: the newest 100 runs
                                  (``?limit=`` up to 1000) and ``total`` (SPEC28 package 4)
   GET  /api/runs/<id>            status, elapsed seconds, the expected time while it waits or
-                                 runs (from the app's own earlier runs), and the plain summary
-                                 when done
+                                 runs (from the app's own earlier runs), its stages with the one
+                                 the engine is in (``stage``), and the plain summary when done
   GET  /api/runs/<id>/{answers.json,case.json,result.json,report.html}
   GET  /api/runs/<id>/reopen     starting point and answers to change this run's inputs
                                  (a named starting point, or {"run": id}: the run's own case)
@@ -113,6 +113,7 @@ from . import band_diagnosis as bd
 from . import band_plain as bpl
 from . import band_products as bprod
 from . import band_sheet as bsheet
+from . import run_stage
 from .__main__ import _save_complete
 from .app_name import APP_LINE, APP_NAME, APP_SENTENCE, APP_SUBTITLE
 from .band_app_assets import APP_CSS, APP_JS, page_html
@@ -176,6 +177,7 @@ OPEN_FOLDER_FAILED_TEXT = 'The folder could not be opened. It is here: {folder}'
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
           'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
+STAGE_IDS = ('inputs', 'gap', 'width', 'scores', 'report')     # what ``run_stage`` calls them
 # SPEC28 5.1: a script error of the page. Only these keys, each of this type and length; the
 # report never carries an answer (the page sends none, and an unknown key is refused)
 CLIENT_ERROR_MAX_BYTES = 4096
@@ -292,6 +294,21 @@ def way_in_of(answers):
     return w
 
 
+def run_stages(meta):
+    """[(id, name)] of the stages a run goes through, in order; [] for a kind of fault answered
+    from the published rules (it takes no time)."""
+    if meta.get('way_in') == 'setup':
+        out = (list(zip(bpl.SENSITIVITY_STAGE_IDS, bpl.SENSITIVITY_STAGES))
+               if meta.get('kind') == 'sensitivity' else
+               list(zip(bpl.SETUP_STAGE_IDS, bpl.SETUP_STAGES)))
+        if meta.get('recipe'):
+            out.insert(1, bpl.RECIPE_STAGE)
+        if meta.get('along_coil'):
+            out.append(bpl.ALONG_COIL_STAGE)
+        return out
+    return [] if meta.get('fault_kind') else list(zip(STAGE_IDS, STAGES))
+
+
 def engine_version():
     try:
         from importlib.metadata import version
@@ -356,6 +373,7 @@ class RunStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
         self.runs = {}
+        self.stage_of = {}               # run id -> index of the stage the engine is in
         self.skipped = 0
         # SPEC28 4.3: the last start request ids with the run each started; one start at a time
         self.requests = OrderedDict()
@@ -804,6 +822,26 @@ class RunStore:
         ids = [i for _, i in waiting]
         return ids.index(run_id) + 1 if run_id in ids else None
 
+    # ------------------------------------------------------------------ the stage of a run
+    def _reached(self, run_id, stage):
+        """The engine is at ``stage`` of the run (issue 97; kept in memory only). A stage never
+        goes back; one that is not in the run's list is ignored."""
+        with self.lock:
+            ids = [i for i, _ in run_stages(self.runs.get(run_id) or {})]
+            if stage in ids and ids.index(stage) >= self.stage_of.get(run_id, 0):
+                self.stage_of[run_id] = ids.index(stage)
+
+    def stage(self, meta):
+        """The stages of a waiting or running run and the index of the one the engine said it is
+        in (None while the run waits); None for a run without stages."""
+        names = run_stages(meta)
+        if not names:
+            return None
+        with self.lock:
+            at = self.stage_of.get(meta['id'], 0)
+        return {'index': at if meta['status'] == 'running' else None,
+                'list': [{'id': i, 'name': n} for i, n in names]}
+
     # ------------------------------------------------------------------ worker
     def _work(self):
         while not self.stopping.is_set():
@@ -818,6 +856,8 @@ class RunStore:
                 self._fail(run_id, {'text': error_text(INTERNAL_ERROR_TEXT, self.desktop),
                                     'question': None, 'step': None})
             finally:
+                with self.lock:
+                    self.stage_of.pop(run_id, None)
                 self.queue.task_done()
 
     def _fail(self, run_id, error):
@@ -853,7 +893,9 @@ class RunStore:
         t_engine = time.monotonic()
         try:
             # SPEC24 package 10: a set-up check runs on the engine's set-up path
-            result = self.engine(engine_case, path='setup') if setup else self.engine(engine_case)
+            with run_stage.listening(lambda stage: self._reached(run_id, stage)):
+                result = (self.engine(engine_case, path='setup') if setup
+                          else self.engine(engine_case))
             engine_s = time.monotonic() - t_engine
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             self.log_exception()
@@ -862,6 +904,7 @@ class RunStore:
                                         + err['text'], 'question': err['question'],
                                 'step': err['step']})
             return
+        self._reached(run_id, 'report')
         # the engine result and the engineering report are kept whatever happens next
         self._write(run_id, 'result.json', bd.result_json(result))
         report_ok = True
@@ -1368,6 +1411,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             out = {'run': meta, 'queue_position': store.queue_position(run_id)}
             if meta['status'] in ('queued', 'running'):
                 out['estimate'] = store.estimate(meta)
+                out['stage'] = store.stage(meta)
             # the second step of a set-up check ("What moves it") started from this run: the
             # result shows it as computed (or in progress) and links to it, never offers it again
             out['sensitivity_runs'] = store.children(run_id, 'sensitivity')
