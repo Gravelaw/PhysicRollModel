@@ -737,7 +737,12 @@ before).
   1,009 mm. Your spacing lies in between: partly matches." Such a match counts a little; only the
   spacing with the model's slip itself counts in full, and a spacing outside both ends (3 % for
   rolls, 5 % for the drive) speaks against the cause. More than one cause can match partly on the
-  same spacing; a roll change tells them apart (register L-BITE-19). A result made with flat rolls (no ground camber entered) says so once in the
+  same spacing; a roll change tells them apart (register L-BITE-19). Where the work roll and the
+  backup roll have the same score, the one that needs fewer marks per turn is listed first and says
+  so under its row: "Listed before the mark on a backup roll, which has the same score: it needs one
+  mark per turn, the other three." The scores stay equal, and the backup roll is not ruled out; see
+  whether the marks go after a work-roll change. The report carries the same sentence. (Sorted by
+  open questions, the list has another order and the sentence is left out.) A result made with flat rolls (no ground camber entered) says so once in the
   notes of the set-up table, "Made with flat rolls (no ground camber entered)"; its tooltip
   (hover, tap or Tab) is short: "No ground camber is entered, so the rolls are taken as ground
   flat. A camber changes the bending, the roll kiss and the flatness more than most inputs:

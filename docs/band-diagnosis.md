@@ -3618,6 +3618,18 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   and `signatures.observations` lists `slip_range_matches`. A supplied bite and every bite
   without the flag give the results of before, byte for byte. At a slip of 0.5 or more the
   sharp match stays at zero slip (section below) and the range runs to the model's slip.
+- **Equal scores: fewer marks per turn first (issue 100, register L-BITE-19).** The order of the
+  hypotheses is: not contradicted first, the higher score first, then by id. Where the work-roll
+  and the backup-roll marks have an equal score and the spacing item of both supports, the one
+  with the smaller `mark_count_used` takes the first of the places the two hold
+  (`band_diagnosis._fewer_marks_first`); a hypothesis without a count keeps its place, and equal
+  counts keep the order by id. Order and `rank` only: no score, standing or weight changes. What
+  reads the order follows it (the leading list, the strip map, the next measurements). The
+  hypothesis placed first carries `order_tie_break` (its count, the other hypothesis and its
+  count); page and report turn it into one sentence. Reason: published backup-roll marks are one
+  damaged place (one per turn) or a chatter or grinding pattern (12 to 240 per turn, printing at
+  10 to 40 mm); a few evenly spaced marks per turn is neither, one per work-roll turn is the
+  standard fault. It is this tool's own choice and does not rule the backup roll out.
 - **Band-risk stripes of the v1 coolant screen.** Only `BLOCKED_NOZZLE` stripes and interior
   `UNCOVERED` zones count; the regular overlap alternation of a healthy header does not.
   Without a `width_model`, the lengthwise nozzle hypothesis uses these stripes **as

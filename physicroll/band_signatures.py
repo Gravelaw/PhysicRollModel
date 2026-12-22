@@ -699,6 +699,22 @@ def _part_words(part):
     return f'the bearing {":".join(bits[:-1])} ({_BEARING_WORDS[bits[-1]]}{side})'
 
 
+_COUNT_WORDS = ('one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight')
+_MARK_CAUSES = {'work_roll_borne_marks': 'the mark on a work roll',
+                'backup_roll_borne_marks': 'the mark on a backup roll'}
+
+
+def tie_break_words(tb):
+    """One sentence on why a cause is listed before another with the same score (issue 100:
+    ``order_tie_break`` of a hypothesis), '' without one."""
+    if not tb:
+        return ''
+    n, m = (_COUNT_WORDS[int(x) - 1] if x == int(x) and 1 <= x <= 8 else f'{x:.4g}'
+            for x in (tb['marks_per_turn'], tb['before_marks_per_turn']))
+    return (f'Listed before {_MARK_CAUSES[tb["before"]]}, which has the same score: it needs {n} '
+            f'mark{"" if n == "one" else "s"} per turn, the other {m}.')
+
+
 def slip_range_words(sr):
     """The sentences of an evidence item's ``slip_range`` (page and report): ``seen``, ``model``
     (the spacing without slip, the slip, the spacing with it, how the observation lies) and

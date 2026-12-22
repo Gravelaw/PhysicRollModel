@@ -3017,6 +3017,36 @@ def score_evidence(evidence):
     return t, score, standing
 
 
+def _marks_per_turn(h):
+    """Marks per roll turn with which the mark-spacing evidence of a roll-mark cause explains
+    the spacing; None where the cause has no such count or its spacing does not fit."""
+    if not any(e['verdict'] == 'SUPPORTS' and e['criterion'].startswith('pitch = pi*D')
+               for e in h.get('evidence') or ()):
+        return None
+    return (h.get('model_prediction') or {}).get('mark_count_used')
+
+
+def _fewer_marks_first(hyps):
+    """Issue 100 (item 14, the owner's decision): of causes with an equal score, one that
+    explains the spacing with fewer marks per turn is listed first. Order only. The causes with
+    a count share the places they hold in the usual order; a cause without one keeps its place.
+    The first cause placed by the rule carries ``order_tie_break``."""
+    groups = {}
+    for i, h in enumerate(hyps):
+        if _marks_per_turn(h) is not None:
+            groups.setdefault((h['standing'] == 'CONTRADICTED', h['score']), []).append(i)
+    for places in groups.values():
+        rows = sorted((hyps[i] for i in places), key=_marks_per_turn)       # stable
+        for i, h in zip(places, rows):
+            hyps[i] = h
+        first = rows[0]
+        after = next((h for h in rows if _marks_per_turn(h) > _marks_per_turn(first)), None)
+        if after is not None:
+            first['order_tie_break'] = {
+                'marks_per_turn': _marks_per_turn(first), 'before': after['id'],
+                'before_marks_per_turn': _marks_per_turn(after)}
+
+
 def rank_hypotheses(hyps):
     """Apply standings (incl. CONSISTENT_LEADING) and rank in place; returns leading ids.
 
@@ -3024,6 +3054,9 @@ def rank_hypotheses(hyps):
     can only be CONSISTENT_LEADING if at least one SUPPORTS item comes from a plant
     observation. Without it, model-only evidence (e.g. the speed margin, strong support on
     its own) made the chatter hypothesis 'leading' for a case with no observation at all.
+
+    Order: not contradicted first, the higher score first, then fewer marks per turn first
+    (``_fewer_marks_first``), else by id.
     """
     alive = [h for h in hyps if h['standing'] != 'CONTRADICTED']
     top = max((h['score'] for h in alive), default=None)
@@ -3034,6 +3067,7 @@ def rank_hypotheses(hyps):
                 h['standing'] = 'CONSISTENT_LEADING'
                 leading.append(h['id'])
     hyps.sort(key=lambda h: (h['standing'] == 'CONTRADICTED', -h['score'], h['id']))
+    _fewer_marks_first(hyps)
     for i, h in enumerate(hyps, 1):
         h['rank'] = i
     return [h['id'] for h in hyps if h['standing'] == 'CONSISTENT_LEADING']

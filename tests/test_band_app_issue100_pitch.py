@@ -5,10 +5,11 @@ use the forward slip"). A spacing then fits a turning part anywhere between no s
 with less weight than a spacing at the one expected value (``band_signatures.spacing_fit``). With a
 slip that is trusted nothing changes: compared with evidence stored from the code before.
 """
-from concurrent.futures import ProcessPoolExecutor
 import copy
+import gzip
 import json
 import math
+import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -39,6 +40,11 @@ RUNS = {'848': (0.03, 848, 848), '848 at 0.02': (0.02, 848, 848), '848 at 0.01':
         '1100': (0.03, 1100, 1100), 'mixed': (0.03, 950, 1009)}
 
 
+NO_RULE = ' without the tie-break'
+TIE = ('Listed before the mark on a backup roll, which has the same score: it needs one mark per '
+       'turn, the other three.')
+
+
 def reviewer_case(friction, *spacings_mm):
     """The reviewer's case: 30 um foil on the typical mill, 270 mm work roll."""
     c = case_of('foil_mill')
@@ -52,6 +58,8 @@ def reviewer_case(friction, *spacings_mm):
 
 def _run(item):
     name, args = item
+    if name.endswith(NO_RULE):              # the order as it was, for the comparison of scores
+        bd._fewer_marks_first = lambda hyps: None
     return name, json.loads(bd.result_json(bd.diagnose(reviewer_case(*args))))
 
 
@@ -233,12 +241,15 @@ class TheTable(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
-            cls.r = dict(pool.map(_run, RUNS.items()))
+        # one process per run, so that a run without the tie-break leaves no trace in another
+        todo = {**RUNS, **{k + NO_RULE: RUNS[k] for k in ('848', '933', '1100')}}
+        with multiprocessing.get_context('spawn').Pool(
+                min(4, os.cpu_count() or 1), maxtasksperchild=1) as pool:
+            cls.r = dict(pool.map(_run, list(todo.items()), chunksize=1))
         cls.s = {k: bpl.plain_summary(r) for k, r in cls.r.items()}
 
     def test_the_outcomes(self):
-        want = {'848': (4, 2, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 5, 'CONTRADICTS', 'moderate'),
+        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 5, 'CONTRADICTS', 'moderate'),
                 '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (6, 1, 'SUPPORTS', 'strong'),
                 '933': (4, 2, 'SUPPORTS', 'weak'), '800': (1, 5, 'CONTRADICTS', 'moderate'),
                 '1100': (1, 5, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
@@ -252,9 +263,37 @@ class TheTable(unittest.TestCase):
         self.assertAlmostEqual(r['bite']['forward_slip_fraction'], F, places=3)
         self.assertEqual(hyp(r, WORK)['standing'], 'CONSISTENT_LEADING')
         # three marks per turn of the 750 mm backup roll lie in their range too: a tie, said in
-        # the register (L-BITE-19)
-        self.assertEqual(hyp(r, BACKUP)['standing'], 'CONSISTENT_LEADING')
+        # the register (L-BITE-19); the roll that needs one mark is listed first
+        h = hyp(r, BACKUP)
+        self.assertEqual((h['standing'], h['score'], h['rank']), ('CONSISTENT_LEADING', 4, 2))
+        self.assertEqual(r['hypotheses'][0]['id'], WORK)
+        self.assertEqual(r['hypotheses'][0]['order_tie_break'], {
+            'marks_per_turn': 1, 'before': BACKUP, 'before_marks_per_turn': 3})
+        self.assertNotIn('order_tie_break', h)
+        self.assertEqual(r['leading_hypotheses'], [WORK, BACKUP])
         self.assertEqual(hyp(r, ORDER)['rank'], 3)
+
+    def test_the_tie_break_changes_no_score(self):
+        for name in ('848', '933', '1100'):
+            a, b = self.r[name]['hypotheses'], self.r[name + NO_RULE]['hypotheses']
+            with self.subTest(run=name):
+                self.assertEqual(len(a), 20)
+                self.assertEqual(*({h['id']: (h['score'], h['standing'], h['tallies'])
+                                    for h in x} for x in (a, b)))
+                same = [h['id'] for h in a] == [h['id'] for h in b]
+                self.assertEqual(same, name != '848')
+                self.assertEqual(any('order_tie_break' in h for h in a), name == '848')
+
+    def test_the_sentence_on_the_page_and_in_the_report(self):
+        causes = self.s['848']['causes']
+        self.assertEqual((causes[0]['id'], causes[0]['tie_break_words']), (WORK, TIE))
+        self.assertFalse(any('tie_break_words' in c for c in causes[1:]))
+        self.assertNotRegex(TIE, RAW)
+        html = brep.render_band_report(self.r['848'])
+        self.assertEqual(html.count(TIE), 2)            # the leading list and the table
+        for name in ('933', '1009'):
+            self.assertFalse(any('tie_break_words' in c for c in self.s[name]['causes']))
+            self.assertNotIn('Listed before', brep.render_band_report(self.r[name]))
 
     def test_the_slip_below_the_mark_is_judged_as_before(self):
         for name in ('848 at 0.02', '848 at 0.01'):
@@ -310,6 +349,60 @@ class TheTable(unittest.TestCase):
                       '%, not reliable at this thickness) it would be 1,009 mm. Your spacings lie in '
                       'between: partly matches.', html)
         self.assertIn('between no slip and the model&#x27;s slip: work_roll_1x', html)
+
+
+def row(hid, score, count=None, fits=True, standing='CONSISTENT'):
+    e = {'criterion': 'pitch = pi*D(1+f)/n', 'verdict': 'SUPPORTS' if fits else 'CONTRADICTS'}
+    return {'id': hid, 'score': score, 'standing': standing, 'evidence': [e] if count else [],
+            'tallies': {'observation_supports': 1},
+            'model_prediction': {'mark_count_used': count} if count else {}}
+
+
+class FewerMarksFirst(unittest.TestCase):
+    def order(self, *rows):
+        hyps = list(rows)
+        bd.rank_hypotheses(hyps)
+        self.assertEqual([h['rank'] for h in hyps], list(range(1, len(hyps) + 1)))
+        return ([h['id'] for h in hyps],
+                [bs.tie_break_words(h.get('order_tie_break')) for h in hyps])
+
+    def test_fewer_marks_first(self):
+        self.assertEqual(self.order(row(BACKUP, 4, 3), row(WORK, 4, 1)),
+                         ([WORK, BACKUP], [TIE, '']))
+        ids, words = self.order(row(WORK, 4, 3), row(BACKUP, 4, 1))
+        self.assertEqual(ids, [BACKUP, WORK])
+        self.assertEqual(words[0], TIE.replace('a backup roll', 'a work roll'))
+        ids, words = self.order(row(BACKUP, 4, 120.5), row(WORK, 4, 2))
+        self.assertIn('it needs two marks per turn, the other 120.5.', words[0])
+
+    def test_the_order_of_before(self):
+        for rows in ((row(BACKUP, 4, 2), row(WORK, 4, 2)),              # equal counts
+                     (row(BACKUP, 5, 3), row(WORK, 4, 1)),              # not a tie
+                     (row(BACKUP, 4, 3), row(WORK, 4, 1, fits=False)),  # explains nothing
+                     (row(BACKUP, 4, 3), row(WORK, 4))):                # no count
+            self.assertEqual(self.order(*rows), ([BACKUP, WORK], ['', '']))
+
+    def test_a_cause_without_a_count_keeps_its_place(self):
+        self.assertEqual(self.order(row(WORK, 4, 1), row(ORDER, 4), row(BACKUP, 4, 3))[0],
+                         [WORK, ORDER, BACKUP])
+
+    def test_the_committed_results_keep_their_order(self):
+        paths = sorted((ROOT / 'artifacts' / 'band_diagnosis').glob('*-demo.result.json'))
+        self.assertEqual(len(paths), 11)
+        found = [json.loads(p.read_text(encoding='utf-8')) for p in paths]
+        with gzip.open(ROOT / 'tests/fixtures/roll_set/two-backup-rolls.result.json.gz') as f:
+            found.append(json.load(f))
+        ties = 0
+        for r in found:
+            hyps = copy.deepcopy(r['hypotheses'])
+            bd.rank_hypotheses(hyps)
+            self.assertEqual(hyps, r['hypotheses'])
+            ties += sum(a['score'] == b['score'] for a, b in zip(hyps, hyps[1:]))
+        self.assertGreater(ties, 12)
+        # equal scores without a count: by id, as before
+        self.assertEqual([h['id'] for h in found[-1]['hypotheses'] if h['score'] == 1],
+                         ['herringbone_lubricant_film_breakdown',
+                          'torsional_or_low_frequency_drive_vibration'])
 
 
 class TrustedSlipUnchanged(unittest.TestCase):

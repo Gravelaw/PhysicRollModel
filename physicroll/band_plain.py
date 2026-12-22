@@ -8397,6 +8397,9 @@ def _cause(h, edge_m=None):
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
+            # issue 100: why it is listed before a cause with the same score (only then)
+            **({'tie_break_words': bsig.tie_break_words(h['order_tie_break'])}
+               if h.get('order_tie_break') else {}),
             'fits_because': [_evidence_item(e, edge_m, pred) for e in ev
                              if e['verdict'] == 'SUPPORTS'],
             'speaks_against': [_evidence_item(e, edge_m, pred) for e in ev

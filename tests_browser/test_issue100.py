@@ -211,6 +211,23 @@ class MarkSpacing(BrowserCase):
                               '(19 %, not reliable at this thickness) it would be 1,009 mm.', text)
                 self.assertIn(words, text)
                 self.assertEqual(self.sideways_overflow(page), 0)
+                said = page.locator('.result .tiebreak')
+                if mm == 848:           # the backup roll has the same score with three marks
+                    self.assertEqual(page.locator('.result .bar').first.get_attribute(
+                        'data-cause'), 'work_roll_borne_marks')
+                    self.assertEqual(said.count(), 1)
+                    self.assertTrue(said.is_visible())
+                    self.assertEqual(said.inner_text(), 'Listed before the mark on a backup roll, '
+                                     'which has the same score: it needs one mark per turn, the '
+                                     'other three.')
+                    page.click('.result [data-cause="work_roll_borne_marks"]')      # folded
+                    page.wait_for_selector(self.ROW, state='detached')
+                    page.locator('.result .bars').first.evaluate(TOP)
+                    self.screenshot(page, 'i100-pitch-848-tiebreak', full_page=False)
+                    page.click('.result [data-cause="work_roll_borne_marks"]')
+                    page.wait_for_selector(self.ROW)
+                else:
+                    self.assertEqual(said.count(), 0)
                 page.locator('.result [data-cause="work_roll_borne_marks"]').evaluate(TOP)
                 self.screenshot(page, f'i100-pitch-{mm}', full_page=False)
 

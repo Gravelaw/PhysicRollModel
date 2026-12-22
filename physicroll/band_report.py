@@ -523,6 +523,12 @@ def _slip_range_p(e):
     return f'<br>{_e(w["seen"])} {_e(w["model"])}'
 
 
+def _tie_break_p(h):
+    """Issue 100: why a cause is listed before another with the same score, or ''."""
+    t = bsig.tie_break_words(h.get('order_tie_break'))
+    return f'<br><span class="small">{_e(t)}</span>' if t else ''
+
+
 def _hypothesis_rows(result, family=None):
     """Hypothesis table; with ``family`` (v2) a family column, observed family first."""
     out = []
@@ -550,7 +556,7 @@ def _hypothesis_rows(result, family=None):
                f'{_e("; ".join(h["computed_lever_directions"]))}</p>'
                if h.get('computed_lever_directions') else '')
             + '</details>')
-        row = [str(h['rank']), f'<code>{_e(h["id"])}</code>{details}',
+        row = [str(h['rank']), f'<code>{_e(h["id"])}</code>{_tie_break_p(h)}{details}',
                _standing_badge(h['standing']), str(h['score']),
                f'{t["support_points"]} / {t["contradiction_points"]}']
         if family is not None:
@@ -8837,7 +8843,7 @@ def _lead_block(r, extra=''):
     lead = [h for h in r['hypotheses'] if h['standing'] == 'CONSISTENT_LEADING']
     if lead:
         items = ''.join(f'<li><strong>{_e(h["title"])}</strong> (<code>{_e(h["id"])}</code>): '
-                        f'{_e(_reason(h))}</li>' for h in lead)
+                        f'{_e(_reason(h))}{_tie_break_p(h)}</li>' for h in lead)
         return (f'<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'
                 f'<ul>{items}</ul>{extra}</div>')
     return ('<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'

@@ -236,6 +236,7 @@ width:100%;text-align:left;border:1px solid transparent;border-radius:6px;backgr
 .bar[aria-expanded=true]{border-color:var(--ink);background:var(--panel)}
 .bar .pic svg{width:58px;height:39px;display:block}
 .bar .nm{min-width:0}
+.tiebreak{margin:0 0 .4rem;padding-left:74px}
 .bar .nm b{display:block;font-weight:600;line-height:1.25}
 .bar .score{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .track{position:relative;height:22px}
@@ -3482,6 +3483,8 @@ APP_JS = r''''use strict';
         '<span class="track"><span class="zero" style="left:' + z + '%"></span>' + oldMark +
         '<span class="fill ' + SCLASS[c.standing] + '" data-left="' + end.left + '" data-width="' + end.width + '" style="left:' + start.left + '%;width:' + start.width + '%"></span></span>' +
         '<span class="score num">' + c.score + (opts.old && old[id] && old[id].score !== c.score ? '<br><span class="small soft">was ' + old[id].score + '</span>' : '') + '</span></button>';
+      // issue 100: why it is listed before a cause with the same score; not in another order
+      if (c.tie_break_words && !opts.compact && !opts.reordered) { h += '<p class="small soft tiebreak">' + esc(c.tie_break_words) + '</p>'; }
       if (S.openCause === id && !opts.compact) { h += causeDetail(c); }
       h += '</div>';
     });
@@ -3915,7 +3918,7 @@ APP_JS = r''''use strict';
     TBL.shortlist = {draw: function () { var x = shortlistBlock(sum, shortIds); return x; }, after: function () { animateBars(); },
       copy: function (el) { shortlistCopy(sum, shortlistState(sum, shortIds), el); },
       say: function () { var s2 = shortlistState(sum, shortIds); return s2.ids.length + ' causes shown' + (s2.srt ? ', ' + SORT_WORDS[s2.srt] : '') + '.'; }};
-    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
+    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary, reordered: sl.srt === 'open'}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
   }
 
   function animateBars() {
@@ -6234,7 +6237,7 @@ APP_JS = r''''use strict';
   }
   function shortlistCopy(sum, s, el) {
     var lines = ['The shortlist: ' + sum.case_name, 'A shortlist from a screening model that has not been compared with plant data, not a finding.'];
-    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score); });
+    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score + (c.tie_break_words && s.srt !== 'open' ? '. ' + c.tie_break_words : '')); });
     copyText(lines.join('\n') + '\n', el, 'the shortlist');
   }
   function notesState(sum) {
