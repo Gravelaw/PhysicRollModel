@@ -7589,6 +7589,12 @@ the strip exit speed: the difference is the forward slip, a few per cent here). 
 they are not a check of the tool's speed results. `python -m physicroll.benchmarks --json` gives
 every row's values (`points`) and the law fits (`law_fit`); `tests/test_benchmarks_boe20.py`.
 
+Apart from these benchmarks, `python -m physicroll.published_check` runs a set of published cases
+as published: measured passes on other mills, and faults whose cause was confirmed. The outcomes,
+misses included, are in [Published cases](validation/published-cases.md); the data are in
+`physicroll/published_cases.py`, pinned by `tests/test_published_cases.py`. Nothing in the engine
+was set from them, and a hit there raises no trust level (L-DATA-17).
+
 `BT-V3-EQ29` evaluates the regime boundary `h_0c = 12*R*r^0.5*mu^1.24*(Y_s/E_R*)^0.76` (eq. 29
 [FT]): 36.24 um for the BT-V1 mill (entry 20 um below it; the project's regime is `foil`) and
 51.25 um for the Fig. 1 case (entry 140 um above it; regime `conventional`), verdict
