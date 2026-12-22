@@ -1,12 +1,22 @@
 name: Windows installer, built and smoke-tested
 description: >-
   SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build), wrapped in the
-  Inno Setup per-user installer, installed, smoke-tested (S1 to S11) and uninstalled. The steps
+  Inno Setup per-user installer, installed, smoke-tested (S1 to S11) and uninstalled, then
+  installed over the published version of the earlier name (U1 to U7). The steps
   the three jobs of .github/workflows/windows-app.yml share, moved here unchanged. The calling
   job runs actions/checkout and actions/setup-python (3.12) first and sets the job env
   BAND_BUILD_COMMIT (the commit the build names) and PYTHONUTF8. The values later steps need stay
   in GITHUB_ENV, as before (BUILD_PY, APP_VERSION, FILE_VERSION, SETUP_NAME, BUILD_SECONDS,
   ISCC, INSTALLER_PATH), and are also the outputs below. Sizes and times are in the job summary.
+
+inputs:
+  upgrade-check:
+    description: >-
+      the update from the published 0.3.0rc1 (packaging/windows/smoke_upgrade.py, U1 to U7):
+      required (a release), best-effort (the same, but when the published installer cannot be
+      downloaded the stage is "not run", with a warning, and does not fail the job) or off
+    required: false
+    default: best-effort
 
 outputs:
   build_py:
@@ -144,4 +154,15 @@ runs:
       run: |
         New-Item -ItemType Directory -Force build\smoke | Out-Null
         python packaging/windows/smoke_installed.py --installer "build\installer\$env:SETUP_NAME.exe" --update-installer "build\update-test\$env:SETUP_NAME-s11.exe" --out build\smoke --build-seconds $env:BUILD_SECONDS 2>&1 | Tee-Object -FilePath build\smoke\smoke-output.txt
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+    # after the first smoke test, which leaves no version installed; it cleans up after itself
+    - name: Smoke test of the update from the published 0.3.0rc1 (U1 to U7)
+      if: inputs.upgrade-check != 'off'
+      env:
+        UPGRADE_CHECK: ${{ inputs.upgrade-check }}
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force build\smoke\upgrade | Out-Null
+        python packaging/windows/smoke_upgrade.py --installer "build\installer\$env:SETUP_NAME.exe" --version $env:APP_VERSION --mode $env:UPGRADE_CHECK --out build\smoke\upgrade 2>&1 | Tee-Object -FilePath build\smoke\upgrade\upgrade-output.txt
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
