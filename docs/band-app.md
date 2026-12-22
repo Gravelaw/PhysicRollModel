@@ -123,6 +123,11 @@ phone or a touch screen every button, link button, chip, tab, fold heading and c
 least 32 by 32 pixels to tap (the main buttons 44 pixels high); a tap close to a chart point
 picks the nearest point.
 
+The page is laid out for a laptop. Up to a window 1366 pixels wide it looks as in the pictures of
+this guide; on a wider window the page grows with it (up to about 1880 pixels), so tables, charts
+and the shortlist use the room while paragraphs keep a readable line length, and the top bar lines
+up with the page.
+
 **What do you want to solve?** The first screen asks one question, with two cards and nothing
 else to fill in: **Find causes of bands or marks on the strip** ("Tell us what you see: bands, marks,
 holes or edge faults. The tool shortlists the causes that fit and what to check next.") opens step 2.1 below, unchanged; **Check

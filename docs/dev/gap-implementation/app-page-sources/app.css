@@ -1122,3 +1122,39 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .faultrows .fstand.k-outside{color:var(--out);background:var(--out-bg)}
 .fchecks{margin:.3rem 0 0;padding-left:1.4rem}
 .fchecks li{margin:.2rem 0}
+/* issue 96: the laptop view for variable resolution. Up to 1366 px wide nothing changes. Wider,
+   the content column grows with the window (1180 px at 1366, about 1600 at 1920, at most 1880);
+   the top bar and the run bar line up with it (on the front screen and the input steps the column
+   stops at 1120 and 1600 px); tables, charts and the shortlist bars take the room (the bars and
+   drawings up to a calm width), running text keeps a readable line length; from 1600 px "Take it with you" sits beside
+   "How far to trust this"; from 2200 px the type is one step larger. Screen only: print as before */
+@media screen and (min-width:1367px){
+:root{--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1880px);--measure:42em}
+:root:has(#app .inputgrid){--col:clamp(1180px,calc(1180px + (100vw - 1366px) * .75),1600px)}
+:root:has(#app .front){--col:clamp(900px,calc(900px + (100vw - 1366px) * .4),1120px)}
+.wrap,.front{max-width:var(--col)}
+.topbar,.runbar{padding-left:max(16px,calc((100% - var(--col)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--col)) / 2 + 16px))}
+.connbar p,.errbar p{max-width:calc(var(--col) - 32px)}
+.appfoot{max-width:var(--col)}
+/* running text: a readable line, never the whole column */
+.wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
+.acdet>summary .act,.evid,.flags{max-width:var(--measure)}
+.wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
+/* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
+.inputgrid{grid-template-columns:minmax(0,1fr) clamp(300px,calc(300px + (100vw - 1366px) * .12),380px)}
+.wrap :is(.drawing,.fig)>svg[viewBox]{max-width:1112px}
+.checklist{max-width:62rem}
+.picks{max-width:56rem}
+/* the shortlist: a wider name column; the charts take the room */
+.bar,.axis{grid-template-columns:58px minmax(0,18rem) minmax(0,1fr) 3rem}
+.bars,.axis{max-width:84rem}
+.ecfig{max-width:none}
+}
+@media screen and (min-width:1600px){
+.wrap.result{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:16px;align-items:start}
+.wrap.result>*{grid-column:1/-1}
+.wrap.result>details.more{margin:0 0 16px}
+.wrap.result>#trust:has(+section.card.noprint){grid-column:1}
+.wrap.result>#trust+section.card.noprint{grid-column:2}
+}
+@media screen and (min-width:2200px){html{font-size:17px}body{font-size:17px}}
