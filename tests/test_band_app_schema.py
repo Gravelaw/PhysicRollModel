@@ -39,7 +39,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
 REVISIONS = {'summary': 10, 'meta': 5, 'check': 5, 'run': 4, 'runs': 3, 'delete': 1,
-             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 1,
+             'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 2,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
 #                                                           package 10: summary, meta;

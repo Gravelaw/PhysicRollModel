@@ -141,10 +141,39 @@ class Routes(unittest.TestCase):
         self.assertEqual(out['error']['text'], bs.TOO_LARGE_TEXT)
         st, out = self.client.json('POST', '/api/sheet/read', {'file': 'eA=='}, token='stale')
         self.assertEqual(st, 403)
+        # macros are no longer a reason to refuse (owner's word of 2026-12-22): the fixture, a
+        # data sheet saved macro-enabled, is read and the review notes it (see the next test)
         macro = (Path(__file__).parent / 'fixtures' / 'sheets' / 'synthetic_macro.xlsm')
         st, out = self.read(macro.read_bytes())
-        self.assertEqual(st, 400)
-        self.assertIn('holds macros', out['error']['text'])
+        self.assertEqual(st, 200)
+        self.assertEqual(out['note'], bs.MACRO_NOTE)
+
+    def test_a_macro_enabled_data_sheet_is_read(self):
+        """Owner's word of 2026-12-22: the app's own workbook saved macro-enabled (.xlsm) must
+        upload. The values are read as from the plain workbook and the review says that the
+        macros were not run; the plain workbook has no such note."""
+        import io
+        import zipfile
+        resp, data = self.make('xlsx')
+        self.assertEqual(resp.status, 200)
+        st, plain = self.read(data)
+        self.assertEqual(st, 200)
+        self.assertEqual(plain['note'], '')
+        src = zipfile.ZipFile(io.BytesIO(data))
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+            for n in src.namelist():
+                part = src.read(n)
+                if n == '[Content_Types].xml':
+                    self.assertIn(b'sheet.main+xml', part)
+                    part = part.replace(b'sheet.main+xml', b'sheet.macroEnabled.main+xml')
+                z.writestr(n, part)
+            z.writestr('xl/vbaProject.bin', b'\xd0\xcf\x11\xe0 never read')
+        st, out = self.read(buf.getvalue())
+        self.assertEqual(st, 200)
+        self.assertEqual(out['note'], bs.MACRO_NOTE)
+        self.assertEqual(out['counts'], plain['counts'])
+        self.assertEqual(out['accepted'], plain['accepted'])
 
     def test_largest_file_fits_the_body_limit(self):
         b64 = len(base64.b64encode(b'x' * bs.MAX_FILE_BYTES))

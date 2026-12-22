@@ -1356,7 +1356,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
 - **A data sheet is data** (`POST /api/sheet/make`, `POST /api/sheet/read`; the same checks:
   address, origin, token, JSON only; the file travels in base64 inside the JSON body, never with
   its name). Nothing in a sheet is evaluated: a formula is not read and its stored result is
-  ignored; a workbook with macros is refused whole; external links and any part the reader does
+  ignored; a workbook with macros (.xlsm) is read for its cell values only, its macro part is
+  never opened or run, and the review says so; external links and any part the reader does
   not need are never opened; every part is refused if it holds a document type declaration
   (`<!DOCTYPE`), before it is parsed. A workbook is refused above 50 parts, above 20 MB unpacked
   in all, above 5 MB for one part, or when a part expands more than a hundredfold; at most 3 000

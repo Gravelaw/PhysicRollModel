@@ -474,14 +474,23 @@ def good_parts():
 class Refusals(unittest.TestCase):
     """7b.4: a file is data. Each rule refuses, with its words."""
 
-    def test_macro_workbooks_refused_whole(self):
-        with self.assertRaisesRegex(bs.SheetError, 'holds macros'):
-            bs.read((FIXTURES / 'synthetic_macro.xlsm').read_bytes())
+    def test_macro_workbooks_are_read_for_their_values_only(self):
+        """Owner's word of 2026-12-22: a filled sheet saved macro-enabled (.xlsm) must upload.
+        The reader takes the cell values as from a plain workbook, never opens the macro part,
+        and says so in a note; a plain workbook carries no note."""
+        plain = bs.read(zipped(good_parts()))
+        self.assertNotIn('note', plain)
         parts = good_parts()
         parts['[Content_Types].xml'] = parts['[Content_Types].xml'].replace(
             b'sheet.main+xml', b'sheet.macroEnabled.main+xml')
-        with self.assertRaisesRegex(bs.SheetError, 'holds macros'):
-            bs.read(zipped(parts))
+        parts['xl/vbaProject.bin'] = b'\xd0\xcf\x11\xe0 not read by the app'
+        out = bs.read(zipped(parts))
+        self.assertEqual(out['note'], bs.MACRO_NOTE)
+        self.assertIn('ran nothing', bs.MACRO_NOTE)
+        self.assertEqual(out['rows'], plain['rows'])
+        # the committed fixture, a data sheet saved macro-enabled, is read the same way
+        other = bs.read((FIXTURES / 'synthetic_macro.xlsm').read_bytes())
+        self.assertEqual(other['note'], bs.MACRO_NOTE)
 
     def test_doctype_refused_before_parsing(self):
         with self.assertRaisesRegex(bs.SheetError, 'document type declaration'):

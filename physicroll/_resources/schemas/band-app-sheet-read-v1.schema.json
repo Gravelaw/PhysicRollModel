@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/physicroll/band-app-sheet-read-v1.schema.json",
   "title": "Band app read a data sheet (POST /api/sheet/read)",
-  "description": "The answer to reading a filled data sheet (SPEC28 package 7b, POST /api/sheet/read): the review of every value read, each with its status and reason in plain words (accepted; needs a look: out of range, not understood, unit does not match; not used: not asked with your other answers, unknown id, not for this way in); empty values are counted. Nothing is applied by this call: the page applies the accepted values after the person presses Apply. A refusal: 400 (not a data sheet, another format, a refused file, a bad request), 413 (too large), 403 (wrong host, origin or token). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the items.",
-  "x-schema-revision": 1,
+  "description": "The answer to reading a filled data sheet (SPEC28 package 7b, POST /api/sheet/read): the review of every value read, each with its status and reason in plain words (accepted; needs a look: out of range, not understood, unit does not match; not used: not asked with your other answers, unknown id, not for this way in); empty values are counted; note (revision 2): a sentence about the file itself, today that a macro-enabled workbook was read for its values only and nothing in it was run. Nothing is applied by this call: the page applies the accepted values after the person presses Apply. A refusal: 400 (not a data sheet, another format, a refused file, a bad request), 413 (too large), 403 (wrong host, origin or token). Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the items.",
+  "x-schema-revision": 2,
   "oneOf": [
     {
       "type": "object",
@@ -66,6 +66,9 @@
             "string",
             "null"
           ]
+        },
+        "note": {
+          "type": "string"
         },
         "case_name": {
           "type": [

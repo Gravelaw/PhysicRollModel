@@ -83,8 +83,10 @@ UNUSED = ('hidden', 'unknown_id', 'not_for_way')
 OTHER_FORMAT_TEXT = 'This sheet was made by another version of the tool; get a new sheet.'
 NOT_A_SHEET_TEXT = ('This file is not a data sheet of this app. Choose the Excel workbook or '
                     'the JSON file you got with "Get a data sheet".')
-MACRO_TEXT = ('This workbook holds macros, so the app does not open it. Save it as a plain Excel '
-              'workbook (.xlsx) and choose it again.')
+# a macro-enabled workbook (.xlsm) is read like any other: only the cell values of the known
+# columns, never the macro part (owner's word of 2026-12-22: a filled sheet saved by an Excel
+# that saves macro-enabled by default must still upload); the review says so
+MACRO_NOTE = 'This workbook holds macros. The app read only the values and ran nothing.'
 TOO_LARGE_TEXT = 'A data sheet is normally far smaller: check that you chose the right file.'
 
 
@@ -1096,9 +1098,6 @@ def _open_zip(data):
                          'far fewer. The app does not open it.')
     total = 0
     for i in infos:
-        low = i.filename.lower()
-        if 'vbaproject' in low or low.endswith('.bin'):
-            raise SheetError(MACRO_TEXT)
         if i.flag_bits & 0x1:
             raise SheetError('This workbook is protected with a password; save it without one.')
         if i.file_size > ZIP_MAX_PART:
@@ -1146,10 +1145,10 @@ def read_xlsx(data):
     if '[Content_Types].xml' not in names or 'xl/workbook.xml' not in names:
         raise SheetError(NOT_A_SHEET_TEXT)
     ct = _check_xml('[Content_Types].xml', _part(z, '[Content_Types].xml'))
-    for el in ct.iter():
-        if 'macroenabled' in (el.get('ContentType') or '').lower() or \
-                'vba' in (el.get('ContentType') or '').lower():
-            raise SheetError(MACRO_TEXT)
+    # macros are never read or run; their presence is only noted (MACRO_NOTE)
+    macros = any('vbaproject' in n.lower() or n.lower().endswith('.bin') for n in names) or any(
+        'macroenabled' in (el.get('ContentType') or '').lower()
+        or 'vba' in (el.get('ContentType') or '').lower() for el in ct.iter())
     wb = _check_xml('xl/workbook.xml', _part(z, 'xl/workbook.xml'))
     rels = {}
     if 'xl/_rels/workbook.xml.rels' in names:
@@ -1193,7 +1192,10 @@ def read_xlsx(data):
                 cells[col] = _cell(c, shared, dates)
             table.append(cells)
         rows.extend(_rows_of(table))
-    return {'form': 'xlsx', 'rows': rows}
+    out = {'form': 'xlsx', 'rows': rows}
+    if macros:
+        out['note'] = MACRO_NOTE
+    return out
 
 
 def _cell(c, shared, dates):
@@ -1710,7 +1712,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
                       'way_in': (head.get('sheet_way_in') or {}).get('value') or '',
                       'preset': (head.get('sheet_start') or {}).get('value') or '',
                       'product': (head.get('sheet_product') or {}).get('value') or ''},
-            'made_for': made_for, 'case_name': case_name,
+            'made_for': made_for, 'case_name': case_name, 'note': read_out.get('note') or '',
             'counts': {'read': len(acc) + len(look) + len(unused), 'accepted': len(acc),
                        'look': len(look), 'unused': len(unused), 'empty': empty},
             'accepted': acc, 'look': look, 'unused': unused}
