@@ -294,6 +294,9 @@ class Question:
     kind_words: tuple = ()
     # rank 8: ((fault kind, field name, label), ...), a list's column in that kind's words
     kind_fields: tuple = ()
+    # issue 101: ((fault kind, question id, values), ...): for that kind of fault, shown only when
+    # that answer is one of the values (None: not answered)
+    kind_show: tuple = ()
 
     def validate(self):
         if not re.fullmatch(r'[a-z][a-z0-9_]*', self.id):
@@ -346,9 +349,13 @@ class Question:
                    if any(self.id in b for b in FAULT_KIND_BORROWS.values()) else {}),
                 'kind_words': {k: {'wording': w, 'help': h, **self._field_words(k)}
                                for k, w, h in self.kind_words},
+                **({'kind_show': {k: {'question': q, 'values': list(vs)}
+                                  for k, q, vs in self.kind_show}} if self.kind_show else {}),
                 # rank 8: the headings over the kinds of fault ("What kind of fault is it?")
                 **({'choice_groups': [{'title': t, 'values': list(vs)}
-                                      for t, vs in bfault.KIND_GROUPS]}
+                                      for t, vs in bfault.KIND_GROUPS],
+                    # issue 101: the plant's words beside a kind; the pointer to another kind
+                    'choice_also': dict(bfault.KIND_ALSO), 'kind_routes': kind_routes()}
                    if self.id == 'fault_kind' else {})}
 
     def field_label(self, f, kind):
@@ -458,19 +465,24 @@ FAULT_GROUP = 'The fault'
 FAULT_KIND_GROUPS = {'holes': 'Holes', 'edge': 'Edge faults', 'coil': 'A badly wound coil',
                      'thickness': 'Thickness that varies', 'scratch': 'Scratches or rub marks',
                      'spots': 'Spots, dirt or stains', 'wrinkle': 'Wrinkles or creases',
-                     'matt_side': 'Matt side of doubled foil', 'after_anneal': 'After annealing'}
-FAULT_KINDS_REUSED = {'pitch_observations': ('bands', 'holes', 'thickness', 'scratch'),
-                      'gone_after_wr_change': ('bands', 'holes'),
+                     'matt_side': 'Matt side of doubled foil', 'after_anneal': 'After annealing',
+                     'stuck_laps': 'Laps that stick before annealing'}
+FAULT_KINDS_REUSED = {'pitch_observations': ('bands', 'holes', 'thickness', 'scratch', 'spots'),
+                      'gone_after_wr_change': ('bands', 'holes', 'scratch', 'spots'),
                       'worse_at_thinner_gauge': ('bands', 'holes'),
                       'only_after_release': ('bands', 'edge'),
                       'worse_at_higher_speed': ('bands', 'coil'),
-                      'ironing_roll': ('bands', 'coil', 'wrinkle', 'after_anneal'),
+                      'ironing_roll': ('bands', 'coil', 'wrinkle', 'after_anneal', 'stuck_laps'),
                       'first_seen': ('bands', 'scratch'),
                       'wiper_cleaning': ('bands', 'spots'),
                       'faces': ('bands', 'spots'),
                       'changes_with_tension': ('bands', 'wrinkle'),
                       'worse_outer_wraps': ('bands', 'wrinkle'),
-                      'tracks_speed': ('bands', 'matt_side')}
+                      'tracks_speed': ('bands', 'matt_side', 'spots')}
+# issue 101: spots that shine have their own questions; the wipers and the faces tell nothing there
+BRIGHT_ONLY = (('spots', 'spot_look', ('bright_spots',)),)
+NOT_BRIGHT = (('spots', 'spot_look', (None,) + tuple(v for v, _ in bfault.SPOT_LOOKS
+                                                     if v != 'bright_spots')),)
 OBSERVATION_QUESTIONS = (
     _obs('fault_kind', bfault.KIND_KEY, 'choice', 'What kind of fault is it?',
          'Bands, stripes and repeating marks go to the band questions. Every other kind has a few '
@@ -529,6 +541,7 @@ OBSERVATION_QUESTIONS = (
          'Did the bands change or go after the roll wipers were cleaned?',
          'Clean the wipers and watch the bands. "No" means they stayed.',
          ask_first=True, family='foil', group='Foil',
+         kind_show=NOT_BRIGHT,
          kind_words=(('spots', 'Did it change or go after the roll wipers were cleaned?',
                       'Clean the wipers and look again. "No" means it stayed.'),)),
     _obs('tracks_speed', 'tracks_speed_changes', 'yesno',
@@ -536,7 +549,10 @@ OBSERVATION_QUESTIONS = (
          'Note what the bands do during a speed change. "No" means they ignore it.',
          ask_first=True, family='foil', group='Foil',
          kind_words=(('matt_side', 'Does the fault change when the mill speed changes?',
-                      'Compare the matt side at two speeds of the doubled pass.'),)),
+                      'Compare the matt side at two speeds of the doubled pass.'),
+                     ('spots', 'Do the bright spots change when the mill speed changes?',
+                      'Compare samples rolled at two speeds.')),
+         kind_show=BRIGHT_ONLY),
     # ---- transverse, ask first (section 5.2)
     _obs('pitch_observations', 'pitch_observations', 'list',
          'At what speed was the strip rolled, and how far apart are the marks along it?',
@@ -561,7 +577,12 @@ OBSERVATION_QUESTIONS = (
                       'and how far apart are the marks along it?',
                       'Measure from one mark to the next along the strip. Leave it empty if it '
                       'does not repeat. The tool compares it with the rolls under "Your '
-                      'mill".')),
+                      'mill".'),
+                     ('spots', 'If the spots repeat, at what speed was the strip rolled, and '
+                      'how far apart are they along it?',
+                      'Measure from one spot to the next along the strip. Leave it empty if they '
+                      'do not repeat. The tool compares it with the rolls under "Your mill".')),
+         kind_show=BRIGHT_ONLY,
          kind_fields=(('thickness', 'pitch_m', 'Repeat length'),)),
     _obs('gauge_variation', 'gauge_variation_detected', 'yesno',
          'Does the exit thickness gauge show a repeating thickness change at the mark '
@@ -571,7 +592,13 @@ OBSERVATION_QUESTIONS = (
     _obs('gone_after_wr_change', 'disappears_after_work_roll_change', 'yesno',
          'Did the marks disappear after a work-roll change?', 'From a roll-change test.', ask_first=True, family='transverse', group='The marks',
          kind_words=(('holes', 'Did the holes disappear after a work-roll change?',
-                      'From a roll-change test.'),)),
+                      'From a roll-change test.'),
+                     ('scratch', 'Did the marks go away after a work-roll change?',
+                      'Look at the first coil after the change. "No" means they stayed or came '
+                      'back at once.'),
+                     ('spots', 'Did the spots go away after a work-roll change?',
+                      'Look at the first coil after the change.')),
+         kind_show=BRIGHT_ONLY),
     _obs('gone_after_bur_change', 'disappears_after_backup_roll_change', 'yesno',
          'Did the marks or bands disappear after a backup-roll change?', 'From a roll-change test.', ask_first=True, group='The marks'),
     _obs('faces', 'faces', 'choice', 'Are the marks on both strip faces or only one?',
@@ -579,7 +606,8 @@ OBSERVATION_QUESTIONS = (
          choices=_choices(FACES_VALUES, FACES_WORDS), ask_first=True, family='transverse',
          group='The marks',
          kind_words=(('spots', 'Is it on both strip faces or only one?',
-                      'Look at the top and bottom faces of the same sample.'),)),
+                      'Look at the top and bottom faces of the same sample.'),),
+         kind_show=NOT_BRIGHT),
     # ---- more details
     _obs('band_width', 'band_width_m', 'number', 'How wide is one band across the strip?',
          'Typical width of one band.', unit='mm', family='lengthwise', hi_si=10.0),
@@ -618,7 +646,10 @@ OBSERVATION_QUESTIONS = (
                       'changed?', 'Change the ironing-roll pressure alone.'),
                      ('after_anneal', 'Does the fault change when the ironing-roll pressure is '
                       'changed?', 'Compare coils wound at two pressures and annealed '
-                      'together.'))),
+                      'together.'),
+                     ('stuck_laps', 'Does the sticking change when the ironing-roll pressure is '
+                      'changed?', 'The ironing roll presses on the coil as it winds. Change its '
+                      'pressure alone.'))),
     _obs('air_blowoff', 'changes_with_exit_air_blowoff', 'yesno',
          'Do the bands change when the exit air blow-off is reduced or redirected?',
          'Change the blow-off alone.', family='foil'),
@@ -675,7 +706,7 @@ FAULT_KIND_QUESTIONS = (
          'Lay the two sheets of the doubled pass on each other and compare.', group='Holes',
          show_if=('doubled', (True,))),
     _obs('edge_fault_type', 'edge_fault_type', 'choice',
-         'Which is it: cracks, burr, or a raised edge on the coil?',
+         'Which edge fault is it?',
          'Pick the one you see most.', choices=bfault.EDGE_TYPES, group='Edge faults'),
     _obs('edge_sides', 'edge_fault_sides', 'choice', 'On one edge or both?',
          'Look at both edges of the same coil.', choices=bfault.EDGE_SIDES, group='Edge faults'),
@@ -702,7 +733,9 @@ FAULT_KIND_QUESTIONS = (
          'Look at the coil end, or note how much strip is left when it appears.',
          group='A badly wound coil',
          kind_words=(('scratch', 'Are the marks mostly near the core of the coil?',
-                      'Note how much strip is left on the coil when they appear.'),)),
+                      'Note how much strip is left on the coil when they appear.'),
+                     ('stuck_laps', 'Is it worse near the core of the coil?',
+                      'Note how much strip is left on the coil where the laps stick.'))),
     _obs('thickness_pattern', 'thickness_pattern', 'choice',
          'How does the thickness vary along the coil?', 'From the exit gauge trace.',
          choices=bfault.THICKNESS_PATTERNS, group='Thickness that varies'),
@@ -719,7 +752,9 @@ FAULT_KIND_QUESTIONS = (
     _obs('mirror_image', 'mirror_image_facing_lap', 'yesno',
          'Is there a mirror image on the facing lap?',
          'Unwind one lap and compare the two faces that touched.',
-         group='Scratches or rub marks'),
+         group='Scratches or rub marks', kind_show=BRIGHT_ONLY,
+         kind_words=(('stuck_laps', 'Do the two faces that stuck show matching marks?',
+                      'Pull the laps apart and compare the two faces.'),)),
     _obs('ladder_inside', 'ladder_inside_scratch', 'yesno',
          'Is there a ladder pattern inside the scratch?',
          'Fine greyish white rungs across the groove, under a magnifier.',
@@ -733,10 +768,12 @@ FAULT_KIND_QUESTIONS = (
     _obs('under_drip', 'under_drip_point', 'yesno',
          'Is it at one place across the width, under something above the strip?',
          'For example the gauge head, the mill housing or a pipe.',
-         group='Spots, dirt or stains',
+         group='Spots, dirt or stains', kind_show=NOT_BRIGHT,
          kind_words=(('after_anneal', 'Is it under a known drip?',
                       'A place across the width where oil or water drips on the strip in the '
-                      'mill or on the slitter.'),)),
+                      'mill or on the slitter.'),
+                     ('stuck_laps', 'Is it under a known drip?',
+                      'A place across the width where oil drips on the strip in the mill.'))),
     _obs('follows_mother', 'follows_mother_coil', 'yesno',
          'Does it follow the mother coil?',
          'It is there again in the next pass, or on the next coil of the same cast.',
@@ -763,7 +800,8 @@ FAULT_KIND_QUESTIONS = (
     _obs('follows_oil_applicator', 'follows_doubling_oil_applicator', 'yesno',
          'Does it follow the pattern of the doubling-oil applicator?',
          'Compare its places across the width with the nozzles or the roll that put the oil on.',
-         group='Matt side of doubled foil'),
+         group='Matt side of doubled foil',
+         kind_show=(('stuck_laps', 'stuck_what', ('pack_sheets',)),)),
     _obs('anneal_look', 'anneal_look', 'choice', 'What do you see after annealing?',
          'Pick the one you see most.', choices=bfault.ANNEAL_LOOKS, group='After annealing'),
     _obs('anneal_place', 'anneal_place', 'choice', 'Where across the width?',
@@ -771,7 +809,32 @@ FAULT_KIND_QUESTIONS = (
          choices=bfault.ANNEAL_PLACES, group='After annealing'),
     _obs('coil_tightness', 'coil_tightness', 'choice', 'How was the coil wound?',
          'Compare it with coils of the same foil that had no fault.',
-         choices=bfault.COIL_TIGHTNESS, group='After annealing'),
+         choices=bfault.COIL_TIGHTNESS, group='After annealing',
+         kind_words=(('stuck_laps', 'How was the coil wound?',
+                      'Compare it with coils of the same foil that did not stick.'),)),
+    # issue 101: line marks, bright spots, laps that stick before annealing
+    _obs('line_felt', 'line_felt', 'yesno', 'Can you feel it with a fingernail?',
+         'Draw a fingernail across the mark on a clean sample.', group='Scratches or rub marks'),
+    _obs('line_edge_fixed', 'line_edge_fixed', 'yesno',
+         'Is it at the same distance from the edge on every coil?',
+         'Measure from the strip edge on several coils.', group='Scratches or rub marks',
+         show_if=('scratch_look', ('continuous_line',))),
+    _obs('spot_is_dent', 'spot_is_dent', 'yesno', 'Under a magnifier, is it a smooth dent?',
+         'A dent is a hollow; a rubbed or printed place is flat.', group='Spots, dirt or stains',
+         kind_show=BRIGHT_ONLY),
+    _obs('warm_oil', 'worse_with_warm_oil', 'yesno', 'Are there more when the oil runs warmer?',
+         'Compare the log of the oil temperature with the count of spots.',
+         group='Spots, dirt or stains', kind_show=BRIGHT_ONLY),
+    _obs('stuck_what', 'stuck_what', 'choice', 'What sticks together?',
+         'Laps stick at the next unwinding; a doubled pack sticks at the separator.',
+         choices=bfault.STUCK_WHAT, group='Laps that stick before annealing',
+         show_if=('doubled', (True,))),
+    _obs('stuck_where', 'stuck_where', 'choice', 'Where across the width do they stick?',
+         'Unwind slowly and mark the places. Pick the one you see most.',
+         choices=bfault.STUCK_WHERE, group='Laps that stick before annealing'),
+    _obs('parts_cleanly', 'parts_cleanly_when_slow', 'yesno',
+         'Do they part cleanly when pulled slowly?', 'Pull them apart by hand and look for torn '
+         'metal.', group='Laps that stick before annealing'),
 )
 FAULT_KIND_IDS = tuple(q.id for q in FAULT_KIND_QUESTIONS)
 # the kinds' questions before "Before it started", which stays the end of step 1
@@ -792,21 +855,38 @@ FAULT_KIND_ORDER = {'holes': ('pitch_observations', 'gone_after_wr_change', 'par
                              'followed_stop', 'near_core'),
                     'thickness': ('thickness_pattern', 'repeat_changes', 'pitch_observations',
                                   'in_entry_trace', 'followed_stop'),
-                    'scratch': ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside',
-                                'near_core', 'pitch_observations'),
-                    'spots': ('spot_look', 'wipes_off', 'under_drip', 'wiper_cleaning', 'faces',
+                    'scratch': ('line_felt', 'scratch_look', 'line_edge_fixed',
+                                'gone_after_wr_change', 'first_seen', 'mirror_image',
+                                'ladder_inside', 'near_core', 'pitch_observations'),
+                    'spots': ('spot_look', 'spot_is_dent', 'wipes_off', 'under_drip',
+                              'wiper_cleaning', 'faces', 'pitch_observations',
+                              'gone_after_wr_change', 'mirror_image', 'tracks_speed', 'warm_oil',
                               'follows_mother'),
                     'wrinkle': ('fold_direction', 'fold_ironed', 'changes_with_tension',
                                 'ironing_roll', 'worse_outer_wraps', 'only_after_anneal'),
                     'matt_side': ('matt_look', 'matt_both_sheets', 'follows_oil_applicator',
                                   'tracks_speed', 'follows_mother'),
                     'after_anneal': ('anneal_look', 'anneal_place', 'coil_tightness',
-                                     'under_drip', 'ironing_roll')}
+                                     'under_drip', 'ironing_roll'),
+                    'stuck_laps': ('stuck_what', 'stuck_where', 'parts_cleanly', 'under_drip',
+                                   'mirror_image', 'coil_tightness', 'ironing_roll', 'near_core',
+                                   'follows_oil_applicator')}
 
 
 # issue 100: questions of another step a kind also asks in step 1 (one stored answer), with their
 # place among the kind's own: "doubled" decides whether two causes of holes can apply at all
-FAULT_KIND_BORROWS = {'holes': {'doubled': 4.5}}
+# (issue 101: and whether a cause of irregular thickness or of laps that stick can)
+FAULT_KIND_BORROWS = {'holes': {'doubled': 4.5}, 'thickness': {'doubled': 4.5},
+                      'stuck_laps': {'doubled': -0.5}}
+
+
+def kind_routes():
+    """``bfault.ROUTES`` for the page: per kind, the questions and answers that point to another
+    kind's questions, the sentence and the button (issue 101)."""
+    of = {q.key: q.id for q in OBSERVATION_QUESTIONS}
+    return {k: {'to': to, 'text': text, 'button': button,
+                'when': [{'question': of[f'observation.{key}'], 'value': v} for key, v in conds]}
+            for k, (to, conds, text, button) in bfault.ROUTES.items()}
 
 
 def fault_kinds_of(q):
@@ -4023,6 +4103,8 @@ def _hidden_in_form(q, eff, origins, way, which=HIDDEN_ALL):
             return True
         if q.id in FAULT_KIND_IDS and q.show_if and eff(q.show_if[0]) not in q.show_if[1]:
             return True
+        if any(k == eff('fault_kind') and eff(dep) not in vs for k, dep, vs in q.kind_show):
+            return True
     if way != 'setup' and q.id in SETUP_ONLY_IDS:
         return HIDDEN_SETUP in which
     if q.show_rule and HIDDEN_PRODUCT in which:
@@ -6863,6 +6945,85 @@ NEXT_CHECK_MAP = (
     ('Log the coil temperature', ['strip_entry_temperature']),
 )
 
+# issue 88: the checks as the first screen shows them: verb first, one action, at most 16 words,
+# the same measurement as the cause's own confirming test or the engine's line, whose full text
+# stays in ``next_checks``. By cause id, and by the key phrase of a line that is no cause's own
+SHORT_CHECKS = {
+    'third_octave_self_excited_chatter':
+        'Measure the mark spacing at two steady speeds: see whether it scales with speed.',
+    'fifth_octave_roll_stack_resonance': 'Log chock accelerometers during a speed ramp.',
+    'work_roll_borne_marks':
+        'Compare the mark spacing with one turn of the work roll.',
+    'backup_roll_borne_marks': 'Inspect the backup-roll barrel.',
+    'order_locked_drive_or_bearing_excitation':
+        'Log chock accelerometers in a speed ramp: look for a line at a fixed order.',
+    'torsional_or_low_frequency_drive_vibration':
+        'Log motor torque and tension: look for a 5-30 Hz component.',
+    'coil_or_mandrel_locked_marks':
+        'Measure the mark spacing at the start and end of the coil.',
+    'yield_point_bending_marks':
+        'Test the incoming strip in tension for a yield-point plateau.',
+    'herringbone_lubricant_film_breakdown': 'Look at the shape of the marks: is it a chevron?',
+    'skidding_loss_of_forward_slip':
+        'Measure forward slip from the roll and strip speed sensors.',
+    'nozzle_thermal_stripe':
+        'Check the spray footprint of the header with pattern paper or water.',
+    'cooling_zone_switching_transient':
+        'Log the coolant valve states against the shapemeter zones and the band times.',
+    'roll_surface_band': 'Inspect the work-roll surface at the band positions.',
+    'grinding_feed_marks':
+        'Compare the band spacing with the grinder traverse per revolution.',
+    'incoming_ridge_coil_buildup':
+        'Scan the profile of the incoming coil and of the wound coil.',
+    'tension_troughs_or_creases': 'Vary the span tension and watch the bands.',
+    'profile_flatness_mismatch': 'Measure the entry and exit profiles.',
+    'heat_streak_or_film_variation':
+        'Compare when the band appears with oil temperature and speed.',
+    'oil_carryover_drips_or_stain': 'Anneal a sample and look for stain.',
+    'foil_tension_lines':
+        'Raise the exit tension in steps: note where the lines vanish.',
+}
+SHORT_LINES = (
+    ('two clearly different steady speeds',
+     'Measure the mark spacing at two steady speeds at least 20 % apart.'),
+    ('exit thickness gauge / X-ray',
+     'Check the exit gauge trace for a thickness variation at the mark frequency.'),
+    ('both strip faces', 'Record whether the marks are on both strip faces or only one.'),
+    ('roll-change test',
+     'Note whether the marks go after a work-roll change and after a backup-roll change.'),
+    ('mark orientation', 'Record the direction of the marks.'),
+    ('three consecutive coils',
+     'Map the band positions across the width on three consecutive coils.'),
+    ('band positions move after a work-roll change',
+     'Note whether the band positions move after a work-roll change.'),
+    ('coolant valve states',
+     'Log the coolant valve states against the shapemeter zones and the band times.'),
+    ('Spray footprint check',
+     'Check the spray footprint of the header with pattern paper or water.'),
+    ('outside-profile scan', 'Scan the profile of the incoming coil and of the wound coil.'),
+    ('span tension', 'Vary the span tension and note whether the bands change.'),
+    ('Anneal a sample', 'Anneal a sample to check for stain.'),
+    ('Step the exit tension', 'Step the exit tension and note whether the bands fade.'),
+    ('ironing-roll pressure', 'Change the ironing-roll pressure, per side, on its own.'),
+    ('Clean the roll wipers', 'Clean the roll wipers and note whether the bands change.'),
+    ('mill speed changes',
+     'Note whether the bands appear, move or fade when the mill speed changes.'),
+    ('wider coil followed a narrower one',
+     'Record whether the bands started when a wider coil followed a narrower one.'),
+    ('online shapemeter flatness',
+     'Compare the online shapemeter flatness with the sag of a sample laid flat.'),
+    ('Log the coil temperature', 'Log the coil temperature before and after the final pass.'),
+    ('Log the oil supply temperature', 'Log the oil supply temperature through the coil.'),
+    ('Measure the dyne level', 'Measure the dyne level at 0 h and 24 h after rolling.'),
+)
+# a line without a question of the evidence: the cause whose own test asks for the same reading
+LINE_CAUSE = (('Log the oil supply temperature', 'heat_streak_or_film_variation'),)
+FIRST_CHECKS = 5
+NO_CAUSE_TAG = 'Not tied to one cause'
+CHANGE_TAG = 'you named this change'
+BEST_ANSWERED = 'The checks of the best-fitting cause are answered.'
+SHORT_STATEMENT = 'A shortlist from a screening model, not compared with plant data: not a finding.'
+
 # flag -> (plain sentence, what to do). A flag without an entry is shown by its raw name.
 FLAGS = {
     # issue 95 (ranks 2, 6 and 8): every kind of fault but bands
@@ -8149,8 +8310,11 @@ def _roll_used(criterion, prediction):
         for r in rows:
             mm = r.get('worst_relative_mismatch')
             parts.append(roll_words(r.get('roll'), m.group(2), r.get('diameter_m'))
-                         + f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}'
-                         + (f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
+                         + (', partly fits' if r.get('fit') == bsig.FIT_RANGE else
+                            f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}')
+                         + (' (between no slip and the model\'s slip)'
+                            if r.get('fit') == bsig.FIT_RANGE else
+                            f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
                             else ''))
         per = (f'Each {m.group(2)} roll was tested: ' + '; '.join(parts)
                + f'. The marks are judged on {used}.')
@@ -8323,6 +8487,11 @@ def evidence_sentences(e, qids=(), edge_m=None):
                    f' ({words(yn.group(2), qids)}).')
     else:
         expects = 'This cause expects: ' + _sentence(words(exp, qids))
+    if e.get('slip_range'):         # issue 100: judged with a slip that is not reliable here
+        w = bsig.slip_range_words(e['slip_range'])
+        seen_w, model_w = 'You saw: ' + w['seen'][:1].lower() + w['seen'][1:], w['model']
+        if e['slip_range']['fit'] != bsig.FIT_SHARP:
+            expects = 'This cause expects: ' + _sentence(w['expects'])
     verdict = VERDICT_WORDS.get((e['verdict'], e['weight'])) or \
         OTHER_VERDICT_WORDS.get(e['verdict'], 'Counted')
     out = {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
@@ -8367,6 +8536,17 @@ def _evidence_item(e, edge_m=None, prediction=None):
     return out
 
 
+# issue 101: what a plant or a catalogue calls a band cause, so that a search finds the row
+CAUSE_ALSO = {
+    'roll_surface_band': 'line mark, bright line, mill line, rolling stripes, burnish streak',
+    'grinding_feed_marks': 'feed mark, grinding streak',
+    'nozzle_thermal_stripe': 'hot spots',
+    'heat_streak_or_film_variation': 'heat stripes, lubrication line',
+    'oil_carryover_drips_or_stain': 'dark line, dirt streak, grease streak',
+    'backup_roll_borne_marks': 'roll mark',
+    'work_roll_borne_marks': 'roll mark'}
+
+
 def _cause(h, edge_m=None):
     name, desc, picto = CAUSES[h['id']]
     ev = h['evidence']
@@ -8386,9 +8566,13 @@ def _cause(h, edge_m=None):
                    'prompts': [QUESTION_BY_ID[q].wording for q in qs]})
     return {'id': h['id'], 'family': h['family'], 'family_words': FAMILY_WORDS[h['family']],
             'name': name, 'description': desc, 'pictogram': picto, 'rank': h.get('rank'),
+            **({'also_called': CAUSE_ALSO[h['id']]} if h['id'] in CAUSE_ALSO else {}),
             'score': h['score'], 'standing': h['standing'],
             'standing_words': STANDING_WORDS[h['standing']],
             'leading': h['standing'] == 'CONSISTENT_LEADING',
+            # issue 100: why it is listed before a cause with the same score (only then)
+            **({'tie_break_words': bsig.tie_break_words(h['order_tie_break'])}
+               if h.get('order_tie_break') else {}),
             'fits_because': [_evidence_item(e, edge_m, pred) for e in ev
                              if e['verdict'] == 'SUPPORTS'],
             'speaks_against': [_evidence_item(e, edge_m, pred) for e in ev
@@ -8453,6 +8637,129 @@ def _headline(result, causes, missing_first):
         lead = lead + '.' if sep else text
     return {'text': text, 'kind': kind, 'leaders': [c['id'] for c in leaders],
             'lead': lead, 'rest': rest.strip()}
+
+
+# ------------------------------------------------------------- the first screen (issue 88)
+def screened_line(product, pass_, described='', typical=False):
+    """What was screened, in one line: the marks or fault, the product, the pass."""
+    bits = [b for b in (described, _product_name(product) if product else '',
+                        'pass ' + gauge_words(pass_['entry_thickness_m'],
+                                              pass_['exit_thickness_m'])
+                        + (' (typical values)' if typical else '')) if b]
+    return 'Screened: ' + ', '.join(bits) + '.'
+
+
+def _asked_by(hypotheses):
+    """{cause id: the questions its evidence reads}."""
+    out = {}
+    for h in hypotheses:
+        qs = out.setdefault(h['id'], set())
+        for e in h['evidence']:
+            crit = _roll_used(e['criterion'], None)[0]
+            qs.update(CRITERIA.get(crit, (crit, []))[1])
+    return out
+
+
+def first_checks(lines, checks, causes, hypotheses, shortlist):
+    """The first checks of a band result (``FIRST_CHECKS`` of them): each a short form with the
+    cause it separates and that cause's standing. The open ones first (the best-fitting causes'
+    own before the others, then in the order of the causes' standing); the answered ones only
+    fill what is left. ``lines``: the engine's lines (``checks``: the same as ``next_checks``).
+    Returns the checks and the line for the card when every check of the best-fitting causes is
+    answered ('' otherwise)."""
+    order = {c['id']: (STANDING_ORDER.index(c['standing']), i) for i, c in enumerate(causes)}
+    by = {c['id']: c for c in causes}
+    own = {h['confirming_test']: h['id'] for h in hypotheses}
+    asked = _asked_by(hypotheses)
+    out = []
+
+    def add(index, short, cid, is_own, answered, text=None):
+        c = by.get(cid)
+        lead = is_own and c is not None and c['leading']
+        out.append(((answered, not lead, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
+                     len(out)),
+                    {'short': screen_signs(short), 'cause_id': cid,
+                     'cause': c['name'] if c else NO_CAUSE_TAG,
+                     'standing': c['standing'] if c else '',
+                     'standing_words': c['standing_words'] if c else '',
+                     'own': is_own, 'answered': answered, 'index': index,
+                     **({'text': text} if text else {})}))
+    left_out = [h['confirming_test'] for h in hypotheses
+                if by[h['id']]['leading'] and h['confirming_test'] not in lines]
+    for i, line in enumerate(lines):
+        topic = bw.measurement_topic(line)
+        if topic and any(topic in t for t in left_out):
+            continue                          # asked by a leading cause's own check, added below
+        cid, chk = own.get(line), checks[i]
+        if cid:
+            add(i, SHORT_CHECKS[cid], cid, True, chk['answered'])
+            continue
+        short = next((s for k, s in SHORT_LINES if k in line), chk['text'])
+        cid = next((c for k, c in LINE_CAUSE if k in line and c in by), None)
+        if cid is None:
+            fits = [c for c in shortlist if asked[c] & set(chk['questions'])]
+            cid = min(fits, key=lambda c: order[c]) if fits else None
+        add(i, short, cid, False, chk['answered'])
+    for h in hypotheses:                      # a cause tied for the lead the lines leave out
+        if h['confirming_test'] in left_out:
+            add(None, SHORT_CHECKS[h['id']], h['id'], True, False, by[h['id']]['how_to_check'])
+    best = [x['answered'] for _, x in out if x['cause_id'] in by and by[x['cause_id']]['leading']]
+    return (_first_of(x for _, x in sorted(out, key=lambda t: t[0])),
+            BEST_ANSWERED if best and all(best) else '')
+
+
+def _change_first(text):
+    """The short form of a named change's check, for the first screen (on the item itself: the
+    headline is the same with and without the changes named)."""
+    r = next(r for r in bhist.CHANGES + bhist.HISTORY if r.check == text)
+    return {'short': bhist.SHORT_CHECKS[r.id], 'cause': r.label, 'standing': '',
+            'standing_words': CHANGE_TAG, 'answered': False}
+
+
+def _first_of(items):
+    """The first ``FIRST_CHECKS`` items, none twice; of the rest only the checks that the full
+    list does not hold (``index`` None), marked ``beyond``."""
+    out, seen = [], set()
+    for x in items:
+        shown = len([y for y in out if not y.get('beyond')])
+        if shown < FIRST_CHECKS and x['short'] not in seen:
+            seen.add(x['short'])
+            out.append(x)
+        elif x['index'] is None:
+            out.append(dict(x, beyond=True))
+    return out
+
+
+def _band_first(headline, causes, family, shortlist, result, product, missing_first):
+    """The headline card's short lines (issue 88): what was screened, the causes that fit beside
+    the best, and what limits the reading. The full texts stay in the headline."""
+    fits = [c['name'] for c in causes if c['standing'] == 'CONSISTENT' and c['id'] in shortlist]
+    also = ''
+    if fits:
+        more = len(fits) - 2
+        also = ('Fits so far: ' if headline['kind'] == 'nothing_leads' else 'Also fits: ') \
+            + '; '.join(fits[:2]) + (f'; and {more} more.' if more > 0 else '.')
+    limits = []
+    if family['leading'] and family['observed'] and family['leading'] != family['observed']:
+        limits.append('The best-fitting cause is of the other kind '
+                      f'({FAMILY_WORDS[family["leading"]]}).')
+    if headline['kind'] == 'nothing_leads' and missing_first:
+        limits.append(f'Answer more of the "ask first" questions: {missing_first} still unknown.')
+    if result.get('bite_error'):
+        limits.append('The roll gap could not be computed for this pass: see "What could not be '
+                      'assessed".')
+    return {'screened': screened_line(product, result['inputs']['pass'],
+                                      family['observed_words'] if family['observed'] else
+                                      'marks without a direction'),
+            'also': also, 'limits': limits, 'statement': SHORT_STATEMENT}
+
+
+def trust_short(trust):
+    """The trust level's own reason in one line: the first cap at that level, without its list."""
+    r = next((x['text'] for x in trust['reasons'] if x['cap'] == trust['level']), None)
+    if r is None:
+        return 'Nothing in the tool was compared with plant data.'
+    return re.sub(r': .*$', '', r).rstrip('.') + '.'
 
 
 TRUST_LEVELS = ('LOW', 'MODERATE', 'FAIR')
@@ -8676,14 +8983,16 @@ def _along_view(result, names):
     sm = result.get('strip_map') or {}
     obs = result['inputs']['observation']
     hid = sm.get('hypothesis_id')
+    ranged = bsig.strip_map_range(result)       # issue 100: a range instead of one spacing
     return {'available': bool(obs.get('pitch_observations')) or sm.get('predicted_pitch_m')
             is not None,
             'observed': [{'exit_speed_m_s': p['exit_speed_m_s'], 'pitch_m': p['pitch_m']}
                          for p in obs.get('pitch_observations') or []],
             'observed_pitch_m': sm.get('observed_pitch_m'),
             'observed_at_exit_speed_m_s': sm.get('observed_at_exit_speed_m_s'),
-            'predicted_pitch_m': sm.get('predicted_pitch_m'),
-            'predicted_basis': sm.get('predicted_pitch_basis'),
+            'predicted_pitch_m': None if ranged else sm.get('predicted_pitch_m'),
+            'predicted_basis': None if ranged else sm.get('predicted_pitch_basis'),
+            **({'predicted_range': ranged} if ranged else {}),
             'hypothesis_id': hid, 'hypothesis_name': names.get(hid),
             'strip_length_m': sm.get('strip_length_m'),
             'operating_speed_m_s': result['inputs']['pass']['exit_speed_m_s']}
@@ -13287,6 +13596,11 @@ SENSITIVITY_STAGES = SETUP_STAGES + (
     'The pass re-solved with each setting moved, two steps each way',
     'Each window checked by one more re-solved state')
 SETUP_STATEMENT = breport.SC_STATEMENT
+# the page's own statement (issue 88): the card names the closest *entered or published* limit;
+# the report's sentence above stands in committed reports and results and stays as it is (the
+# page shows it in the card's fold)
+SETUP_SCREEN_STATEMENT = ('A margin from a screening model against an entered or published limit; '
+                          'not a verdict on the product.')
 SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
 CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks
     ('SET_BEFORE_OR_AFTER_ROLLING', 'is set before or after rolling; the tool cannot say',
@@ -14306,10 +14620,18 @@ def setup_view(result):
     left = rt.get('left_out') or []
     screen = setup_screen_headline(final, closest_rows.get(final['label']) if final else None,
                                    head)
+    trust_line = setup_trust_line(result['inputs'], sc_, passes, result.get('mill_limits'))
     return _no_verdict_words({
-        'available': True, 'statement': SETUP_STATEMENT,
+        'available': True, 'statement': SETUP_SCREEN_STATEMENT,
+        # issue 88: the short lines of the first screen
+        'closest_counts': closest_count_line(passes), 'marks_line': MARKS_LINE,
+        'trust_line': trust_line, 'trust_short': trust_line_short(trust_line),
+        'friction_line': _one_friction(passes),
         'product': {'id': pr.get('id'), 'name': pr.get('name') or ''},
         'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
+        # the condition alone, for the first screen; the full sentence is in the card's fold
+        'scope_short': SCOPE_SHORT.get(pr.get('id'), '') if scope else '',
+        'doubled_short': DOUBLED_SHORT.get(rt.get('last_pass_doubled'), ''),
         'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
                   'checked': [_short(x) for x in rt.get('checked_labels') or []],
                   'case_pass': _short(rt.get('case_pass_label')) if rt.get('case_pass_label')
@@ -16883,6 +17205,23 @@ def _pass_words(pass_name):
     return f'{a} ({b})' if sep and b else (pass_name or '')
 
 
+# the banners of the set-up card in one short sentence each (issue 88): what decides whether the
+# check applies, by product (every product with a ``single_stand_scope``) and by what is known
+# of the last pass
+SCOPE_SHORT = {
+    'can_body_stock': 'Usually rolled on a tandem mill; this tool screens one stand.',
+    'can_end_stock': 'Usually finished on a six-high mill; this tool models a four-high.',
+    'brazing_sheet_tube': 'The strip is layered; this tool takes it as one metal.',
+    'brazed_fin_stock': 'Clad fin is layered strip; this tool takes it as one metal.',
+}
+DOUBLED_SHORT = {
+    'yes': 'The last pass is doubled and is not checked.',
+    'not_known': DOUBLED_NEEDED_TEXT,
+    'either': 'Whether the last pass is doubled is not entered.',
+    'inferred_yes': 'Whether the last pass is doubled is not entered.',
+}
+
+
 def _row_short_name(name):
     n = (name or '').split(' (')[0].split(' against ')[0].strip()
     return n[:1].lower() + n[1:] if n[1:2].islower() else n
@@ -16916,6 +17255,70 @@ def setup_screen_headline(final, rv, head):
               f'{final["short"]}: {c["words"]}.']
     short = next(t for t in cands if word_count(t) <= SCREEN_HEADLINE_WORDS)
     return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
+
+
+MARKS_LINE = ('Each mark compares that pass with its closest limit; it does not say how likely a '
+              'fault is.')
+EXPERIMENTAL_FOIL = 'experimental_mattress'
+
+
+def _one_friction(passes):
+    """The friction said once for every checked pass where it is the same words on each
+    ('' otherwise: each pass then keeps its own)."""
+    fr = [(p.get('friction') or {}).get('compact') for p in passes]
+    return (f'Friction on every checked pass: {fr[0]}.'
+            if len(fr) > 1 and fr[0] and len(set(fr)) == 1 else '')
+
+
+def closest_count_line(passes):
+    """'Closest limit per checked pass: 4 outside, 1 close, none within.'"""
+    n = {}
+    for p in passes:
+        if not p.get('not_checked'):
+            k = p['closest']['kind'] if p['closest'] else 'no_comparison'
+            n[k] = n.get(k, 0) + 1
+    if not n:
+        return ''
+    words_ = [('outside', 'outside'), ('close', 'close'), ('within', 'within')]
+    words_ += [(k, w) for k, w in (('depends', 'depends on the estimate'),
+                                   ('no_comparison', 'no margin')) if n.get(k)]
+    known = {k for k, _ in words_}
+    words_ += [(k, breport.SC_KINDS.get(k, k)) for k in n if k not in known]
+    return ('Closest limit per checked pass: '
+            + ', '.join(f'{n.get(k) or "none"} {w}' for k, w in words_) + '.')
+
+
+def setup_trust_line(case, sc_, passes, mill_limits=None):
+    """Issue 88: what stands in for a trust level on a set-up result, in one line: how many of
+    the mill, pass and material values are typical, estimated or measured (the origin note of
+    the case), and the passes whose roll gap comes from the experimental foil model."""
+    org = value_origins(case)
+    n = {k: sum(1 for v in org.values() if v == k) for k in ('preset', 'estimated', 'measured')}
+    # the roll-gap model of each checked pass as the gauge check, the mill limits or the friction
+    # of the pass record it
+    used = {x.get('label') for part in (sc_.get('gauge_tolerance'), mill_limits)
+            for x in ((part or {}).get('passes') or [])
+            if isinstance(x, dict) and x.get('bite_model') == EXPERIMENTAL_FOIL}
+    foil = [p['short'] for p, q in zip(passes, sc_.get('passes') or [])
+            if p['label'] in used
+            or (q.get('friction_source') or {}).get('model') == EXPERIMENTAL_FOIL]
+    t = (f'No trust level. Of {len(org)} values, {n["preset"] or "none"} are typical, '
+         f'{n["estimated"] or "none"} estimated, {n["measured"] or "none"} measured.')
+    if foil:
+        t += ' Experimental foil model: ' + (
+            'every checked pass' if len(foil) == len(passes) and len(passes) > 1 else
+            f'{len(foil)} of the {len(passes)} checked passes'
+            if len(foil) > 1 and any('(proposed)' in p['label'] for p in passes) else _and_words(foil)) + '.'
+    est = [p['short'] for p in passes if p.get('friction') and p['friction']['estimated']]
+    if est:
+        t += f' Flow stress estimated: {_and_words(est)}.'
+    return t
+
+
+def trust_line_short(line):
+    """``setup_trust_line`` without its count of the typical values: for the card that also shows
+    the banner of a product usually rolled another way (the full line is in the fold)."""
+    return re.sub(r' Of \d+ values, [^.]*\.', '', line)
 
 
 def route_count_line(checked, left_out, unsaid=0):
@@ -17257,7 +17660,17 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     # started" joins the list (no question in the form; never a repeat); no score moves
     for text in bhist.checks(obs, [c['text'] for c in checks]):
         checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
-                       'from_history': True})
+                       'from_history': True, 'first': _change_first(text)})
+    head = _headline(result, causes, missing_first)
+    prod = result['inputs']['material'].get('product')
+    # issue 88: the first screen (short lines and the first checks), inside the headline
+    head.update(_band_first(head, causes, family, shortlist, result, prod,
+                            missing_first))
+    lines = list(result.get('recommended_next_measurements') or [])
+    head['checks'], head['checks_note'] = first_checks(lines, checks, causes,
+                                                       result['hypotheses'], shortlist)
+    trust = _trust(result, causes, origins, own, asked, answered)
+    trust['short'] = trust_short(trust)
     drawn = vparts.part              # issue 100: each view on its own (``setup_summary``)
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
@@ -17265,7 +17678,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                         'data. It gives a shortlist of causes that fit what you entered, not a '
                         'finding.',
         'case_name': result.get('case_name'), 'synthetic': result.get('synthetic'),
-        'headline': _headline(result, causes, missing_first),
+        'headline': head,
         'family': family, 'causes': causes, 'shortlist_ids': shortlist,
         'other_family_ids': other,
         'score_scale': {'min': min(c['score'] for c in causes),
@@ -17277,7 +17690,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         # issue 95 (revision 9): "What changed before it started", published cases of each
         # change named; None when nothing was ticked or answered yes
         'history_view': drawn('What changed before it started', lambda: bhist.view(obs)),
-        'trust': _trust(result, causes, origins, own, asked, answered),
+        'trust': trust,
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
         'flags_plain': _flags_plain(result),
         'notes_screen': trust_notes(_flags_plain(result)),
@@ -17375,8 +17788,33 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
 FAULT_TRUST_RULE = ('For every kind of fault but bands the trust level is Low: the list comes from '
                     'published rules, no model decides which cause fits and nothing has been '
                     'compared with plant data.')
+FAULT_TRUST_SHORT = 'For this kind of fault the causes come from published rules, no model.'
 FAULT_STATUS_WORDS = ('A list of causes from published rules, not a model and not a finding: '
                       'it says which causes the answers fit.')
+
+
+SPEAKS_WORDS = 15        # issue 88: the longest "Speaks for it" line of a row, "+ N more" included
+SPEAKS_ITEMS = 3
+
+
+def _speaks_first(items):
+    """The answers a row shows of ``items``: the first ones that fit in ``SPEAKS_WORDS``, at most
+    ``SPEAKS_ITEMS`` and at least one, and how many are left for the row's fold."""
+    def words(text):
+        return len([w for w in text.split() if any(c.isalnum() for c in w)])
+    n = min(len(items), SPEAKS_ITEMS)
+    while n > 1 and words(' '.join(items[:n])) + (2 if n < len(items) else 0) > SPEAKS_WORDS:
+        n -= 1
+    return {'items': list(items[:n]), 'more': len(items) - n}
+
+
+def _read_line(sources):
+    """How the sources of a row were read, each level once with its count: "Read 2 from the full
+    text and 1 from an abstract"; one source: "Read from the full text"."""
+    levels = [s['read_words'] for s in sources]
+    if len(set(levels)) == 1:
+        return f'Read {levels[0]}'
+    return 'Read ' + ' and '.join(f'{levels.count(x)} {x}' for x in dict.fromkeys(levels))
 
 
 def fault_summary(result, case=None):
@@ -17395,31 +17833,59 @@ def fault_summary(result, case=None):
             'standing_words': x['standing_words'], 'speaks_for': list(x['speaks_for']),
             'speaks_against': list(x['speaks_against']), 'check': x['check'],
             'mechanism': x['mechanism'], 'note': x['note'],
+            **({'also_called': x['also_called']} if x.get('also_called') else {}),
             'sources_line': (f'From {n} published source{"s" if n != 1 else ""}, named in the '
                              'report'),
             'computed_lines': list(comp['lines']) if comp else [],
-            'computed_note': comp.get('note', '') if comp else ''})
+            'computed_note': comp.get('note', '') if comp else '',
+            # issue 88: what the row shows; the full texts above are in its fold
+            'short_check': bfault.short_check(x['id'], x['check']),
+            'speaks_for_first': _speaks_first(x['speaks_for']),
+            'speaks_against_first': _speaks_first(x['speaks_against']),
+            'computed_short': comp.get('short', '') if comp else '',
+            'basis': x['basis']['kind'], 'basis_words': x['basis']['words'],
+            'sources_count': n, 'read_line': _read_line(x['sources'])})
     checks = [{'text': t, 'questions': [], 'mapped': False, 'answered': False,
                'from_faults': True} for t in bfault.checks(view)]
     for text in bhist.checks(obs, [c['text'] for c in checks]):
         checks.append({'text': text, 'questions': [], 'mapped': False, 'answered': False,
-                       'from_history': True})
+                       'from_history': True, 'first': _change_first(text)})
+    # issue 88: the first screen, each check a short form with its cause and standing
+    first = []
+    for i, c in enumerate(c for c in checks if c.get('from_faults')):
+        x = next(r for r in view['rows'] if r['check'] == c['text']
+                 and r['standing'] != 'does_not_fit')
+        first.append({'short': bfault.short_check(x['id'], x['check']), 'cause_id': x['id'],
+                      'cause': x['name'], 'standing': x['standing'],
+                      'standing_words': x['standing_words'], 'own': True, 'answered': False,
+                      'index': i})
     flags = _flags_plain(result)
+    org = value_origins(case if case is not None else result['inputs'])
     out = {
         'schema': SCHEMA, 'schema_revision': SCHEMA_REVISION, 'status': result['status'],
         'status_words': FAULT_STATUS_WORDS,
         'case_name': result.get('case_name'), 'synthetic': result.get('synthetic'),
-        'headline': {'text': bfault.headline(view)},
+        'headline': {
+            'text': bfault.headline(view),
+            'screened': screened_line(
+                result['inputs']['material'].get('product'), result['inputs']['pass'],
+                view['kind_words'], org.get('pass.exit_thickness_m', 'preset') == 'preset'),
+            'also': '', 'limits': [], 'statement': bfault.STATEMENT.split('. ')[0] + '.',
+            'checks': _first_of(first)},
         'fault_kind': view['kind'], 'fault_kind_words': view['kind_words'],
         'fault_view': {'kind': view['kind'], 'kind_words': view['kind_words'],
                        'statement': view['statement'], 'best_id': view['best_id'],
-                       'rows': rows},
+                       'rows': rows,
+                       **({'also_called_line': view['also_called_line']}
+                          if view.get('also_called_line') else {}),
+                       **({'route': view['route']} if view.get('route') else {})},
         'next_checks': checks,
         'history_view': vparts.part('What changed before it started',
                                     lambda: bhist.view(obs)),
         'trust': {'level': 'LOW', 'levels': list(TRUST_LEVELS), 'step': 1,
                   'reasons': [{'cap': 'LOW', 'text': bfault.trust_reason(view['kind'])}],
                   'rule': FAULT_TRUST_RULE, 'status': STATUS,
+                  'short': FAULT_TRUST_SHORT,
                   'status_words': 'Published rules, not compared with plant data.'},
         'flags_plain': flags, 'notes_screen': trust_notes(flags),
         'roll_gap_failed': False,

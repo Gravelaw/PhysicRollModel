@@ -75,8 +75,9 @@ class CountsTest(unittest.TestCase):
         # its rank 2 the kind of fault and seven questions of holes and edge faults: 35 -> 43;
         # its rank 6 ten questions of the coil, thickness and scratches: 43 -> 53;
         # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing: 53 -> 66
+        # issue 101 seven of line marks, bright spots and laps that stick: 66 -> 73
         # issue 95 rank 4 the flatness target and its edge value: 230 -> 232, 145 -> 147
-        self.assertEqual(counts, {'see': 66, 'rolling': 44, 'mill': 232})
+        self.assertEqual(counts, {'see': 73, 'rolling': 44, 'mill': 232})
         self.assertEqual(counts, CAUSES_COUNTS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(CAUSES_ASK_FIRST, 29)
@@ -241,10 +242,13 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(e['label'], 'mark spacing against the backup-roll circumference (the '
                                      'bottom backup roll, 720 mm)')
         self.assertEqual([(x['roll'], x['verdict']) for x in e['per_roll']],
-                         [('top', 'CONTRADICTS'), ('bottom', 'SUPPORTS')])
+                         [('top', 'SUPPORTS'), ('bottom', 'SUPPORTS')])
+        # issue 100: the slip of this pass is not reliable; the top roll fits between no slip
+        # and that slip only, so the marks are still judged on the bottom one
+        self.assertEqual([x['fit'] for x in e['per_roll']], ['within_slip_range', 'sharp'])
         self.assertEqual(e['per_roll_words'],
-                         'Each backup roll was tested: the top backup roll, 750 mm, does not fit '
-                         '(mismatch 4.17 %); the bottom backup roll, 720 mm, fits (mismatch '
+                         'Each backup roll was tested: the top backup roll, 750 mm, partly fits '
+                         '(between no slip and the model\'s slip); the bottom backup roll, 720 mm, fits (mismatch '
                          '0.00 %). The marks are judged on the bottom backup roll, 720 mm.')
         self.assertIn('pitch_observations', e['questions'])        # the criterion still mapped
         # the evidence line says it all: no repeated roll facts on the cause

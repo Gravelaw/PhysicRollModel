@@ -130,6 +130,9 @@
         '<span class="track"><span class="zero" style="left:' + z + '%"></span>' + oldMark +
         '<span class="fill ' + SCLASS[c.standing] + '" data-left="' + end.left + '" data-width="' + end.width + '" style="left:' + start.left + '%;width:' + start.width + '%"></span></span>' +
         '<span class="score num">' + c.score + (opts.old && old[id] && old[id].score !== c.score ? '<br><span class="small soft">was ' + old[id].score + '</span>' : '') + '</span></button>';
+      // issue 100: why it is listed before a cause with the same score; not in another order
+      if (c.tie_break_words && !opts.compact && !opts.reordered) { h += '<p class="small soft tiebreak">' + esc(c.tie_break_words) + '</p>'; }
+      if (!opts.compact) { h += alsoCalled(c); }
       if (S.openCause === id && !opts.compact) { h += causeDetail(c); }
       h += '</div>';
     });
@@ -203,6 +206,39 @@
       '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
       '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
+
+  // issue 88: the first screen. The headline card holds what was screened, the result, one
+  // statement of what it is and is not, and the trust level in one line; every other text of the
+  // card is in its fold. The first checks stand beside or under it, each with its cause and that
+  // cause's standing; the full list is the card "What to check next"
+  function moreAbout(html) {
+    return '<details class="more hmore noprint" data-more="about"' + (S.openMore && S.openMore.about ? ' open' : '') + '><summary>More about this result</summary>' + html + '</details>';
+  }
+  function trustLine(t) {
+    var w = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'}[t.level];
+    return '<p class="trustline"><strong>Trust level: ' + w + '.</strong> ' + (t.short ? esc(t.short) + ' ' : '') + '<a class="noprint" href="#trust" data-jump="trust">Why, and the rule</a></p>';
+  }
+  function shortHead(sum) {
+    var hl = sum.headline;
+    return (hl.screened ? '<p class="screened">' + esc(hl.screened) + '</p>' : '') + '<p class="text">' + esc(hl.lead || hl.text) + '</p>' +
+      (hl.also ? '<p class="also">' + esc(hl.also) + '</p>' : '') + (hl.limits || []).map(function (t) { return '<p class="also hlimit">' + esc(t) + '</p>'; }).join('') +
+      '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(hl.statement || sum.status_words) + '</span></p>' + trustLine(sum.trust);
+  }
+  // the checks of the first list that the full list does not hold (a cause tied for the lead)
+  function extraChecks(sum) { return (sum.headline.checks || []).filter(function (c) { return c.text; }); }
+  function firstChecks(sum) {
+    var cs = (sum.headline.checks || []).filter(function (c) { return !c.beyond; });
+    // the open ones in their order, the checks of the changes named, then the answered ones
+    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return c.first; });
+    cs = cs.filter(function (c) { return !c.answered; }).concat(hist, cs.filter(function (c) { return c.answered; })).slice(0, 5);
+    if (!cs.length) { return ''; }
+    var n = sum.next_checks.length + extraChecks(sum).length;
+    return '<section class="card firstchecks noprint" aria-labelledby="firstchecks-h"><h2 id="firstchecks-h">Check first</h2>' + (sum.headline.checks_note ? '<p class="small fcnote">' + esc(sum.headline.checks_note) + '</p>' : '') + '<ol>' + cs.map(function (c) {
+      return '<li><span class="fct">' + esc(c.short) + '</span> <span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
+        (c.answered ? ' <span class="tag done"><span aria-hidden="true">✓</span> answered</span>' : '') + '</span></li>';
+    }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + n + ')</a></p></section>';
+  }
+  var FIRST_CLASS = {CONSISTENT_LEADING: 'best', CONSISTENT: 'fits', WEAKENED: 'weak', CONTRADICTED: 'no', fits: 'best', open: 'none'};
 
   function profileLine(sum, run) {
     var p = sum.profile || {id: run.profile, label: run.profile, left_out: []};
@@ -291,7 +327,7 @@
     if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
     var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
     var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
-    var other = all.filter(function (x) { return !x.qs.length; });
+    var other = all.filter(function (x) { return !x.qs.length; }).concat(extraChecks(sum).map(function (c) { return {c: c}; }));
     var list = todo.concat(done);
     // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
     var cs = checksState(sum, list);
@@ -414,13 +450,34 @@
   // rows (no score bars), what changed before it started, what to check next, the limitations;
   // no source ids (the report names them)
   var FAULT_STANDING_CLASS = {fits: 'k-within', open: 'k-close', does_not_fit: 'k-outside'};
+  // issue 101: the plant's and the catalogues' other names of a cause, so that a search finds it;
+  // the words that name the fault itself stand once above the list (also_called_line)
+  function alsoCalled(c) { return c.also_called ? '<p class="small soft alsoc">Also called: ' + esc(c.also_called) + '.</p>' : ''; }
+  // issue 88: a row shows short lines only (its answers, the short check, the first computed line,
+  // and what is our reading and not published); the full texts are in the row's own fold, whose
+  // state is kept by its key when the page is drawn again
+  function faultFold(r) {
+    function line(lab, t) { return t ? '<p><span class="hlab">' + lab + '</span> ' + t + '</p>' : ''; }
+    function all(lab, first, xs) { return first.more ? line(lab, esc(xs.join('; ')) + '.') : ''; }
+    var key = 'row-' + r.id, n = r.sources_count;
+    return '<details class="rowmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this cause<span class="sr">: ' + esc(r.name) + '</span> · ' + n + ' source' + (n === 1 ? '' : 's') + '</summary><div class="rowbody">' +
+      all('All that speaks for it:', r.speaks_for_first, r.speaks_for) + all('All that speaks against it:', r.speaks_against_first, r.speaks_against) +
+      line('Check in full:', esc(r.check)) +
+      line('Computed in full:', r.computed_lines.length ? esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') : '') +
+      line('How it happens:', esc(r.mechanism)) +
+      line('Sources (' + n + ') and how sure this is:', esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + ' ' + esc(r.read_line) + '.') + '</div></details>';
+  }
   function faultRow(r) {
-    function line(lab, xs) { return xs.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(xs.join('; ')) + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span></p>' +
-      line('Speaks for it:', r.speaks_for) + line('Speaks against it:', r.speaks_against) +
-      '<p><span class="hlab">Check:</span> ' + esc(r.check) + '</p>' +
-      (r.computed_lines.length ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_lines.join(' ')) + (r.computed_note ? ' <span class="small soft">' + esc(r.computed_note) + '</span>' : '') + '</p>' : '') +
-      '<p class="small soft hsrc">' + esc(r.sources_line) + (r.note ? ': ' + esc(r.note.charAt(0).toLowerCase() + r.note.slice(1)) : '.') + '</p></li>';
+    function line(lab, f) { return f.items.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(f.items.join('; ')) + (f.more ? '; + ' + f.more + ' more' : '') + '.</p>' : ''; }
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span>' + (r.basis_words ? ' <span class="basis" data-basis="' + esc(r.basis) + '">' + esc(r.basis_words) + '</span>' : '') + '</p><div class="fwhy">' + line('Speaks for it:', r.speaks_for_first) + line('Speaks against it:', r.speaks_against_first) +
+      alsoCalled(r) + '</div><div class="fdo"><p><span class="hlab">Check:</span> ' + esc(r.short_check) + '</p>' +
+      (r.computed_short ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_short).replace(/ %/g, '\u00a0%') + '</p>' : '') + '</div>' + faultFold(r) + '</li>';
+  }
+  // the general lines of the kind: three to read, the rest in a fold
+  function alwaysTrue(xs) {
+    function ul(a) { return '<ul class="small">' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
+    var rest = xs.slice(3);
+    return ul(xs.slice(0, 3)) + (rest.length ? '<details class="rowmore" data-more="always"' + (S.openMore && S.openMore.always ? ' open' : '') + '><summary>' + rest.length + ' more, always true</summary>' + ul(rest) + '</details>' : '');
   }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
@@ -432,25 +489,28 @@
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
     var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    h += failedParts(sum);
+    h += failedParts(sum) + '<div class="firstscreen">';
     part('The headline', function () {
-      h += '<section class="card"><div class="headline"><div><p class="text">' + esc(sum.headline.text) + '</p><p>You described: ' + esc(sum.fault_kind_words) + '.</p>' +
-        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(fv.statement) + '</span></p></div>' + trustBox(sum.trust, 'trust-top', low) + '</div></section>';
+      h += '<section class="card headcard"><div class="headline"><div>' + shortHead(sum) +
+        moreAbout('<p>You described: ' + esc(sum.fault_kind_words) + '.</p><p>' + esc(fv.statement) + '</p>') + '</div></div></section>';
     });
+    part('Check first', function () { h += firstChecks(sum); });
+    h += '</div>';
     part('The shortlist', function () {
-      h += '<section class="card" id="shortlist"><h2>The shortlist</h2><p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
+        '<p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
-        '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
       h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
-        (sum.next_checks.length ? '<ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol>' : '<p class="empty">No further checks listed.</p>') + '</section>';
+        (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool did here and what it never does.</p>' +
-        '<h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
+        '<div class="trustcols"><div>' + trustBox(sum.trust, 'trust-top', low) + '</div><div><h3>Always true</h3>' + alwaysTrue(sum.limitations) + '</div></div></section>';
     });
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +
@@ -479,16 +539,18 @@
     if (asp.added.length) { bar.push(['sec-' + asp.added[0].group, 'What you added']); }
     else if (asp.start.length) { bar.push(['sec-' + asp.start[0].group, 'From the starting point']); }
     bar.push(['trust', 'Trust']);
-    var hl = sum.headline.lead ? '<p class="text">' + esc(sum.headline.lead) + '</p>' + (sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '') : '<p class="text">' + esc(sum.headline.text) + '</p>';
+    var hl = sum.headline.rest ? '<p class="hrest">' + esc(sum.headline.rest) + '</p>' : '';
     var h = '<div class="wrap result">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ' summary</strong> — ' + esc(sum.case_name) + '</p>';
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    h += failedParts(sum);
+    h += failedParts(sum) + '<div class="firstscreen">';
     part('The headline', function () {
-      h += '<section class="card"><div class="headline"><div>' + hl + '<p>' + esc(sum.family.text) + '</p>' +
-        '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(sum.status_words) + '</span></p>' + profileLine(sum, run) + addonIndex(sum) + '</div>' + trustBox(sum.trust, 'trust-top') + '</div></section>';
+      h += '<section class="card headcard"><div class="headline"><div>' + shortHead(sum) + '<p class="printonly small">' + esc((sum.profile || {}).label || run.profile || '') + ' run.</p>' +
+        moreAbout(hl + '<p>' + esc(sum.family.text) + '</p><p>' + esc(sum.status_words) + '</p>' + note + profileLine(sum, run) + addonIndex(sum)) + '</div></div></section>';
     });
+    part('Check first', function () { h += firstChecks(sum); });
+    h += '</div>';
     part('What could not be assessed', function () {
       var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
       if (sum.roll_gap_failed && missing.length) {
@@ -498,7 +560,7 @@
     });
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
-        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' + note +
+        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' +
         shortlistBlock(sum, shortIds) +
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
@@ -507,8 +569,8 @@
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
       part('Along the strip', function () {
-        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.</p>' +
-          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one ' + (sum.along_view.predicted_range ? 'where the best-fitting candidate would put its marks. It fits where your marks fall in or close to the shaded bands.' : 'the spacing of the best-fitting candidate with a spacing.') + '</p>' +
+          (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' + (sum.along_view.predicted_range ? '<p class="small slipcap">' + esc(sum.along_view.predicted_range.caption) + '</p>' : '') : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
       });
     } else {
       part('Where across the width', function () {
@@ -538,7 +600,7 @@
     });
     part('How far to trust this', function () {
       h += '<section class="card" id="trust"><h2>How far to trust this</h2><p class="howto">How to read this: what the tool noticed about this case, what it could not assess, and what it never does.</p>' +
-        '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) + sprayBandsHtml(sum.spray_bands) +
+        trustBox(sum.trust, 'trust-top') + '<div class="noprint"><h3>Notes on this case</h3>' + notesHtml(sum) + sprayBandsHtml(sum.spray_bands) +
         '<h3 class="noprint">Could not be assessed</h3><ul class="small noprint">' + (sum.not_assessable.length ? sum.not_assessable.map(function (x) { return '<li>' + esc(x.what) + ': ' + esc(x.why) + '</li>'; }).join('') : '<li>Everything was assessed.</li>') + '</ul>' +
         '</div><h3>Always true</h3><ul class="small">' + sum.limitations.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>';
     });
@@ -563,7 +625,7 @@
     TBL.shortlist = {draw: function () { var x = shortlistBlock(sum, shortIds); return x; }, after: function () { animateBars(); },
       copy: function (el) { shortlistCopy(sum, shortlistState(sum, shortIds), el); },
       say: function () { var s2 = shortlistState(sum, shortIds); return s2.ids.length + ' causes shown' + (s2.srt ? ', ' + SORT_WORDS[s2.srt] : '') + '.'; }};
-    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
+    return '<div class="tblock" data-table="shortlist">' + shortlistTools(sum, sl) + (sl.ids.length ? barsHtml(sum, sl.ids, {old: S.baseSummary, reordered: sl.srt === 'open'}) : '<p class="small soft">No cause of the standing chosen.</p>') + '</div>';
   }
 
   function animateBars() {

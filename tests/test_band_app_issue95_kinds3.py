@@ -34,17 +34,20 @@ from tests.test_band_app_issue95_kinds import PRESETS, SOURCE_KEY, START, ans, a
 ROOT = Path(__file__).resolve().parents[1]
 NOTES = ROOT / 'docs' / 'research' / 'band-screening-2026-11'
 KINDS = ('spots', 'wrinkle', 'matt_side', 'after_anneal')
+BRIGHT = ('bright_roll_print', 'bright_film_break', 'bright_lap_contact', 'bright_stain',
+          'bright_dent', 'bright_stock')                              # issue 101
 IDS = {
     'spots': ('smudge', 'machine_debris', 'drips', 'rolled_in', 'water_stain', 'oil_carried',
-              'casting_streak'),
+              'casting_streak', 'dirt_line', 'oil_residue') + BRIGHT,
     'wrinkle': ('span_troughs', 'rolled_over', 'fine_wrinkles', 'heat_wrinkles',
-                'lengthwise_bulge', 'core_waves'),
+                'lengthwise_bulge', 'core_waves', 'entry_fold_split'),
     'matt_side': ('bright_load', 'bright_surface', 'gloss_oil', 'grain_stripes'),
     'after_anneal': ('oil_stain', 'oil_left', 'anneal_long', 'wound_hard', 'sticky_oil',
-                     'uneven_oxidation', 'chilled_laps', 'cooled_bulge')}
+                     'uneven_oxidation', 'chilled_laps', 'cooled_bulge', 'oil_blister')}
 QUESTIONS = {
-    'spots': ('spot_look', 'wipes_off', 'under_drip', 'wiper_cleaning', 'faces',
-              'follows_mother'),
+    'spots': ('spot_look', 'spot_is_dent', 'wipes_off', 'under_drip', 'wiper_cleaning', 'faces',
+              'pitch_observations', 'gone_after_wr_change', 'mirror_image', 'tracks_speed',
+              'warm_oil', 'follows_mother'),
     'wrinkle': ('fold_direction', 'fold_ironed', 'changes_with_tension', 'ironing_roll',
                 'worse_outer_wraps', 'only_after_anneal'),
     'matt_side': ('matt_look', 'matt_both_sheets', 'follows_oil_applicator', 'tracks_speed',
@@ -56,7 +59,7 @@ NEW_IDS = ('spot_look', 'wipes_off', 'under_drip', 'follows_mother', 'fold_direc
            'follows_oil_applicator', 'anneal_look', 'anneal_place', 'coil_tightness')
 GROUPS = (('On the surface', ('bands', 'scratch', 'spots', 'matt_side')),
           ('Holes, shape and thickness', ('holes', 'edge', 'thickness', 'wrinkle')),
-          ('The coil and after', ('coil', 'after_anneal')))
+          ('The coil and after', ('coil', 'stuck_laps', 'after_anneal')))
 
 
 def _pairs(key, *vals):
@@ -68,8 +71,11 @@ SURFACE = ('oil_stain', 'oil_left', 'anneal_long', 'wound_hard', 'sticky_oil',
            'uneven_oxidation')
 # every answer that speaks against a cause, by hand; anything more needs a source
 AGAINST = {
-    'smudge': _pairs(LOOK, 'white_stain'), 'machine_debris': _pairs(LOOK, 'white_stain'),
-    'casting_streak': _pairs(LOOK, 'black_spots', 'drop_shapes', 'pressed_points'),
+    'smudge': _pairs(LOOK, 'white_stain', 'bright_spots'),
+    'machine_debris': _pairs(LOOK, 'white_stain', 'bright_spots'),
+    **{k: _pairs(LOOK, 'bright_spots') for k in ('water_stain', 'dirt_line', 'oil_residue')},
+    'casting_streak': _pairs(LOOK, 'black_spots', 'drop_shapes', 'pressed_points',
+                             'bright_spots'),
     'span_troughs': _pairs(FOLD, 'across_strip'),
     'rolled_over': _pairs(FOLD, 'along_strip', 'across_strip')
     | _pairs('fold_ironed_bright', False),
@@ -82,19 +88,34 @@ AGAINST = {
     'bright_load': _pairs(MATT, 'two_gloss', 'matt_stripes'),
     'bright_surface': _pairs(MATT, 'two_gloss', 'matt_stripes'),
     'gloss_oil': _pairs(MATT, 'bright_spots'), 'grain_stripes': _pairs(MATT, 'bright_spots'),
-    **{k: _pairs(AFTER, 'raised_lane', 'outer_wrinkles') for k in SURFACE},
-    'chilled_laps': _pairs(AFTER, 'stain_marks', 'wets_badly', 'stuck_laps', 'raised_lane'),
-    'cooled_bulge': _pairs(AFTER, 'stain_marks', 'wets_badly', 'stuck_laps', 'outer_wrinkles')}
+    **{k: _pairs(AFTER, 'raised_lane', 'outer_wrinkles', 'blisters') for k in SURFACE},
+    'chilled_laps': _pairs(AFTER, 'stain_marks', 'wets_badly', 'stuck_laps', 'raised_lane',
+                           'blisters'),
+    'cooled_bulge': _pairs(AFTER, 'stain_marks', 'wets_badly', 'stuck_laps', 'outer_wrinkles',
+                           'blisters'),
+    # issue 101
+    'oil_blister': _pairs(AFTER, 'stain_marks', 'wets_badly', 'stuck_laps', 'outer_wrinkles',
+                          'raised_lane'),
+    'entry_fold_split': _pairs(FOLD, 'across_strip'),
+    **{k: _pairs(LOOK, *(v for v, _ in bf.SPOT_LOOKS if v != 'bright_spots')) for k in BRIGHT}}
+for _k, _more in (('bright_roll_print', _pairs('wipes_off', True)),
+                  ('bright_film_break', _pairs('wipes_off', True)
+                   | _pairs('follows_mother_coil', True)),
+                  ('bright_lap_contact', _pairs('disappears_after_work_roll_change', True)),
+                  ('bright_dent', _pairs('spot_is_dent', False)),
+                  ('bright_stock', _pairs('disappears_after_work_roll_change', True))):
+    AGAINST[_k] = AGAINST[_k] | _more
 AGAINST['wound_hard'] = AGAINST['wound_hard'] | _pairs('coil_tightness', 'loosely_wound')
 
 
 class Rules(unittest.TestCase):
-    def test_ten_kinds_in_three_groups(self):
-        self.assertEqual(bf.KIND_IDS[6:], KINDS)
+    def test_kinds_in_three_groups(self):
+        self.assertEqual(bf.KIND_IDS[6:], KINDS + ('stuck_laps',))
         self.assertEqual([lab for _, lab in bf.KINDS[6:]],
                          ['Spots, dirt or stains', 'Wrinkles or creases',
                           'Matt side of doubled foil',
-                          'After annealing (stain, sticking, poor wetting)'])
+                          'After annealing (stain, sticking, poor wetting)',
+                          'Laps that stick before annealing'])
         self.assertEqual(bf.KIND_GROUPS, GROUPS)
         self.assertEqual(sorted(k for _, ks in bf.KIND_GROUPS for k in ks), sorted(bf.KIND_IDS))
         # what the page draws: the choices' own values, bands stored as nothing
@@ -109,7 +130,8 @@ class Rules(unittest.TestCase):
         for kind in KINDS:
             self.assertEqual(tuple(r.id for r in bf.rules_of(kind)), IDS[kind])
         self.assertEqual({r.id: r.computed for k in KINDS for r in bf.rules_of(k) if r.computed},
-                         {'span_troughs': 'span_troughs'})
+                         {'span_troughs': 'span_troughs', 'bright_roll_print': 'roll_pitch',
+                          'bright_lap_contact': 'lap_pressure'})
         checks = [r.check for r in bf.RULES]
         for a, b in itertools.permutations(checks, 2):
             self.assertNotIn(a, b)
@@ -125,9 +147,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(ids, {'OD-AA', 'OD-GB3', 'OD-GB4', 'OD-EAFA', 'OD-REI96', 'OD-MEK20',
                                'OD-ZHU11', 'OD-SCHE04', 'OD-LU00', 'OD-ZHJ08', 'OD-US830',
                                'OD-TOY13', 'SS-S55', 'SS-S74', 'GP-D2', 'PQF-PTP10',
-                               'PQF-TZZB1203'})
+                               'PQF-TZZB1203'} | {                           # issue 101
+            'OD-GAG', 'PG-MAK', 'PG-ALC26', 'PG-YAL10', 'GP-R13', 'DG-SEM', 'DG-DAL11',
+            'DG-SATO1', 'DG-SATO2', 'DG-CAT92'})
         self.assertLessEqual(ids, set(bprod.sources()))
-        text = (NOTES / 'other-defects-and-nip.md').read_text(encoding='utf-8')
+        text = ''.join((NOTES / n).read_text(encoding='utf-8')
+                       for n in ('other-defects-and-nip.md', 'defect-names-and-gaps.md',
+                                 'plant-gaps-changes-breaks-yield.md'))
         for sid in ids - {'GP-D2', 'PQF-TZZB1203'}:
             self.assertIn(sid, text)
         self.assertIn('GP-D2', (NOTES / 'plant-gaps-equipment-automation-downstream.md')
@@ -174,6 +200,7 @@ class Standings(unittest.TestCase):
                   for k, (_, typ, ch) in bf.KIND_QUESTIONS.items()}
         values.update({k: [None, True, False] for k in bf.REUSED})
         values['faces'] = [None] + list(bpl.FACES_VALUES)
+        values['pitch_observations'] = [None, bf.GIVEN]
         rank = {'fits': 0, 'open': 1, 'does_not_fit': 2}
         for kind in KINDS:
             for r in bf.rules_of(kind):
@@ -194,7 +221,8 @@ class Standings(unittest.TestCase):
                 ('spots', dict(spot_look='black_spots', wiper_cleaning=True), 'machine_debris'),
                 ('spots', dict(spot_look='drop_shapes', under_drip=True), 'drips'),
                 ('spots', dict(spot_look='pressed_points'), 'rolled_in'),
-                ('spots', dict(spot_look='white_stain'), 'water_stain'),
+                # issue 101: the look alone fits water and residue from the oil alike
+                ('spots', dict(spot_look='white_stain'), None),
                 ('spots', dict(spot_look='oily_film'), 'oil_carried'),
                 ('spots', dict(spot_look='light_stripes', follows_mother=True),
                  'casting_streak'),
@@ -454,11 +482,10 @@ class Sheet(unittest.TestCase):
 class Questions(unittest.TestCase):
     def test_questions_of_each_kind(self):
         see = [q.id for q in bpl.QUESTIONS if q.step == 'see']
-        self.assertEqual(see[-17:-4], list(NEW_IDS))          # then "Before it started"
+        self.assertEqual(see[-24:-11], list(NEW_IDS))         # then issue 101's, "Before it started"
         self.assertEqual(see[-4:], list(bpl.HISTORY_IDS))
         for kind in KINDS:
             self.assertEqual(bpl.FAULT_KIND_ORDER[kind], QUESTIONS[kind])
-            self.assertTrue(3 <= len(QUESTIONS[kind]) <= 6)
             for qid in QUESTIONS[kind]:
                 q = bpl.QUESTION_BY_ID[qid]
                 self.assertIn(kind, bpl.fault_kinds_of(q))
@@ -473,6 +500,25 @@ class Questions(unittest.TestCase):
             self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
 
+    @staticmethod
+    def _shown(kind, look):
+        """The kind's questions shown with this answer to its look (None: not answered)."""
+        return [q for q in QUESTIONS[kind] if look in dict(
+            (k, vs) for k, _, vs in bpl.QUESTION_BY_ID[q].kind_show).get(kind, (look,))]
+
+    def test_budget_six_before_a_look_is_chosen_nine_with_any_look(self):
+        """Issue 101: three to six questions while the look is not answered. A look may bring its
+        own (bright spots ask six of their own instead of three of the others), so a second count
+        holds for every look: at most nine in total, the number bright spots reach."""
+        for kind in KINDS:
+            self.assertTrue(3 <= len(self._shown(kind, None)) <= 6, kind)
+        n = {look: len(self._shown('spots', look)) for look, _ in bf.SPOT_LOOKS}
+        self.assertLessEqual(max(n.values()), 9, n)
+        self.assertEqual([k for k, v in n.items() if v > 6], ['bright_spots'])
+        # no other kind of this module has questions that wait for a look
+        self.assertEqual({k for q in bpl.QUESTIONS for k, _, _ in q.kind_show if k in KINDS},
+                         {'spots'})
+
     def test_every_answer_a_rule_reads_is_asked(self):
         for kind in KINDS:
             keys = {bpl.QUESTION_BY_ID[q].key.split('.', 1)[1] for q in QUESTIONS[kind]}
@@ -480,8 +526,8 @@ class Questions(unittest.TestCase):
             self.assertEqual(read, keys)
 
     def test_counts(self):
-        """66 / 44 / 232 (53 in step 1 before); nothing is asked first that was not."""
-        self.assertEqual(sum(q.step == 'see' for q in bpl.QUESTIONS), 66)
+        """73 / 44 / 232 (66 in step 1 before issue 101, 53 before); nothing is asked first that was not."""
+        self.assertEqual(sum(q.step == 'see' for q in bpl.QUESTIONS), 73)
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
         self.assertEqual(len(bpl.SETUP_QUESTIONS), 22)         # 16 before rank 9
 

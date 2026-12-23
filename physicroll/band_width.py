@@ -6237,6 +6237,80 @@ def coil_beside_fault(case):
     return {'winding': winding, 'air': air}
 
 
+LAP_PRESSURE_PROV = ('no build-up entered: even tension, rigid core and the one published stack '
+                     'stiffness')
+
+
+def laps_beside_fault(case):
+    """Issue 101: the pressure between the laps of the wound coil, for the rows on laps that
+    stick, from ``coil_winding_section`` alone (no band section), of a validated case. Without an
+    entered build-up (``width_model.coil_winding``) the published stack law is taken where the
+    section takes it as its default (9 to 20 µm, inside its measured pressures). None without a
+    coil or without a law for this gauge; ``{'status', 'words'}`` when the section gives no
+    result. ``slip_friction``: the friction between two laps below which the winding torque alone
+    can turn them on each other, ``w*h*R/(2*pi*r^2*p(r))`` per unit width (arithmetic on the
+    computed pressure), over the inner three quarters of the build-up: the outermost laps carry
+    little pressure in every coil."""
+    w = case.get('width_model')
+    coil = w.get('coil') if isinstance(w, dict) else None
+    if not coil:
+        return None
+    from . import wound_roll as wr
+    p_, h0 = case['pass'], case['pass']['exit_thickness_m']
+    width, cw = p_['width_m'], w.get('coil_winding')
+    entered = cw is not None
+    if not entered:
+        try:
+            cw = validate_coil_winding({'provenance': LAP_PRESSURE_PROV}, coil, h0)
+        except ValueError:
+            return {'status': 'NO_STACK_LAW', 'words': LAP_LAW_WORDS.format(
+                lo=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[0] * 1e6:.3g}',
+                hi=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[1] * 1e6:.3g}'),
+                'words_short': LAP_LAW_SHORT.format(
+                    lo=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[0] * 1e6:.3g}',
+                    hi=f'{wr.PUBLISHED_LAW_GAUGE_BAND_M[1] * 1e6:.3g}')}
+    lanes = cw['thickness_profile'] is not None
+    if not lanes:
+        cw = dict(cw, thickness_profile={'positions_m': [0.0, width / 2, width],
+                                         'thickness_deviation_m': [0.0, 0.0, 0.0]},
+                  lane_width_m=0.5)
+    try:                                   # no air between the laps: the higher pressure
+        sec = coil_winding_section(case, dict(w, coil_winding=cw), {}, width / 2, width,
+                                   _air='none')
+    except SECTION_ERRORS as exc:
+        sec = failed('coil_winding', exc)
+    if sec.get('status') != CW_STATUS:
+        law = isinstance(sec.get('stack_law'), dict)
+        return {'status': 'NOT_ASSESSABLE', 'words': FAULT_COIL_LAW_WORDS if law else '',
+                'reason': sec.get('reason') or sec.get('error')}
+    radii, press = sec['radius_m'], sec['pressure_pa']
+    lw = [x['width_m'] for x in sec['lanes']]
+    mean = [math.fsum(a * b for a, b in zip(lw, col)) / math.fsum(lw) for col in zip(*press)]
+    r0, r1 = coil['inner_radius_m'], coil['outer_radius_m']
+    mid = min(range(len(radii)), key=lambda k: abs(radii[k] - 0.5 * (r0 + r1)))
+    out = {'status': 'COMPUTED', 'entered': entered, 'body_pressure_pa': mean[mid],
+           'body_radius_m': radii[mid], 'core_pressure_pa': mean[0], 'core_radius_m': radii[0],
+           'yield_stress_pa': case['material']['yield_stress_pa'],
+           'published_law': sec['radial_law']['kind'] == 'published'}
+    if lanes:
+        k = max(range(len(press)), key=lambda j: press[j][mid])
+        out.update(lane_pressure_pa=press[k][mid], lane_centre_m=sec['lanes'][k]['centre_m'])
+    torque = coil['winding_tension_pa'] * h0 * r1              # per unit width, at the full coil
+    need = [torque / (2 * math.pi * r * r * p) for r, p in zip(radii, mean)
+            if p > 0 and r <= r0 + 0.75 * (r1 - r0)]
+    out['slip_friction'] = max(need) if need else None
+    fin = (case.get('tribology') or {}).get('surface_finish') or {}
+    rq = fin.get('strip_roughness_rq_m')
+    out['combined_roughness_m'] = None if not rq else math.sqrt(2.0) * rq
+    return out
+
+
+LAP_LAW_WORDS = ('The published coil data covers {lo} to {hi} µm: if the coil with the fault is in that '
+                 'range, enter its gauge in step 2 to see the pressure between the laps.')
+LAP_LAW_SHORT = ('The published coil data covers {lo} to {hi} µm: if your coil is in that range, '
+                 'enter its gauge to see the lap pressure.')
+
+
 def spans_beside_fault(case):
     """Issue 95 (rank 8): the trough check of the two free spans for wrinkles, without the band
     model: ``_troughs`` itself (it needs no roll gap) on a validated case, ``{'entry_span',

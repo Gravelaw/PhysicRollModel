@@ -78,8 +78,9 @@
   // ------------------------------------------------------------------ along the strip
   function alongSvg(av, names) {
     var L = av.strip_length_m || 1, w = drawW(), sx = (w - 40) / L, H = 150;
+    var rg = av.predicted_range;            // issue 100: a range instead of one spacing
     function X(m) { return 20 + m * sx; }
-    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Marks along a length of strip: what you measured against the spacing of the best-fitting candidate">';
+    var s = '<svg viewBox="0 0 ' + w + ' ' + H + '" role="group" aria-label="Marks along a length of strip: what you measured against the spacing of the best-fitting candidate' + (rg ? '. ' + esc(rg.text_alternative) : '') + '">';
     s += '<rect class="strip" x="20" y="20" width="' + (w - 40) + '" height="44"/><rect class="strip" x="20" y="82" width="' + (w - 40) + '" height="44"/>';
     s += '<text x="20" y="14" font-size="13" font-weight="700">What you measured' + (isNum(av.observed_pitch_m) ? ': spacing ' + sig(av.observed_pitch_m * 1000, 3) + ' mm' +
       (isNum(av.observed_at_exit_speed_m_s) ? ' at ' + mpm(av.observed_at_exit_speed_m_s) : '') : ': no spacing entered') + '</text>';
@@ -89,7 +90,13 @@
       }
     }
     var nm = av.hypothesis_name || 'no candidate with a spacing';
-    s += '<text x="20" y="77" font-size="13" font-weight="700">' + esc(nm) + (isNum(av.predicted_pitch_m) ? ': spacing ' + sig(av.predicted_pitch_m * 1000, 3) + ' mm (model)' : '') + '</text>';
+    s += '<text x="20" y="77" font-size="13" font-weight="700">' + esc(nm) + (isNum(av.predicted_pitch_m) ? ': spacing ' + sig(av.predicted_pitch_m * 1000, 3) + ' mm (model)' : rg ? ': spacing ' + esc(rg.range_words) + ' (model)' : '') + '</text>';
+    if (rg) {
+      s += '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="84" y2="124" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="5 3"/>';
+      rg.bands_m.forEach(function (b) {
+        s += '<rect class="sliprange" x="' + X(b[0]) + '" y="84" width="' + (X(Math.min(b[1], L)) - X(b[0])) + '" height="40" fill="var(--orange)" fill-opacity=".3" stroke="var(--orange)" stroke-width="1.5"/>';
+      });
+    }
     if (isNum(av.predicted_pitch_m) && av.predicted_pitch_m > 0) {
       for (var y = 0; y <= L + 1e-9 && y / av.predicted_pitch_m < 400; y += av.predicted_pitch_m) {
         s += '<line x1="' + X(y) + '" x2="' + X(y) + '" y1="84" y2="124" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="5 3"/>';

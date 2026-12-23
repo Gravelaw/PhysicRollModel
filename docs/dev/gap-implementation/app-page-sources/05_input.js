@@ -35,13 +35,19 @@
   }
   // the groups, order and words of the kind question itself; what stands in brackets goes on a
   // second, quieter line of the button
+  // issue 101: the plant's own words for a kind ("line mark", "off-gauge") join that hint
+  function kindHint(q, v) {
+    var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' ('), also = (q.choice_also || {})[v];
+    var hint = [cut < 0 ? '' : lab.slice(cut + 2, -1), also || ''].filter(Boolean).join(', ');
+    return {name: cut < 0 ? lab : lab.slice(0, cut), hint: hint ? '(' + hint + ')' : ''};
+  }
   function frontKinds(q, on) {
     var k = val(q.id) || 'bands', given = on && S.touched[q.id];
     return '<div class="waykinds">' + q.choice_groups.map(function (g, i) {
       return '<h4 class="wayh" id="way-g-' + i + '">' + esc(g.title) + '</h4><div class="wayrow" role="group" aria-labelledby="way-g-' + i + '">' + g.values.map(function (v) {
-        var lab = q.choices.filter(function (c) { return c.value === v; })[0].label, cut = lab.indexOf(' (');
-        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(cut < 0 ? lab : lab.slice(0, cut)) + '</span>' +
-          (cut < 0 ? '' : ' <span class="wkh">' + esc(lab.slice(cut + 1)) + '</span>') + '</span></button>';
+        var w = kindHint(q, v);
+        return '<button type="button" class="btn waykind" data-way-kind="' + esc(v) + '"' + (given && v === k ? ' aria-current="true"' : '') + '><span><span class="wk">' + esc(w.name) + '</span>' +
+          (w.hint ? ' <span class="wkh">' + esc(w.hint) + '</span>' : '') + '</span></button>';
       }).join('') + '</div>';
     }).join('') + '</div>';
   }
@@ -69,7 +75,8 @@
   var STEP_SHORT = {see: 'See', rolling: 'Rolling', mill: 'Mill'};
   var FAULT_SHORT = {holes: 'holes', edge: 'edge faults', coil: 'a badly wound coil',      // issue 95 (ranks 2, 6 and 8)
     thickness: 'thickness that varies', scratch: 'scratches or rub marks', spots: 'spots, dirt or stains', wrinkle: 'wrinkles or creases',
-    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing'};
+    matt_side: 'the matt side of doubled foil', after_anneal: 'faults after annealing',
+    stuck_laps: 'laps that stick before annealing'};
   // The strip seen from above runs up the page, as in the strip drawing below the cards: the same
   // "rolling direction" arrow (up) stands beside the strip in both direction cards, so the two
   // pictures differ only in the marks: lengthwise bars parallel to it, transverse lines across it.
@@ -110,19 +117,26 @@
     var q = Q.fault_kind, k = faultKind();
     return '<div class="q kindq" data-q="fault_kind" id="f-q-fault_kind"><span class="w" id="f-w-fault_kind">' + esc(q.wording) + '</span>' +
       '<fieldset class="chips"><legend class="sr">' + esc(q.wording) + '</legend>' + q.choice_groups.map(function (g) {
-        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + q.choices.map(function (c, i) {
-        if (g.values.indexOf(c.value) < 0) { return ''; }
-        return '<label class="chip"><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
+        return '<div class="kindgroup"><p class="kindhead" id="f-kg-' + esc(g.values[0]) + '">' + esc(g.title) + '</p><div class="kindrow" role="group" aria-labelledby="f-kg-' + esc(g.values[0]) + '">' + g.values.map(function (v) {                       // in the group's own order
+        var c = q.choices.filter(function (x) { return x.value === v; })[0], i = q.choices.indexOf(c);
+        var also = (q.choice_also || {})[c.value];                 // issue 101: the plant's words, on hover
+        return '<label class="chip"' + (also ? ' title="' + esc(also.charAt(0).toUpperCase() + also.slice(1)) + '"' : '') + '><input type="radio" name="f-fault_kind" id="f-fault_kind-' + i + '" data-chip="fault_kind" data-v="' + esc(JSON.stringify(c.value === 'bands' ? null : c.value)) + '"' +
           (c.value === k ? ' checked' : '') + '>' + esc(c.label) + '</label>';
         }).join('') + '</div></div>';
       }).join('') + '</fieldset><div class="err" role="alert"></div></div>';
+  }
+  // issue 101: an answer that belongs to another kind's questions: one sentence and the way there
+  function kindRoute(k, q) {
+    var r = (Q.fault_kind.kind_routes || {})[k];
+    if (!r || !r.when.some(function (w) { return w.question === q.id && val(q.id) === w.value; })) { return ''; }
+    return '<p class="banner kindroute">' + esc(r.text) + ' <button type="button" class="btn" data-way-kind="' + esc(r.to) + '">' + esc(r.button) + '</button></p>';
   }
   // the questions of another kind of fault than bands, then "Before it started"
   function stepSeeKind(k) {
     var qs = M.questions.filter(function (q) { return obsVisible(q); });
     var own = qs.filter(function (q) { return q.group !== 'Before it started'; }), hist = qs.filter(function (q) { return q.group === 'Before it started'; });
     own.sort(function (a, b) { return (a.fault_order || {})[k] - (b.fault_order || {})[k]; });      // the kind's own order
-    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q); }).join('');
+    var h = '<h3>Questions about ' + esc(FAULT_SHORT[k] || k) + '</h3><p class="howto">A few questions; the result lists the published causes they fit.</p>' + own.map(function (q) { return renderQ(q) + kindRoute(k, q); }).join('');
     if (hist.length) {
       h += '<details class="more" data-more="see"' + (S.openMore && S.openMore.see ? ' open' : '') + '><summary>Before it started (' + hist.length + ' more observations)</summary>' +
         hist.map(function (q) { return renderQ(q); }).join('') + '</details>';

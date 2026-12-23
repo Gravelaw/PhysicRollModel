@@ -3601,6 +3601,39 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   speeds), one contact length (herringbone), the grinding feed pitch (one pitch; each gap may
   be a different multiple of it), the signatures' per-observation catalogue listing (a
   listing, not evidence) and band positions, each matched to its own nozzle or stripe.
+- **A forward slip that is not reliable (issue 100, register L-BITE-19).** When the operating
+  bite carries `FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL` (a foil model with a
+  slip above 0.15), the roll-mark and the gear / bearing / spindle rules accept, beside the
+  match at `pi*D*(1+f)/n` (S str, as before), a pitch anywhere from `pi*D/n` to `pi*D*(1+f)/n`,
+  widened by the rule's tolerance (3 %, 5 %) at both ends: S **weak** (`SLIP_RANGE_WEIGHT`).
+  Outside it the pitch contradicts as before. One function decides for every source whose pitch
+  carries the slip, `band_signatures.spacing_fit` (`SLIP_CARRYING_GROUPS`: work roll, backup
+  roll, gear mesh, bearing, grinder marks; not deflector, ironing and entry-side rolls or
+  coils). One mark count still has to explain every pitch, and the least favourable pitch
+  decides; a count that fits sharply is preferred, then one that fits in the range. A measured
+  vibration frequency is judged as the pitch it leaves at the operating speed. The
+  fifth-octave item "backup roll already marked" takes a range match (S weak instead of S mod)
+  only where the range is shorter than the step between two counts. The evidence item gains
+  `slip_range` (both pitches, the slip, how each observation lies), `per_roll` rows gain `fit`,
+  and `signatures.observations` lists `slip_range_matches`. A supplied bite and every bite
+  without the flag give the results of before, byte for byte. At a slip of 0.5 or more the
+  sharp match stays at zero slip (section below) and the range runs to the model's slip.
+  The strip map block keeps its one `predicted_pitch_m` (with the model's slip); where the cause
+  it draws fits only within the slip range, page and report draw ranges instead
+  (`band_signatures.strip_map_range`: mark k from `k*pi*D/n` to `k*pi*D*(1+f)/n`, up to the
+  first overlap), a view of the result that changes no number in it.
+- **Equal scores: fewer marks per turn first (issue 100, register L-BITE-19).** The order of the
+  hypotheses is: not contradicted first, the higher score first, then by id. Where the work-roll
+  and the backup-roll marks have an equal score and the spacing item of both supports, the one
+  with the smaller `mark_count_used` takes the first of the places the two hold
+  (`band_diagnosis._fewer_marks_first`); a hypothesis without a count keeps its place, and equal
+  counts keep the order by id. Order and `rank` only: no score, standing or weight changes. What
+  reads the order follows it (the leading list, the strip map, the next measurements). The
+  hypothesis placed first carries `order_tie_break` (its count, the other hypothesis and its
+  count); page and report turn it into one sentence. Reason: published backup-roll marks are one
+  damaged place (one per turn) or a chatter or grinding pattern (12 to 240 per turn, printing at
+  10 to 40 mm); a few evenly spaced marks per turn is neither, one per work-roll turn is the
+  standard fault. It is this tool's own choice and does not rule the backup roll out.
 - **Band-risk stripes of the v1 coolant screen.** Only `BLOCKED_NOZZLE` stripes and interior
   `UNCOVERED` zones count; the regular overlap alternation of a healthy header does not.
   Without a `width_model`, the lengthwise nozzle hypothesis uses these stripes **as
@@ -7555,6 +7588,12 @@ off on all four tests (rows above; fitted against roll speed, while `tribology.s
 the strip exit speed: the difference is the forward slip, a few per cent here). The cases are on steel, on a pilot mill: this shows the form of the law, not its size for aluminium foil, and
 they are not a check of the tool's speed results. `python -m physicroll.benchmarks --json` gives
 every row's values (`points`) and the law fits (`law_fit`); `tests/test_benchmarks_boe20.py`.
+
+Apart from these benchmarks, `python -m physicroll.published_check` runs a set of published cases
+as published: measured passes on other mills, and faults whose cause was confirmed. The outcomes,
+misses included, are in [Published cases](validation/published-cases.md); the data are in
+`physicroll/published_cases.py`, pinned by `tests/test_published_cases.py`. Nothing in the engine
+was set from them, and a hit there raises no trust level (L-DATA-17).
 
 `BT-V3-EQ29` evaluates the regime boundary `h_0c = 12*R*r^0.5*mu^1.24*(Y_s/E_R*)^0.76` (eq. 29
 [FT]): 36.24 um for the BT-V1 mill (entry 20 um below it; the project's regime is `foil`) and

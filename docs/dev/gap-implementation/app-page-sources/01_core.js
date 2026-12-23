@@ -481,7 +481,9 @@
   function val(id) { var v = S.answers.values[id]; return v === undefined ? null : v; }
   // a question with a condition (for example the Tome-form hardening values) shows only when
   // the answer it depends on has one of the listed values
-  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)); }
+  function visible(q) { return shown(q) && (!q.show_if || q.show_if.values.indexOf(val(q.show_if.question)) >= 0) && (!q.show_rule || showRule(q.show_rule)) && kindShow(q); }
+  // issue 101: for one kind of fault a question can wait for another answer (null: not answered)
+  function kindShow(q) { var s = q.kind_show && !isSetup() ? q.kind_show[faultKind()] : null; return !s || s.values.indexOf(val(s.question)) >= 0; }
   // issue 95 rank 9: battery foil only, or a product annealed after the last pass only, soft or
   // partly (the engine's own lists; a temper that is still the starting point's is no answer)
   function showRule(rule) {

@@ -85,24 +85,26 @@ class TwoBackupRolls(unittest.TestCase):
 
     def test_pins(self):
         h, mark = _bur(self.r['one'])
-        self.assertEqual(mark['verdict'], 'CONTRADICTS')
+        # issue 100 (item 14): between no slip and the model's slip, which is not reliable here
+        self.assertEqual((mark['verdict'], mark['weight']), ('SUPPORTS', 'weak'))
         self.assertIn('mismatch 4.17%', mark['observed'])
-        self.assertEqual(h['score'], 3)
+        self.assertEqual(h['score'], 6)
         h, mark = _bur(self.r['two'])
-        self.assertEqual(mark['verdict'], 'SUPPORTS')
+        self.assertEqual((mark['verdict'], mark['weight']), ('SUPPORTS', 'strong'))
         self.assertIn('mismatch 0.00%', mark['observed'])
         self.assertIn('(the bottom backup roll, D 0.72 m)', mark['criterion'])
         self.assertEqual(h['score'], 8)
         pr = h['model_prediction']
         self.assertEqual(pr['roll_used'], 'bottom')
-        self.assertEqual([(x['roll'], x['verdict']) for x in pr['per_roll']],
-                         [('top', 'CONTRADICTS'), ('bottom', 'SUPPORTS')])
+        self.assertEqual([(x['roll'], x['verdict'], x['fit']) for x in pr['per_roll']],
+                         [('top', 'SUPPORTS', 'within_slip_range'),
+                          ('bottom', 'SUPPORTS', 'sharp')])
 
     def test_no_other_score_moves(self):
         a = {h['id']: h['score'] for h in self.r['one']['hypotheses']}
         b = {h['id']: h['score'] for h in self.r['two']['hypotheses']}
         moved = {k: (a[k], b[k]) for k in a if a[k] != b[k]}
-        self.assertEqual(moved, {'backup_roll_borne_marks': (3, 8)})
+        self.assertEqual(moved, {'backup_roll_borne_marks': (6, 8)})
         self.assertEqual([h['id'] for h in self.r['one']['hypotheses'][:3]],
                          [h['id'] for h in self.r['two']['hypotheses'][:3]])
 

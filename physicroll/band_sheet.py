@@ -281,6 +281,11 @@ def _condition(q, way, values):
         if dep is not None:
             parts.append(f'only if "{_wording(dep, way)}" is ' + ' or '.join(f'"{x}"'
                                                                            for x in labs))
+    for k, dep, vs in q.kind_show:                         # issue 101
+        d = QALL[dep]
+        if k == _kind(values) and None not in vs and values.get(dep) not in vs:
+            parts.append(f'only if "{_wording(d, way)}" is '
+                         + ' or '.join(f'"{_choice_label(d.choices, v) or v}"' for v in vs))
     if q.show_rule:
         parts.append(bpl.SHOW_RULES[q.show_rule])         # issue 95 rank 9
     kinds = bpl.fault_kinds_of(q) if q.step == 'see' else ()
@@ -1719,6 +1724,9 @@ def judge(read_out, answers, preset, way_in=None, check=None):
         reason = None
         if q.show_if and merged.get(q.show_if[0]) not in q.show_if[1]:
             reason = 'asked ' + _condition(q, way, merged).split('; ')[0]
+        elif any(k == _kind(merged) and merged.get(dep) not in vs for k, dep, vs in q.kind_show):
+            reason = ('asked ' + _condition(q, way, merged).split('; ')[0]                # issue 101
+                      if _condition(q, way, merged) else 'not asked about these spots')
         elif q.show_rule and not bpl.show_rule_holds(q.show_rule, merged, origins):
             reason = 'asked ' + bpl.SHOW_RULES[q.show_rule]
         elif q.step == 'see' and not _obs_ok(q, merged):

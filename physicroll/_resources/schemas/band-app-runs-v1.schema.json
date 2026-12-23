@@ -81,7 +81,8 @@
               "spots",
               "wrinkle",
               "matt_side",
-              "after_anneal"
+              "after_anneal",
+              "stuck_laps"
             ]
           }
         }

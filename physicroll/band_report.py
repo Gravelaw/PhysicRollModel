@@ -19,6 +19,7 @@ import re
 from . import band_faults as bfault
 from . import band_history as bhist
 from . import band_products as bprod
+from . import band_signatures as bsig
 from . import view_parts as vparts
 from .app_name import APP_NAME, APP_SUBTITLE
 
@@ -193,11 +194,19 @@ class _Chart:
 
 
 # ------------------------------------------------------------------------------ charts
+RANGE_FILL = '#9fc0e6'            # a predicted range on the strip map (issue 100)
+
+
 def _strip_map(result):
     sm = result['strip_map']
     length = sm['strip_length_m']
     pitch, obs = sm['predicted_pitch_m'], sm['observed_pitch_m']
     key = []
+    ranged = bsig.strip_map_range(result)       # issue 100: a range instead of one spacing
+    if ranged:
+        pitch = None
+        key.append((f'predicted bands: a range, {ranged["range_words"]}', RANGE_FILL, '',
+                    'block'))
     if pitch:
         key.append((f'predicted bands, pitch {_mm(pitch)} ({sm["predicted_pitch_basis"]})',
                     COLOURS[0], '', 'line'))
@@ -218,6 +227,14 @@ def _strip_map(result):
              'the strip</title>',
              f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{bot - top}" fill="#e9edf3" '
              'stroke="#6b7280"/>']
+    if ranged:
+        parts[0] += f'<desc>{_e(ranged["text_alternative"])}</desc>'
+        parts.append(f'<line x1="{sx(0.0):.1f}" y1="{top}" x2="{sx(0.0):.1f}" y2="{bot}" '
+                     f'stroke="{COLOURS[0]}" stroke-width="2"/>')
+        parts += [f'<rect class="slip-range" x="{sx(a):.1f}" y="{top}" '
+                  f'width="{sx(min(b, length)) - sx(a):.1f}" height="{bot - top}" '
+                  f'fill="{RANGE_FILL}" stroke="{COLOURS[0]}" stroke-width="0.8"/>'
+                  for a, b in ranged['bands_m']]
     for value, colour, y_a, y_b in ((pitch, COLOURS[0], top, bot),
                                     (obs, COLOURS[1], bot + 2, bot + 14)):
         if not value:
@@ -514,6 +531,20 @@ def _loose_target_p(result, h):
     return f'<p>{_e(bw.LOOSE_TARGET_CAUSE.format(words=bw.loose_edge_words(n)))}</p>'
 
 
+def _slip_range_p(e):
+    """Issue 100: a spacing judged with a slip that is not reliable here, in the page's words."""
+    if not e.get('slip_range'):
+        return ''
+    w = bsig.slip_range_words(e['slip_range'])
+    return f'<br>{_e(w["seen"])} {_e(w["model"])}'
+
+
+def _tie_break_p(h):
+    """Issue 100: why a cause is listed before another with the same score, or ''."""
+    t = bsig.tie_break_words(h.get('order_tie_break'))
+    return f'<br><span class="small">{_e(t)}</span>' if t else ''
+
+
 def _hypothesis_rows(result, family=None):
     """Hypothesis table; with ``family`` (v2) a family column, observed family first."""
     out = []
@@ -521,7 +552,7 @@ def _hypothesis_rows(result, family=None):
     if family is not None:
         hyps = sorted(hyps, key=lambda h: (h.get('family') != family, h['rank']))
     for h in hyps:
-        ev_rows = [[_e(e['criterion']), _e(e['observed']), _e(e['expected']),
+        ev_rows = [[_e(e['criterion']), _e(e['observed']) + _slip_range_p(e), _e(e['expected']),
                     f'<span class="v-{_e(e["verdict"].lower())}">{_e(e["verdict"])}</span>',
                     _e(e['weight'] or '-'), _e(e['basis'])] for e in h['evidence']]
         t = h['tallies']
@@ -541,7 +572,7 @@ def _hypothesis_rows(result, family=None):
                f'{_e("; ".join(h["computed_lever_directions"]))}</p>'
                if h.get('computed_lever_directions') else '')
             + '</details>')
-        row = [str(h['rank']), f'<code>{_e(h["id"])}</code>{details}',
+        row = [str(h['rank']), f'<code>{_e(h["id"])}</code>{_tie_break_p(h)}{details}',
                _standing_badge(h['standing']), str(h['score']),
                f'{t["support_points"]} / {t["contradiction_points"]}']
         if family is not None:
@@ -8828,7 +8859,7 @@ def _lead_block(r, extra=''):
     lead = [h for h in r['hypotheses'] if h['standing'] == 'CONSISTENT_LEADING']
     if lead:
         items = ''.join(f'<li><strong>{_e(h["title"])}</strong> (<code>{_e(h["id"])}</code>): '
-                        f'{_e(_reason(h))}</li>' for h in lead)
+                        f'{_e(_reason(h))}{_tie_break_p(h)}</li>' for h in lead)
         return (f'<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'
                 f'<ul>{items}</ul>{extra}</div>')
     return ('<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'
@@ -8926,6 +8957,13 @@ def _strip_section(r):
     if sm2.get('status') == 'FAILED':
         return ('<section><h2>What the model predicts on the strip</h2>'
                 + _state_p('FAILED: ' + str(sm2.get('error'))) + '</section>')
+    ranged = bsig.strip_map_range(r)
+    if ranged:
+        return ('<section><h2>What the model predicts on the strip</h2>'
+                '<p>Shaded: where the leading vibration-type hypothesis '
+                f'(<code>{_e(sm2["hypothesis_id"])}</code>) puts its marks, each as a range; ticks '
+                'below the strip at the observed pitch. Horizontal axis to scale.</p>'
+                + _strip_map(r) + f'<p>{_e(ranged["caption"])}</p></section>')
     return ('<section><h2>What the model predicts on the strip</h2>'
             f'<p>Bands drawn at the predicted pitch of the leading vibration-type hypothesis '
             f'(<code>{_e(sm2["hypothesis_id"] or "none")}</code>); ticks below the strip at the '
@@ -9015,6 +9053,9 @@ def _freq_section(r):
     for o in sig['observations']:
         hits = ', '.join(f'{h["id"]} ({h["relative_pitch_mismatch"]:.1%})'
                          for h in o['matches'][:4]) or 'none within 8 %'
+        if o.get('slip_range_matches'):         # issue 100: the slip is not reliable here
+            hits += ('; between no slip and the model\'s slip: '
+                     + ', '.join(h['id'] for h in o['slip_range_matches'][:4]))
         obs_rows.append([_n(o['exit_speed_m_s'], unit='m/s'), _mm(o['pitch_m']),
                          _n(o['implied_frequency_hz'], unit='Hz'), _e(hits)])
     res_rows = []
@@ -9291,8 +9332,9 @@ def _fault_report(r):
                      + (f' {_e(comp["note"])}' if comp.get('note') else '')
                      + (f' Formula: {_e(comp["source"])}.' if comp.get('source') else ''))
         rows.append(
-            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)</td>'
-            f'<td>{_e(x["standing_words"])}</td>'
+            f'<tr><td><strong>{_e(x["name"])}</strong> (<code>{_e(x["id"])}</code>)'
+            + (f'<br>Also called: {_e(x["also_called"])}' if x.get('also_called') else '')
+            + f'</td><td>{_e(x["standing_words"])}</td>'
             f'<td>{_e("; ".join(x["speaks_for"]) or "none")}</td>'
             f'<td>{_e("; ".join(x["speaks_against"]) or "none")}</td>'
             f'<td>{_e(x["mechanism"])}</td><td>{_e(x["check"])}{extra}</td><td>'
@@ -9301,6 +9343,8 @@ def _fault_report(r):
     s.append('<section><h2>The causes, from published rules</h2><p>Fits: an answer speaks for '
              'it and none against. Does not fit: an answer speaks against it. Open: no answer '
              'speaks to it. An unanswered question never counts against a cause.</p>'
+             + (f'<p>{_e(v["also_called_line"])}</p>' if v.get('also_called_line') else '')
+             + (f'<p>{_e(v["route"]["text"])}</p>' if v.get('route') else '') +
              '<table><thead><tr><th>Cause</th><th>Standing</th><th>Speaks for</th>'
              '<th>Speaks against</th><th>Mechanism as published</th>'
              '<th>The check that separates it</th><th>Sources (read as)</th></tr></thead>'

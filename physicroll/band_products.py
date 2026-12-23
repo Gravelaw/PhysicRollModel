@@ -123,6 +123,7 @@ _BAND_TOL = 1e-9
 SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
                    'PG-', 'GP-', 'RG', 'WE-',    # issue 95: the history rows (band_history)
                    'OD-', 'SS-',                 # issue 95: the kinds of fault (band_faults)
+                   'DG-', 'L2-',                 # issue 101: names and gaps (band_faults)
                    'JA-', 'P3-')                 # issue 95: the two judgements of after_mill
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
@@ -2052,6 +2053,69 @@ _SOURCE_LIST = (
        'production" (patent, in Japanese)', 'https://patents.google.com/patent/JPH06108209A/en',
        _EX, 'EX', 'claims and examples through a machine translation; table values not read. Its Ra is '
        'measured along the length of the foil'),
+    # ---- issue 101: the rule rows of the laps that stick before annealing, bright spots, line
+    # marks and further catalogue names, and their computed lines, from defect-names-and-gaps.md
+    # (DG-), with four earlier ids they cite (OD-WANG05, L2-OND20, SS-S58, P4-SLO). Its DG-MAK is
+    # PG-MAK above
+    _S('DG-SEM', 'Yi, Meng, Tian, "Analysis of the causes of aluminium foil strip breaks by '
+       'scanning electron microscopy" (in Chinese; a document copy, journal and year not shown)',
+       'https://www.renrendoc.com/paper/239106225.html', _EX, 'EX', 'one foil plant, 1235 foil '
+       'of 6 to 6.5 µm; figures not seen'),
+    _S('DG-CN699', 'CN 102151699 A (2011), "Rolling method for aluminium alloy strip" (patent)',
+       'https://patents.google.com/patent/CN102151699A/zh', _EX, 'EX', 'a patent, 3104 strip'),
+    _S('DG-CR', '"Defect analysis of aluminium alloy cold-rolled products" (in Chinese), a plant '
+       'document', 'https://www.renrendoc.com/paper/200584363.html', _VP, 'VP; EX',
+       'text preview; not a publication'),
+    _S('DG-GOOD05b', 'Good (2005), "Abilities and inabilities of wound roll models to predict '
+       'winding defects", International Conference on Web Handling',
+       'https://hdl.handle.net/20.500.14446/321908', _EX, 'EX', 'web handling, mostly film and '
+       'paper'),
+    _S('DG-LC01', 'Lei, Cole (2001), "Thermoelastic winding model with air entrainment", '
+       'International Conference on Web Handling',
+       'https://hdl.handle.net/20.500.14446/321819', _EX, 'EX', 'a model for film'),
+    _S('DG-CN194', 'CN 108655194 B (2020), "Doubling oil that prevents sticking in pack rolling '
+       'of aluminium foil" (patent)', 'https://patents.google.com/patent/CN108655194B/zh', _AB,
+       'AB', 'a patent'),
+    _S('DG-DAL11', '"Defects arising in aluminium foil production: analysis and remedies" (in '
+       'Chinese), trade site article (2011)',
+       'https://www.dalilvcai.com/teach/show-htm-itemid-758.html', _VP, 'VP; FT',
+       'unreferenced'),
+    _S('DG-CAT92', '"Aluminium foil processing defects and measures" (in Chinese), a plant '
+       'training compilation with a producer\'s defect catalogue of 1992',
+       'https://www.renrendoc.com/p-9918160.html', _VP, 'VP; EX', 'first part of 50 pages; not a '
+       'publication'),
+    _S('DG-SATO1', 'Sato, Shibata, Odaka (1999), surface features of rolled aluminium products, '
+       'part 1, Sekiyu Gakkaishi 42(2):120 (in Japanese)',
+       'https://doi.org/10.1627/jpi1958.42.120', _EX, 'EX', 'bright side of doubled foil; '
+       'figures not seen'),
+    _S('DG-SATO2', 'Sato, Shibata, Odaka (1999), surface features of rolled aluminium products, '
+       'part 2, Sekiyu Gakkaishi 42:170 (in Japanese)',
+       'https://doi.org/10.1627/jpi1958.42.170', _EX, 'EX', 'abstract and part of the body'),
+    _S('DG-REN05', 'Ren (2005), "Preliminary investigation on scratch and light strip on work '
+       'rolls of foil mill" (journal not seen)',
+       'https://exa.ai/library/publication/shxq35zbkt5', _AB, 'AB', 'index record'),
+    _S('DG-CA14', 'Cooper, Allwood (2014), "The influence of deformation conditions in '
+       'solid-state aluminium welding processes on the resulting weld strength", Journal of '
+       'Materials Processing Technology 214', 'https://doi.org/10.1016/j.jmatprotec.2014.04.018',
+       _EX, 'EX', 'abstract and passages'),
+    _S('DG-LI08', 'Li, Nagai, Yin (2008), "Progress in cold roll bonding of metals", Science and '
+       'Technology of Advanced Materials 9:023001',
+       'https://doi.org/10.1088/1468-6996/9/2/023001', _EX, 'EX', 'a review'),
+    _S('DG-EIZ09', '"Mechanism of warm and cold roll bonding of aluminum alloy strips" (2009), '
+       'Materials and Design 30',
+       'https://www.sciencedirect.com/science/article/abs/pii/S0261306909001848', _AB, 'AB'),
+    _S('OD-WANG05', 'Wang (2005), "Control of aluminium foil surface oil stain and sticking"',
+       'https://exa.ai/library/publication/th65gbmtzcc', _AB, 'AB', 'index record'),
+    _S('L2-OND20', 'Ondráček et al. (2020), "Measurements of effective elastic modulus in wound '
+       'rolls of thin aluminum foil", METAL 2020',
+       'https://doi.org/10.37904/metal.2020.3583', _FT, 'FT', '13 µm foil, 0.4 to 3.8 MPa'),
+    _S('SS-S58', 'Ducotey, Good (1999), Journal of Tribology; Rice, Gans (2003); Kothari (1996); '
+       'traction between a web and a roll with air', 'https://doi.org/10.1115/1.2834112 '
+       'https://hdl.handle.net/20.500.14446/321859 http://hdl.handle.net/11244/12549', _AB,
+       'AB; EX', 'plastic film and paper'),
+    _S('P4-SLO', 'Sloane, "The development of the theory of metal rolling and its application to '
+       'rolling mill control", thesis, Oregon State University',
+       'https://ir.library.oregonstate.edu/downloads/41687m00v', _EX, 'EX'),
     # ---- issue 95 (rank 9): the surface of battery foil and the final anneal in "Check a set-up"
     # (``after_mill``), as plant-gaps-equipment-automation-downstream.md read them; its GP-D1 and
     # GP-D3 are OD-TOY13 and SS-S74 above
@@ -9005,7 +9069,7 @@ def render_reference_markdown():
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
          '(`band_history`), the strip break indicators (`break_indicators`), output and drive energy (`output_energy`), and the surface for coating and the final anneal (`after_mill`); `JA-` the note on two judgements of the last of these (tempers and roll roughness), with one `P3-` source (roll stack and closed gap) it cites; `OD-` the note on other defects of issue 95, for the rules of holes, '
          'edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after '
-         'annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the '
+         'annealing (`band_faults`), with `SS-` the shape and winding sources it cites; `DG-` the note on plant names and gaps of issue 101 (laps that stick before annealing, bright spots, line marks), with one `L2-` source it cites. A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

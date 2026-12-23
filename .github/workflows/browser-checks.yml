@@ -6,6 +6,11 @@ name: Browser checks
 # pinned as expected failures. The screenshots of a failed run are kept as a workflow artifact for
 # a week (a passing run keeps none: they filled the artifact storage). A separate job,
 # so the source-check jobs do not get longer. tests_browser/__init__.py says how to run it locally.
+#
+# The modules run in parts, side by side, each chosen by a file pattern: in one job they took
+# 17 of its 20 minutes (December 2026, 23 modules). Every module of tests_browser must match
+# exactly one pattern below; tests/test_browser_job_parts.py checks it, so a new module cannot
+# be left out of the run.
 
 on:
   pull_request:
@@ -30,9 +35,17 @@ permissions:
 
 jobs:
   browser:
-    name: Page in Chromium at 1366x900 and 390x844
+    name: Page in Chromium at 1366x900 and 390x844, modules ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: a to f
+            pattern: 'test_[a-f]*.py'
+          - part: g to z
+            pattern: 'test_[g-z]*.py'
     env:
       PYTHONUTF8: '1'
       BAND_BROWSER_OUT: ${{ github.workspace }}/tests_browser/out
@@ -49,6 +62,7 @@ jobs:
       # SPEC28 package 10.2: the committed chart library is what its recipe makes (npm ci of the
       # pinned echarts 6.1.0 and esbuild 0.25.0, the same esbuild command; the SHA-256 compared)
       - name: Rebuild the vendored chart library and compare it
+        if: strategy.job-index == 0
         run: |
           node --version
           python packaging/echarts/build.py --check
@@ -63,7 +77,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Browser tests
-        run: python -m unittest discover -s tests_browser -t . -v
+        run: python -m unittest discover -s tests_browser -t . -p '${{ matrix.pattern }}' -v
 
       # only when a test failed, and for a week: a set is about 95 MB, and kept for every run
       # they filled the account's artifact storage (2.7 GB in 36 sets, December 2026), which
@@ -72,7 +86,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-screenshots
+          name: browser-screenshots-${{ strategy.job-index }}
           path: tests_browser/out/
           if-no-files-found: warn
           retention-days: 7
@@ -81,7 +95,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-traces
+          name: browser-traces-${{ strategy.job-index }}
           path: tests_browser/traces/
           if-no-files-found: ignore
           retention-days: 14
