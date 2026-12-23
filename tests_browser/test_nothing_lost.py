@@ -316,6 +316,23 @@ HOW_TO_READ.update({f'each row is a cause published for {k}.': f'Causes publishe
                               'wrinkles or creases', 'the matt side of doubled foil',
                               'faults after annealing')})
 REPEATS.update(HOW_TO_READ)
+# issue 88, family 6: the checks of a band result are one list, by the standing of their cause; a
+# check without a question says so on its own row, not under a heading "Other checks"
+CHECKS = {
+    'Other checks': 'No question in the form: note what you find.',
+    'No question in the form for this one:': 'No question in the form: note what you find.',
+}
+# the mark "answered" stood before the long text; it stands after the cause's name now
+# (``test_first_screen`` holds that every answered check has it), the long text in the fold
+CHECKS.update({'✓ answered ' + x: x for x in (
+    'Spray footprint check (pattern paper or water test) and header inspection;',
+    'Log the coolant valve states against the shapemeter zones and the band appearance times;',
+    'Compare the online shapemeter flatness with the offline sag of a sample laid flat (front '
+    'tension masks the true shape at foil gauge).',
+    'Inspect the mark morphology (chevron);',
+    'Measure the pitch at the start and end of the coil:',
+    'Stone the strip and measure the mark pitch at two steady speeds:')})
+REPEATS.update(CHECKS)
 # issue 88, family 5: the computed blocks. A sentence of 40 to 90 words is two now, or its second
 # half is a line of the fold; the names of the two estimates of the roll model are said in words
 COMPUTED = {

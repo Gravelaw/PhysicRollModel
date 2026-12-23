@@ -375,7 +375,7 @@ yes, the result shows a block "What changed before it started" before "What to c
 short row each with the defects published for it, the one check that separates it, and its
 sources with how each was read. They are published cases from other plants, often one plant or a
 steel mill, not a model, and a change that came first is not proof. Each row's check is added to
-"What to check next" (under "Other checks"), once. The data sheet lists the four questions under
+"What to check next" (after the checks still open, before the answered ones), once. The data sheet lists the four questions under
 "Before it started" (several ticks in one cell, separated by ";"). With these, step 1 asks 35
 questions (31 before).
 
@@ -1003,11 +1003,15 @@ follow. On a phone the trust level comes after the shortlist.
    from mark to mark, and the line below says so: "Shaded bands: between no slip (848 mm) and the
    model's slip (1,009 mm, not reliable at this thickness)." Bands stop where they would overlap,
    and the line says how many are drawn. The report's map is the same.
-4. **What to check next.** The measurements that would narrow the shortlist. For those that
+4. **What to check next.** The measurements that would narrow the shortlist, each in one short
+   line with the cause it tests and how well that cause fits. The checks still open come first,
+   those of the best-fitting cause before the others. Five are shown, the rest is under "more
+   checks"; "Check first" at the top of the result is the first five of the same list. "Check in
+   full" opens the long text: how to do it, what it would mean, what else to look at. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
    press **Update the result** (or **Discard**), directly under the answer. Items you have
    answered already are marked "answered" and come after the others ("Change the answer");
-   items with no question in the form are listed under "Other checks" at the end. The new
+   a check with no question in the form says so: note what you find. The new
    result opens at the shortlist with one line above the bars saying what changed, for example
    "What changed: Blocked or weak coolant nozzle 19 → 20." (scores that moved, causes that now
    fit or no longer fit; "Nothing in the shortlist changed." when nothing did); "Cause by

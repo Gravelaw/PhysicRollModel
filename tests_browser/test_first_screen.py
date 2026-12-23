@@ -85,6 +85,40 @@ class FirstScreen(BrowserCase):
                 self.assertTrue(top < 250 or end, top)
         return ids
 
+    def _check_list(self, page, s):
+        """The card "What to check next": the first five checks are those of "Check first", the
+        rest is behind "more checks" (opened by the jump), each long text in its check's fold."""
+        rows = s['check_rows']
+        shown = page.locator('#checknext > .tblock > .checklist > li > .row .fct')
+        first = [flat(t) for t in page.locator('.firstchecks .fct').all_inner_texts()]
+        self.assertEqual([flat(t) for t in shown.all_inner_texts()], first)
+        self.assertEqual(first, [c['short'] for c in rows[:5]])
+        self.assertIn(f'All checks ({len(rows)})', page.inner_text('.firstchecks .fcall'))
+        card = page.locator('#checknext .checklist > li')
+        self.assertEqual(card.count(), len(rows))
+        more = page.locator('#checknext details[data-more="checks"]')
+        self.assertEqual(more.count(), int(len(rows) > 5))
+        if more.count():
+            self.assertIsNotNone(more.get_attribute('open'))
+            self.assertEqual(more.locator('> summary').inner_text(),
+                             f'{len(rows) - 5} more check' + 's' * (len(rows) > 6))
+        for i, c in enumerate(rows):
+            li = card.nth(i)
+            text = flat(li.inner_text())
+            for part in (c['short'], c['cause'], c['standing_words']):
+                self.assertIn(flat(part), text)
+            self.assertEqual('answered' in text, c['answered'])
+            fold = li.locator('details.rowmore')
+            self.assertEqual(fold.count(), int(bool(c['full'])))
+            if c['full']:
+                self.assertIsNone(fold.get_attribute('open'))
+                fold.locator('> summary').click()
+                for t in c['full']:
+                    self.assertIn(flat(t), flat(li.inner_text()))
+        every = flat(page.inner_text('#checknext'))
+        for c in s['next_checks']:
+            self.assertIn(flat(c['text']), every)
+
     def test_band_results(self):
         for demo, (_, way) in fixtures.DEMOS.items():
             if way != 'causes':
@@ -112,9 +146,7 @@ class FirstScreen(BrowserCase):
                 page.click('.firstchecks [data-jump="checknext"]')
                 self.assertTrue(page.evaluate(
                     "document.querySelector('#checknext').contains(document.activeElement)"))
-                every = flat(page.inner_text('#checknext'))
-                for c in s['next_checks']:
-                    self.assertIn(flat(c['text']), every)
+                self._check_list(page, s)
         self._chips(page)
 
     def test_rule_based_results(self):

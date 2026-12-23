@@ -699,7 +699,7 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .trust-phone{display:none}
 .headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
 .tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
-.checklist li.answered .row>span:first-child{color:var(--soft)}
+.checklist li.answered .fct{color:var(--soft)}
 .inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
 .pending.idle{background:none;padding:.2rem 0}
 .change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
@@ -1523,14 +1523,16 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 .firstchecks li{padding:.3rem 0;border-top:1px solid var(--line)}
 .firstchecks li:first-child{border-top:0}
 .firstchecks li::marker{font-weight:700}
-.firstchecks .fct{font-weight:600;display:block}
-.firstchecks .fcc{font-size:.9rem;color:var(--soft)}
+.fct{font-weight:600;display:block}
+.fcc{font-size:.9rem;color:var(--soft)}
 .fcs{font-weight:700}.fcs::before{content:"\b7\a0"}
 .fcs.s-best{color:var(--green)}.fcs.s-fits{color:var(--blue-text)}.fcs.s-weak{color:var(--amber)}.fcs.s-no{color:var(--red)}
 .fcall{margin:.4rem 0 0}
 .fcall a{display:inline-flex;align-items:center;min-height:40px}
 .result h4[id],.result th[id]{scroll-margin-top:70px}
 @media screen and (min-width:861px) and (max-width:1599px){.firstchecks li{display:list-item}.firstchecks .fct{display:inline}.firstchecks .fcc{margin-left:.5rem}}
+.checklist .rowmore{margin:.1rem 0 0}
+@media screen and (min-width:861px){.checklist .fct{display:inline}.checklist .fcc{margin-left:.5rem}.checklist>li{padding:.45rem 0}}
 @media screen and (min-width:1600px){
 .firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
 .firstscreen>:only-child{grid-column:1/-1}
@@ -1718,7 +1720,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 14};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 15};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -3920,7 +3922,8 @@ APP_JS = r''''use strict';
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
       // SPEC30 package 10: a roll fact the mark rule's evidence line does not carry, one plain line
       (c.roll_lines && c.roll_lines.length ? c.roll_lines.map(function (t) { return '<p class="small rollfact">' + esc(t) + '</p>'; }).join('') : '') +
-      '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
+      '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.short_check || c.how_to_check) + '</p>' +
+      (c.short_check ? checkFold('cc-' + c.id, [c.how_to_check], c.short_check) : '') +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
 
@@ -3976,19 +3979,40 @@ APP_JS = r''''use strict';
       (hl.also ? '<p class="also">' + esc(hl.also) + '</p>' : '') + (hl.limits || []).map(function (t) { return '<p class="also hlimit">' + esc(t) + '</p>'; }).join('') +
       '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(hl.statement || sum.status_words) + '</span></p>' + trustLine(sum.trust);
   }
-  // the checks of the first list that the full list does not hold (a cause tied for the lead)
-  function extraChecks(sum) { return (sum.headline.checks || []).filter(function (c) { return c.text; }); }
+  // issue 88, family 6: the one list behind "Check first" (its first five) and "What to check
+  // next" (all of it): the open checks by the standing of their cause, the checks of the changes
+  // named, then the answered ones. A rule-based summary and one stored before revision 14 have no
+  // such list: it is put together from the headline's checks and the full texts
+  function checkRows(sum) {
+    if (sum.check_rows) { return sum.check_rows; }
+    var held = {};
+    function row(c) {
+      var line = isNum(c.index) ? sum.next_checks[c.index] : null, full = line ? line.text : c.text;
+      if (line) { held[c.index] = true; }
+      return Object.assign({}, c, {questions: line ? line.questions : [], full: full && full !== c.short ? [full] : []});
+    }
+    var head = (sum.headline.checks || []).map(row);
+    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return Object.assign({}, c.first, {questions: [], full: [c.text]}); });
+    var rest = sum.next_checks.filter(function (c, i) { return !c.first && !held[i]; }).map(function (c) { return {short: c.text, cause: '', questions: c.questions, answered: c.answered, full: []}; });
+    function which(xs, done) { return xs.filter(function (c) { return !!c.answered === done; }); }
+    return which(head, false).concat(hist, which(rest, false), which(head, true), which(rest, true));
+  }
+  function checkCause(c) {
+    return c.cause ? '<span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
+      (c.answered ? ' ' + DONE_TAG : '') + '</span>' : c.answered ? DONE_TAG : '';
+  }
+  var DONE_TAG = '<span class="tag done"><span aria-hidden="true">✓</span> answered</span>';
+  // the long text a short check stands for: how it is done, what the result means, what else to look at
+  function checkFold(key, full, short) {
+    return full.length ? '<details class="rowmore notesfold" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>Check in full<span class="sr">: ' + esc(short) + '</span></summary><div class="rowbody">' +
+      full.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div></details>' : '';
+  }
   function firstChecks(sum) {
-    var cs = (sum.headline.checks || []).filter(function (c) { return !c.beyond; });
-    // the open ones in their order, the checks of the changes named, then the answered ones
-    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return c.first; });
-    cs = cs.filter(function (c) { return !c.answered; }).concat(hist, cs.filter(function (c) { return c.answered; })).slice(0, 5);
+    var all = checkRows(sum), cs = all.filter(function (c) { return c.cause; }).slice(0, 5);
     if (!cs.length) { return ''; }
-    var n = sum.next_checks.length + extraChecks(sum).length;
     return '<section class="card firstchecks noprint" aria-labelledby="firstchecks-h"><h2 id="firstchecks-h">Check first</h2>' + (sum.headline.checks_note ? '<p class="small fcnote">' + esc(sum.headline.checks_note) + '</p>' : '') + '<ol>' + cs.map(function (c) {
-      return '<li><span class="fct">' + esc(c.short) + '</span> <span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
-        (c.answered ? ' <span class="tag done"><span aria-hidden="true">✓</span> answered</span>' : '') + '</span></li>';
-    }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + n + ')</a></p></section>';
+      return '<li><span class="fct">' + esc(c.short) + '</span> ' + checkCause(c) + '</li>';
+    }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + all.length + ')</a></p></section>';
   }
   var FIRST_CLASS = {CONSISTENT_LEADING: 'best', CONSISTENT: 'fits', WEAKENED: 'weak', CONTRADICTED: 'no', fits: 'best', open: 'none'};
 
@@ -4073,32 +4097,27 @@ APP_JS = r''''use strict';
         (c.chart ? (ecCardMoved(c.chart) ? ecPrintChart(c) : chartSvg(c.chart)) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
-  // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
-  // after them (marked), the items without a question under "Other checks" at the end
+  // interface review package 2 (finding 3, A8) and issue 88: every check in one list, in the order
+  // of checkRows; five to read, the rest in a fold
   function nextChecks(sum) {
-    if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
-    var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
-    var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
-    var other = all.filter(function (x) { return !x.qs.length; }).concat(extraChecks(sum).map(function (c) { return {c: c}; }));
-    var list = todo.concat(done);
+    var all = checkRows(sum).map(function (c, i) { return {c: c, key: 'nc-' + i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
+    if (!all.length) { return '<p class="empty">No further checks listed.</p>'; }
     // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
-    var cs = checksState(sum, list);
-    list = cs.list;
-    var more = list.length - 3;
+    var cs = checksState(sum, all);
     TBL.next_checks = {draw: function () { return '<div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div>'; },
       act: function (a, v) { if (a !== 'cfilter') { return false; } cs.st.filter = cs.st.filter[v] ? {} : (v === 'open' ? {open: true} : {answered: true}); tableRedraw('next_checks', '[data-tc="next_checks"][data-act="cfilter"][data-v="' + v + '"]'); return true; },
-      say: function () { var c2 = checksState(sum, todo.concat(done)); return c2.list.length + ' of ' + (todo.length + done.length) + ' checks shown.'; }};
-    var h = checksTools(cs) + '<ul class="checklist">' + list.map(function (x, k) {
-      var key = 'nc-' + x.i, open = S.openChecks[key];
-      return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
-        '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
+      say: function () { return checksState(sum, all).list.length + ' of ' + all.length + ' checks shown.'; }};
+    function li(x, k) {
+      var open = S.openChecks[x.key];
+      return '<li id="' + x.key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><div><span class="fct">' + esc(x.c.short) + '</span> ' + checkCause(x.c) + checkFold(x.key + '-full', x.c.full, x.c.short) + '</div>' +
+        (x.qs.length ? '<button type="button" class="btn noprint" data-check="' + x.key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button>' :
+          '<span class="small soft noprint">No question in the form: note what you find.</span>') + '</div>' +
         (open ? inlineQs(x.qs) : '') + '</li>';
-    }).join('') + '</ul>' + (more > 0 ? '<p class="printonly small">… and ' + more + ' more (see the app).</p>' : '');
-    if (other.length) {
-      h += '<h3 class="grp noprint">Other checks</h3><p class="small soft noprint">No question in the form for ' + (other.length > 1 ? 'these' : 'this one') + ': note what you find.</p><ul class="checklist noprint">' +
-        other.map(function (x) { return '<li><div class="row"><span>' + esc(x.c.text) + '</span></div></li>'; }).join('') + '</ul>';
     }
-    return h;
+    var rows = cs.list.map(li), more = rows.length - 5;
+    return checksTools(cs) + '<ul class="checklist">' + rows.slice(0, 5).join('') + '</ul>' +
+      (more > 0 ? '<details class="more noprint" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>' + more + ' more check' + (more > 1 ? 's' : '') + '</summary><ul class="checklist">' + rows.slice(5).join('') + '</ul></details>' : '') +
+      (rows.length > 3 ? '<p class="printonly small">… and ' + (rows.length - 3) + ' more (see the app).</p>' : '');
   }
 
   // issue 95: "What changed before it started": one short row per change ticked or history
