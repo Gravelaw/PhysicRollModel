@@ -38,7 +38,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PRESETS = {p['id']: p for p in bpl.presets(EXAMPLES)}
 PRODUCT = {'sheet_mill': 'can_body_stock'}
 QUICK_S = 2.0                      # a refusal comes back at once; generous for a slow machine
-SPACING_TEXT = 'Distance between nozzles must be at least 5 mm.'
+SPACING_TEXT = 'Distance between nozzles: {} mm is too low. Enter 5 mm or more.'
+FILE_SPACING_TEXT = ('Distance between nozzles: the file holds {} m, which is too low. The file must '
+                     'hold 0.005 m or more.')
 TENSION_IDS = ('run.entry_tension', 'run.exit_tension')
 
 
@@ -165,14 +167,15 @@ class NozzleSpacingTest(TimedTest):
                          ('foil_mill', 'setup'), ('sheet_mill', 'causes')):
             for v in (0.0, 0.05, 1.0, 4.999, -3.0):
                 with self.subTest(pid=pid, way=way, v=v):
-                    self.refused('nozzle_pitch', SPACING_TEXT, pid, way, nozzle_pitch=v)
+                    self.refused('nozzle_pitch', SPACING_TEXT.format(f'{v:g}'), pid, way,
+                                 nozzle_pitch=v)
 
     def test_the_issue_s_crash_case(self):
         # the worked example of the machine as it is, its header fed from one end: the feed's
         # layout divided by the spacing before the engine's own check of it
         a = answers('example_machine_today', 'setup', nozzle_pitch=0.0)
         self.assertEqual(a['values']['spray_feed_end'], 'near')
-        self.refused('nozzle_pitch', SPACING_TEXT, 'example_machine_today', 'setup', a)
+        self.refused('nozzle_pitch', SPACING_TEXT.format(0), 'example_machine_today', 'setup', a)
         with self.assertRaises(bpl.AnswerError):
             bpl.case_from_answers(a, PRESETS['example_machine_today'])
 
@@ -184,7 +187,7 @@ class NozzleSpacingTest(TimedTest):
         self.assertLess(time.monotonic() - t, 10.0)
 
     def test_too_many_nozzles(self):
-        text = ('The spray header would have 2000 nozzles; the tool takes at most 1000. Check '
+        text = ('The spray header would have 2000 nozzles, more than 1000. Check '
                 'the distance between nozzles and the barrel length.')
         self.refused('nozzle_pitch', text, barrel_length=10000.0, nozzle_pitch=5.0,
                      nozzle_levels=None)
@@ -205,13 +208,13 @@ class BlockSpacingTest(TimedTest):
         for spacings, k in (([0.0, 35.0], 1), ([26.0, 0.05], 2), ([26.0, 4.9], 2),
                             ([-1.0, 35.0], 1)):
             with self.subTest(spacings=spacings):
-                self.refused('spray_rows', 'Rows of the spray header: the spacing of a block '
-                             f'must be at least 5 mm (block {k}).',
+                self.refused('spray_rows', 'Rows of the spray header: the nozzles of block '
+                             f'{k} are too close. Enter a spacing of 5 mm or more.',
                              spray_rows=[dict(ROW, block_spacings_m=spacings)])
 
     def test_a_huge_block_count(self):
         self.refused('spray_rows', 'Rows of the spray header: the rows would have 1000000022 '
-                     'nozzles together; the tool takes at most 1000. Check the distance between '
+                     'nozzles together, more than 1000. Check the distance between '
                      'nozzles and the blocks of each row.',
                      spray_rows=[dict(ROW, block_counts=[10 ** 9, 22])])
 
@@ -235,14 +238,14 @@ class CaseFileTest(TimedTest):
         case['coolant']['nozzle_pitch_m'] = 1e-5
         e = self._open(case)
         self.assertEqual((e.status, e.question, e.text),
-                         (400, 'nozzle_pitch', 'The case file is not accepted: ' + SPACING_TEXT))
+                         (400, 'nozzle_pitch', band_app.FILE_REFUSED + FILE_SPACING_TEXT.format('0.00001')))
 
     def test_a_zero_spacing_with_a_feed(self):
         case = copy.deepcopy(PRESETS['example_machine_today']['case'])
         case['width_model']['spray_header']['nozzle_pitch_m'] = 0.0
         self.assertIsNotNone(case['width_model']['spray_header'].get('feed'))
         e = self._open(case)
-        self.assertEqual(e.text, 'The case file is not accepted: ' + SPACING_TEXT)
+        self.assertEqual(e.text, band_app.FILE_REFUSED + FILE_SPACING_TEXT.format('0'))
 
     def test_a_header_block_of_a_billion_nozzles(self):
         case = copy.deepcopy(PRESETS['foil_mill']['case'])
@@ -250,8 +253,8 @@ class CaseFileTest(TimedTest):
         hs.pop('nozzle_pitch_m')
         hs['blocks'] = [{'count': 10 ** 9, 'spacing_m': 0.026}]
         e = self._open(case)
-        self.assertEqual(e.text, 'The case file is not accepted: The spray header would have '
-                         '1000000000 nozzles; the tool takes at most 1000. Check the distance '
+        self.assertEqual(e.text, 'Not opened: The spray header would have '
+                         '1000000000 nozzles, more than 1000. Check the distance '
                          'between nozzles and the barrel length.')
 
     def test_a_tiny_block_spacing_of_a_row(self):
@@ -260,8 +263,8 @@ class CaseFileTest(TimedTest):
             'role': 'basic', 'flow_share': 1.0, 'blocks': [{'count': 10, 'spacing_m': 1e-4}]}]}
         e = self._open(case)
         self.assertEqual((e.question, e.text), (
-            'spray_rows', 'The case file is not accepted: Rows of the spray header: the spacing '
-            'of a block must be at least 5 mm (block 1).'))
+            'spray_rows', 'Not opened: Rows of the spray header, block 1, spacing: the file holds '
+            '0.0001 m, which is too low. The file must hold 0.005 m or more.'))
 
     def test_answers_from_such_a_case_do_not_lay_out_the_nozzles(self):
         case = copy.deepcopy(PRESETS['foil_mill']['case'])
@@ -294,13 +297,12 @@ class ArithmeticErrorTest(unittest.TestCase):
             with self.assertRaises(band_app.RequestError) as cm:
                 band_app.RunStore.preset(None, {'preset': 'case_file',
                                                 'case_file': PRESETS['foil_mill']['case']})
-        self.assertEqual(cm.exception.text, 'The case file is not accepted: '
-                         + bpl.ARITHMETIC_TEXT)
+        self.assertEqual(cm.exception.text, band_app.FILE_REFUSED + bpl.FILE_ARITHMETIC_TEXT)
 
 
 # ======================================================================================== 4
 class FlowStressTest(TimedTest):
-    TEXT = 'Mean flow stress in the pass must be at most 2000 MPa.'
+    TEXT = 'Mean flow stress in the pass: {} MPa is too high. Enter at most 2000 MPa.'
 
     def test_the_limit_is_the_engine_s(self):
         q = bpl.QUESTION_BY_ID['flow_stress']
@@ -315,9 +317,9 @@ class FlowStressTest(TimedTest):
         self.assertIsNone(check('example_battery_foil', 'causes', flow_stress=2000.0))
         for v in (2000.001, 175000.0):
             with self.subTest(v=v):
-                self.refused('flow_stress', self.TEXT, 'example_battery_foil', 'causes',
+                self.refused('flow_stress', self.TEXT.format(f'{v:.10g}'), 'example_battery_foil', 'causes',
                              flow_stress=v)
-                self.refused('flow_stress', self.TEXT, 'example_setup_check', 'setup',
+                self.refused('flow_stress', self.TEXT.format(f'{v:.10g}'), 'example_setup_check', 'setup',
                              flow_stress=v)
 
     def test_a_route_row(self):
@@ -332,19 +334,19 @@ class FlowStressTest(TimedTest):
                     self.assertIsNone(check('example_setup_check', 'setup', b))
                     continue
                 self.refused('route', f'The passes of the route, in rolling order, pass '
-                             f'"{label}": the flow stress must be more than 0 and at most 2000 '
-                             'MPa.', 'example_setup_check', 'setup', b)
+                             f'"{label}", flow stress: {v:.10g} MPa is too '
+                             f'{"high" if v else "low"}. Enter more than 0 and at most 2000 MPa.', 'example_setup_check', 'setup', b)
 
 
 class MillModulusTest(TimedTest):
-    TEXT = 'Mill modulus (housing stiffness) must be more than 0.'
+    TEXT = 'Mill modulus (housing stiffness): {:g} kN/mm is too low. Enter more than 0 kN/mm.'
 
     def test_at_and_beyond(self):
         for v in (0.0, -1.0):
             with self.subTest(v=v):
-                self.refused('mill_modulus', self.TEXT, 'example_setup_check', 'setup',
+                self.refused('mill_modulus', self.TEXT.format(v), 'example_setup_check', 'setup',
                              mill_modulus=v)
-                self.refused('mill_modulus', self.TEXT, 'foil_mill', 'causes', mill_modulus=v)
+                self.refused('mill_modulus', self.TEXT.format(v), 'foil_mill', 'causes', mill_modulus=v)
         self.assertIsNone(check('example_setup_check', 'setup', mill_modulus=1e-6))
 
     def test_the_limit_is_the_engine_s(self):
@@ -360,17 +362,17 @@ class MillModulusTest(TimedTest):
 class OtherStandValuesTest(TimedTest):
     """The stand model refuses a mass or a stiffness of 0 as it refuses a mill modulus of 0: the
     check says so under the question instead of letting the run fail."""
-    TEXTS = {'roll_contact_stiffness': 'Work-roll to backup-roll contact stiffness must be more '
-                                       'than 0.',
-             'wr_mass': 'Work-roll assembly mass must be more than 0.',
-             'bur_mass': 'Backup-roll assembly mass must be more than 0.'}
+    TEXTS = {'roll_contact_stiffness': 'Work-roll to backup-roll contact stiffness: {:g} '
+                                       'kN/mm is too low. Enter more than 0 kN/mm.',
+             'wr_mass': 'Work-roll assembly mass: {:g} kg is too low. Enter more than 0 kg.',
+             'bur_mass': 'Backup-roll assembly mass: {:g} kg is too low. Enter more than 0 kg.'}
 
     def test_zero_and_negative_are_refused(self):
         for qid, text in self.TEXTS.items():
             for v in (0.0, -1.0):
                 with self.subTest(qid=qid, v=v):
-                    self.refused(qid, text, 'example_setup_check', 'setup', **{qid: v})
-                    self.refused(qid, text, 'foil_mill', 'causes', **{qid: v})
+                    self.refused(qid, text.format(v), 'example_setup_check', 'setup', **{qid: v})
+                    self.refused(qid, text.format(v), 'foil_mill', 'causes', **{qid: v})
             self.assertIsNone(check('example_setup_check', 'setup', **{qid: 1e-6}))
 
     def test_the_limits_are_the_engine_s(self):

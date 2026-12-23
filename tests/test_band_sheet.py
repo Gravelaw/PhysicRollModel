@@ -312,7 +312,7 @@ class Tolerances(unittest.TestCase):
         self.assertEqual(one(rv, 'exit_speed')[1]['value'], 700)
         key, x = one(rv, 'wr_diameter')
         self.assertEqual((key, x['status']), ('look', 'unit'))
-        self.assertEqual(x['reason'], "the sheet's unit for this row is mm; you wrote m")
+        self.assertEqual(x['reason'], 'you wrote m, but this row is in mm. Write the value in mm.')
 
     def test_out_of_range_and_not_understood(self):
         rv = review(bs.to_xlsx(with_values(values={'exit_speed': '24000',
@@ -320,10 +320,10 @@ class Tolerances(unittest.TestCase):
         key, x = one(rv, 'exit_speed')
         self.assertEqual((key, x['status']), ('look', 'out_of_range'))
         self.assertEqual(x['reason'],
-                         '24\u00a0000 m/min is above the 12\u00a0000 m/min the tool accepts')
+                         '24\u00a0000 m/min is too high. Enter up to 12\u00a0000 m/min.')
         key, x = one(rv, 'entry_tension')
         self.assertEqual((key, x['status'], x['reason']),
-                         ('look', 'not_understood', 'text where a number is needed'))
+                         ('look', 'not_understood', bs.WRITE_NUMBER))
 
     def test_choice_by_label_and_by_value_and_yes_no_forms(self):
         lab = dict(bpl.QUESTION_BY_ID['continuity'].choices)['intermittent']
@@ -363,7 +363,7 @@ class Tolerances(unittest.TestCase):
         key, x = one(rv, 'pitch_observations')
         self.assertEqual(key, 'look')
         self.assertIn('entry 2', x['reason'])
-        self.assertIn('not used until this is fixed', x['reason'])
+        self.assertIn('Fill it in, or leave the whole entry empty', x['reason'])
 
     def test_reordered_rows_extra_columns_blank_rows_other_sheets(self):
         rv = review((FIXTURES / 'synthetic_excel_like.xlsx').read_bytes())
@@ -439,7 +439,7 @@ class Tolerances(unittest.TestCase):
         bad = {x['id']: x for x in rv['look']}
         self.assertEqual(set(bad), {'entry_gauge', 'exit_gauge'})
         self.assertEqual(bad['exit_gauge']['status'], 'out_of_range')
-        self.assertIn('must be below the entry gauge', bad['exit_gauge']['reason'])
+        self.assertIn('is not below the entry gauge', bad['exit_gauge']['reason'])
         a = bs.apply(dict(bpl.answers_from_case(PRESETS['foil_mill']['case']),
                           way_in='causes'), rv, 'causes')
         self.assertIsNone(check_of(PRESETS['foil_mill'])(a))
@@ -542,9 +542,9 @@ class Refusals(unittest.TestCase):
             bs.read(zipped(parts))
         row(sheet, 'alloy')['value'] = 'x' * (bs.MAX_CELL + 1)
         rv = review(bs.to_xlsx(sheet))
-        self.assertEqual(one(rv, 'alloy')[1]['reason'], 'longer than 500 characters')
+        self.assertEqual(one(rv, 'alloy')[1]['reason'], 'longer than 500 characters. Write a shorter answer.')
         rv = review(bs.to_json(sheet))
-        self.assertEqual(one(rv, 'alloy')[1]['reason'], 'longer than 500 characters')
+        self.assertEqual(one(rv, 'alloy')[1]['reason'], 'longer than 500 characters. Write a shorter answer.')
 
     def test_json_size_and_depth(self):
         data = json.loads(bs.to_json(sheet_of('causes')))

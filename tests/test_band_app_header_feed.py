@@ -218,10 +218,11 @@ class AnswersAndCase(unittest.TestCase):
         self.assertEqual(refusal(a, p), (
             'spray_feed_fall', 'To use the header feed, also answer: How much lower is the '
             'pressure at the far end.'))
-        for v in (0, -1, 61, 70):
+        for v, wrong in ((0, 'low'), (-1, 'low'), (61, 'high'), (70, 'high')):
             a['values']['spray_feed_fall'] = v
             self.assertEqual(refusal(a, p), (
-                'spray_feed_fall', 'The pressure drop must be more than 0 % and at most 60 %.'))
+                'spray_feed_fall', f'The pressure drop: {v} % is too {wrong}. Enter more than 0 and '
+                'at most 60 %.'))
         a['values']['spray_feed_fall'] = 60
         self.assertIsNone(refusal(a, p))
 

@@ -120,9 +120,8 @@ class RecipeFloorTest(unittest.TestCase):
 
     def test_single_sheet(self):
         t = self.refusal(False, 5.5)
-        self.assertIn('No single-sheet aluminium foil below 6 µm is reported, as product or as '
-                      'trial', t)
-        self.assertIn('such gauges are rolled doubled', t)
+        self.assertEqual(t, 'The product gauge 5.5 µm is too low. Enter 6 µm or more (single '
+                            'sheet), or answer that the last pass is rolled doubled.')
         c = self.build(False, 7.0)
         self.assertAlmostEqual(c['setup_check']['recipe']['final_thickness_m'], 7e-6)
         fl = bpl.setup_input_model(c)['recipe_floor']
@@ -135,8 +134,8 @@ class RecipeFloorTest(unittest.TestCase):
 
     def test_doubled(self):
         t = self.refusal(True, 3.9, 'household_foil')
-        self.assertIn('below the lowest gauge the tool accepts (4 µm per sheet, rolled doubled)',
-                      t)
+        self.assertEqual(t, 'The product gauge 3.9 µm is too low. Enter 4 µm or more (per '
+                            'sheet, rolled doubled).')
         fl = bpl.setup_input_model(self.build(True, 4.2, 'household_foil'))['recipe_floor']
         self.assertEqual(fl['level'], 'cover_marked')
         self.assertIn('4.2 µm per sheet, rolled doubled: covered with a mark', fl['mark'])
@@ -147,7 +146,7 @@ class RecipeFloorTest(unittest.TestCase):
         # battery collector foil: the catalogue says "either"; the question left unanswered
         t = self.refusal(None, 7.0)
         self.assertEqual(t, bpl.RECIPE_FLOOR_KIND_FIRST)
-        self.assertTrue(t.startswith('Answer whether the thinnest pass is rolled doubled first'))
+        self.assertIn('first answer "Is the thinnest pass rolled doubled', t)
         # at 8 µm and above every kind is built to: nothing asked
         self.assertEqual(bpl.setup_input_model(self.build(None, 8.0))['recipe_floor']['level'],
                          'build')

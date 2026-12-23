@@ -206,15 +206,14 @@ class CaseTest(unittest.TestCase):
                     bpl.case_from_answers(a, p)
                 self.assertEqual(cm.exception.question, 'rs_backup_diameter')
                 text = str(cm.exception)
-                self.assertTrue(text.startswith('Enter the backup rolls under Rolls and stand '
-                                                'only'), text)
+                self.assertIn('is not the mean of your two backup rolls', text)
                 self.assertIn('735 mm', text)
                 plain_ok(self, [text])
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(answers('foil_mill', bur_diameter_other=100),
                                   PRESETS['foil_mill'])
         self.assertEqual(cm.exception.question, 'bur_diameter_other')
-        self.assertIn('at least as large as the work roll', str(cm.exception))
+        self.assertIn('is smaller than the work roll', str(cm.exception))
 
     def test_sheet_lists_the_question(self):
         sheet = bs.make('causes', PRESETS['foil_mill'], None, [], {'values': {}},

@@ -264,7 +264,7 @@ class AnswersTest(unittest.TestCase):
         self.assertEqual(err['question'], 'recipe_product_gauge')
         self.assertIn('rolled doubled', err['text'])
         self.assertIn('product gauge per sheet', err['text'])
-        self.assertIn(bpl.RECIPE_ROUTE_WORDING, err['text'])
+        self.assertIn('or your passes, ending with the doubled pass', err['text'])
         a = setup_answers(p, product='household_foil', recipe_mode='propose',
                           recipe_stock=260.0, recipe_product_gauge=6.5)
         rc = bpl.case_from_answers(a, p)['setup_check']['recipe']

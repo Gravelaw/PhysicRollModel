@@ -878,7 +878,7 @@
     if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-runs">Search name, product or gauge</label><input type="search" id="ts-runs" data-tsearch="runs" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
     if (ctrlOn(key, 'filter_status') && s.ways.length > 1) { g.push(tgroup('Way in', tchip(key, 'way', '', !s.fw, 'All') + s.ways.map(function (w) { return tchip(key, 'way', w, s.fw === w, esc(WAY_WORDS[w] || w)); }).join(''))); }
     if (ctrlOn(key, 'filter_status') && s.stats.length > 1) { g.push(tgroup('Status', tchip(key, 'rstatus', '', !s.fs, 'All') + s.stats.map(function (x) { return tchip(key, 'rstatus', x, s.fs === x, esc(STATUS_RUN_WORDS[x] || x)); }).join(''))); }
-    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Select two cause-finding runs to compare'))); }
+    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Compare two runs'))); }
     return toolsHtml(key, g);
   }
   function runsBodyTop(s) {
@@ -887,7 +887,7 @@
     var h = activeLine(s.key, bits);
     if (s.cmp && s.st.comparing) {
       var two = s.st.picked.length === 2;
-      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs of the cause-finding path (' + s.st.picked.length + ' of 2).') +
+      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs that look for a cause (' + s.st.picked.length + ' of 2).') +
         ' <button type="button" class="btn small primary" data-tc="runs" data-act="compare" data-v=""' + (two ? '' : ' disabled') + '>Compare the two</button></p>';
     }
     return h;
@@ -910,11 +910,11 @@
     dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
       (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
       (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
-        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ' → <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
-          'score ' + esc(x.score_before) + ' → ' + esc(x.score_after) + ', place ' + esc(x.rank_before) + ' → ' + esc(x.rank_after) + '</li>';
+        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ', now <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
+          'score from ' + esc(x.score_before) + ' to ' + esc(x.score_after) + ', place from ' + esc(x.rank_before) + ' to ' + esc(x.rank_after) + '</li>';
       }).join('') + '</ul>' : '<p>No cause changed its standing, place or score.</p>') +
       (c.trust ? '<p>' + esc(c.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      '<p class="small soft">A comparison of two screening results, not a finding. The answers of the two runs may differ in more than one place.</p>' +
+      '<p class="small soft">This compares two screening results; it is not a finding. The two runs may differ in more than one answer.</p>' +
       '<div class="askbtns"><button type="button" class="btn" data-open-run="' + esc(d.runs[0]) + '">Open the older</button><button type="button" class="btn" data-open-run="' + esc(d.runs[1]) + '">Open the newer</button><button type="button" class="btn primary" data-cmp-close="1">Close</button></div>';
     document.body.appendChild(dlg);
     function close() { if (dlg.open) { dlg.close(); } dlg.remove(); if (back && back.isConnected) { back.focus({preventScroll: true}); } }

@@ -106,7 +106,7 @@
   function renderGone(here) {
     stopPoll(); S.run = null; S.summary = null; S.compare = null;
     app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2 tabindex="-1" id="gone-h">' + (here ? 'The run was deleted' : 'This run is no longer here') + '</h2>' +
-      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window: its folder is no longer in the runs folder.') + '</p>' +
+      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window.') + '</p>' +
       '<div class="takeaway"><button type="button" class="btn primary" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button></div></section></div>';
     var h = document.getElementById('gone-h'); if (h && here && !S.drawer) { h.focus({preventScroll: true}); }
   }
@@ -839,7 +839,7 @@
       api('POST', '/api/case/open', {case_file: c}).then(function (r) {
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file could not be opened. Choose a file this app saved.'); return; }
         var n = givenCount('file');
         (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
           if (!ok || rev !== S.rev) { return; }
@@ -992,7 +992,7 @@
       if (S.delAsk !== a) { return; }
       a.busy = false;
       if (r.status !== 200 && r.status !== 404) {
-        a.error = r.status === 0 ? 'The app does not answer, so the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted.';
+        a.error = r.status === 0 ? 'The app does not answer; the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted. Try again.';
         paintDelAsk();
         var y = document.querySelector('.delask [data-del-yes]'); if (y) { y.focus({preventScroll: true}); }
         return;

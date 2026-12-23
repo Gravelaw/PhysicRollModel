@@ -59,13 +59,19 @@ SHEET_NAMES = {'see': 'What do you see', 'rolling': 'What are you rolling', 'mil
 HOW_TO = ('Fill in only what you know.',
           'Leave the rest empty: the tool then uses the default shown.',
           'Keep the unit shown: the app does not convert units.',
-          'Mark the values you measured ("measured"); empty means estimated.',
-          'Back at the computer, upload the file in the app under "Fill in from a data sheet".')
+          'Write "measured" beside each value you measured; empty means estimated.',
+          'Upload the file in the app under "Fill in from a data sheet".')
 HEAD_IDS = ('sheet_format', 'sheet_tool', 'sheet_made', 'sheet_way_in', 'sheet_start',
             'sheet_product')     # never a question id
 CASE_NAME_ID = 'case_name'
 ORIGIN_WORDS = ('measured', 'estimated')
+UNKNOWN_ID_TEXT = 'the tool does not know this row. Get a new data sheet to enter it.'
 NOT_FILLED = 'Fill in on the sheet "Lists"'
+WRITE_NUMBER = 'text where a number is needed. Write a number only.'
+FILE_DAMAGED_TEXT = 'This file is damaged and could not be read. Get a new data sheet.'
+PASSWORD_TEXT = 'This workbook is protected with a password. Save it without one.'
+PART_TOO_LARGE_TEXT = ('A part of this workbook is larger than 5 MB, too large for a data sheet. '
+                       'Get a new data sheet.')
 SKIPPED = ('blocked_nozzles',)         # a view of the nozzle levels in the form, never typed
 
 QALL = dict(bpl.QUESTION_BY_ID, **bpl.RECIPE_QUESTION_BY_ID)
@@ -1052,15 +1058,15 @@ def _check_xml(name, data):
     try:
         text = data.decode('utf-8')
     except UnicodeDecodeError:
-        raise SheetError(f'A part of this workbook ({name}) is not in the expected form.')
+        raise SheetError(FILE_DAMAGED_TEXT)
     low = text.lower()
     if '<!doctype' in low or '<!entity' in low:
         raise SheetError('This workbook holds a document type declaration, which a data sheet '
-                         'never has; the app does not open it.')
+                         'never has. Get a new data sheet.')
     try:
         return ET.fromstring(data)
     except ET.ParseError:
-        raise SheetError(f'A part of this workbook ({name}) could not be read.')
+        raise SheetError(FILE_DAMAGED_TEXT)
 
 
 def _local(tag):
@@ -1118,21 +1124,20 @@ def _open_zip(data):
         raise SheetError(NOT_A_SHEET_TEXT)
     if len(infos) > ZIP_MAX_PARTS:
         raise SheetError(f'This workbook has more than {ZIP_MAX_PARTS} parts; a data sheet has '
-                         'far fewer. The app does not open it.')
+                         'far fewer. Get a new data sheet.')
     total = 0
     for i in infos:
         if i.flag_bits & 0x1:
-            raise SheetError('This workbook is protected with a password; save it without one.')
+            raise SheetError(PASSWORD_TEXT)
         if i.file_size > ZIP_MAX_PART:
-            raise SheetError('A part of this workbook is larger than 5 MB; a data sheet is far '
-                             'smaller. The app does not open it.')
+            raise SheetError(PART_TOO_LARGE_TEXT)
         if i.file_size > ZIP_MAX_RATIO * max(i.compress_size, 1):
-            raise SheetError('This workbook is packed in an unusual way (a part expands more '
-                             'than a hundredfold). The app does not open it.')
+            raise SheetError('A part of this workbook expands more than a hundredfold, which no '
+                             'data sheet does. Get a new data sheet.')
         total += i.file_size
     if total > ZIP_MAX_TOTAL:
         raise SheetError('This workbook unpacks to more than 20 MB; a data sheet is far '
-                         'smaller. The app does not open it.')
+                         'smaller. Get a new data sheet.')
     return z
 
 
@@ -1145,9 +1150,9 @@ def _part(z, name):
             EOFError):
         raise SheetError(NOT_A_SHEET_TEXT)
     except RuntimeError:                 # an encrypted part
-        raise SheetError('This workbook is protected with a password; save it without one.')
+        raise SheetError(PASSWORD_TEXT)
     if len(data) > ZIP_MAX_PART:
-        raise SheetError('A part of this workbook is larger than 5 MB. The app does not open it.')
+        raise SheetError(PART_TOO_LARGE_TEXT)
     return data
 
 
@@ -1203,7 +1208,7 @@ def read_xlsx(data):
             nrows += 1
             if nrows > MAX_ROWS:
                 raise SheetError(f'This workbook has more than {MAX_ROWS:,} rows; a data sheet '
-                                 'has far fewer. The app does not open it.'.replace(',', ' '))
+                                 'has far fewer. Get a new data sheet.'.replace(',', ' '))
             cells, col = {}, 0
             for c in row:
                 if _local(c.tag) != 'c':
@@ -1336,7 +1341,7 @@ def _json_text(v):
     if isinstance(v, list) and all(isinstance(x, (int, float, str)) and not isinstance(x, bool)
                                    for x in v):
         return '; '.join(num_text(x) if not isinstance(x, str) else x for x in v)
-    raise SheetError('A value of this JSON file is not in the expected form.')
+    raise SheetError(FILE_DAMAGED_TEXT)
 
 
 def read_json(data):
@@ -1348,8 +1353,8 @@ def read_json(data):
     except UnicodeDecodeError:
         raise SheetError(NOT_A_SHEET_TEXT)
     if _depth(text) > JSON_MAX_DEPTH:
-        raise SheetError(f'This JSON file is nested deeper than {JSON_MAX_DEPTH} levels; a data '
-                         'sheet is not. The app does not open it.')
+        raise SheetError(f'This JSON file is nested deeper than {JSON_MAX_DEPTH} levels, which '
+                         'no data sheet is. Get a new data sheet.')
     try:
         obj = json.loads(text)
     except (ValueError, RecursionError):
@@ -1361,7 +1366,8 @@ def read_json(data):
                          and obj['sheet'].startswith('physicroll.band_sheet')
                          else NOT_A_SHEET_TEXT)
     if len(obj['rows']) > MAX_ROWS:
-        raise SheetError(f'This file has more than {MAX_ROWS} rows; a data sheet has far fewer.')
+        raise SheetError(f'This file has more than {MAX_ROWS} rows; a data sheet has far fewer. '
+                         'Get a new data sheet.')
     rows = [{'id': 'sheet_format', 'value': FORMAT, 'origin': '', 'unit': None,
              'problem': None}]
     for key, field in (('tool_version', 'sheet_tool'), ('made', 'sheet_made'),
@@ -1424,40 +1430,39 @@ def _number(text, unit_label, whole=False):
     """A number typed in a cell, in the row's unit. Raises _Bad with the reason."""
     m = _LEAD.match(text.replace('−', '-'))
     if not m:
-        raise _Bad('not_understood', 'text where a number is needed')
+        raise _Bad('not_understood', WRITE_NUMBER)
     num, unit = m.group(1).strip(), m.group(2)
     if unit:
         if _norm_unit(unit) == _norm_unit(unit_label or '\0'):
             pass
         elif _norm_unit(unit) in KNOWN_UNITS:
-            shown = unit_label or 'none (a plain number)'
-            raise _Bad('unit', f'the sheet\'s unit for this row is {shown}; you wrote '
-                       f'{unit.strip()}')
+            raise _Bad('unit', f'you wrote {unit.strip()}, but this row is in {unit_label}. Write '
+                       f'the value in {unit_label}.' if unit_label else
+                       f'you wrote {unit.strip()}, but this row has no unit. Write the number only.')
         else:
-            raise _Bad('not_understood', 'text where a number is needed')
+            raise _Bad('not_understood', WRITE_NUMBER)
     num = num.replace(' ', ' ').replace(' ', ' ')
     if ' ' in num:
         if not re.fullmatch(r'[+-]?\d{1,3}( \d{3})+(\.\d+)?', num):
-            raise _Bad('not_understood', 'a number with spaces in it')
+            raise _Bad('not_understood', 'a number with spaces in it. Write it without spaces.')
         num = num.replace(' ', '')
     if ',' in num:
         if '.' in num or num.count(',') > 1:
-            raise _Bad('not_understood', f'"{text}": write the number with one decimal point and '
-                       'no thousands separator')
+            raise _Bad('not_understood', f'"{text}" is not clear. Write one decimal point and no '
+                       'commas.')
         whole_part, _, frac = num.partition(',')
         if len(frac) == 3 and whole_part.lstrip('+-') not in ('', '0'):
             raise _Bad('not_understood', f'"{text}" could be {whole_part}.{frac} or '
-                       f'{whole_part}{frac}: write it with a decimal point and no thousands '
-                       'separator')
+                       f'{whole_part}{frac}. Write a decimal point and no commas.')
         num = whole_part + '.' + frac
     if not _NUM.fullmatch(num):
-        raise _Bad('not_understood', 'text where a number is needed')
+        raise _Bad('not_understood', WRITE_NUMBER)
     x = float(num)
     if not math.isfinite(x):
-        raise _Bad('not_understood', 'text where a number is needed')
+        raise _Bad('not_understood', WRITE_NUMBER)
     if whole:
         if not x.is_integer():
-            raise _Bad('not_understood', 'a whole number is needed')
+            raise _Bad('not_understood', 'not a whole number. Write a whole number.')
         return int(x)
     return int(x) if x.is_integer() and re.fullmatch(r'[+-]?\d+', num) else x
 
@@ -1467,9 +1472,9 @@ def _numbers(text, unit_label, whole=False):
     if parts and parts[-1] == '':
         parts = parts[:-1]
     if any(p == '' for p in parts):
-        raise _Bad('not_understood', 'an empty place between two ";"')
+        raise _Bad('not_understood', 'an empty place between two ";". Fill it in, or take one ";" out.')
     if len(parts) == 1 and ',' in parts[0] and ' ' in parts[0].strip():
-        raise _Bad('not_understood', 'separate the values with ";"')
+        raise _Bad('not_understood', 'the values run together. Separate them with ";".')
     return [_number(p, unit_label, whole) for p in parts]
 
 
@@ -1482,7 +1487,7 @@ def _choice(choices, text):
         if key == (v.lower() if isinstance(v, str) else json.dumps(v)) or \
                 (isinstance(v, (int, float)) and key == num_text(v)):
             return v
-    raise _Bad('not_understood', 'not one of the choices')
+    raise _Bad('not_understood', 'not one of the choices. Choose one from the drop-down.')
 
 
 NAMED_PASSES = ('ac_passes',)     # a choice that a case file may give as a list of pass names
@@ -1496,20 +1501,15 @@ def _yesno(text):
         return True
     if t in NO:
         return False
-    raise _Bad('not_understood', 'write yes or no')
+    raise _Bad('not_understood', 'neither yes nor no. Write yes or no.')
 
 
 def _range_reason(q, value, si):
-    lab = _unit(q)
-    if q.lo_si is not None and si < q.lo_si:
-        lo = bpl.from_si(q.lo_si, q.unit)
-        if 0 < q.lo_si <= 1e-6:
-            return f'{_with_unit(_readable(value), lab)} must be more than 0'
-        return (f'{_with_unit(_readable(value), lab)} is below the {_with_unit(_readable(lo), lab)}'
-                ' the tool accepts')
-    hi = bpl.from_si(q.hi_si, q.unit)
-    return (f'{_with_unit(_readable(value), lab)} is above the {_with_unit(_readable(hi), lab)} '
-            'the tool accepts')
+    """The value, then the values to enter, as the sheet's own "Allowed values" says them."""
+    low = q.lo_si is not None and si < q.lo_si
+    text = _range_text(q).replace(' (a whole number)', '')
+    return (f'{_with_unit(_readable(value), _unit(q))} is too {"low" if low else "high"}. Enter '
+            f'{text}.')
 
 
 def parse_value(q, text):
@@ -1542,7 +1542,7 @@ def parse_value(q, text):
         if bhist.NOTHING in got and len(set(got)) > 1:
             raise _Bad('not_understood', bhist.NOTHING_ALONE)
         return [v for v, _ in q.choices if v in got] or None
-    raise _Bad('not_understood', 'not a value of this question')
+    raise _Bad('not_understood', 'not a value of this question. Leave it empty.')
 
 
 def _plausible(q, value, way):
@@ -1572,15 +1572,15 @@ def _origin(text):
         return 'estimated', t != ''
     if t in ('measured', 'measure', 'm', 'meas'):
         return 'measured', True
-    raise _Bad('not_understood', 'write "measured" or "estimated" under "Measured or '
-               'estimated", or leave it empty')
+    raise _Bad('not_understood', '"Measured or estimated" holds something else. Write one of '
+               'the two, or leave it empty.')
 
 
 PROBLEM_WORDS = {'formula': 'a formula: type the value instead',
-                 'date': 'the spreadsheet turned this into a date: format the cell as text and '
-                         'type the value again',
-                 'error': 'the cell shows a spreadsheet error',
-                 'too_long': f'longer than {MAX_CELL} characters'}
+                 'date': 'the spreadsheet turned this into a date. Format the cell as text and '
+                         'type the value again.',
+                 'error': 'the cell shows a spreadsheet error. Type the value again.',
+                 'too_long': f'longer than {MAX_CELL} characters. Write a shorter answer.'}
 
 
 def _head(read_rows):
@@ -1639,8 +1639,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             lq = QALL.get(m.group(1))
             if lq is None or lq.kind != 'list' or m.group(3) not in {f.name for f in lq.fields}:
                 if text or r.get('problem'):
-                    add(unused, rid, None, text, 'unknown_id', 'the tool does not know this id: '
-                        'from another version, or typed by hand')
+                    add(unused, rid, None, text, 'unknown_id', UNKNOWN_ID_TEXT)
                 continue
             if text or r.get('problem'):
                 lists.setdefault(lq.id, {'items': {}, 'origin': '', 'problems': []})
@@ -1654,8 +1653,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
         q = QALL.get(rid)
         if q is None:
             if text or r.get('problem') or (r.get('origin') or '').strip():
-                add(unused, rid, None, text, 'unknown_id', 'the tool does not know this id: from '
-                    'another version, or typed by hand')
+                add(unused, rid, None, text, 'unknown_id', UNKNOWN_ID_TEXT)
             continue
         if q.kind == 'list':
             if (r.get('origin') or '').strip():
@@ -1669,7 +1667,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             empty += 1
             continue
         if rid in seen:
-            twice = 'this id appears twice in the sheet: neither value is applied'
+            twice = 'this row appears twice in the sheet; neither value is used. Keep one of them.'
             if rid in accepted:
                 first = accepted.pop(rid)
                 add(look, rid, q, first['text'], 'not_understood', twice)
@@ -1682,8 +1680,10 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             continue
         try:
             if r.get('unit') not in (None, '') and _norm_unit(r['unit']) != _norm_unit(_unit(q)):
-                raise _Bad('unit', f'the sheet\'s unit for this row is {r["unit"]}; this version '
-                           f'of the tool asks it in {_unit(q) or "plain numbers"}')
+                raise _Bad('unit', f'the sheet has {r["unit"]} for this row. Write the value in '
+                           f'{_unit(q)} in the app.' if _unit(q) else
+                           f'the sheet has {r["unit"]} for this row. Write the value in the '
+                           'app, without a unit.')
             v = parse_value(q, text)
             _plausible(q, v, way)
             origin, said = _origin(r.get('origin')) if q.origin_tracked else (None, False)
@@ -1711,8 +1711,7 @@ def judge(read_out, answers, preset, way_in=None, check=None):
             _plausible(q, value, way)
             origin, _ = _origin(lst['origin']) if q.origin_tracked else (None, False)
         except _Bad as exc:
-            add(look, lid, q, shown_text, exc.status, exc.reason + ' The list is not used until '
-                'this is fixed.')
+            add(look, lid, q, shown_text, exc.status, exc.reason)
             continue
         if lid == 'bp_waits' and not any(x.get('wait_before_s') is not None for x in value):
             continue                 # SPEC30 package 11: the passes written in, no wait: empty
@@ -1735,8 +1734,8 @@ def judge(read_out, answers, preset, way_in=None, check=None):
         elif q.step == 'see' and not _obs_ok(q, merged):
             reason = 'asked ' + FAMILY_WORDS[q.family] + ', and your answers say otherwise'
         elif not _shown(q, pre_values):
-            reason = ('your starting point has no place for this value: start from the typical '
-                      'foil mill or sheet mill to enter it')
+            reason = ('your starting point has no place for it. Choose the typical foil mill or '
+                      'sheet mill')
         if reason:
             a = accepted.pop(rid)
             add(unused, rid, q, a['text'], 'hidden', reason + '; kept aside, not applied')
@@ -1798,7 +1797,11 @@ def _check_loop(check, answers, accepted, case_name, way, look, add):
             else 'not_understood', bad[1])
 
 
-RANGE_WORDS = re.compile(r'\b(must|range|below|above|at least|at most|outside)\b')
+# the words by which a refusal of the check says that a value is out of range (not one it cannot
+# read): the forms of ``band_plain._range_words`` and of the checks that compare two answers
+RANGE_WORDS = re.compile(r'\b(too (?:low|high|close|many)|outside|not below|not between|smaller than|'
+                         r'larger than|(?:thicker|thinner|wider|faster|slower|more|less) than|'
+                         r'add up to)\b')
 
 
 def _shown_value(a):
@@ -1838,13 +1841,13 @@ def _list_value(q, items, current, kind=bfault.BANDS):
                 try:
                     entry[f.name] = parse_field(f, t)
                 except _Bad as exc:
-                    raise _Bad(exc.status, f'entry {n}, {label}: {exc.reason}.')
+                    raise _Bad(exc.status, f'entry {n}, {label}: {exc.reason}')
             elif f.kind == 'number' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {label}: empty. Fill every column '
-                           'marked "needed" of an entry, or leave the whole entry empty.')
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Fill it in, or '
+                           'leave the whole entry empty.')
             elif f.kind == 'choice' and not f.optional:
-                raise _Bad('not_understood', f'entry {n}, {label}: empty. Choose one of the '
-                           'choices.')
+                raise _Bad('not_understood', f'entry {n}, {label}: empty. Choose one from '
+                           'the drop-down.')
             else:
                 entry[f.name] = [] if f.kind == 'numbers' else None
         for key, val in before.items():
@@ -1899,6 +1902,6 @@ def _made_for(head, preset, way):
     if not other_start and not other_way:
         return None
     if other_way:
-        return (f'This sheet was made for "{WAY_TITLES[sheet_way]}", starting from {label}; you '
-                f'are on "{WAY_TITLES[way]}", starting from {preset.get("label")}.')
+        return (f'This sheet was made for "{WAY_TITLES[sheet_way]}" ({label}); you are on '
+                f'"{WAY_TITLES[way]}" ({preset.get("label")}).')
     return f'This sheet was made for {label}; you are on {preset.get("label")}.'

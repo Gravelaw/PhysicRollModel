@@ -257,7 +257,7 @@ class DependentAnswersTest(ServerCase):
         st, out = self.check({'exit_gauge': 60.0})          # entry gauge of the foil mill: 50
         self.assertEqual(st, 400)
         self.assertEqual(out['error']['question'], 'exit_gauge')
-        self.assertIn('must be below', out['error']['text'])
+        self.assertIn('is not below the entry gauge', out['error']['text'])
 
 
 if __name__ == '__main__':

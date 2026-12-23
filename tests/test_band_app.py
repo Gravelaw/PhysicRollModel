@@ -178,7 +178,8 @@ class GuardTest(ServerCase):
             st, out = self.client.json('POST', '/api/runs', {'preset': FAST_PRESET},
                                        token=tok)
             self.assertEqual(st, 403)
-            self.assertIn('token', out['error']['text'])
+            self.assertEqual(out['error']['code'], 'token')
+            self.assertIn('Reload the page', out['error']['text'])
 
     def test_body_limits_and_json_only(self):
         # (i) just over the limit: always a clean 413 with the plain message, also when the
@@ -207,7 +208,7 @@ class GuardTest(ServerCase):
         self.assertEqual(resp.status, 415)
         resp, body = self.client.request('POST', '/api/case/check', raw=b'{not json')
         self.assertEqual(resp.status, 400)
-        self.assertIn('not valid JSON', body.decode())
+        self.assertEqual(json.loads(body)['error']['text'], band_app.REQUEST_TEXT)
         resp, _ = self.client.request('POST', '/api/case/check', raw=b'[1, 2]')
         self.assertEqual(resp.status, 400)
 
@@ -272,7 +273,7 @@ class GuardTest(ServerCase):
         bad = dict(case, pass_={})
         st, out = self.client.json('POST', '/api/case/open', {'case_file': bad})
         self.assertEqual(st, 400)
-        self.assertIn('not accepted', out['error']['text'])
+        self.assertEqual(out['error']['text'], band_app.FILE_REFUSED + bpl.FILE_UNUSED_TEXT)
         self.assertEqual(list(self.tmp.iterdir()), [])
 
     def test_product_defaults(self):
@@ -438,7 +439,7 @@ class FailingEngineTest(ServerCase):
         out, _ = self.wait(b)
         self.assertEqual(out['run']['status'], 'failed')
         self.assertEqual(out['run']['error']['question'], 'exit_gauge')
-        self.assertIn('could not be run', out['run']['error']['text'])
+        self.assertIn('is not below the entry gauge', out['run']['error']['text'])
         self.assertNotIn('pass.exit_thickness_m', out['run']['error']['text'])   # plain words
         out, _ = self.wait(c)
         self.assertEqual(out['run']['status'], 'done')
@@ -769,21 +770,22 @@ class InputStepsPackage4Test(unittest.TestCase):
 
         e = err({'exit_gauge': 80.0})
         self.assertEqual(e['question'], 'exit_gauge')
-        self.assertEqual(e['text'], 'Exit gauge of the pass where the bands show must be below '
-                                    'the entry gauge (50 µm).')
+        self.assertEqual(e['text'], 'Exit gauge of the pass where the bands show: 80 µm is not '
+                                    'below the entry gauge (50 µm). Check both.')
         self.assertEqual(err({'exit_gauge': 80.0}, 'setup')['text'],
-                         'Exit gauge of the pass under study must be below the entry gauge '
-                         '(50 µm).')
+                         'Exit gauge of the pass under study: 80 µm is not below the entry '
+                         'gauge (50 µm). Check both.')
         self.assertEqual(err({'entry_tension': -5.0})['text'],
-                         'Entry tension (stress) must not be negative.')
+                         'Entry tension (stress): -5 MPa is too low. Enter 0 MPa or more.')
         self.assertEqual(err({'exit_gauge': 0.0})['text'],
-                         'Exit gauge of the pass where the bands show must be more than 0.')
+                         'Exit gauge of the pass where the bands show: 0 µm is too low. Enter more '
+                         'than 0 µm.')
         self.assertEqual(err({'band_width': -2.0})['text'],
-                         'The answer to "How wide is one band across the strip?" must be more '
-                         'than 0.')
+                         '"How wide is one band across the strip?": -2 mm is too low. Enter more '
+                         'than 0 mm.')
         # a threshold in the field's own unit, not in the engine's
         self.assertEqual(err({'youngs_modulus': 0.5})['text'],
-                         'Elastic modulus of the strip must be at least 1 GPa.')
+                         'Elastic modulus of the strip: 0.5 GPa is too low. Enter 1 GPa or more.')
         for changes in ({'exit_gauge': 80.0}, {'entry_tension': -5.0}, {'friction': -0.1}):
             t = err(changes)['text']
             self.assertNotIn('>=', t)
@@ -792,14 +794,15 @@ class InputStepsPackage4Test(unittest.TestCase):
         # that starts with the field names it once too (second audit of issue 73)
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers({'values': {'exit_gauge': 80.0}}, p)
-        self.assertTrue(bpl.plain_error(cm.exception)['text'].endswith('below the entry gauge.'))
+        self.assertTrue(bpl.plain_error(cm.exception)['text'].endswith(
+            'the value is not below the entry gauge. Check both.'))
         self.assertEqual(bpl.plain_error(
             ValueError('pass.width_m must be a finite number'))['text'],
-            'Strip width must be a number.')
+            'Strip width: this is not a number. Enter a number in mm.')
         # issue 73: an engine range in SI is said in the field's own unit
         self.assertEqual(bpl.plain_error(
             ValueError('pass.width_m must be finite in (0, 10] m'))['text'],
-            'Strip width must be more than 0 and at most 10000 mm.')
+            'Strip width: the value is outside the range. Enter more than 0 and at most 10000 mm.')
 
     def test_server_check_names_the_other_value(self):
         server = band_app.make_server(tempfile.mkdtemp(prefix='band-app-test-'), 0,
@@ -811,8 +814,8 @@ class InputStepsPackage4Test(unittest.TestCase):
                 'preset': 'foil_mill', 'answers': {'values': {'exit_gauge': 60.0}}})
             self.assertEqual(st, 400)
             self.assertEqual(out['error']['question'], 'exit_gauge')
-            self.assertTrue(out['error']['text'].endswith('must be below the entry gauge '
-                                                          '(50 µm).'), out['error']['text'])
+            self.assertTrue(out['error']['text'].endswith(
+                '60 µm is not below the entry gauge (50 µm). Check both.'), out['error']['text'])
         finally:
             server.shutdown()
             th.join(timeout=30)

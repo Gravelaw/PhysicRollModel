@@ -357,8 +357,8 @@ class PassUnderStudyTest(unittest.TestCase):
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(af, p)
         self.assertEqual(cm.exception.question, 'friction')
-        self.assertIn('the pass under study takes its friction from the roll force', str(
-            cm.exception))
+        self.assertIn('the pass under study no longer matches a route pass with a logged roll '
+                      'force', str(cm.exception))
         # "Study this pass" copies the force: the friction goes back to the typical value
         js = assets.APP_JS
         self.assertIn("if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {\n"

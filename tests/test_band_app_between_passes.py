@@ -253,22 +253,23 @@ class AnswersAndCase(unittest.TestCase):
             for w in ('setup_check', '_m', 'None'):
                 self.assertNotIn(w, str(cm.exception))
         refused(lambda v: v['idle_rolls'][0].update(inertia_kg_m2=1.0), 'idle_rolls',
-                'give the inertia, or the mass with its construction, not both')
+                'both the inertia and the mass are given. Keep the inertia, or the mass with its '
+                'construction.')
         refused(lambda v: v['idle_rolls'][0].update(mass_kg=None, form=None), 'idle_rolls',
-                'give its inertia, or its mass and construction')
+                'its inertia is missing. Enter it, or the mass and the construction.')
         refused(lambda v: v['idle_rolls'][0].update(form='tube'), 'idle_rolls',
-                'a tube needs its wall thickness')
+                'the wall of this tube is missing. Enter its wall thickness.')
         refused(lambda v: v['idle_rolls'][0].update(form=None), 'idle_rolls',
-                'give the mass and the construction together')
+                'the mass or the construction is missing. Enter both.')
         refused(lambda v: v.update(ac_standstill_coolant=None), 'ac_standstill_coolant',
                 'To start after a stop, also answer: Did the sprays run during the stop.')
         refused(lambda v: v.update(ac_coil_mass=5000), 'ac_coil_mass',
-                'The coil weighs more than a solid coil')
-        refused(lambda v: v.update(ac_coil_mass=500), 'ac_coil_mass', 'not credible')
+                'is more than a solid coil of this size weighs')
+        refused(lambda v: v.update(ac_coil_mass=500), 'ac_coil_mass', '% metal, which is too low. Check')
         refused(lambda v: v.update(ac_entry_coil=None), 'ac_entry_coil',
                 'To use the coil weight, also answer: Entry coil diameter.')
         refused(lambda v: v['bp_waits'][3].update(wait_before_s=3000), 'bp_waits',
-                'the wait before F2 must be from 0 to 2777 h')
+                'The wait before F2: 3000 h is too high. Enter 0 to 2777 h.')
 
     def test_input_model(self):
         a, p = along()
