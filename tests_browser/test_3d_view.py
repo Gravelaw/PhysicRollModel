@@ -27,6 +27,7 @@ from physicroll import band_width as bw
 
 from tests_browser import fixtures
 from tests_browser.base import BrowserCase
+from tests_browser.test_rows import FONT_JS, FONTS, HAS_FONT_JS
 
 SIZE = {'width': 1366, 'height': 900}
 WIDE = {'width': 1920, 'height': 1080}
@@ -1299,6 +1300,15 @@ class ComputedValues(BrowserCase):
         self.assert_clean()
 
 
+# the tags of the rows that are in more than one piece, or that take more than one line without
+# starting at the beginning of a line (sizes relative to the tag's own font size, not in pixels)
+TAG_BROKEN_JS = """() => Array.from(document.querySelectorAll('#shortlist .faultrows .basis')).filter(t => {
+    const size = parseFloat(getComputedStyle(t).fontSize), box = t.getBoundingClientRect();
+    const head = t.parentElement, start = head.getBoundingClientRect().left + parseFloat(getComputedStyle(head).paddingLeft);
+    return t.getClientRects().length !== 1 || (box.height > 2 * size && box.left - start > size);
+  }).map(t => t.textContent)"""
+
+
 class StepsAndFaults(BrowserCase):
     """Package 4: the mill in steps 1 and 2, and on the result of holes and edge faults."""
 
@@ -1704,9 +1714,12 @@ class StepsAndFaults(BrowserCase):
             self.assertEqual(page.evaluate("""() => Array.from(document.querySelectorAll('#shortlist li[data-fault]')).filter(li =>
                 li.scrollWidth > li.clientWidth + 1).map(li => li.dataset.fault)"""), [], w)
             self.assertLessEqual(self.sideways_overflow(page), 0, w)
-            # a tag ("Our reading: ...") is not broken in two: it goes to the next line whole
-            self.assertEqual(page.evaluate("""() => Array.from(document.querySelectorAll('#shortlist .faultrows .basis')).filter(t =>
-                t.getClientRects().length !== 1 || t.getBoundingClientRect().height > 32).map(t => t.textContent)"""), [], w)
+            # a tag ("Our reading: ...") is not broken in two beside the name: it goes to the next line
+            # whole, and takes two lines only where it has a line to itself and is still too long for
+            # it. The page uses the machine's own font, so this is measured in named fonts as well
+            for font in [''] + [f for f in FONTS if page.evaluate(HAS_FONT_JS, f)]:
+                page.evaluate(FONT_JS, font)
+                self.assertEqual(page.evaluate(TAG_BROKEN_JS), [], (w, font or 'the font of this machine'))
             page.close()
 
     def test_plain_words_before_the_models_name(self):
