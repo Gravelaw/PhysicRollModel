@@ -5582,8 +5582,11 @@ def value_origins(case):
     return out
 
 
-def answers_from_case(case):
-    """Form answers that reproduce a case (``case_from_answers(answers_from_case(c), c)``)."""
+def answers_from_case(case, unshown=None):
+    """Form answers that reproduce a case (``case_from_answers(answers_from_case(c), c)``).
+    ``unshown``: a list that takes each question whose value in the case has a shape the form
+    cannot show (a value per roll end where the form asks for one number); such a question is
+    then left out of the answers. Without the list, such a case raises as before."""
     case = as_v2(case) if case.get('case_schema') != bd.CASE_SCHEMA_V2 else case
     origin = strip_edge_m(case)
     noted = vorigin.noted(case.get('notes'))
@@ -5591,7 +5594,13 @@ def answers_from_case(case):
     for q in QUESTIONS:
         if not _has_path(case, q.key) and q.unknown == 'preset':
             continue
-        v = answer_from_si(q, _get(case, q.key), origin)
+        try:
+            v = answer_from_si(q, _get(case, q.key), origin)
+        except (TypeError, ValueError):
+            if unshown is None:
+                raise
+            unshown.append(q)
+            continue
         if q.unknown == 'empty' and v == []:
             v = None
         if q.id == 'alloy' and v == bsurvey.PLACEHOLDER_ALLOY:

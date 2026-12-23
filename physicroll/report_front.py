@@ -167,12 +167,13 @@ def _wording(q, way, fault):
     return next((k[1] for k in getattr(q, 'kind_words', ()) if k[0] == fault), q.wording)
 
 
-def _answers(result):
+def _answers(result, unshown=None):
     """Every value of the case the form can show: [(question, words, value words, whose)], in the
     form's order. ``whose``: 'given' (the person's), 'start' (the starting point's) or 'case' (a
-    value of the case whose origin the case does not note)."""
+    value of the case whose origin the case does not note). ``unshown`` takes the questions whose
+    value in a case file has a shape the form cannot show; they are not in the list."""
     case = result['inputs']
-    a = bpl.answers_from_case(case)
+    a = bpl.answers_from_case(case, [] if unshown is None else unshown)
     values, origins = a['values'], a['origins']
     way = 'setup' if kind_of(result) == 'setup' else 'causes'
     fault = result.get('fault_kind') or bfault.BANDS
@@ -373,7 +374,8 @@ def first_page(result, codes=(), run=None):
     # a part of the summary that cannot be drawn and is not on this page (a drawing of an older
     # result) does not stop the page; the app reports it with the summary itself
     with vparts.guarded(lambda: None):
-        s = bpl.plain_summary(result)
+        # a lean set-up run (``setup_lean``) has the set-up summary too
+        s = bpl.setup_summary(result) if kind == 'setup' else bpl.plain_summary(result)
     answers = _answers(result)
     items, left = _front_answers(result, answers)
     is_, is_not = IS_WORDS[kind]
@@ -412,7 +414,8 @@ WHOSE_TITLES = (('given', 'Entered by the user'), ('start', 'From the starting p
 
 
 def entered_appendix(result):
-    answers = _answers(result)
+    unshown = []
+    answers = _answers(result, unshown)
     app = any(x[3] != 'case' for x in answers)
     out = [f'<section class="entered keyed"><h2>{ENTERED_TITLE}</h2>']
     for who, head in WHOSE_TITLES:
@@ -425,6 +428,12 @@ def entered_appendix(result):
                    '</thead><tbody>' + ''.join(
                        f'<tr><td>{_e(w)}</td><td>{_e(v)}{f" ({o})" if o else ""}</td></tr>'
                        for _, w, v, _, o in rows) + '</tbody></table>')
+    if unshown:
+        way = 'setup' if kind_of(result) == 'setup' else 'causes'
+        fault = result.get('fault_kind') or bfault.BANDS
+        out.append('<p>Not listed, because the case file gives them in a form the questions cannot '
+                   'show (for example one value per roll end); they are in the case file: '
+                   + _e('; '.join(_wording(q, way, fault).rstrip('?') for q in unshown)) + '.</p>')
     return ''.join(out) + '</section>'
 
 
