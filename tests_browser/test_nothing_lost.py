@@ -3,7 +3,9 @@
 ``tests/fixtures/page_text/before-b207915.json.gz`` holds every sentence readable on the result
 pages of the eleven worked examples and of one run per rule-based kind, every fold open, as the
 app drew them at commit b207915 (before the first screen was shortened). Each must still be on
-the page with every fold open, or be named in ``REPEATS`` with the text that still says it.
+the page with every fold open, or be named in ``REPEATS`` with the text that still says it. Two
+changes are told apart from a loss by the test itself: a number shown in the unit it is entered
+in (``in_entered_units``), and a long sentence that is several lines of a fold (``in_parts``).
 
 It is a browser test because the page's text is formed in the page: the adapter's summary holds
 the parts, but the joins, the units, the counts and what a fold holds are written by the page's
@@ -13,6 +15,7 @@ Made from an untouched checkout of the commit, this file copied into its ``tests
 ``BAND_PAGE_TEXT_WRITE=<file> python -m unittest tests_browser.test_nothing_lost``. A later
 change that rewords a sentence on purpose adds it to ``REPEATS``; the fixture is not remade.
 """
+from decimal import Decimal
 import gzip
 import json
 import os
@@ -313,6 +316,122 @@ HOW_TO_READ.update({f'each row is a cause published for {k}.': f'Causes publishe
                               'wrinkles or creases', 'the matt side of doubled foil',
                               'faults after annealing')})
 REPEATS.update(HOW_TO_READ)
+# issue 88, family 5: the computed blocks. A sentence of 40 to 90 words is two now, or its second
+# half is a line of the fold; the names of the two estimates of the roll model are said in words
+COMPUTED = {
+    # the friction stripe's caveat and (below) the roll stack's said this of their own cards. Each
+    # now says it of its own estimate only: entries of their groups in step 3 do reach the scores
+    'it never changes the scores.': 'the stripe estimate itself never changes the scores.',
+    'As the exit gauge falls (0.135 -> 0.018 mm, 260 → 135 µm, 135 → 85 µm, 85 → 50 µm, 50 → 30 '
+    'µm, 50 → 25 µm (alternative route), 30 → 18 µm):':
+        'As the exit gauge falls (0.135 to 0.018 mm, 260 → 135 µm, 135 → 85 µm, 85 → 50 µm, 50 → '
+        '30 µm, 50 → 25 µm (alternative route), 30 → 18 µm):',
+    'The net sign is not known (gap A2).': 'The net sign is not known.',
+    "9 of the 41 checked values lie outside the mill's data sheet;":
+        "9 of the 41 checked values lie outside the mill's data sheet.",
+    'the furthest:': 'The furthest: on the pass',
+    'torque per work roll, power at the rolls, strip speed, backup roll diameter, thickest entry '
+    'gauge of the route, thinnest exit gauge of the route, exit coil mass, exit coil diameter, '
+    'entry coil diameter, entry coil mass, exit coil core, tilt for a level strip (roll model).':
+        'thinnest exit gauge of the route. Also not checked, no limit entered: exit coil mass, '
+        'exit coil diameter, entry coil diameter, entry coil mass, exit coil core, tilt for a '
+        'level strip (roll model).',
+    'Depending on how strongly strip tension acts, which nobody has measured for this case, the '
+    'gauge at the strip centre is between 0.055 and 0.52 µm thicker than 25 mm from the edge, and '
+    'the work rolls touch outside the strip (the roll kiss) with 54.4 to 61.1 kN in total (both '
+    'sides).':
+        'Depending on how strongly strip tension acts, which nobody has measured for this case, '
+        'the gauge at the strip centre is between 0.055 and 0.52 µm thicker than 25 mm from the '
+        'edge. The work rolls touch outside the strip (the roll kiss) with 54.4 to 61.1 kN in '
+        'total (both sides).',
+    'The rolls stop touching above about 27.6 to 29.5 kN of bending per chock, or with about 12 to '
+    '12.6 µm or more added work-roll crown (on the radius), or a strip wider than about 1.44 m.':
+        'The rolls stop touching above about 27.6 to 29.5 kN of bending per chock. They also stop '
+        'with about 12 to 12.6 µm or more added work-roll crown (on the radius), or with a strip '
+        'wider than about 1.44 m.',
+    'Nothing here changes the shortlist.':
+        'The roll-stack result itself changes nothing in the shortlist.',
+    '54.4 kN at the pointwise level (4.51 % of the screw load, over 130 mm at each side);':
+        '54.4 kN if strip tension acts strongly on the gauge (4.51 % of the screw load, over 130 '
+        'mm at each side);',
+    '61.1 kN at the kernel level (4.98 % of the screw load, over 130 mm at each side).':
+        '61.1 kN if strip tension acts weakly on the gauge (4.98 % of the screw load, over 130 mm '
+        'at each side).',
+    '+111 kN per chock at the pointwise level;':
+        '+111 kN per chock if strip tension acts strongly on the gauge;',
+    '+114 kN per chock at the kernel level.':
+        '+114 kN per chock if strip tension acts weakly on the gauge.',
+    'the last 25 mm come out longer than the mean by 143 to 1340 I-units at the two levels.':
+        'the last 25 mm come out longer than the mean by 143 to 1340 I-units in the two estimates.',
+    'A second estimate, not a corrected value:': 'A second estimate, not a corrected value.',
+    'neither is checked on a mill;': 'Neither is checked on a mill;',
+    'At the final gauge of 12 µm the standards allow at most 6 to 15 pinholes per m², by standard '
+    'and grade:':
+        'At the final gauge of 12 µm the standards allow at most 6 to 15 pinholes per m², by '
+        'standard and grade.',
+    'limits the product must meet;': 'Published limits the product must meet, not a model:',
+    'the tool does not predict pinholes.': 'the tool does not predict pinholes, and a coil',
+    'Computed figures, no limits:': ', no limits. Not counted in the marks above.',
+    'A screening of one coil run from the values entered:': 'A screening of one coil run, computed',
+    'not a record of the mill and not a verdict.':
+        'not a record of the mill, and not counted in the marks above.',
+    'largest motor speed"), the unwind reel motor\'s maximum torque at the motor shaft (the '
+    'question "Unwind reel:':
+        'the unwind reel motor\'s maximum torque at the motor shaft (the question "Unwind reel:',
+    'largest motor speed"), the rewind reel motor\'s maximum torque at the motor shaft (the '
+    'question "Rewind reel:':
+        'the rewind reel motor\'s maximum torque at the motor shaft (the question "Rewind reel:',
+    'torque per work roll 541 N m to 661 N m, motor power 27.8 kW at 4 m/s (240 m/min) to 61.3 kW '
+    'at 10 m/s (600 m/min);':
+        'torque per work roll 0.541 to 0.661 kN·m, motor power 27.8 kW at 240 m/min to 61.3 kW at '
+        '600 m/min;',
+    'torque per work roll 686 N m to 1.07 kN m, motor power 19.5 kW at 2 m/s (120 m/min) to 70.9 '
+    'kW at 10 m/s (600 m/min);':
+        'torque per work roll 0.686 kN·m to 1.07 kN·m, motor power 19.5 kW at 120 m/min to 70.9 kW '
+        'at 600 m/min;',
+    'Computed figures, if the control did not correct it:':
+        ', if the control did not correct it. The tool has no gauge control over time',
+    'the tool has no gauge control over time, and the screw is taken to stay at its run position.':
+        'The tool has no gauge control over time, and the screw is taken to stay at its run '
+        'position.',
+    'not a set-up for a mill and not a verdict.': 'not a set-up for a mill and not a judgement.',
+    'The tool proposes 4 passes from 260 µm to 18 µm, the fewest within the limits that stop a '
+    'pass;':
+        'The tool proposes 4 passes from 260 µm to 18 µm, the fewest within the limits that stop a '
+        'pass.',
+    'what binds (stops a pass going further):': 'What binds (stops a pass going further):',
+    'the coil limit (80 °C) ends it.': 'What ends it: the coil limit (80 °C).',
+    'Closest to a blocking limit:': 'Closest to a limit that stops a pass:',
+    '4 marks outside a marking tier on the proposed passes (each pass says which);':
+        'On the proposed passes, 4 values lie outside a limit that only marks',
+    'a marking tier does not block.':
+        'a limit that only marks and does not stop a pass (each pass says which).',
+    'Fewest passes, the entered mill limits and the published product limit blocking:':
+        'Fewest passes, the entered mill limits and the published product limit stopping a pass:',
+    "the entered mill limits, the published product limit, the roll-gap model's range and the "
+    'herringbone band blocking:':
+        "the entered mill limits, the published product limit, the roll-gap model's range and the "
+        'herringbone band stopping a pass:',
+    '38 with no window, 8 outside the window the tool computes, 24 inside the window the tool '
+    'computes (a comparison, not a verdict).':
+        '38 with no window, 8 outside the window the tool computes, 24 inside the window the tool '
+        'computes (a comparison, not a judgement).',
+    "Your route is evaluated here at the search's level only (nominal roll-gap solves with the "
+    "search's tiers).":
+        "Your route is evaluated here at the search's level only (roll-gap runs at the values "
+        "entered, with the search's limits).",
+    'if the screw stays at its run position, the strip of 35.1 → 18 µm (proposed) would come out '
+    '5.34 % thicker with the gap open (roll force 1.55 MN) and 3.68 % thicker with the work rolls '
+    'touching outside the strip, if strip tension acts strongly on the gauge (roll force 1.61 '
+    'MN).':
+        '35.1 → 18 µm would come out 5.34 % thicker with the gap open (roll force 1550 kN) and '
+        '3.68 % thicker with the work rolls touching outside the strip, if strip tension acts '
+        'strongly on the gauge (roll force 1610 kN).',
+}
+COMPUTED.update({f'Up to {x} % was within the limits that stop a pass;':
+                 f'Up to {x} % was within the limits that stop a pass. What ends it:'
+                 for x in ('60', '59.1', '53')})
+REPEATS.update(COMPUTED)
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}
@@ -334,6 +453,40 @@ BLOCKS_JS = r"""root => {
     } else { last = {block: e, direct: direct, text: n.textContent}; out.push(last); }
   }
   return out.map(x => x.text); }"""
+
+
+NUM = r'[+−-]?\d+(?:\.\d+)?'
+NUMS = rf'{NUM}(?:(?:, | and | to | or |–){NUM})*'
+
+
+def in_entered_units(text):
+    """The ways ``text`` reads with its numbers in the units as they are entered (issue 88, family
+    5: m/min, kN, N of a reel, kN·m of a roll): the same digits times 60 or a power of ten,
+    exactly. Worked out here and not by the app, so a number that changed is a sentence gone."""
+    def change(unit, factor, new):
+        def one(m):
+            t = format((Decimal(m.group(0).replace('−', '-')) * factor).normalize(), 'f')
+            return t.replace('-', '−') if '−' in m.group(0) else t
+        return lambda t: re.sub(rf'(?<![\d.])({NUMS}) {unit}(?![\w²³·/]| per)',
+                                lambda m: re.sub(NUM, one, m.group(1)) + ' ' + new, t)
+    speed = change('m/s', Decimal(60), 'm/min')
+    out = [text]
+    for step in (lambda t: speed(re.sub(r' m/s \([\d.]+ m/min\)', ' m/s', t)),
+                 change('MN', Decimal(1000), 'kN'), lambda t: re.sub(r'\b(k?N) m\b', r'\1·m', t),
+                 change('N m', Decimal('0.001'), 'kN·m'), change('kN', Decimal(1000), 'N'),
+                 change('MW', Decimal(1000), 'kW')):
+        out += [x for x in map(step, list(out)) if x not in out]
+    return out
+
+
+def in_parts(text, now):
+    """True for a sentence of over 30 words that stands as two or three lines of a fold now: cut
+    after a comma or before a bracket, every part of at least six words, no word gone."""
+    def rest(t, left):
+        return len(t.split()) >= 6 and (t in now or left > 1 and any(
+            len(t[:m.start()].split()) >= 6 and t[:m.start()] in now
+            and rest(t[m.end():], left - 1) for m in re.finditer(r'(?<=,) | (?=\()', t)))
+    return len(text.split()) > 30 and rest(text, 3)
 
 
 def flat(text):
@@ -434,7 +587,8 @@ class NothingLost(BrowserCase):
                    if not RUN_DEPENDENT.search(s)]
             with self.subTest(result=name):
                 self.assertGreater(len(had), 50)
-                gone = [s for s in had if s not in now]
+                gone = [s for s in had if s not in now and not any(
+                    x in now or in_parts(x, now) for x in in_entered_units(s))]
                 used.update(s for s in gone if s in repeats)
                 self.assertEqual([s for s in gone if s not in repeats], [])
                 self.assertEqual([s for s in gone if s in repeats and repeats[s] not in now], [])

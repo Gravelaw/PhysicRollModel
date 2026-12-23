@@ -42,8 +42,8 @@
   }
   function breakList(rows) {
     return '<ul class="blist">' + rows.map(function (r) {
-      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.sentence) + '</p>' +
-        (r.details.length ? '<details class="rdet"><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
+      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.short || r.sentence) + '</p>' +
+        (r.details.length || r.short ? '<details class="rdet"><summary>details</summary>' + (r.short ? r.sentence_lines : []).concat(r.details).map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function breakHead(b, anchor) { return '<h4 class="grp"' + (anchor ? ' id="break-indicators"' : '') + '>' + esc(b.title) + '</h4><p class="small soft">' + esc(b.available ? b.statement : b.reason) + '</p>'; }

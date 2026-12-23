@@ -246,6 +246,10 @@ each observation separates and on the inputs). On steps 2 and 3 **More details**
 over one closed fold per part ("Rolls and stand", "Rolling oil", ...); each fold's line says its
 state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The yes/no questions
 no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
+The help under a question has at most 20 words (issue 88): what to enter and where to find it, in
+the order of the fields. What else there is to say (why it matters, published values, what "Don't
+know" does) opens with **More about this question** beside it. A data sheet has no folds: it
+prints both, the short help first.
 
 ### 2.1 What do you see?
 
@@ -866,6 +870,14 @@ level stays low.
 
 Each block says how to read it in at most 25 words. Where it has more marks than that names, the
 fold "How to read this" behind the text lists every one of them, one fact per line (issue 88).
+
+A block that shows computed values has at most two caveat lines above its table or chart, no
+visible sentence over 30 words, and the rest in a fold under it with no sentence over 45 words.
+It says what it was computed from: typical values, your values, both, or a friction from your
+logged force. Where neither a card nor its own entries reach the scores it says "This card and
+its entries change nothing in the shortlist."
+Values are in the units they are entered in: m/min, kN, and N for a reel; only a law of friction
+against speed keeps m/s, as it is asked (issue 88).
 
 **The kinds that are not bands** (issue 95, ranks 2, 6 and 8, and issue 101). For these kinds no screening model
 runs: the answers are read against published rules (six causes of holes, seven of edge
@@ -2160,8 +2172,9 @@ says that it is offered on the set-up path. The sensitivity run stays its own st
 entered its cost statement counts the extra end.
 
 **The card.** After the other cards of the set-up result, only when the result carries the
-block: the statement "A screening of one coil run from the values entered: not a record of the
-mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
+block: the statement "A screening of one coil run, computed from typical values: not a record of
+the mill, and not counted in the marks above." ("your values" where you marked them as yours,
+issue 88), the ramp sentence, then the six lines of the report's top box (the
 coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
 a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
 with nothing to compare with). Closed, a row says one fact ("The main drive (the rolls): 61.3

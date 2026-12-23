@@ -268,7 +268,7 @@ class DoubledTest(unittest.TestCase):
         s = bpl.setup_summary(r)
         d = s['setup_view']['doubled_part']
         why = 'marked not credible: above the 0.9 to 2.3 kN/mm reported for battery-foil passes'
-        self.assertIn(why, d['line'])
+        self.assertIn(why[0].upper() + why[1:], d['line'])           # a sentence of its own
         self.assertNotIn('not used', d['line'])
         self.assertEqual(d['table']['rows'][0][3],
                          'estimate within the entered limit, on a force marked not credible')
@@ -285,7 +285,7 @@ class DoubledTest(unittest.TestCase):
         r['setup_check']['recipe']['doubled_pass']['estimate'].update(not_used=True)
         s = bpl.setup_summary(r)
         d = s['setup_view']['doubled_part']
-        self.assertIn('not credible (above the 0.9 to 2.3 kN/mm reported for battery-foil '
+        self.assertIn('Not credible (above the 0.9 to 2.3 kN/mm reported for battery-foil '
                       'passes): shown, not used', d['line'])
         for row in d['table']['rows']:
             self.assertTrue(row[3].startswith('not credible: not used'), row)
@@ -296,7 +296,7 @@ class DoubledTest(unittest.TestCase):
         rv = summary('doubled-setup')['setup_recipe_view']
         r = rv['doubled_row']
         self.assertEqual(r['title'], 'After the proposal: the doubled pass, an estimate')
-        self.assertIn('estimate 2.49 kN/mm roll force per width', r['line'])
+        self.assertIn('Estimate 2.49 kN/mm roll force per width', r['line'])
         self.assertIn('forward slip 0.37 (estimate)', r['line'])
         self.assertEqual(r['reduction_from'], 'route')
         ph = rv['pinholes']

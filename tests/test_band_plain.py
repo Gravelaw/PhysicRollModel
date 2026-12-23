@@ -460,7 +460,7 @@ class MeasurementQuestionTest(unittest.TestCase):
                 self.assertIn(q.unit, bpl.UNITS, qid)
             for f in q.fields:
                 self.assertTrue(f.kind == 'text' or f.unit in bpl.UNITS, (qid, f.name))
-            found = engine_token_problems([(qid, q.wording), (qid, q.help)]
+            found = engine_token_problems([(qid, q.wording), (qid, q.full_help)]
                                           + [(qid, f.label) for f in q.fields])
             self.assertEqual(found, [], qid)
         # every key the engine reads from the sensor blocks that a plant document gives
@@ -979,7 +979,7 @@ class UnitTest(unittest.TestCase):
         bad = re.compile(r'template|barrel coordinate|schema|\bv2\b|\bnull\b|case key|'
                          r'header start|[a-z]+_[a-z]+', re.IGNORECASE)
         for q in bpl.QUESTIONS:
-            for text in (q.wording, q.help) + tuple(lab for _, lab in q.choices):
+            for text in (q.wording, q.full_help) + tuple(lab for _, lab in q.choices):
                 self.assertIsNone(bad.search(text), f'{q.id}: {text}')
 
 
@@ -1311,7 +1311,7 @@ class ReviewPlainBugsTest(unittest.TestCase):
             bad = [(w, t) for w, t in found if SOURCE_KEY.search(t)]
             self.assertEqual(bad, [], name)
         for q in bpl.QUESTIONS:
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help), q.id)
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help), q.id)
         self.assertEqual(bpl.plain_sources('Catalogue: ±3 %. Sources: BF-S2, read as EX.'),
                          'Catalogue: ±3 %. From an excerpt.')
         self.assertEqual(bpl.plain_sources('limits [PT-T1, PT-T2].'), 'limits.')

@@ -175,18 +175,18 @@ class QuestionTest(unittest.TestCase):
             if q.kind == 'number':
                 self.assertIn(q.unit, bpl.UNITS, qid)
             for w in bpl.FORBIDDEN:
-                self.assertNotIn(w, (q.wording + ' ' + q.help).lower(), qid)
-            self.assertIsNone(VERDICT.search(q.wording + ' ' + q.help), qid)
+                self.assertNotIn(w, (q.wording + ' ' + q.full_help).lower(), qid)
+            self.assertIsNone(VERDICT.search(q.wording + ' ' + q.full_help), qid)
         self.assertEqual(engine_token_problems(
             [(q, bpl.QUESTION_BY_ID[q].wording) for q in qs]
-            + [(q, bpl.QUESTION_BY_ID[q].help) for q in qs]), [])
+            + [(q, bpl.QUESTION_BY_ID[q].full_help) for q in qs]), [])
         # the published typical sizes are named in the help of their disturbance
-        self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
         # with where it was read in plain words, never the source id (review bug 9)
-        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].help)
-        self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].help)
+        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
+        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
+        self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].full_help)
+        self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].full_help)
 
     def test_units_round_trip(self):
         for unit, shown, si in (('pct_of_gauge', 3.0, 0.03), ('percent', 2.0, 0.02),
@@ -846,7 +846,7 @@ class ReviewPageFixesTest(unittest.TestCase):
                          'Entry gauge of the pass under study')
         for qid in bpl.SETUP_WORDS['helps']:
             self.assertNotIn('stripe', bpl.SETUP_WORDS['helps'][qid])
-            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].help)
+            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].full_help)
 
 
 class PartialCaseRunTest(unittest.TestCase):

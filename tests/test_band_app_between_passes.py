@@ -113,7 +113,7 @@ class Counts(unittest.TestCase):
     def test_short_help_texts(self):
         for qid in NEW_IDS:
             q = bpl.QUESTION_BY_ID[qid]
-            n = len(re.findall(r'[.!?](\s|$)', q.help))
+            n = len(re.findall(r'[.!?](\s|$)', q.full_help))
             self.assertLessEqual(n, 2, qid)
         for f in bpl.QUESTION_BY_ID['idle_rolls'].fields:
             self.assertLessEqual(len(f.hint.split()), 40)
@@ -468,9 +468,9 @@ class ResultPart(unittest.TestCase):
         _, s = fixture()
         # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part), issue 95 to 9
         # (what changed before it started), its rank 2 to 10 (holes and edge faults)
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)
-        self.assertEqual(s['schema_revision'], 12)
-        self.assertIn("'physicroll.band_plain.v1': 12", assets.APP_JS)
+        self.assertEqual(bpl.SCHEMA_REVISION, 13)
+        self.assertEqual(s['schema_revision'], 13)
+        self.assertIn("'physicroll.band_plain.v1': 13", assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         self.assertIn('between_passes_view', schema['properties'])

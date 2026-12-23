@@ -416,7 +416,7 @@ class SummaryAndReport(unittest.TestCase):
     def test_summary_schema_and_plain_words(self):
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 12)
+        self.assertEqual(schema['x-schema-revision'], 13)
         try:
             from jsonschema import Draft202012Validator
             v = Draft202012Validator(schema)
@@ -428,7 +428,7 @@ class SummaryAndReport(unittest.TestCase):
                 r = bd.diagnose(case_of(**given))
                 s = bpl.plain_summary(r)
                 self.assertEqual((s['schema_revision'], s['fault_kind'], s['fault_kind_words']),
-                                 (12, kind, bf.KIND_WORDS[kind]))
+                                 (13, kind, bf.KIND_WORDS[kind]))
                 self.assertEqual(s['trust']['level'], 'LOW')
                 self.assertEqual([x['text'] for x in s['trust']['reasons']],
                                  [bf.trust_reason(kind)])
@@ -523,7 +523,7 @@ class Questions(unittest.TestCase):
             self.assertFalse(q.ask_first)
             self.assertEqual(q.unknown, 'null')
             self.assertLessEqual(len(q.help.split()), 30)
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
         self.assertEqual(bpl.QUESTION_BY_ID['repeat_changes'].show_if,
                          ('thickness_pattern', ('regular',)))

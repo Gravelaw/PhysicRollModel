@@ -58,7 +58,7 @@ class QuestionTest(unittest.TestCase):
         self.assertIn('force needed to open the loaded roll gap by 1 mm', q.help)
         self.assertIn('mill builder\'s data', q.help)
         self.assertIn('stiffness test', q.help)
-        self.assertEqual(plain_problems([q.wording, q.help]), [])
+        self.assertEqual(plain_problems([q.wording, q.full_help]), [])
         d = q.to_dict()
         self.assertEqual(d['show_if'], {'question': 'gap_mode', 'values': ['supplied_modulus']})
         self.assertEqual(d['unit_label'], 'kN/mm')

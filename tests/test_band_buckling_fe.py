@@ -248,7 +248,7 @@ class EngineOptIn(unittest.TestCase):
         self.assertEqual(tuple(v for v, _ in q.choices), bd.BUCKLING_MODELS)
         for f in bw.BF_TOP_FLAGS:
             self.assertIn(f, bpl.FLAGS)
-        self.assertIn('lie flat on a table', q.help)
+        self.assertIn('lie flat on a table', q.full_help)
 
 
 if __name__ == '__main__':

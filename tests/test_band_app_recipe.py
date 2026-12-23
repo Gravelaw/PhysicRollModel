@@ -93,9 +93,9 @@ class QuestionTableTest(unittest.TestCase):
             self.assertEqual(q.step, 'rolling')
         # every default of "How the tool chooses" is the tool's choice, never a mill value
         for q in bpl.RECIPE_CHOOSE_QUESTIONS:
-            self.assertIn("the tool's choice", q.help, q.id)
+            self.assertIn("the tool's choice", q.full_help, q.id)
         self.assertIn("It is not your mill's value",
-                      bpl.RECIPE_QUESTION_BY_ID['recipe_max_reduction'].help)
+                      bpl.RECIPE_QUESTION_BY_ID['recipe_max_reduction'].full_help)
         for q in bpl.RECIPE_VALUE_QUESTIONS:
             self.assertEqual(q.step, 'mill')
             self.assertIsNone(q.to_dict()['show_if'])
@@ -117,7 +117,7 @@ class QuestionTableTest(unittest.TestCase):
         self.assertIn('proposing passes for battery foil, and comparing them with the plant\'s',
                       ex[2])
         self.assertTrue(plain_problems([q.wording for q in bpl.RECIPE_QUESTIONS] +
-                                       [q.help for q in bpl.RECIPE_QUESTIONS] +
+                                       [q.full_help for q in bpl.RECIPE_QUESTIONS] +
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
@@ -298,7 +298,7 @@ class AnswersTest(unittest.TestCase):
             q = bpl.RECIPE_QUESTION_BY_ID[qid]
             self.assertIsNone(q.lo_si, qid)
             self.assertIsNone(q.to_dict()['lo_si'], qid)
-            self.assertIn('negative closes it', q.help)
+            self.assertIn('negative closes it', q.full_help)
             self.assertEqual(bpl.answer_to_si(q, -10), -10e3)
         # the other recipe values stay at zero or more
         self.assertEqual(bpl.RECIPE_QUESTION_BY_ID['rv_thread_speed'].lo_si, 0)
@@ -323,7 +323,7 @@ class CardViewTest(unittest.TestCase):
         self.assertEqual(v['how_to_read'], 'Each step is one pass; the label says what ended it. '
                          'Within the limits the tool knows of, not a set-up for a mill.')
         self.assertRegex(v['sentence'], r'^The tool proposes \d+ passes from ')
-        self.assertIn('what binds', v['sentence'])
+        self.assertTrue(v['bound_lines'][0].startswith('What binds (stops a pass going further): '))
         texts = strings(v) + strings(s)
         self.assertGreater(len(texts), 300)
         self.assertEqual(plain_problems(texts), [])
@@ -404,10 +404,10 @@ class CardViewTest(unittest.TestCase):
             keys = [(q['text'], q['kind']) for q in c['plant']]
             self.assertEqual(len(keys), len(set(keys)), keys)
         run = next(r for r in s['rows'] if r['id'] == 'strip_speed')['cells']['run']['plant']
-        self.assertEqual([q['text'] for q in run], ['yours: 10 m/s'])
+        self.assertEqual([q['text'] for q in run], ['yours: 600 m/min'])
         ex = next(r for r in s['rows'] if r['id'] == 'exit_tension')['cells']['run']['plant']
-        self.assertIn('your passes (reel force): 0.907 kN', [q['text'] for q in ex])
-        self.assertIn('your recipe value (reel force): 1.9 kN', [q['text'] for q in ex])
+        self.assertIn('your passes (reel force): 907 N', [q['text'] for q in ex])
+        self.assertIn('your recipe value (reel force): 1900 N', [q['text'] for q in ex])
 
     def test_entered_passes_are_named_by_their_gauges(self):
         """Your passes read "your pass 85 → 50 µm" in the set-up summary: no case label, no

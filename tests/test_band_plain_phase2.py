@@ -108,8 +108,8 @@ class Phase2AnswersTest(unittest.TestCase):
         for p in bpl.presets(ba.load_worked_examples()):
             self.assertIsNone(bpl.answers_from_case(p['case'])['values']['stack_law_kind'])
         q = bpl.QUESTION_BY_ID['stack_law_kind']
-        self.assertIn('press test', q.help)
-        self.assertIn('never fills in a number', q.help)
+        self.assertIn('press test', q.full_help)
+        self.assertIn('never fills in a number', q.full_help)
         p = preset('example_battery_foil')
         a = bpl.answers_from_case(p['case'])
         a['values'].update(stack_law_kind='constant')

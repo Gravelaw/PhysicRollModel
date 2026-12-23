@@ -101,7 +101,7 @@ class QuestionTest(unittest.TestCase):
                          ('Roll force (measured)', 'kn'))
         self.assertTrue(f['mean_flow_stress_pa'].optional and f['friction_coefficient'].optional
                         and f['measured_roll_force_n'].optional)
-        self.assertEqual(q.help, 'Add the other passes of the route. The tool uses them for the '
+        self.assertEqual(q.full_help, 'Add the other passes of the route. The tool uses them for the '
                                  '"thinner or thicker" pictures and the per-pass checks.')
 
     def test_hints_render_fill_nothing_and_carry_no_internal_token(self):
