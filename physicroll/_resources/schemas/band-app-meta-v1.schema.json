@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/physicroll/band-app-meta-v1.schema.json",
   "title": "Band app page data (GET /api/meta)",
-  "description": "What the page reads once at start: questions, starting points, products, words. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 4): setup_words.product_required, the words the page shows while it holds the set-up check until a product is chosen. Revision 3 (SPEC28 package 9): display_questions (the set-up view, a display choice in its own table: never in questions, never in a case), result_tables (the interactive tables T1 to T11) and result_controls (each control of a result with the tables it is drawn on: the page draws a control only where its row lists the table, so dropping a row drops that control). Revision 4 (SPEC28 package 10): result_charts (the chart families a chart control may name) and, in result_controls, charts (the families a control is drawn on: readout, series_toggle, zoom, export_png, export_svg, export_csv, and pin_pass on the charts with passes); chart_engine, only while the developer flag --charts svg is given during the build of package 10 (the old charts drawn beside the new for review; removed with them). Revision 5 (SPEC29 package 19): typical_headers, the typical spray headers of the fill-in link in \"Spray header\" (id, words, label, values: the spray answers it fills in display units, where: where each value comes from, origin_words, note); not questions, outside the counts.",
-  "x-schema-revision": 5,
+  "description": "What the page reads once at start: questions, starting points, products, words. Version rule (SPEC28 package 3): adding a key raises the revision by one (x-schema-revision here; for the summary also the key schema_revision and band_plain.SCHEMA_REVISION) and keeps the name; removing, renaming or retyping a key makes a new name (...-v2), which the page must be taught before the app writes it. Strict at the top level (every key named, required keys and types); open (additionalProperties true) inside the views and records, so an added inner key never fails a stored run. Revision 2 (SPEC28 package 4): setup_words.product_required, the words the page shows while it holds the set-up check until a product is chosen. Revision 3 (SPEC28 package 9): display_questions (the set-up view, a display choice in its own table: never in questions, never in a case), result_tables (the interactive tables T1 to T11) and result_controls (each control of a result with the tables it is drawn on: the page draws a control only where its row lists the table, so dropping a row drops that control). Revision 4 (SPEC28 package 10): result_charts (the chart families a chart control may name) and, in result_controls, charts (the families a control is drawn on: readout, series_toggle, zoom, export_png, export_svg, export_csv, and pin_pass on the charts with passes); chart_engine, only while the developer flag --charts svg is given during the build of package 10 (the old charts drawn beside the new for review; removed with them). Revision 5 (SPEC29 package 19): typical_headers, the typical spray headers of the fill-in link in \"Spray header\" (id, words, label, values: the spray answers it fills in display units, where: where each value comes from, origin_words, note); not questions, outside the counts. Revision 6 (issue 97): mill_places, the places of the 3D view's schematic mill and what belongs to each (places, groups, questions, causes, rows and the words; open inside).",
+  "x-schema-revision": 6,
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -44,7 +44,8 @@
     "result_tables",
     "result_controls",
     "result_charts",
-    "typical_headers"
+    "typical_headers",
+    "mill_places"
   ],
   "properties": {
     "engine": {
@@ -417,6 +418,41 @@
           "values",
           "origin_words"
         ]
+      }
+    },
+    "mill_places": {
+      "type": "object",
+      "required": [
+        "places",
+        "off",
+        "groups",
+        "questions",
+        "causes",
+        "words"
+      ],
+      "properties": {
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ]
+          }
+        },
+        "groups": {
+          "type": "object"
+        },
+        "questions": {
+          "type": "object"
+        },
+        "causes": {
+          "type": "object"
+        },
+        "words": {
+          "type": "object"
+        }
       }
     }
   }

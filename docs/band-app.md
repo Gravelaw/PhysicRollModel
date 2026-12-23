@@ -17,7 +17,7 @@ trust level is never higher than "fair".
 1. [Starting it](#1-starting-it)
 2. [The three steps](#2-the-three-steps) (2.4: [A data sheet for the shopfloor](#24-a-data-sheet-for-the-shopfloor); 2.5: [Spray headers with blocks, typical headers, the coil stack law](#25-spray-headers-with-blocks-typical-headers-the-coil-stack-law); 2.6: [Two backup rolls, the grinding card and flat rolls](#26-two-backup-rolls-the-grinding-card-and-flat-rolls); 2.7: [Where the spray header is fed, and the one-sided part](#27-where-the-spray-header-is-fed-and-the-one-sided-part))
 3. [Running](#3-running)
-4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart))
+4. [The result, block by block](#4-the-result-block-by-block) (4.1: [Table tools: sort, filter, copy and CSV](#41-table-tools-sort-filter-copy-and-csv); 4.2: [Reading a chart](#42-reading-a-chart); 4.3: [The 3D view](#43-the-3d-view))
 5. [Quick and detailed runs](#5-quick-and-detailed-runs)
 6. [The trust level](#6-the-trust-level)
 7. [Where runs are kept](#7-where-runs-are-kept)
@@ -1366,6 +1366,238 @@ top of the result, and every chart shows its list ("The chart as a list") open i
 no value is lost. The strip and mill drawings, the shortlist and the table of limits are drawn by
 the page itself and still show. A result stored by a much older version of the app may lack a
 chart's description; the place of that chart then says so and points to the full report.
+
+### 4.3 The 3D view
+
+A switch **3D view** in the top bar (laptop windows only) shows the mill in 3D. It is off when
+the app starts; once turned on it stays on in that browser tab, also over a reload, as the
+set-up view does (it is kept with the answers not yet run). Turned off, the page is exactly as
+without it. On a computer without WebGL the switch says "3D is not available on this computer."
+and the page stays as it is. The 3D library (three.js) is loaded from the app only when the
+switch is turned on; nothing is fetched from the internet.
+
+**The model is drawn from your answers, not from a drawing of your mill.** It is a schematic
+four-high stand with the strip running from the unwind coil over the entry roll through the
+roll gap, past the thickness gauge and the flatness roll, over the exit roll to the rewind coil
+with its ironing roll; the spray headers with their nozzles, the rolling oil feed, the housing
+with its gap cylinders, and the main drive with the spindles. Sizes come from your answers where
+you gave them (work-roll and backup-roll diameters, barrel length, strip width, coil and core
+diameters, the number and spacing of the nozzles, the diameters of the rolls outside the stand,
+the distances to the gauge and the flatness roll); everything else has typical proportions.
+The free strip lengths are drawn between 1.2 and 2.6 m so that the stand stays readable, and
+the strip thickness is not to scale. A line on the panel says so every time: "A schematic drawn
+from your answers: to scale only where you gave sizes. It is not a simulation of your mill."
+Each roll you enter under "rolls the strip turns" (set-up check, with its side and diameter) is
+drawn between the entry or exit roll and the coil, with the strip lying on it; how far apart they
+stand is typical, not yours.
+
+**Colours.** Each kind of part has its own colour, listed under **Part colours** (press it to fold
+the list away): the strip and coils, work rolls, backup rolls, guide rolls, housing and frames,
+sprays and oil, the gauge and flatness roll, and the main drive. Orange is used only for the
+selected part. The near side of the housing is drawn see-through so that the rolls can be seen.
+The colours follow the light or dark setting of the computer.
+
+Hovering a part, or a place below the model, names it on the model, beside the part with a thin line
+to it; a selected place shows its drawn size next to the model.
+
+**Questions by place (step 3, "Your mill").** With the switch on, the model sits at the top of
+the step (in a window of 1600 pixels or wider: beside the questions, where it stays in view while
+you scroll) with the places of the mill listed below it (Unwind reel and coil, Entry rolls, Work
+rolls, Backup rolls, Stand and housing, Roll gap and gap cylinders, Spray header and nozzles,
+Rolling oil, Thickness gauge, Flatness roll, Exit rolls, Ironing roll, Rewind reel and coil,
+Main drive and spindles, The strip, and "Not on the mill" for model settings). Select a part on
+the model or a place in the list: its question groups open in the form, are marked at
+their left edge, and are listed beside the model, and **the form goes to the first of them**, which
+lights up for a moment; each item of the list leads to its group. The keyboard focus stays where it
+was. Selecting the same place again clears it and leaves the form where it is; pointing at a place
+never moves the form. In a window narrower than 1600 pixels the model stays at the top of the window
+above the questions (its list of part colours scrolls away), so that both are in sight. In a window
+less than 640 pixels high there is no room for both: the model scrolls with the page, the form is not
+moved, and the list beside the model leads to the questions. A place marked with an amber "!" has key values still at the typical ones. **It works the other way round
+too:** click or tab into a question, or onto the title of a group, and its part is lit, its place
+marked in the list and named beside the model; "Not on the mill" for a question that has no part. The
+form does not move and what you type is not touched. The form itself is unchanged: the
+answers are typed there as before. Which group belongs to which place is one table of the plain
+layer (`band_plain.MILL_GROUP_PLACES` and `MILL_QUESTION_PLACES`).
+
+**While you answer (steps 1 and 2).** With the switch on, "What do you see?" and "What are you
+rolling?" have a small picture of the mill above the questions; it stays at the top of the window
+while you answer (in a window at least 640 pixels high), and **Hide the picture** folds it to one
+line, which is remembered in that browser tab. In a window of 1600 pixels or wider it stands beside
+the questions and is always open. The picture shows what you entered; nothing is computed yet, and the
+panel says so. The question you are in, or point at, lights its place on the mill in orange with its
+name; a question that has no place there (the product, for example) lights nothing and marks "Not on
+the mill". Beside its title are the places this step asks about: select one, or a part in the picture,
+and the form goes to its first question, as in step 3. For a part this step asks nothing about the
+panel says so and the form stays where it is.
+
+- Step 1 draws what you see on the strip after the roll gap: bands at the places you entered (wider
+  than to scale), three stripes when you gave only the direction, marks across, at an angle or
+  V-shaped at the spacing you entered (without a spacing the panel says that the distance drawn
+  means nothing yet), on both faces if you said so, holes, or the edges with the fault. For the kinds
+  added later: dark rings on the rewind coil (a badly wound coil), short strokes along the strip,
+  across it or at an angle, or one long line (scratches), dark marks, stripes or one line (spots, dirt
+  or stains; bright spots are drawn dark too, so that they are seen), a few folds along, across or at an
+  angle, or parted in two (wrinkles, and a split along a fold). For **laps that stick before annealing**
+  the coil after the mill is marked: dark rings, or, once you say where they stick, bars over the
+  whole width, one lane, both edges or patches. A pattern on the coil end is only marked on the coil,
+  and nothing is drawn for a bow of the strip (camber), sheets that stay together in a pack,
+  thickness that varies, the matt side of doubled foil and faults after annealing; the panel says why.
+  When a line you cannot feel sends you on ("Go to the band questions"), the picture and the places
+  change to those of the bands.
+- Step 2 draws the strip width and the coils to scale as you type them, with the tensions, the
+  speed and the reduction as small labels. The panel names the product and the alloy and gives the
+  thickness, which is too thin to draw.
+
+The switch is on the front page too: turned on there, a kind of fault chosen on the front page opens
+step 1 with its drawing.
+
+Which question belongs to which place is one table (`band_plain.MILL_STEP_QUESTION_PLACES`; for "What
+the product must meet", asked in step 2 of a set-up check, `MILL_TARGET_QUESTION_PLACES`).
+
+**While a run is computed.** With the switch on, the waiting view also lists the steps the tool works
+through, with the one it is in now, and after two and a half seconds shows the mill running with the
+parts of that step in orange and one line on what is worked out. The step shown is the one the
+calculation has really reached; there is no pass number and no share done, because the passes of a
+route are computed several at a time and are not counted. Nothing in the picture is a result: no value,
+no band, no colour by a limit, and the motion is only illustrative. A run that the last one of its kind
+finished in less than four and a half seconds shows no picture, so that nothing flashes by. With
+"reduce motion" set on the computer the mill stands still with its parts lit. The buttons stay where
+they are, and with the switch off the waiting view is as before. Which step belongs to which places is
+one table (`band_plain.MILL_STAGES`).
+
+**On the mill (the result of Find causes).** A band result gets the card "On the mill" after the
+headline: the same model with the part where the selected cause sits highlighted in orange
+(the best-fitting cause until you select another one in the shortlist; selecting another bar
+moves the highlight), the weak or blocked nozzles marked for a nozzle cause, and the bands you
+saw drawn on the strip after the roll gap and on the rewind coil at their places across the
+width (the positions of "Where across the width"), each with its distance from the strip edge
+nearest nozzle 1 in mm. The bands are drawn wider than to scale so that they can be seen. The card
+stays in view under the bar at the top while you read the shortlist, and names the cause it shows;
+in a window of 1600 pixels or wider it stands beside the shortlist. The rolls, coils and strip move gently; the
+motion is only illustrative. **Pause** stops it; with "reduce motion" set on the computer it
+starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
+not a computed location. The report, the print and the other cards stay as they are.
+
+The result of **the other ten kinds of fault** (holes, edge faults, a badly wound coil and so on) has
+the same card. Its causes are published rules, so there is no model behind the place either: the
+table is `band_plain.MILL_FAULT_CAUSE_PLACES`, and the panel says that the place is our reading. Click the
+name of a cause in the shortlist to see its place; what happens at the slitter, the doubler or in the
+furnace is "Not on the mill". The fault is drawn as in step 1. Holes are drawn on the strip after the roll gap, and for edge faults the strip edges are drawn
+dark, wider than to scale (one or both, as you said). **Mark spacing** can be chosen for holes, for
+scratches, for bright spots and for thickness that varies when the spacing you entered fits one turn
+of a roll. Selecting a cause marks its row; it opens no "More about this cause".
+
+**Computed values** can be chosen for the kinds with a "Computed:" line that names one: the pressure
+between the laps on the rewind coil, at the core and in the middle (laps that stick, bright spots), the
+most air that can lie between the laps (laps that stick), and how the thickness after the pass answers
+to the entry thickness, the hardness, the tension, the speed and the oil (thickness that varies). The
+last ones stand in the list and as a plate at the gauge, with no arrow: a ratio has no direction. They
+are the numbers of the "Computed:" lines, no others; none is a limit. Outside the gauges the
+published coil data covers, the list says so.
+
+**On the mill (the result of Check a set-up).** The set-up result gets the same card after its
+headline, in view while the table is read (beside it in a window of 1600 pixels or wider). **Pass**
+chooses the pass shown; it is the pass of "Pass by pass" and the other way round. Each part has the
+colour of its closest limit on that pass, with the table's own colours and marks: red for outside
+the limit, amber for within with less than 10 % left, striped amber for "depends on the estimate"
+(each also with its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
+row; the entry side of the strip and the rolls outside the stand have no row and stay grey.
+**Colours** switches to the colours of the parts and back. Select a part, on the model or in the
+list beside it, to see its rows with their values and limits; each leads to its row in the table, and
+a row clicked or reached with Tab in the table lights its part. The colours are margins from a
+screening model against published or entered limits, or limits the tool computes itself; they are
+not a verdict on the product. The strip break indicators, the output and drive energy, the surface for
+coating and the final anneal are not limits: they colour no part.
+
+| Part | Rows of the check |
+|---|---|
+| Stand and housing | roll force, chatter marks |
+| Roll gap and gap cylinders | roll force, herringbone, skidding |
+| Work rolls | roll and strip speed, bending range, work rolls touching, roll holes, roughness, roll marks, rolling stripes, grooves, pick-up |
+| Main drive and spindles | torque, drive power |
+| Unwind reel, rewind reel | the tension of each reel; on the rewind also coil build, telescoping, ridges, coil-locked gauge marks, softening in the coil |
+| The strip (exit side) | flatness, profile, strip-edge tension, strength, troughs and creases, edge waves, pinholes and the other marks of the strip |
+| Thickness gauge | thickness, thickness at a speed change |
+| Spray header | heat stripes |
+| Rolling oil | flash point, oil left on the surface |
+| Not on the mill | the roll-gap model's range, and what is set after rolling (slitting, heating, forming, sealing) |
+
+The table is `band_plain.MILL_ROW_PLACES`; the order of the statuses is `MILL_ROW_KINDS`.
+
+**The coil played.** When the result has "Along the coil", a slider under the model follows the coil
+from threading to the tail; **Play** runs it in about 25 seconds, whatever its real length. Time is
+compressed, and the start and the end less than the run, so that they can be followed. The unwind
+coil shrinks and the rewind coil grows to the sizes of the result, the rolls and coils turn in
+proportion to the strip speed, and the panel gives the phase, the time, the speed, both diameters and
+the rows of "Along the coil" that apply at that moment. A line on the chart "The coil: speed
+against time" moves with the slider; click the chart to move the slider. Nothing plays by itself. The
+colours of the parts stay those of the pass at its set speed. A result stored by an earlier version
+has no coil sizes: the card says so and shows no slider; run the check again to play it.
+
+**Show: what the model computed, drawn on the mill.** The card "On the mill" of both ways in has the
+control **Show**: one thing at a time, or **None** (the start). Each one draws numbers the result
+holds on the part they belong to, and moves the view to where it is seen best unless you have turned
+the model yourself. A key on the picture and the panel beside it state the scale. A choice this
+result has no numbers for has a dashed edge; click it (or point at it) for the reason.
+
+| Show | Way in | What is drawn | Scale | When it can be chosen |
+|---|---|---|---|---|
+| Computed values | both | the values of the pass as arrows and small plates where they act, with a list beside the picture (see below) | the longest arrow of each kind is named above the picture | the run computed any of them (a result of the app does) |
+| Spray and roll heat | Find causes | colour along both work rolls: how much hotter the roll surface is than with every nozzle working (without a stripe: than the coolant); weak nozzles with the share they spray; the backup rolls see-through meanwhile | colour, from 0 to the largest rise in K | the run computed the temperature across the roll |
+| Band at the exit | Find causes | the model's flatness across the width on the exit strip: higher and one colour where it is loose, lower and the other where it is tight; two dark lines enclose each band you saw | "10 I-units drawn N mm high" | the run computed the flatness across the width and it is not a straight line |
+| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it; the panel names the part in plain words first, then the model's own name for it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil; for holes, scratches, bright spots and thickness that varies, one turn of a roll. When it fits only on the range the model gives, the marks are drawn at the spacing you entered and the range is given in words |
+| Flatness waves | Check a set-up | the flatness across the width by the roll model as waves where the strip is loose ("loose edges", "loose centre"); the estimate with the larger waves is drawn, the other is given in words | "100 I-units drawn N mm high"; the length of the waves is only for the drawing | the pass under study (the result has no shape across the width for the other passes) |
+| Chatter | Check a set-up | the upper and the lower rolls moving apart and together, with the row's own speed, limit, margin and frequency | "drawn about N times slower and much larger": the model gives no size of the shake | the chatter row of the pass is outside, close to its limit or depends on the estimate |
+
+These are numbers of the screening model, not measured on your mill. With "reduce motion" set on
+the computer the rolls do not shake: the stand is outlined, and the panel gives the same numbers.
+A result stored by an earlier version has nothing to show here until it is run again.
+
+Three fixed views: **Whole line** (the first one), **The stand** and **From above** (the strip runs
+left to right, the edge nearest nozzle 1 at the top). Drag the model to turn it; **+** and **−**
+zoom, and so does the wheel once you have clicked the model (before that the wheel scrolls the
+page); **Reset view** goes back to the first view. The view moves smoothly from one to the next,
+or at once with "reduce motion" set on the computer. With the keyboard: Tab to the model, the arrow keys turn it, + and − zoom, 0 resets;
+the places below the model are buttons.
+
+**Computed values: is each one the right way round, in the right place and of a sensible size?**
+Choose "Computed values" under "Show". The mill turns pale, and at once you see the values that give
+the pass its direction:
+
+- **Roll force**, purple: two arrows from the roll gap, up and down. The strip pushes the rolls apart.
+- **Entry and exit tension**, blue: both pull the strip away from the roll gap, given in kN and MPa.
+- **Speeds**, green, below the strip: the strip in, the roll surface and the strip out. The last two
+  start at one line, so the longer one is the faster one. Between their tips stands the **forward
+  slip**. Where the roll-gap model marks the slip as not reliable, it is pale and says so.
+
+The others are drawn when you select them in the list: roll torque (round each work roll, the way it turns),
+drive power, contact length (much longer than to scale), reduction (the thickness before and after
+as two bars), the strip and roll temperature, the pressure between the laps (at the core, the
+middle and the outside of the rewind coil) and the vibration of the stand. Select a line and its
+arrow turns orange; click an arrow or a plate and its line opens, with what to look for. With the
+keyboard: Tab to the list, Enter selects.
+
+- **Lengths.** Compare arrows of one kind only, for example the roll force of two passes. A force arrow
+  says nothing against a tension arrow. The line above the picture names the longest of each kind.
+- **Directions** are fixed by a table. A value below zero turns its arrow round.
+- **Hints** stand first in the list when a value looks odd, for example "Forward slip is negative: the
+  strip leaves slower than the roll." "Why it is marked" gives the reason. A hint is this view's own;
+  it is not a limit and changes no result.
+- **Not computed for this pass** lists what is missing, and why. The app invents nothing. On a set-up result the
+  roll temperature, the coil and the vibration are computed for the pass under study only.
+- **Several passes.** The arrows change with the pass. **Play the route** shows the passes one after the other;
+  a click or a key stops it. With "reduce motion" set, the button is **Next pass**.
+
+A value that looks right can still be wrong: the picture checks direction and size, not how exact a
+value is. See L-APP-54 in [limitations.md](limitations.md).
+
+**Not yet in the 3D view:** a window of 860 pixels or narrower, as on a phone; the machines after the mill (doubler,
+slitter, furnace); the shape of a badly wound coil (steps, a tower, a collapse); the change in thickness
+along the strip; the flatness waves of the passes other than the one under study; and the picture in the
+report or the print.
+
+See L-APP-53 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
 

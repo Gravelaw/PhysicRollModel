@@ -26,6 +26,7 @@ on:
       - physicroll/band_plain.py
       - physicroll/_resources/vendor/**
       - packaging/echarts/**
+      - packaging/three/**
       - tests_browser/**
       - .github/workflows/browser-checks.yml
   workflow_dispatch:
@@ -37,7 +38,7 @@ jobs:
   browser:
     name: Page in Chromium at 1366x900 and 390x844, modules ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.minutes || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +47,11 @@ jobs:
             pattern: 'test_[a-f]*.py'
           - part: g to z
             pattern: 'test_[g-z]*.py'
+          # the 3D view draws with software WebGL here, which is slow: 9 minutes without
+          # traces on a four-core machine, so it has its own part and a longer limit
+          - part: the 3D view
+            pattern: 'test_3d*.py'
+            minutes: 30
     env:
       PYTHONUTF8: '1'
       BAND_BROWSER_OUT: ${{ github.workspace }}/tests_browser/out
@@ -66,6 +72,12 @@ jobs:
         run: |
           node --version
           python packaging/echarts/build.py --check
+
+      # issue 97: the same for the 3D view's library (three.js 0.183.2 and esbuild, pinned by
+      # packaging/three/package-lock.json)
+      - name: Rebuild the vendored 3D library and compare it
+        if: strategy.job-index == 0
+        run: python packaging/three/build.py --check
 
       - name: Install the pinned Playwright (test-only)
         run: |

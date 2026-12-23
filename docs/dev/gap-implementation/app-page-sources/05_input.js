@@ -149,7 +149,10 @@
     var fk = faultKind();
     var h = '<h2>1. What do you see?</h2><p class="howto">' + (fk === 'bands' ? 'Start with the direction of the marks. ' : '') + 'Answer what you know; ' +
       '"Don\'t know" is always fine and never counts against a cause.</p>';
-    h += sheetLine();                     // SPEC28 package 7b: the first step of the way in
+    return h + m3dqSlot('see') + stepSeeQs(o, fk) + m3dMillEnd();      // issue 97: the slot and its end only with the 3D view on
+  }
+  function stepSeeQs(o, fk) {
+    var h = sheetLine();                  // SPEC28 package 7b: the first step of the way in
     h += kindLine();
     if (fk !== 'bands') { return h + stepSeeKind(fk); }
     h += '<div class="picks" role="radiogroup" aria-label="Which way do the marks run?">' +
@@ -209,7 +212,7 @@
     if (isSetup()) {
       // SPEC24 package 10: the route (the passes in rolling order) and the product, required;
       // finding 9: the one required answer first, so that a phone does not hide it below the route
-      h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>';
+      h += '<p class="howto">The product, the passes of the route that make it and the pass the tool computes in full. Values you do not change stay at the starting point\'s typical values.</p>' + m3dqSlot('rolling');
       h += sheetLine();                   // SPEC28 package 7b: the first step of the way in
       h += productBlock();
       // SPEC27 package 7: where the passes come from, above the route ("Propose passes for me")
@@ -218,7 +221,7 @@
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
     } else {
-      h += '<p class="howto">The product and the pass where the bands show. Values you do not change stay at the starting point\'s typical values.</p>';
+      h += '<p class="howto">The product and the pass where the bands show. Values you do not change stay at the starting point\'s typical values.</p>' + m3dqSlot('rolling');
       h += productBlock();
       h += '<h3>The pass where the bands show</h3>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
@@ -228,12 +231,13 @@
       return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route'].indexOf(q.id) < 0 && visible(q);
     });
     h += moreGroups('rolling', rest);       // package 4: each sub-group its own fold
-    return h;
+    return h + m3dMillEnd();
   }
 
   function stepMill() {
     var p = preset();
     var h = '<h2>' + (stepIds().indexOf('mill') + 1) + '. Your mill</h2><p class="howto">Replace the values that matter most with your own and say where each comes from.</p>';
+    h += m3dMillSlot();                   // issue 97: the mill in 3D, only with the 3D view on
     // interface review package 3 (finding 5): the starting point is one line with a select; the
     // worked examples and "Open a case file" stay in it
     h += '<div class="startline"><label for="f-preset" class="w">Start from:</label> ' + presetSelect() +
@@ -259,6 +263,7 @@
     h += addonArea();
     h += '<div class="q"><label class="w" for="casename">Name for this case</label><input type="text" class="wide" id="casename" value="' + esc(S.answers.name || '') +
       '" placeholder="for example coil 4711, stand 2" style="padding:.4rem;border:1px solid var(--line);border-radius:5px;width:min(26rem,100%)"></div>';
+    h += m3dMillEnd();
     return h;
   }
 

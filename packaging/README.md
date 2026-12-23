@@ -204,6 +204,67 @@ run. What the stage covers of each, and what is left for a person:
 The notes of that release (`docs/releases/<version>.md`) should say in one line that the app was
 called Band Screening and that the runs are kept.
 
+## The 3D view on a Windows laptop
+
+The automatic tests draw the 3D view in Chromium without a graphics card. Check it by hand on a laptop
+with a real one, once in Edge and once in Chrome (start the app, copy its address into the other
+browser). Use the worked examples; nothing of your own is needed. About 30 minutes.
+
+What to try:
+
+1. **Front page.** Turn on "3D view" in the top bar, then choose "Scratches or rub marks". Step 1 opens
+   with the mill above the questions and dark strokes on the strip.
+2. **Turn and zoom.** Drag the model, use + and −, the three fixed views and "Reset view". Then click
+   the model and use the wheel, and the arrow keys. It should follow without a delay.
+3. **The four cards.** Steps 1 and 2 (point at a question: its part turns orange), step 3 (select a
+   part: its questions open), the result of "Find causes" (select another cause), the result of
+   "Check a set-up" (change the pass; colours by limit and by part).
+4. **Each choice of "Show".** Battery-foil example, Find causes: "Spray and roll heat" and "Band at the
+   exit". A cause result with a spacing that fits a roll: "Mark spacing". Set-up example: "Flatness
+   waves" and "Chatter".
+5. **The coil.** Set-up example with "Along the coil": press Play, pause, move the slider. The coils
+   change size and the line on the speed chart moves along.
+6. **Dark scheme.** Windows Settings, Personalisation, Colours, Dark. The model, its labels and its
+   colours can still be told apart.
+7. **Window sizes.** 1366 x 768, 1920 x 1080 and 2560 x 1440, and Windows scaling at 125 % or 150 % if
+   you use it. Nothing is cut off, nothing scrolls sideways.
+8. **Off again.** Turn the switch off on each page: the page is the one without 3D. Turn it on, reload:
+   it is still on.
+9. **Without WebGL.** In Edge or Chrome: Settings, System, turn off "Use graphics acceleration when
+   available", restart the browser. The browser may still draw the model, slowly; or the switch says
+   "3D is not available on this computer." and the page works as with the switch off. Turn the setting
+   on again.
+10. **From the part to the form.** Set-up example, step 3: press "Flatness roll (shapemeter)" below the
+    model, then a roll in the model itself. The form goes to the first question of that part, which
+    lights up for a moment, and the model stays in sight. The same in steps 1 and 2.
+11. **From the form to the part.** Click into questions of the form, and go through a few with Tab. The
+    part turns orange and its place is marked; the form does not jump and what you type stays. The name
+    of the case marks "Not on the mill".
+12. **While it computes.** Start "Find causes" and "Check a set-up". After two or three seconds the mill
+    runs; the orange parts, the line under the picture and the marked step change together. Try "Back to
+    the answers" and turn the switch off and on meanwhile.
+13. **Computed values.** Set-up example, "Show": "Computed values". Purple arrows push the rolls apart, blue ones
+    pull the strip away on both sides, green ones follow the strip. Select a few lines of the list, click
+    an arrow, change the pass and press "Play the route". Every plate can be read and none covers another.
+14. **Laps that stick, and an open row.** Choose "Laps that stick before annealing" on the front page and say
+    where they stick: the dark mark on the coil changes. Set the exit gauge to 15 µm in step 2 and run it. Open "More about
+    this cause" of two rows, then select a third cause: the rows stay as you left them, and the
+    picture stays beside the list (1920 x 1080) or above it. "Computed values" shows the pressure on the coil.
+
+What to report back, with the browser and its version, the laptop's graphics card (Task Manager,
+Performance, GPU) and the window size:
+
+- How the motion feels: smooth, a little jerky, or slow; and on which card or choice of "Show". While a
+  run is computed the processor is busy: say whether the mill of point 12 still runs.
+- Any blank or black picture, and what you did just before it. Does it come back after "Reset view" or
+  after the switch off and on?
+- Whether the message of point 9 was shown, and whether the page still worked.
+- Anything hard to read, in the light or the dark scheme, and any fan noise that stays on when nothing
+  moves. A screenshot helps.
+
+Without WebGL the app never asks for the 3D library: the switch goes back to off and cannot be turned on,
+the message stands beside it, and every answer, result and report is there as usual.
+
 ## What the program does
 
 - Data folder: `%LOCALAPPDATA%\PhysicRoll` on Windows (`$XDG_DATA_HOME/physicroll` or

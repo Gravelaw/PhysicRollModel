@@ -1,8 +1,8 @@
   // ------------------------------------------------------------------ running view
   // interface review package 3 (finding 4): the expected time from the app's own records of
   // earlier runs (sent by the server), a bar of the time gone against it that never fills before
-  // the run ends, no step list (the server does not know which step the engine is in), what a
-  // quick run leaves out behind one fold
+  // the run ends, what a quick run leaves out behind one fold; the steps
+  // of the run only with the 3D view on (06o_mill3d_run.js)
   // what a run that comes from another is: the same inputs run again ('rerun'), the answers
   // updated from "What to check next" ('update'), a what-if tried beside a result ('what_if') or
   // the second step of a set-up check ('sensitivity'); '' for a run of its own. The server says
@@ -31,7 +31,7 @@
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
     var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
-    app.innerHTML = '<div class="wrap"><section class="card running"><div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
+    app.innerHTML = '<div class="wrap"><section class="card running' + m3dwClass(st) + '">' + m3dwOpen(st) + '<div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
       '<p class="elapsed num" id="elapsed">0 s</p><p class="connline" id="run-conn" role="status" hidden></p>' +
@@ -43,7 +43,7 @@
       '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
       (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
-      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div></section></div>';
+      '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div>' + m3dwClose(st) + '</section></div>';
     updateRunning(st);
   }
   // each poll: the seconds, the bar and its line; the bar holds short of full past the estimate
@@ -69,6 +69,7 @@
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
     var t = document.getElementById('run-title');
     if (t && !queued && t.textContent === 'Waiting to start') { t.textContent = run.kind === 'sensitivity' ? 'Computing what moves it' : run.way_in === 'setup' ? 'Checking the set-up' : 'Running the screening'; }
+    m3dwTick(st);                         // issue 97: the steps and the mill running, only with the 3D view on
   }
 
   // the count of what a quick run leaves out: the run's own list when the server sent it (the
@@ -469,7 +470,7 @@
   }
   function faultRow(r) {
     function line(lab, f) { return f.items.length ? '<p><span class="hlab">' + lab + '</span> ' + esc(f.items.join('; ')) + (f.more ? '; + ' + f.more + ' more' : '') + '.</p>' : ''; }
-    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname"><strong>' + esc(r.name) + '</strong> <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span>' + (r.basis_words ? ' <span class="basis" data-basis="' + esc(r.basis) + '">' + esc(r.basis_words) + '</span>' : '') + '</p><div class="fwhy">' + line('Speaks for it:', r.speaks_for_first) + line('Speaks against it:', r.speaks_against_first) +
+    return '<li data-fault="' + esc(r.id) + '" data-standing="' + esc(r.standing) + '"><p class="hname">' + m3dfName(r) + ' <span class="tag fstand ' + (FAULT_STANDING_CLASS[r.standing] || '') + '">' + esc(r.standing_words) + '</span>' + (r.basis_words ? ' <span class="basis" data-basis="' + esc(r.basis) + '">' + esc(r.basis_words) + '</span>' : '') + '</p><div class="fwhy">' + line('Speaks for it:', r.speaks_for_first) + line('Speaks against it:', r.speaks_against_first) +
       alsoCalled(r) + '</div><div class="fdo"><p><span class="hlab">Check:</span> ' + esc(r.short_check) + '</p>' +
       (r.computed_short ? '<p class="fcomp"><span class="hlab">Computed:</span> ' + esc(r.computed_short).replace(/ %/g, '\u00a0%') + '</p>' : '') + '</div>' + faultFold(r) + '</li>';
   }
@@ -489,19 +490,21 @@
     bar.push(['checknext', 'Check next'], ['trust', 'Trust']);
     var h = '<div class="wrap result faultres">' + resultBar(bar, run) + '<p class="printonly"><strong>' + esc(M.engine.app.name) + ', ' + esc(sum.fault_kind_words) + ': causes from published rules</strong> — ' + esc(sum.case_name) + '</p>';
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    h += failedParts(sum) + '<div class="firstscreen">';
+    h += failedParts(sum) + m3dPairOpen(sum) + '<div class="firstscreen">';      // issue 97: the frame and the card only with the 3D view on
     part('The headline', function () {
       h += '<section class="card headcard"><div class="headline"><div>' + shortHead(sum) +
         moreAbout('<p>You described: ' + esc(sum.fault_kind_words) + '.</p><p>' + esc(fv.statement) + '</p>') + '</div></div></section>';
     });
     part('Check first', function () { h += firstChecks(sum); });
     h += '</div>';
+    part('On the mill', function () { h += m3dCard(sum); });
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
         '<p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
         '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
         (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
+    h += m3dPairClose(sum);
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
@@ -544,13 +547,14 @@
     // SPEC28 5.2: the result is drawn part by part; a part that fails is a small card in its
     // place ("This part could not be drawn: …") and the rest is drawn as it is
     function part(title, fn) { var keep = h; try { fn(); } catch (err) { h = keep + partFailed(title, err); } }
-    h += failedParts(sum) + '<div class="firstscreen">';
+    h += failedParts(sum) + m3dPairOpen(sum) + '<div class="firstscreen">';      // issue 97: a frame only with the 3D view on
     part('The headline', function () {
       h += '<section class="card headcard"><div class="headline"><div>' + shortHead(sum) + '<p class="printonly small">' + esc((sum.profile || {}).label || run.profile || '') + ' run.</p>' +
         moreAbout(hl + '<p>' + esc(sum.family.text) + '</p><p>' + esc(sum.status_words) + '</p>' + note + profileLine(sum, run) + addonIndex(sum)) + '</div></div></section>';
     });
     part('Check first', function () { h += firstChecks(sum); });
     h += '</div>';
+    part('On the mill', function () { h += m3dCard(sum); });     // issue 97: only with the 3D view on
     part('What could not be assessed', function () {
       var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
       if (sum.roll_gap_failed && missing.length) {
@@ -565,6 +569,7 @@
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
     });
+    h += m3dPairClose(sum);
     // on a phone the trust panel follows the shortlist (it sits beside the headline on a wide screen)
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {

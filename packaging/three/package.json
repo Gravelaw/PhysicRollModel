@@ -1,0 +1,11 @@
+{
+  "name": "physicroll-three-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recipe for the vendored three.js file of the band app (issue 97, the 3D view).",
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.25.0",
+    "three": "0.183.2"
+  }
+}

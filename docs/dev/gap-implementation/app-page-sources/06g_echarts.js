@@ -931,6 +931,7 @@
   function ecSet(r) {
     r.model = ecOption(r.box, ecCtx(r));
     r.inst.setOption(r.model.option, true);
+    m3dsChart(r);                          // issue 97: the time marker of a coil played on the model
   }
   // a chart that throws while it is drawn shows its list (package 5's part guard)
   function ecFailed(id, el, err) {

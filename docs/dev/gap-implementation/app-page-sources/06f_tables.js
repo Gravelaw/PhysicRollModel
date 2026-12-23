@@ -157,6 +157,7 @@
     if (!f && back) { f = fresh.querySelector('.ttools > summary'); }
     if (f) { f.focus({preventScroll: true}); }
     window.scrollTo(0, y);
+    if (key === 'limits') { m3dsTable(); }        // issue 97: the model follows the pass chosen
   }
   function backSel(el) {
     if (!el) { return null; }

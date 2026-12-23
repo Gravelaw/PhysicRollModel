@@ -65,6 +65,7 @@ from . import band_width as bw
 from . import between_passes
 from . import recipe_rules
 from . import reject_register as rr
+from . import run_stage
 from . import setup_targets as stg
 from . import strip_shape as ss
 from . import thin_gauge
@@ -3942,7 +3943,9 @@ def section(case, result, gauge_forces=None, back_out=None):
     ctx.product_id = pid
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
+    run_stage.reached('passes')
     ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    run_stage.reached('limits')
     # SPEC30 package 6: the waits between the passes, before the rows (only when entered); the
     # table checks the recipe's proposal: the waits apply to the route you entered (O12)
     waits = None
@@ -3992,6 +3995,8 @@ def section(case, result, gauge_forces=None, back_out=None):
     sensitivity = _sensitivity(ctx, sc)
     _apply_speed_terms(ctx, sensitivity, out_passes, per_pass_reg, doubled)
     # SPEC25 package 2: along the coil, last and inside its own guard (L6)
+    if sc.get('along_coil') is not None:
+        run_stage.reached('coil')
     along_coil = along_coil_block(case, checked, ctx)
     # SPEC26 package 2 review: a pass whose friction range comes from the roll contact gets its
     # rows at both ends of the range (Part B and the along-coil block above read the pass as

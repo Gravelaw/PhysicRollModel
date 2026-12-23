@@ -38,7 +38,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
-REVISIONS = {'summary': 10, 'meta': 5, 'check': 5, 'run': 4, 'runs': 3, 'delete': 1,
+REVISIONS = {'summary': 10, 'meta': 6, 'check': 5, 'run': 5, 'runs': 3, 'delete': 1,
              'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 2,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
@@ -46,7 +46,7 @@ REVISIONS = {'summary': 10, 'meta': 5, 'check': 5, 'run': 4, 'runs': 3, 'delete'
 #                                                           SPEC29 package 18: summary 5 (the
 #                                                           thin and doubled views), check 3
 #                                                           (the product gauge's floor mark);
-#                                                           package 19: meta 5 (typical headers);
+#                                                           package 19: meta 5 (typical headers); issue 97: meta 6 (mill places), run 5 (stage);
 #                                                           SPEC30 package 10: summary 6 (the
 #                                                           other backup roll, the flat rolls);
 #                                                           package 11: summary 7 (between the
@@ -335,12 +335,16 @@ class Contract(unittest.TestCase):
             self.valid('run', waiting)
             self.invalid('run', {k: v for k, v in waiting.items() if k != 'estimate'},
                          'a waiting run without its expected time')
+            self.assertEqual(waiting['stage']['index'], 0)
+            self.invalid('run', {k: v for k, v in waiting.items() if k != 'stage'},
+                         'a waiting run without its stages')
         finally:
             self.gate.release()
         done = self.wait(out['id'])
         self.valid('run', done)
         self.valid('summary', done['summary'])
         self.invalid('run', dict(done, estimate={'text': 'x'}), 'a done run with an estimate')
+        self.invalid('run', dict(done, stage=None), 'a done run with stages')
         bad = copy.deepcopy(done)
         bad['run']['id'] = '../x'
         self.invalid('run', bad, 'a run id that is not 32 hex digits')

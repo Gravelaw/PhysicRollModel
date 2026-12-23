@@ -82,6 +82,7 @@ from . import band_sensors
 from . import foil_gauge
 from . import mill_limits
 from . import recipe_rules
+from . import run_stage
 from . import setup_check
 from . import band_roll_stack
 from . import closed_gap_wording as cgw
@@ -4606,7 +4607,10 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     proposed = False
     if ((eff.get('setup_check') or {}).get('recipe') or {}).get('mode') == 'propose':
         # SPEC27 package 3: the recipe's search, and its proposed route as the route checked
+        run_stage.reached('recipe')
         eff, proposed = _recipe_proposal(case)
+    if not lean:                       # a sub-state is part of the stage that asked for it
+        run_stage.reached('pass' if setup else 'gap')
     cache = _BiteCache(eff)
     supplied = _supplied_bite(eff)
     process = _process_inputs(eff, cache, flags, supplied)
@@ -4983,6 +4987,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
     proc = result.get('process') if isinstance(result.get('process'), dict) else {}
     fr_row = (proc.get('friction') or {}).get('operating') if isinstance(
         proc.get('friction'), dict) else None
+    if not (setup or lean):
+        run_stage.reached('width')
     try:
         result['width'] = bw.width_section(eff, bite, get_bite, heat_row, trib, flags,
                                            bite_error, friction_sensitivity=friction_sens,
@@ -5078,6 +5084,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             tg['hypotheses_using_the_observation'] = bp.not_computed_setup()
         result['family_summary'] = bp.not_computed_setup()
     else:
+        if not lean:
+            run_stage.reached('scores')
         hyps, leading = _hypotheses(ctx)
         if ctx.grinder_chatter_not_excluded:          # SPEC20 part 2
             flags.append(GRINDER_CHATTER_FLAG)

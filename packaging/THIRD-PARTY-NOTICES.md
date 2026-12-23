@@ -55,7 +55,8 @@ SQLite (sqlite3.dll; only if a build collects it)
   Licence: public domain.  https://www.sqlite.org/copyright.html
 
 Apache ECharts 6.1.0 (physicroll/_resources/vendor/echarts.min.js; the charts of the result
-pages, SPEC28 package 10.2: the one vendored file the band app allows, by a written exception)
+pages, SPEC28 package 10.2: the first of the two vendored libraries the band app allows, each by a
+written exception)
   Licence: Apache License 2.0; its NOTICE ships beside it.
   Files beside it: echarts.LICENSE, echarts.NOTICE (from the npm package echarts@6.1.0: LICENSE,
   NOTICE).  https://echarts.apache.org/
@@ -69,6 +70,20 @@ pages, SPEC28 package 10.2: the one vendored file the band app allows, by a writ
   - Parts of d3 that ECharts carries (named in ECharts' LICENSE). Licence: BSD-3-Clause. File:
     echarts.LICENSE-d3 (from the npm package echarts@6.1.0: licenses/LICENSE-d3).
   The page loads it from the app itself (/vendor/echarts.min.js); it fetches nothing.
+
+three.js 0.183.2 (physicroll/_resources/vendor/three.min.js; the 3D view of the mill, issue 97,
+SPEC28 amendment A13: the second of the two vendored libraries)
+  Licence: MIT. File beside it: three.LICENSE (from the npm package three@0.183.2: LICENSE).
+  https://threejs.org/
+  Source: the npm registry tarball https://registry.npmjs.org/three/-/three-0.183.2.tgz
+  (integrity sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ==,
+  pinned in packaging/three/package-lock.json).
+  A custom build made once with esbuild 0.25.0 from packaging/three/ (the WebGL renderer, the
+  scene, camera, lights, simple shapes and materials, and the picking the view needs), one file
+  that sets window.THREE; SHA-256 of the built file:
+  3a7ba10cbc3f4eccc4db8004e4bc9ef18b7efdbbb753e4c4db7bf56d04eca107.
+  The page loads it from the app itself (/vendor/three.min.js), only when the 3D view is turned
+  on; it fetches nothing.
 
 The installer
   The installer is made with Inno Setup (https://jrsoftware.org/isinfo.php). Its licence lets
