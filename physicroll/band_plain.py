@@ -155,7 +155,9 @@ SCHEMA = 'physicroll.band_plain.v1'
 # ``gauge_view``, ``temperature_view`` and ``between_passes_view``; ``short`` and ``_lines``,
 # ``_more``, ``parts`` keys beside a long text (the lines of its fold); ``computed_line`` in
 # ``fault_view``. The time chart of the coil has its speed in m/min.
-SCHEMA_REVISION = 13
+# Revision 14 (issue 88, family 6): ``check_rows`` (top level, a band summary): the one list of
+# checks behind "Check first" and "What to check next"; ``short_check`` on a cause.
+SCHEMA_REVISION = 14
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -7999,12 +8001,13 @@ NEXT_CHECK_MAP = (
 SHORT_CHECKS = {
     'third_octave_self_excited_chatter':
         'Measure the mark spacing at two steady speeds: see whether it scales with speed.',
-    'fifth_octave_roll_stack_resonance': 'Log chock accelerometers during a speed ramp.',
+    'fifth_octave_roll_stack_resonance':
+        'Log chock accelerometers in a speed ramp: look for a resonance at 600-1200 Hz.',
     'work_roll_borne_marks':
         'Compare the mark spacing with one turn of the work roll.',
     'backup_roll_borne_marks': 'Inspect the backup-roll barrel.',
     'order_locked_drive_or_bearing_excitation':
-        'Log chock accelerometers in a speed ramp: look for a line at a fixed order.',
+        'Log chock accelerometers in a speed ramp: look for a frequency that follows roll speed.',
     'torsional_or_low_frequency_drive_vibration':
         'Log motor torque and tension: look for a 5-30 Hz component.',
     'coil_or_mandrel_locked_marks':
@@ -8026,7 +8029,7 @@ SHORT_CHECKS = {
     'tension_troughs_or_creases': 'Vary the span tension and watch the bands.',
     'profile_flatness_mismatch': 'Measure the entry and exit profiles.',
     'heat_streak_or_film_variation':
-        'Compare when the band appears with oil temperature and speed.',
+        'Note the oil temperature and speed at which the band appears, moves or fades.',
     'oil_carryover_drips_or_stain': 'Anneal a sample and look for stain.',
     'foil_tension_lines':
         'Raise the exit tension in steps: note where the lines vanish.',
@@ -8036,7 +8039,7 @@ SHORT_LINES = (
      'Measure the mark spacing at two steady speeds at least 20 % apart.'),
     ('exit thickness gauge / X-ray',
      'Check the exit gauge trace for a thickness variation at the mark frequency.'),
-    ('both strip faces', 'Record whether the marks are on both strip faces or only one.'),
+    ('both strip faces', 'Record whether the marks appear on both strip faces or only one.'),
     ('roll-change test',
      'Note whether the marks go after a work-roll change and after a backup-roll change.'),
     ('mark orientation', 'Record the direction of the marks.'),
@@ -8052,7 +8055,6 @@ SHORT_LINES = (
     ('span tension', 'Vary the span tension and note whether the bands change.'),
     ('Anneal a sample', 'Anneal a sample to check for stain.'),
     ('Step the exit tension', 'Step the exit tension and note whether the bands fade.'),
-    ('ironing-roll pressure', 'Change the ironing-roll pressure, per side, on its own.'),
     ('Clean the roll wipers', 'Clean the roll wipers and note whether the bands change.'),
     ('mill speed changes',
      'Note whether the bands appear, move or fade when the mill speed changes.'),
@@ -8063,6 +8065,12 @@ SHORT_LINES = (
     ('Log the coil temperature', 'Log the coil temperature before and after the final pass.'),
     ('Log the oil supply temperature', 'Log the oil supply temperature through the coil.'),
     ('Measure the dyne level', 'Measure the dyne level at 0 h and 24 h after rolling.'),
+)
+# a line that asks for two readings, each with its own question: two checks (one action each)
+SPLIT_LINES = (
+    ('ironing-roll pressure', (
+        ('Change the ironing-roll pressure, per side, on its own.', ('ironing_roll',)),
+        ('Change the exit air blow-off on its own.', ('air_blowoff',)))),
 )
 # a line without a question of the evidence: the cause whose own test asks for the same reading
 LINE_CAUSE = (('Log the oil supply temperature', 'heat_streak_or_film_variation'),)
@@ -9628,6 +9636,8 @@ def _cause(h, edge_m=None):
             'neutral': [_evidence_item(e, edge_m, pred) for e in ev
                         if e['verdict'] == 'NEUTRAL'],
             'not_looked_at': nl, 'how_to_check': words(h['confirming_test']),
+            # issue 88: what the row shows, the same words as in "What to check next"
+            'short_check': screen_signs(SHORT_CHECKS[h['id']]),
             'levers': [clean(x) for x in h.get('levers', [])],
             'candidate_pitch': _candidate_pitch(h),
             # SPEC28 package 8: numeric sort keys (the score; the standing in the order of
@@ -9708,52 +9718,95 @@ def _asked_by(hypotheses):
     return out
 
 
-def first_checks(lines, checks, causes, hypotheses, shortlist):
-    """The first checks of a band result (``FIRST_CHECKS`` of them): each a short form with the
-    cause it separates and that cause's standing. The open ones first (the best-fitting causes'
-    own before the others, then in the order of the causes' standing); the answered ones only
-    fill what is left. ``lines``: the engine's lines (``checks``: the same as ``next_checks``).
-    Returns the checks and the line for the card when every check of the best-fitting causes is
-    answered ('' otherwise)."""
+def _line_questions(line):
+    """The questions a "what to check next" line would answer (``NEXT_CHECK_MAP``)."""
+    out = []
+    for key, ids in NEXT_CHECK_MAP:
+        if key in line:
+            out += [q for q in ids if q not in out]
+    return out
+
+
+def band_checks(lines, checks, causes, hypotheses, shortlist, answered=lambda qids: False):
+    """Every check of a band result, in the order both "Check first" and "What to check next"
+    show: each a short form with the cause it separates and that cause's standing. The open ones
+    first (the best-fitting causes' own before the others, then in the order of the causes'
+    standing), then the answered ones in the same order. ``lines``: the engine's lines
+    (``checks``: the same as ``next_checks``); ``answered``: whether these questions all have an
+    answer. ``questions`` is what a check would answer, ``full`` the long texts it stands for
+    (none where the short form is the whole text), ``index`` its line (None: a cause tied for
+    the lead whose own check the lines leave out)."""
     order = {c['id']: (STANDING_ORDER.index(c['standing']), i) for i, c in enumerate(causes)}
     by = {c['id']: c for c in causes}
     own = {h['confirming_test']: h['id'] for h in hypotheses}
     asked = _asked_by(hypotheses)
     out = []
 
-    def add(index, short, cid, is_own, answered, text=None):
+    def cause_of(line, qids):
+        cid = next((c for k, c in LINE_CAUSE if k in line and c in by), None)
+        fits = [c for c in shortlist if asked[c] & set(qids)]
+        return cid or (min(fits, key=lambda c: order[c]) if fits else None)
+
+    def add(index, short, cid, is_own, done, qids, *full):
         c = by.get(cid)
         lead = is_own and c is not None and c['leading']
-        out.append(((answered, not lead, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
+        short = screen_signs(short)
+        out.append(((done, not lead, order.get(cid, (len(STANDING_ORDER), 0)), not is_own,
                      len(out)),
-                    {'short': screen_signs(short), 'cause_id': cid,
+                    {'short': short, 'cause_id': cid,
                      'cause': c['name'] if c else NO_CAUSE_TAG,
                      'standing': c['standing'] if c else '',
                      'standing_words': c['standing_words'] if c else '',
-                     'own': is_own, 'answered': answered, 'index': index,
-                     **({'text': text} if text else {})}))
-    left_out = [h['confirming_test'] for h in hypotheses
-                if by[h['id']]['leading'] and h['confirming_test'] not in lines]
+                     'own': is_own, 'answered': done, 'index': index,
+                     'questions': list(qids), 'full': [t for t in full if t != short]}))
+    left_out = {h['confirming_test']: [] for h in hypotheses
+                if by[h['id']]['leading'] and h['confirming_test'] not in lines}
     for i, line in enumerate(lines):
-        topic = bw.measurement_topic(line)
-        if topic and any(topic in t for t in left_out):
-            continue                          # asked by a leading cause's own check, added below
-        cid, chk = own.get(line), checks[i]
-        if cid:
-            add(i, SHORT_CHECKS[cid], cid, True, chk['answered'])
+        chk, topic = checks[i], bw.measurement_topic(line)
+        test = next((t for t in left_out if topic and topic in t), None)
+        if test:                              # asked by a leading cause's own check, added below
+            left_out[test].append(chk)
             continue
-        short = next((s for k, s in SHORT_LINES if k in line), chk['text'])
-        cid = next((c for k, c in LINE_CAUSE if k in line and c in by), None)
-        if cid is None:
-            fits = [c for c in shortlist if asked[c] & set(chk['questions'])]
-            cid = min(fits, key=lambda c: order[c]) if fits else None
-        add(i, short, cid, False, chk['answered'])
+        if line in own:
+            add(i, SHORT_CHECKS[own[line]], own[line], True, chk['answered'], chk['questions'],
+                chk['text'])
+            continue
+        parts = next((p for k, p in SPLIT_LINES if k in line), None)
+        for short, qids in parts or ():
+            add(i, short, cause_of(line, qids), False, answered(qids), qids, chk['text'])
+        if not parts:
+            short = next((s for k, s in SHORT_LINES if k in line), chk['text'])
+            add(i, short, cause_of(line, chk['questions']), False, chk['answered'],
+                chk['questions'], chk['text'])
     for h in hypotheses:                      # a cause tied for the lead the lines leave out
         if h['confirming_test'] in left_out:
-            add(None, SHORT_CHECKS[h['id']], h['id'], True, False, by[h['id']]['how_to_check'])
-    best = [x['answered'] for _, x in out if x['cause_id'] in by and by[x['cause_id']]['leading']]
-    return (_first_of(x for _, x in sorted(out, key=lambda t: t[0])),
+            also = left_out[h['confirming_test']]
+            qids = _line_questions(h['confirming_test'])
+            qids += [q for c in also for q in c['questions'] if q not in qids]
+            add(None, SHORT_CHECKS[h['id']], h['id'], True, answered(qids), qids,
+                screen_signs(by[h['id']]['how_to_check']), *[c['text'] for c in also])
+    return [x for _, x in sorted(out, key=lambda t: t[0])]
+
+
+def first_checks(rows, causes):
+    """The headline's checks: the first ``FIRST_CHECKS`` of ``rows`` (``band_checks``) without
+    what only the full list needs, and the line for the card when every check of the
+    best-fitting causes is answered ('' otherwise)."""
+    leading = {c['id'] for c in causes if c['leading']}
+    best = [x['answered'] for x in rows if x['cause_id'] in leading]
+    return (_first_of({**{k: v for k, v in x.items() if k not in ('questions', 'full')},
+                       **({'text': x['full'][0] if x['full'] else x['short']}
+                          if x['index'] is None else {})} for x in rows),
             BEST_ANSWERED if best and all(best) else '')
+
+
+def with_changes(rows, checks):
+    """The one list of the page: the open checks, the checks of the changes named, the answered
+    ones."""
+    hist = [dict(c['first'], questions=[], index=i,
+                 full=[c['text']] if c['text'] != c['first']['short'] else [])
+            for i, c in enumerate(checks) if c.get('first')]
+    return ([x for x in rows if not x['answered']] + hist + [x for x in rows if x['answered']])
 
 
 def _change_first(text):
@@ -19663,10 +19716,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     other = [c['id'] for c in causes if c['id'] not in shortlist]
     checks = []
     for line in result.get('recommended_next_measurements') or []:
-        qs = []
-        for key, ids in NEXT_CHECK_MAP:
-            if key in line:
-                qs += [q for q in ids if q not in qs]
+        qs = _line_questions(line)
         checks.append({'text': screen_signs(words(line)), 'questions': qs, 'mapped': bool(qs),
                        'answered': check_answered(case, origins, qs)})
     # issue 95: the separating check of each change named under "What changed before it
@@ -19680,8 +19730,9 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
     head.update(_band_first(head, causes, family, shortlist, result, prod,
                             missing_first))
     lines = list(result.get('recommended_next_measurements') or [])
-    head['checks'], head['checks_note'] = first_checks(lines, checks, causes,
-                                                       result['hypotheses'], shortlist)
+    rows = band_checks(lines, checks, causes, result['hypotheses'], shortlist,
+                       lambda qids: check_answered(case, origins, qids))
+    head['checks'], head['checks_note'] = first_checks(rows, causes)
     trust = _trust(result, causes, origins, own, asked, answered)
     trust['short'] = trust_short(trust)
     drawn = vparts.part              # issue 100: each view on its own (``setup_summary``)
@@ -19699,7 +19750,7 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
                         'note': 'Score = points for what fits minus points for what speaks '
                                 'against (an ordinal tally of fit, not a measure of how likely '
                                 'a cause is).'},
-        'next_checks': checks,
+        'next_checks': checks, 'check_rows': with_changes(rows, checks),
         # issue 95 (revision 9): "What changed before it started", published cases of each
         # change named; None when nothing was ticked or answered yes
         'history_view': drawn('What changed before it started', lambda: bhist.view(obs)),

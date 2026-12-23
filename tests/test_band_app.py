@@ -527,10 +527,11 @@ class ResultPagePackage2Test(unittest.TestCase):
         self.assertIn("S.afterUpdate = r.data.id; openRun(r.data.id);", js)
         self.assertIn("if (S.afterUpdate === run.id && document.getElementById('shortlist'))", js)
         self.assertNotIn('pendingBar() + \'</section>\'', res)
-        # A8: "Other checks" at the end, "More you can add (N)" folded
+        # A8 and issue 88: a check without a question says so on its row, "More you can add (N)"
+        # folded
         checks = js[js.index('function nextChecks('):js.index('function whatIfCard(')]
-        self.assertIn('Other checks', checks)
-        self.assertLess(checks.index('todo.concat(done)'), checks.index('Other checks'))
+        self.assertIn('No question in the form: note what you find.', checks)
+        self.assertLess(js.index('which(rest, false)'), js.index('which(head, true)'))
         self.assertIn("<summary>More you can add (' + mg.length + ')</summary>", js)
         # review round 2: the fold's two groups; the chip strip fades while more chips follow
         self.assertIn("[['Ask for something', ns.folded_action], ['No action needed', "

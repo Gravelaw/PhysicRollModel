@@ -714,7 +714,7 @@ class CauseTablesTest(TableCase):
             self.open_tools(page, 'next_checks')
             self.press(page, self.ctl(page, 'next_checks', 'cfilter', 'answered'))
             self.expect_pressed(page, 'next_checks', 'cfilter', 'answered')
-            n_ans = sum(1 for c in s['next_checks'] if c['answered'] and c['questions'])
+            n_ans = sum(1 for c in s['check_rows'] if c['answered'])
             self.assertEqual(page.locator('#checknext .checklist li.answered').count(), n_ans)
             self.assertEqual(page.locator('#checknext .checklist').first.locator('li').count(), n_ans)
             self.no_overflow(page)

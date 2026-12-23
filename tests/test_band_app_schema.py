@@ -38,7 +38,7 @@ NAMES = ('summary', 'meta', 'check', 'run', 'runs', 'delete',   # runs, delete: 
          'alive', 'open-folder', 'quit',                     # SPEC28 package 7 (desktop mode)
          'sheet-read',                                       # SPEC28 package 7b
          'view', 'compare')                                  # SPEC28 package 9
-REVISIONS = {'summary': 13, 'meta': 7, 'check': 5, 'run': 5, 'runs': 3, 'delete': 1,
+REVISIONS = {'summary': 14, 'meta': 7, 'check': 5, 'run': 5, 'runs': 3, 'delete': 1,
              'client-error': 1, 'alive': 1, 'open-folder': 1, 'quit': 1, 'sheet-read': 2,
              'view': 1, 'compare': 1}                     # SPEC28 package 9: summary, meta, run,
 #                                                           runs; the view and compare routes;
@@ -125,7 +125,8 @@ class VersionRule(unittest.TestCase):
                  ({'schema': bpl.SCHEMA, 'schema_revision': 11}, True),   # issue 88, family 3
                  ({'schema': bpl.SCHEMA, 'schema_revision': 12}, True),   # issue 88, family 4
                  ({'schema': bpl.SCHEMA, 'schema_revision': 13}, True),   # issue 88, family 5
-                 ({'schema': bpl.SCHEMA, 'schema_revision': 14}, False),  # a newer app's
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 14}, True),   # issue 88, family 6
+                 ({'schema': bpl.SCHEMA, 'schema_revision': 15}, False),  # a newer app's
                  ({'schema': bpl.SCHEMA, 'schema_revision': 0}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': 1.5}, False),
                  ({'schema': bpl.SCHEMA, 'schema_revision': None}, False),
