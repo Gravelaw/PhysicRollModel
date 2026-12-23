@@ -46,7 +46,7 @@
     var q = Q.recipe_mode;
     if (!q) { return ''; }
     var h = '<div class="q recipe-choice" id="f-q-recipe_mode" data-q="recipe_mode"><p class="w" id="f-l-recipe_mode">' + esc(qWord(q)) + '</p>' +
-      '<p class="help" id="f-h-recipe_mode">' + esc(qHelp(q)) + '</p>' + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
+      helpHtml(q, 'f', qHelp(q), qMore(q)) + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
       '<div class="err" role="alert">' + esc(shownErr('recipe_mode')) + '</div></div>';
     if (!isPropose()) { return h; }
     h += '<div class="recipe-in">';

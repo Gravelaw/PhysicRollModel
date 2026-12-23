@@ -76,6 +76,13 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q:first-of-type{border-top:0}
 .q .w{font-weight:600;display:block;margin-bottom:.2rem}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
+/* issue 88, family 9: the rest of a help in a fold on the help's own last line */
+.helpbox{margin:.1rem 0 .4rem;font-size:.88rem;color:var(--soft);overflow-wrap:anywhere}
+.helpbox>.help,.qmore,.qmore>summary{display:inline}
+.qmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.qmore>summary::before{content:"\25B8\00A0"}.qmore[open]>summary::before{content:"\25BE\00A0"}
+.qmore>p{margin:.3rem 0 0;max-width:var(--measure)}
+@media (max-width:860px){.qmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
 #bp-err:empty{display:none}

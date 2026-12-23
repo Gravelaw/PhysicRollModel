@@ -93,9 +93,9 @@ class QuestionTableTest(unittest.TestCase):
             self.assertEqual(q.step, 'rolling')
         # every default of "How the tool chooses" is the tool's choice, never a mill value
         for q in bpl.RECIPE_CHOOSE_QUESTIONS:
-            self.assertIn("the tool's choice", q.help, q.id)
+            self.assertIn("the tool's choice", q.full_help, q.id)
         self.assertIn("It is not your mill's value",
-                      bpl.RECIPE_QUESTION_BY_ID['recipe_max_reduction'].help)
+                      bpl.RECIPE_QUESTION_BY_ID['recipe_max_reduction'].full_help)
         for q in bpl.RECIPE_VALUE_QUESTIONS:
             self.assertEqual(q.step, 'mill')
             self.assertIsNone(q.to_dict()['show_if'])
@@ -117,7 +117,7 @@ class QuestionTableTest(unittest.TestCase):
         self.assertIn('proposing passes for battery foil, and comparing them with the plant\'s',
                       ex[2])
         self.assertTrue(plain_problems([q.wording for q in bpl.RECIPE_QUESTIONS] +
-                                       [q.help for q in bpl.RECIPE_QUESTIONS] +
+                                       [q.full_help for q in bpl.RECIPE_QUESTIONS] +
                                        [g[2] for g in bpl.RECIPE_FOLDS]) == [])
 
     def test_the_causes_path_is_unchanged(self):
@@ -298,7 +298,7 @@ class AnswersTest(unittest.TestCase):
             q = bpl.RECIPE_QUESTION_BY_ID[qid]
             self.assertIsNone(q.lo_si, qid)
             self.assertIsNone(q.to_dict()['lo_si'], qid)
-            self.assertIn('negative closes it', q.help)
+            self.assertIn('negative closes it', q.full_help)
             self.assertEqual(bpl.answer_to_si(q, -10), -10e3)
         # the other recipe values stay at zero or more
         self.assertEqual(bpl.RECIPE_QUESTION_BY_ID['rv_thread_speed'].lo_si, 0)

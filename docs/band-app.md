@@ -246,6 +246,10 @@ each observation separates and on the inputs). On steps 2 and 3 **More details**
 over one closed fold per part ("Rolls and stand", "Rolling oil", ...); each fold's line says its
 state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The yes/no questions
 no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
+The help under a question has at most 20 words (issue 88): what to enter and where to find it, in
+the order of the fields. What else there is to say (why it matters, published values, what "Don't
+know" does) opens with **More about this question** beside it. A data sheet has no folds: it
+prints both, the short help first.
 
 ### 2.1 What do you see?
 

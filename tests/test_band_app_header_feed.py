@@ -138,8 +138,8 @@ class Questions(unittest.TestCase):
         self.assertEqual(fall.show_if, ('spray_feed_end', bsr.FEED_ENDS))
         for q in (end, fall):
             self.assertLessEqual(len(q.help.split()), 25, q.id)
-            plain(self, q.help)
-            self.assertNotIn('6.8', q.help)            # the reference is in the docs only
+            plain(self, q.full_help)
+            self.assertNotIn('6.8', q.full_help)            # the reference is in the docs only
 
 
 class AnswersAndCase(unittest.TestCase):

@@ -97,13 +97,13 @@ class QuestionTableTest(unittest.TestCase):
                 self.assertEqual(bpl.ADDON_BY_QUESTION[qid], gid)
                 if q.kind == 'number':
                     self.assertIn(q.unit, bpl.UNITS, qid)
-                text = q.wording + ' ' + q.help + ' ' + ' '.join(lab for _, lab in q.choices)
+                text = q.wording + ' ' + q.full_help + ' ' + ' '.join(lab for _, lab in q.choices)
                 for w in bpl.FORBIDDEN:
                     self.assertNotIn(w, text.lower(), qid)
                 self.assertIsNone(VERDICT.search(text), qid)
                 self.assertNotIn('range covers', text)
         found = ([(q.id, q.wording) for q in bpl.SETUP_MILL_QUESTIONS]
-                 + [(q.id, q.help) for q in bpl.SETUP_MILL_QUESTIONS]
+                 + [(q.id, q.full_help) for q in bpl.SETUP_MILL_QUESTIONS]
                  + [(g[0], g[2]) for g in bpl.SETUP_MILL_FOLDS])
         self.assertEqual(engine_token_problems(found), [])
         self.assertEqual([x for _, t in found for x in [t] if KEY_PATH.search(t)], [])
@@ -125,10 +125,10 @@ class QuestionTableTest(unittest.TestCase):
         sub = dict(bpl.SETUP_MILL_SUBHEADINGS['reel_drives'])
         self.assertEqual(sub['Unwind reel (entry strip)'][0], 'rd_entry_gear_ratio')
         self.assertEqual(sub['Rewind reel (exit strip)'][0], 'rd_exit_gear_ratio')
-        self.assertIn('10 to 20 m/min', bpl.QUESTION_BY_ID['ac_thread_speed'].help)
-        self.assertIn('not filled in for you', bpl.QUESTION_BY_ID['ac_thread_speed'].help)
-        self.assertIn('3 %', bpl.QUESTION_BY_ID['ac_compensation_error'].help)
-        self.assertIn('never takes a gear ratio', bpl.QUESTION_BY_ID['rd_entry_gear_ratio'].help)
+        self.assertIn('10 to 20 m/min', bpl.QUESTION_BY_ID['ac_thread_speed'].full_help)
+        self.assertIn('not filled in for you', bpl.QUESTION_BY_ID['ac_thread_speed'].full_help)
+        self.assertIn('3 %', bpl.QUESTION_BY_ID['ac_compensation_error'].full_help)
+        self.assertIn('never takes a gear ratio', bpl.QUESTION_BY_ID['rd_entry_gear_ratio'].full_help)
         self.assertIn('bearing oil film is not asked here', bpl.SETUP_MILL_FOLDS[0][2])
         # the steel sentence with its clause in the help of the speed law
         self.assertIn(benchmarks.OTHER_METAL_CLAUSE, bpl.SETUP_MILL_FOLDS[3][2])

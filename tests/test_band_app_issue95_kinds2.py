@@ -523,7 +523,7 @@ class Questions(unittest.TestCase):
             self.assertFalse(q.ask_first)
             self.assertEqual(q.unknown, 'null')
             self.assertLessEqual(len(q.help.split()), 30)
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
         self.assertEqual(bpl.QUESTION_BY_ID['repeat_changes'].show_if,
                          ('thickness_pattern', ('regular',)))

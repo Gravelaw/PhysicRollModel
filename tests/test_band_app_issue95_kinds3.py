@@ -491,13 +491,13 @@ class Questions(unittest.TestCase):
                 self.assertIn(kind, bpl.fault_kinds_of(q))
                 if 'bands' in bpl.fault_kinds_of(q):         # reused: the kind's own words
                     w = q.to_dict()['kind_words'][kind]
-                    self.assertNotIn('band', (w['wording'] + w['help']).lower())
+                    self.assertNotIn('band', (w['wording'] + w['help'] + w.get('help_more', '')).lower())
         for qid in NEW_IDS:
             q = bpl.QUESTION_BY_ID[qid]
             self.assertFalse(q.ask_first)
             self.assertEqual(q.unknown, 'null')
             self.assertLessEqual(len(q.help.split()), 30)
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
 
     @staticmethod

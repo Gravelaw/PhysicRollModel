@@ -171,9 +171,9 @@ class Questions(unittest.TestCase):
                 self.assertFalse(q.ask_first)
                 self.assertEqual(q.family, 'both')
                 self.assertEqual(q.unknown, 'null')          # unanswered is "don't know"
-                self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
-                self.assertEqual([w for w in bpl.FORBIDDEN if w in q.help.lower()], [])
-                self.assertNotIn('gauge', (q.wording + q.help).lower())
+                self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
+                self.assertEqual([w for w in bpl.FORBIDDEN if w in q.full_help.lower()], [])
+                self.assertNotIn('gauge', (q.wording + q.full_help).lower())
         ch = bpl.QUESTION_BY_ID['changed_before']
         self.assertEqual(ch.kind, 'ticks')
         self.assertIn('ticks', bpl.KINDS)
