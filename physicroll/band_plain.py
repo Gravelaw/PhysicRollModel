@@ -161,7 +161,9 @@ SCHEMA = 'physicroll.band_plain.v1'
 # setting, ``moves_caveat``, ``windows_caveat`` and ``windows_ends``; its texts in entered units.
 # Revision 15 (issue 88, family 6): ``check_rows`` (top level, a band summary): the one list of
 # checks behind "Check first" and "What to check next"; ``short_check`` on a cause.
-SCHEMA_REVISION = 15
+# Revision 16 (issue 88, family 10): ``items`` on a note of ``notes_screen`` that stands for several
+# notes with the same consequence (its ``text`` leads their list).
+SCHEMA_REVISION = 16
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -8097,8 +8099,8 @@ FLAGS = {
         'The values were entered by a person and have not been checked by the tool.',
         'Have a mill engineer look over the mill values before acting on the result.'),
     'EXPERIMENTAL_MATTRESS_FOIL_MODEL': (
-        'At this foil gauge the roll gap comes from an experimental model with no benchmark; '
-        'its numbers are order of magnitude only.',
+        'At this foil gauge the roll gap comes from an experimental model with no benchmark. '
+        'Its numbers are order of magnitude only.',
         'Treat the model parts of the result as rough; lean on the observations.'),
     'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL': (
         'The roll-gap numbers come from the experimental foil model.',
@@ -8122,7 +8124,7 @@ FLAGS = {
         'model stops.', 'No action.'),
     'BITE_FROM_REDUCED_HALF_SPACE_MODEL': (
         'The roll-gap numbers come from the half-space foil model, a reduced form of a '
-        'published model that has not been checked on a mill.',
+        'published model. It has not been checked on a mill.',
         'Read roll force and forward slip as indicative; friction is the larger unknown.'),
     'DERIVED_BY_HALF_SPACE_FOIL_MODEL': (
         'A roll-gap result was computed by the half-space foil model.',
@@ -8150,16 +8152,18 @@ FLAGS = {
         'The reduction is light (below 10 %), where the short elastic zones the model leaves '
         'out matter more.', 'Read the roll-gap numbers as rough.'),
     'ZONE_STRUCTURE_AT_REGIME_BOUNDARY': (
-        'The pass sits between the sheet and the foil range; the half-space model used the '
-        'sheet-type contact and reports the other one beside it.', 'No action.'),
+        'The pass sits between the sheet and the foil range. The half-space model used the '
+        'sheet-type contact and reports the other one beside it.',
+        'No action.'),
     'NO_SLIP_ZONE_CREEP_ABOVE_ONE_PERCENT': (
-        'In the half-space model the strip creeps a little where it should move with the '
-        'roll; the forward slip is less exact than usual.', 'Read forward slip as rough.'),
+        'In the half-space model the strip creeps a little where it should move with the roll. '
+        'The forward slip is less exact than usual.',
+        'Read forward slip as rough.'),
     'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
         'The flow stress of every pass was multiplied by your strain-rate and temperature '
         'factor. The rate sensitivity it cites was measured about five decades below rolling '
-        'rates; two other published sources disagree with it by a factor of three to seven, and '
-        'none was measured on hard foil alloys at rolling rates.',
+        'rates. Two other published sources disagree with it by a factor of three to seven. '
+        'None was measured on hard foil alloys at rolling rates.',
         'Enter both the rate and the temperature terms, or neither.'),
     'STRAIN_RATE_FROM_UNDEFORMED_ARC': (
         'The strain rate of each pass uses the contact length of the undeformed roll.',
@@ -8174,8 +8178,9 @@ FLAGS = {
         'For at least one pass the rate and temperature factor fell outside 0.2 to 5 and was '
         'not used.', 'Check the factor numbers.'),
     'NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING': (
-        'The hardening law softens at large strain (a negative late slope), as reported for '
-        'purified Al-Fe and high-purity grades beyond 80 % reduction.', 'No action.'),
+        'The hardening law softens at large strain (a negative late slope). This is reported '
+        'for purified Al-Fe and high-purity grades beyond 80 % reduction.',
+        'No action.'),
     'STRIP_HEAT_FRACTION_COMPUTED_FROM_INTERFACE_MODEL': (
         'The strip\'s share of the roll-gap heat was computed by an interface model instead of '
         'the share you entered.', 'Read the strip and roll temperatures as model values.'),
@@ -8183,14 +8188,15 @@ FLAGS = {
         'The work-roll surface temperature entering the roll gap was taken as the coolant or '
         'oil temperature.', 'No action.'),
     'HEAT_SHARE_OUTSIDE_0_1_TEMPERATURE_DIFFERENCE_DOMINATES': (
-        'The computed heat share lies outside 0 to 1: the temperature difference between strip '
-        'and roll moves more heat than the roll gap makes.', 'Check the temperatures entered.'),
+        'The computed heat share lies outside 0 to 1. The temperature difference between strip '
+        'and roll moves more heat than the roll gap makes.',
+        'Check the temperatures entered.'),
     'STRIP_NOT_THERMALLY_THIN_LUMPED_MODEL_INDICATIVE': (
         'The strip is too thick for one temperature through its thickness.',
         'Read the computed heat share as rough.'),
     'COIL_WINDING_MODEL_REPORTED_BESIDE_LINEAR_CRITERION': (
         'Beside the standard coil check, the page shows the strip wound into the coil lane by '
-        'lane with the stack stiffness you entered; the shortlist uses the standard check.',
+        'lane, with the stack stiffness you entered. The shortlist uses the standard check.',
         'Read both; the answer turns on the stack stiffness.'),
     'WINDING_LANE_YIELDS': (
         'In the lane-by-lane winding at least one lane is stretched beyond yield in the coil.',
@@ -8200,15 +8206,15 @@ FLAGS = {
         'Look for loose wraps or telescoping at that place.'),
     'WINDING_DISAGREES_WITH_LINEAR_RIDGE_CRITERION': (
         'The lane-by-lane winding and the standard coil check disagree on whether a ridge '
-        'stretches the strip in the coil; the shortlist uses the standard check.',
+        'stretches the strip in the coil. The shortlist uses the standard check.',
         'A coil diameter profile and a press test of the stack would decide it.'),
     'REEL_RUNOUT_RIPPLE_COMPUTED': (
         'The tension and gauge ripple from coil run-out were computed for the entered reels.',
         'Look for a gauge mark once per coil revolution whose pitch changes with the coil '
         'diameter.'),
     'COIL_ON_SPAN_RESONANCE_CROSSED_DURING_COIL': (
-        'During the coil the once-per-revolution frequency meets the bounce of the coil on '
-        'the strip span, and that bounce is lightly damped.',
+        'During the coil the once-per-revolution frequency meets the bounce of the coil on the '
+        'strip span. That bounce is lightly damped.',
         'Look for a coil-locked mark that grows at one diameter of the coil.'),
     'RELATIVE_RIPPLE_GROWS_FROM_PASS_TO_PASS': (
         'A gauge ripple carried from one pass to the next grows relative to the gauge.',
@@ -8224,7 +8230,7 @@ FLAGS = {
         'not the plant\'s controller.',
         'Compare with the plant\'s controller settings before reading the numbers.'),
     'GAUGE_SET_BY_STRIP_NOT_BY_GAP': (
-        'A change of the roll gap setting moves the gauge by less than a tenth of itself: the '
+        'A change of the roll gap setting moves the gauge by less than a tenth of itself. The '
         'strip, not the gap, sets the gauge here.',
         'Steer the gauge with tension and speed, as foil mills do.'),
     'LOOP_AMPLIFIES_COIL_FREQUENCY': (
@@ -8240,65 +8246,66 @@ FLAGS = {
         'any mill.',
         'Read it as what that law implies, not as this mill\'s speed effect.'),
     'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED': (
-        'At this gauge the work rolls may touch outside the strip; that contact is not '
+        'At this gauge the work rolls may touch outside the strip. That contact is not '
         'modelled and was taken as zero.',
         'Read the gauge sensitivities as open-gap values.'),
     'STRIP_SHAPE_OUTSIDE_MODEL_RANGE': (
-        'The roll would grow, or the strip would be stretched, by more than the strip-shape '
-        'model covers (for example with the sprays off or nearly off): the strip shape and the '
-        'parts that build on it were not assessed.',
+        'The strip shape and the parts that build on it were not assessed. The roll would '
+        'grow, or the strip would be stretched, by more than the strip-shape model covers. One '
+        'example is sprays that are off or nearly off.',
         'Check the spray levels and the roll heat you entered.'),
     'UNSTABLE_LOOP_SETTINGS': (
         'The entered gauge-loop settings are unstable; the loop was not simulated.',
         'Lower the loop gain or check the gauge distance and speed.'),
     'MARGINALLY_STABLE_LOOP_SETTINGS': (
-        'The entered gauge-loop settings are stable, but only just (a phase margin below 10 '
-        'degrees or a gain margin below 1.5): a disturbance rings for a long time. The loop was '
-        'simulated.',
+        'The entered gauge-loop settings are stable, but only just: a disturbance rings for a '
+        'long time. The phase margin is below 10 degrees or the gain margin is below 1.5. The '
+        'loop was simulated.',
         'Lower the loop gain for a usable margin, or check the gauge distance and speed.'),
     'FOIL_GAUGE_NO_TENSION_TRIM_RANGE': (
-        'The entry tension is zero (or no trim was allowed), so there is no tension to trim: '
-        'the tension trim cannot correct a gauge change here.',
+        'There is no tension to trim: the entry tension is zero, or no trim was allowed. The '
+        'tension trim therefore cannot correct a gauge change here.',
         'Only speed can steer the gauge; check the entry tension you entered.'),
     'FOIL_GAUGE_TENSION_TRIM_NOT_ASSESSABLE': (
-        'The gauge does not respond to entry tension in this bite, so the tension trim needed '
-        'for a gauge change cannot be worked out.',
+        'The gauge does not respond to entry tension in this bite. The tension trim needed for '
+        'a gauge change therefore cannot be worked out.',
         'Read the trim rows as not assessed; check the bite inputs.'),
     'SPAN_TENSION_STIFFENING_NOT_NEGLIGIBLE': (
-        'In the lateral stress from the roller alignment the span is long and tense enough '
-        'that tension stiffening, which the beam model leaves out, is not small.',
+        'The beam model of the lateral stress from the roller alignment leaves out tension '
+        'stiffening. This span is long and tense enough that it is not small.',
         'Read the computed lateral stress of that span as indicative.'),
     'SPAN_SHORTER_THAN_WIDTH_BEAM_MODEL_INDICATIVE': (
-        'The span is shorter than the strip is wide, so the beam model of the lateral stress '
-        'from the roller alignment is indicative only.',
+        'The span is shorter than the strip is wide. The beam model of the lateral stress from '
+        'the roller alignment is therefore indicative only.',
         'Read the computed lateral stress of that span as indicative.'),
     'WINDING_YIELD_VERDICT_DEPENDS_ON_ALLOCATION_POINT': (
-        'For at least one lane the lane-by-lane winding says "yields" with one numerical '
-        'choice and "does not yield" with the other; that lane is not decided.',
+        'At least one lane is not decided in the lane-by-lane winding. One numerical choice '
+        'says "yields" and the other says "does not yield".',
         'Read the yield answer for that lane as open.'),
     'WOUND_IN_TENSION_CAPPED_AT_YIELD': (
         'With the ironing roll the tension wound into the coil would reach the yield stress; it '
         'was capped there. The rule behind it is an upper limit, published for low nip loads.',
         'Check the ironing roll load and the friction between laps.'),
     'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS': (
-        'The air film the strip can carry into the coil (an upper estimate) is thicker than the '
-        'strip itself at the outer wraps.', 'An ironing roll or a lower speed reduces it.'),
+        'At the outer wraps the air film the strip can carry into the coil is thicker than the '
+        'strip itself. That film is an upper estimate.',
+        'An ironing roll or a lower speed reduces it.'),
     'AIR_CASES_BRACKET_THE_NIP_EFFECT': (
-        'How much air the ironing roll squeezes out is not known; the page shows the coil with '
+        'How much air the ironing roll squeezes out is not known. The page shows the coil with '
         'no air and with the full air film as the two limits.',
         'A coil diameter profile across the width would narrow them.'),
     'NIP_AIR_FILM_FROM_PUBLISHED_FORMULA': (
-        'The air the ironing roll lets into the coil is an upper estimate from a published '
-        'formula for smooth surfaces with no side leakage, not checked on aluminium foil; the '
-        'page shows the coil with no air and with that air as the two limits.',
+        'The air the ironing roll lets into the coil is an upper estimate, not checked on '
+        'aluminium foil. It comes from a published formula for smooth surfaces with no side '
+        'leakage. The page shows the coil with no air and with that air as the two limits.',
         'A measured air content of the wound coil would check it.'),
     'NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE': (
         'The coil size, ironing roll size, speed or roll load lie outside what the published '
         'nip formula was worked out for.',
         'Read the air past the ironing roll as a rough guide.'),
     'COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND': (
-        'The coil temperature starts from the modelled strip temperature leaving the roll gap, '
-        'which is an upper bound: the strip cools a little before it reaches the coil.',
+        'The coil temperature starts from the modelled strip temperature leaving the roll gap. '
+        'That is an upper bound: the strip cools a little before it reaches the coil.',
         'Measure the coil surface temperature with a contact probe after winding.'),
     'COIL_COOLING_STRESS_REACHES_YIELD': (
         'In this estimate a hotter lane would be stretched to yield when the coil cools.',
@@ -8307,57 +8314,59 @@ FLAGS = {
         'In the lane-by-lane winding the inner laps end in compression along their length.',
         'No action; it is common in soft stacks.'),
     'RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND': (
-        'How the coil stack compresses was entered as your own law. One measured law for oily '
-        'aluminium foil is published (13 µm foil, 0.4 to 3.8 MPa, one measurement) and the tool '
-        'offers it; the winding result depends on which law is used.',
+        'How the coil stack compresses was entered as your own law, and the winding result '
+        'depends on which law is used. One measured law for oily aluminium foil is published, '
+        'and the tool offers it. It is one measurement on 13 µm foil, from 0.4 to 3.8 MPa.',
         'A press test on a stack of the foil gives the value.'),
     'WIDTH_COUPLING_KERNEL_REPORTED': (
         'Beside the standard flatness levels, the page shows a second estimate of how much the '
-        'strip tension holds a band down, from a model of how the strip is held across the '
-        'width; the shortlist uses the standard level.',
+        'strip tension holds a band down. It comes from a model of how the strip is held '
+        'across the width. The shortlist uses the standard level.',
         'Read the levels as a range, not as one answer.'),
     'KERNEL_FEEDBACK_BELOW_HALF_OF_POINTWISE': (
-        'The second estimate gives less than half the tension effect the standard level uses, '
-        'so the band would be larger than shown by the standard level.',
+        'The second estimate gives less than half the tension effect the standard level uses. '
+        'With it, the band would be larger than the standard level shows.',
         'Treat the band height as possibly several times larger.'),
     'KERNEL_CLOSURES_DISAGREE_IN_SIGN': (
-        'Depending on how the strip is assumed to be held at the roll gap, the second estimate '
-        'changes sign: the tension effect is not known even in direction for one of the '
-        'assumptions.', 'No action; it shows how uncertain the tension effect is.'),
+        'The second estimate changes sign with how the strip is assumed to be held at the roll '
+        'gap. For one of the assumptions the tension effect is not known even in direction.',
+        'No action; it shows how uncertain the tension effect is.'),
     'KERNEL_STEADY_STATE_NOT_DEFINED': (
         'For at least one assumption about how the strip is held at the roll gap the second '
         'estimate has no steady answer.', 'No action.'),
     'BUCKLING_FE_REPORTED_BESIDE_SINE_MODE': (
         'Beside the standard band states, the page shows at which band height the strip would '
-        'start to wave and how long the waves would be, from a search over wavelengths on the '
-        'modelled flatness; the standard states are the ones the shortlist uses.',
+        'start to wave, and how long the waves would be. This comes from a search over '
+        'wavelengths on the modelled flatness. The shortlist uses the standard states.',
         'Compare the wavelength with the waves you see.'),
     'BUCKLING_FE_IN_MILL_STATE_DIFFERS_FROM_SINE_MODE': (
         'For at least one band the wavelength search and the standard rule disagree on whether '
-        'the strip waves in the mill; the shortlist uses the standard rule.',
+        'the strip waves in the mill. The shortlist uses the standard rule.',
         'Read both; neither has been checked on a mill.'),
     'DEAD_LOAD_KEEPS_REPORTED_BAND_FLAT_ON_TABLE': (
-        'A band the standard rule calls visible after release would lie flat on an inspection '
-        'table under its own weight in this rough estimate; the length difference is still '
+        'In this rough estimate a band the standard rule calls visible after release would lie '
+        'flat on an inspection table under its own weight. The length difference is still '
         'there, and the shortlist keeps the standard state.',
         'Look at the sample hanging or after slitting as well as on the table.'),
     'BUCKLING_FE_RELEASED_STATE_DIFFERS_FROM_SINE_MODE': (
-        'For at least one band, or for the whole sheet, the wavelength search and the standard '
-        'rule disagree on whether the strip waves after the tension is released; the shortlist '
-        'uses the standard rule.', 'Read both; neither has been checked on a sheet.'),
+        'The wavelength search and the standard rule disagree on whether the strip waves after '
+        'the tension is released. They disagree for at least one band, or for the whole sheet. '
+        'The shortlist uses the standard rule.',
+        'Read both; neither has been checked on a sheet.'),
     'ZONE_STEP_TEST_EMULATED': (
         'The page shows which response time a test that switches one spray zone would give on '
-        'this model, with and without the strip temperature and oil film effects, beside the '
-        'published 20 s; a match does not show what your mill measured.',
+        'this model, beside the published 20 s. It shows it with and without the strip '
+        'temperature and oil film effects. A match does not show what your mill measured.',
         'Compare it with your own step test, entered with its length and filter.'),
     'FLATNESS_LOOP_SIMULATED': (
-        'The page shows what a flatness control loop with the settings you entered would do '
-        'on this model, with the tool\'s own control rule; it is not what your controller did '
-        'and changes no score.', 'Compare it with your own controller\'s valve log.'),
+        'The page shows what a flatness control loop with the settings you entered would do on '
+        "this model. The control rule is the tool's own. The result is not what your "
+        'controller did, and it changes no score.',
+        "Compare it with your own controller's valve log."),
     'FLATNESS_LOOP_NOT_SETTLED': (
-        'In this simulation the valves keep switching to the end of the run: the loop does '
-        'not settle with these settings.', 'Read the end state as one moment, not as the '
-        'flatness the mill would have.'),
+        'In this simulation the valves keep switching to the end of the run. The loop does not '
+        'settle with these settings.',
+        'Read the end state as one moment, not as the flatness the mill would have.'),
     'FLATNESS_LOOP_TRIMMING_LIMIT_CYCLE': (
         'In this simulation the valves keep stepping by small amounts while the zone error '
         'stays small.', 'Compare with how often your valves move in steady rolling.'),
@@ -8365,8 +8374,8 @@ FLAGS = {
         'In this simulation the flatness error at the end is larger than at the start.',
         'Check the valve steps and minimum times you entered.'),
     'CONTROL_ZONE_WITHOUT_AUTHORITY': (
-        'At least one spray zone of the flatness control has no effect (its nozzles are '
-        'blocked): it is held where it started and the loop runs with the other zones.',
+        'At least one spray zone of the flatness control has no effect: its nozzles are '
+        'blocked. It is held where it started, and the loop runs with the other zones.',
         'Clear the blocked nozzles, or leave that zone out of the control groups.'),
     'CONTROL_ZONE_AT_LIMIT': (
         'In this simulation at least one spray zone ends fully open or fully closed.',
@@ -8382,24 +8391,25 @@ FLAGS = {
         'Run in detail for a finer grid.'),
     'GRINDER_CHATTER_NOT_EXCLUDED_NO_GRINDER_DATA': (
         'The mark pitch fits no simple count of marks around the work roll, but it would fit a '
-        'pattern left by a vibrating grinder; without the grinder\'s speeds that cannot be '
-        'ruled out.', 'Enter the wheel and roll speeds of the last grinding pass, or count the '
-        'marks around the roll.'),
+        "pattern left by a vibrating grinder. Without the grinder's speeds that cannot be "
+        'ruled out.',
+        'Enter the wheel and roll speeds of the last grinding pass, or count the marks '
+        'around the roll.'),
     'ROLL_PROFILE_BANDS_DEPEND_ON_DETREND_ORDER': (
         'The bands of the measured roll profile change with how the smooth crown is taken '
         'out.', 'Subtract the grinder\'s target curve before entering the profile, or state '
         'the curve.'),
     'ROLL_PROFILE_GRID_TOO_COARSE': (
-        'The points of the measured roll profile are too far apart to show a narrow mark; a '
+        'The points of the measured roll profile are too far apart to show a narrow mark. A '
         'missing band there does not mean the roll has none.',
         'Use a finer trace from the grinder if it has one.'),
     'LOCAL_STATE_COMPUTED': (
         'The oil film, friction, metal strength and strip temperature across the width were '
-        'worked out as differences from a healthy spray header; they change no other result.',
+        'worked out as differences from a healthy spray header. They change no other result.',
         'Read them as rough estimates beside the roll stripe.'),
     'LOCAL_STATE_FROM_CIRCUMFERENTIAL_MEAN_SURFACE_TEMPERATURE': (
-        'The roll surface temperature used for the oil and the strip is the average around '
-        'the roll, not the value just before the roll gap.',
+        'The roll surface temperature used for the oil and the strip is the average around the '
+        'roll. It is not the value just before the roll gap.',
         'Enter how the roll is cooled around its circumference for the value before the gap.'),
     'LOCAL_FRICTION_FROM_PLACEHOLDER_CLOSURE_SLOPE': (
         'The friction change across the width uses a friction law whose slope is a rough '
@@ -8412,25 +8422,27 @@ FLAGS = {
         'the neighbours is not counted.', 'Check that nozzle; read the film there as a lower '
         'bound.'),
     'LOCAL_FRICTION_CHANGE_ABOVE_20_PERCENT_LINEAR_SOURCE_INDICATIVE': (
-        'Somewhere across the width the friction changes by more than a fifth; the straight-'
-        'line estimate built on it is then rough.', 'Read that part as a rough indication.'),
+        'Somewhere across the width the friction changes by more than a fifth. The '
+        'straight-line estimate built on it is then rough.',
+        'Read that part as a rough indication.'),
     'LOCAL_SOURCES_COMPUTED': (
         'Besides the roll growth, the page shows what a hot roll stripe does through the oil '
-        'film, the softer metal and the strip temperature, each on its own and summed; it '
-        'changes no score.', 'Read the signs of the parts, not the digits of the sum.'),
+        'film, the softer metal and the strip temperature. Each is shown on its own and '
+        'summed. This changes no score.',
+        'Read the signs of the parts, not the digits of the sum.'),
     'LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND': (
-        'Whether the band after a spray zone closes is loose or tight depends on whether the oil '
-        'on that lane stops with the cooling: the two bounds (oil held, oil following the '
+        'Whether the band after a spray zone closes is loose or tight depends on whether the '
+        'oil on that lane stops with the cooling. The two bounds (oil held, oil following the '
         'valves) give opposite signs.',
-        'A valve-state log beside the strip flatness, or the header drawing (does a lubrication '
-        'row stay on?), would decide it.'),
+        'A valve-state log beside the strip flatness, or the header drawing (does a '
+        'lubrication row stay on?), would decide it.'),
     'REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE': (
-        'At this reel the roll gap feeds the span instead of damping it: the coil-on-span '
-        'resonance is not held by the bite in this linear screen.',
-        'Check the bite\'s response to tension and the reel regulator.'),
+        'At this reel the roll gap feeds the span instead of damping it. In this linear screen '
+        'the bite does not hold the coil-on-span resonance.',
+        "Check the bite's response to tension and the reel regulator."),
     'LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT': (
         'Whether the sum makes the strip loose or tight depends on how much of the roll '
-        'temperature reaches the oil, which nobody has measured.',
+        'temperature reaches the oil. Nobody has measured that.',
         'Do not act on the sign of the sum alone.'),
     'LOCAL_SOURCES_REVERSE_A_BAND': (
         'At a band of the roll growth, the oil film and metal parts cancel it or turn it '
@@ -8439,12 +8451,13 @@ FLAGS = {
         'The parts are added on the straight-line flatness profile; a band that buckles is '
         'not capped there.', 'Read the sums at buckled bands as upper estimates.'),
     'LOCAL_NET_INCOMPLETE_TERM_MISSING': (
-        'One part of the sum could not be worked out (for example no softening of the metal '
-        'with temperature was given), so the sum is incomplete.',
+        'One part of the sum could not be worked out, so the sum is incomplete. One example is '
+        'that no softening of the metal with temperature was given.',
         'Enter the missing value if you have it.'),
     'ROLL_SURFACE_CYCLE_COMPUTED': (
         'The roll surface temperature within one revolution was computed from the angular '
-        'layout of bite and sprays you entered; it changes no other result.', 'No action.'),
+        'layout of bite and sprays you entered. It changes no other result.',
+        'No action.'),
     'CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED': (
         'With the sprays on one arc the averaged cooling of the roll model differs by more than '
         '5 % from the cooling the surface really gets.', 'Read the stripe heights as rough.'),
@@ -8453,12 +8466,12 @@ FLAGS = {
         'No action.'),
     'FRICTION_IDENTIFIED_FROM_ENTERED_RECORDS': (
         'A friction value was worked out from the roll force (and slip or torque where '
-        'entered) of your pass records; it is shown only and used nowhere.',
+        'entered) of your pass records. It is shown only and used nowhere.',
         'To use it, enter it as the pass friction yourself.'),
     'FRICTION_FROM_LOGGED_ROLL_FORCE': (
         'The friction of at least one pass was worked out from the roll force you logged for '
-        'it, in a screening roll-gap model; it depends on the flow stress you gave.',
-        'Read that friction with its flow-stress dependence (shown per pass); where the work '
+        'it, in a screening roll-gap model. It depends on the flow stress you gave.',
+        'Read that friction with its flow-stress dependence (shown per pass). Where the work '
         'rolls touch outside the strip it is too high.'),
     'FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS': (
         'The flow stress of at least one route pass is the estimated figure (the finished '
@@ -8470,8 +8483,8 @@ FLAGS = {
         'better indicator here.', 'Trust the friction from force more than the one from slip.'),
     'MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE': (
         'The entered forward slip does not fit the roll-gap model at the friction that matches '
-        'the force: a model with one constant friction value over-estimates foil slip, and '
-        'mill trials found friction varying through the bite.',
+        'the force. A model with one constant friction value over-estimates foil slip. Mill '
+        'trials found friction varying through the bite.',
         'Check the slip measurement; read the friction from slip as rough.'),
     'IDENTIFIED_FRICTION_DIFFERS_FROM_CASE_FRICTION': (
         'The friction worked out from your pass records differs by more than 20 % from the '
@@ -8485,30 +8498,34 @@ FLAGS = {
         'only.', 'No action.'),
     'REGIME_CHANGE_WITHIN_FINITE_DIFFERENCE_STENCIL': (
         'A small change of the pass moves it across the sheet / foil boundary of the roll-gap '
-        'model, so its sensitivities straddle the two.', 'Read the sensitivities as rough.'),
+        'model. Its sensitivities therefore straddle the two.',
+        'Read the sensitivities as rough.'),
     'SENSITIVITY_STEP_NOT_CONVERGED': (
         'The roll-gap sensitivities change with the step used to compute them.',
         'Read the sensitivities as rough.'),
     'CONTACT_RADIUS_RATIO_CLAMPED_TO_ONE': (
-        'The foil model\'s contact length is shorter than the undeformed roll would give; the '
-        'flattening figure was set to its lower limit.', 'No action.'),
+        "The foil model's contact length is shorter than the undeformed roll would give. The "
+        'flattening figure was set to its lower limit.',
+        'No action.'),
     'BITE_MODEL_MATTRESS': (
         'The experimental foil roll-gap model was chosen for every pass.',
         'Read the roll-gap numbers as order of magnitude only.'),
     'CASE_BITE_FORCE_OUTSIDE_REPORTED_RANGE_MODEL_NOT_CREDIBLE': (
         'The roll force the model finds for this pass lies outside the range reported for '
-        'battery-foil passes, so its roll-gap results are not credible and are left out of the '
-        'scoring.', 'Rely on the observations; check the pass inputs (gauges, friction).'),
+        'battery-foil passes. Its roll-gap results are therefore not credible and are left out '
+        'of the scoring.',
+        'Rely on the observations; check the pass inputs (gauges, friction).'),
     'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': (
-        'At this gauge the work rolls may touch beside the strip (closed-gap rolling), which '
-        'the tool does not model; it assumes an open gap.',
+        'At this gauge the work rolls may touch beside the strip (closed-gap rolling). The '
+        'tool does not model this: it assumes an open gap.',
         'Treat speed and gauge-control advice with caution at this gauge.'),
     'DOUBLED_FINAL_PASS_NOT_MODELLED': (
         'The thinnest pass is rolled doubled (two sheets), but the tool models one sheet.',
         'Read the thinnest pass as an approximation.'),
     'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN': (
         'The exit gauge is below 20 µm, outside the range where the foil roll-gap model was '
-        'probed; its numbers are unvalidated.', 'Read the roll-gap numbers as rough.'),
+        'probed. Its numbers are unvalidated.',
+        'Read the roll-gap numbers as rough.'),
     'REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN': (
         'The pass reduces the gauge by more than half, outside the reviewed range of the '
         'roll-gap model.', 'Read the roll-gap numbers as rough.'),
@@ -8532,7 +8549,7 @@ FLAGS = {
         'Read the roll-gap numbers as rough.'),
     'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL': (
         'The foil roll-gap model gives a large forward slip, as a model with one constant '
-        'friction value does; mill trials found less.',
+        'friction value does. Mill trials found less.',
         'Do not use the forward slip; the roll-mark spacing uses zero slip when it is very '
         'large.'),
     'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS': (
@@ -8542,8 +8559,8 @@ FLAGS = {
         'The forward slip is too large for the roll-mark spacings, so zero is used there.',
         'Mark spacings tied to roll turns are slightly approximate.'),
     'FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED': (
-        'The forward slip of this pass is 0.5 or more, which is unusually large; the roll speed '
-        'and the roll power are computed with it.',
+        'The forward slip of this pass is 0.5 or more, which is unusually large. The roll '
+        'speed and the roll power are computed with it.',
         'Doubt the roll-gap result of this pass, and with it its roll speed and power.'),
     'MATERIAL_NOT_STATED_LITERATURE_PROPOSAL_SHOWN': (
         'Alloy and temper are a suggestion from the literature, not the plant\'s statement.',
@@ -8561,8 +8578,9 @@ FLAGS = {
         'In the model the stand vibrates on its own at the operating speed (chatter).',
         'Check whether the mark spacing grows with speed.'),
     'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT': (
-        'The model\'s chatter frequency is above the limit where its strip-span model holds, '
-        'so the chatter result is not reliable here.', 'Do not lean on the chatter result.'),
+        "The model's chatter frequency is above the limit where its strip-span model holds. "
+        'The chatter result is therefore not reliable here.',
+        'Do not lean on the chatter result.'),
     'OPERATING_SPEED_OUTSIDE_SCANNED_RANGE': (
         'The operating speed lies outside the speed range the chatter scan covers.',
         'Read the chatter speed margin with caution.'),
@@ -8571,7 +8589,7 @@ FLAGS = {
         'No action; it is a standing limit.'),
     'SHAPEMETER_OPERATOR_APPLIED': (
         'The page shows what each zone of the shapemeter you described would show for the '
-        'modelled bands: zone averages of a model, not a forecast of the screen.',
+        'modelled bands. These are zone averages of a model, not a forecast of the screen.',
         'Compare with your shapemeter record; there is no flatness control in the model.'),
     'MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD': (
         'A modelled band is narrower or weaker than a zone can show: the shapemeter would '
@@ -8591,7 +8609,7 @@ FLAGS = {
         'Compare the band positions with the marks on the strip.'),
     'FRICTION_STRIPE_SCREEN_APPLIED': (
         'The page shows how much a local difference in friction across the width would mark '
-        'the strip, as a rough linear estimate; it does not change the scores.',
+        'the strip. It is a rough linear estimate and does not change the scores.',
         'Read the compliance-only and the with-feedback rows together; neither is checked on '
         'a mill.'),
     'FRICTION_STRIPE_LINEAR_FEEDBACK_NOT_SATURATED': (
@@ -8599,7 +8617,7 @@ FLAGS = {
         'estimate then overstates it.', 'Read that stripe\'s number as an upper estimate.'),
     'STRIP_TEMPERATURE_TERM_SUPPLIED_PROFILE': (
         'The strip temperature scan you gave is used to show flatness as measured hot and '
-        'after cooling; the scan is your input, not worked out by the tool.',
+        'after cooling. The scan is your input, not worked out by the tool.',
         'Check where and when the scan was taken.'),
     'STRIP_EXPANSION_COEFFICIENT_FROM_MEMORY_DEFAULT': (
         'The heat expansion of aluminium is a textbook value, not checked against your alloy.',
@@ -8624,8 +8642,8 @@ FLAGS = {
         'The thickness gauge keeps less than half of at least one mark spacing you saw.',
         'A small gauge reading does not mean a small mark; measure the strip itself.'),
     'GAUGE_NOT_DETECTED_BUT_MARK_NOT_RESOLVABLE': (
-        'You saw no gauge variation, but the gauge could not show these marks anyway, so that '
-        'answer tells little; the scores were not changed.',
+        'You saw no gauge variation, but the gauge could not show these marks anyway. That '
+        'answer therefore tells little, and the scores were not changed.',
         'Measure the strip thickness along a mark with a hand micrometer or offline gauge.'),
     'LENGTHWISE_MODEL_BAND_NOT_UNDER_GAUGE': (
         'None of the modelled lengthwise bands passes under the thickness gauge.',
@@ -8634,22 +8652,23 @@ FLAGS = {
         'The shapemeter part of the page could not be worked out.',
         'Check the measurement inputs; the rest of the page is unaffected.'),
     'SPRAY_COEFFICIENT_BASIS_NOT_COMPARABLE': (
-        'The spray cooling value is an average around the roll; the published value is an '
-        'average over the sprayed patch of one cooling zone, so the two are not comparable.',
-        'Do not read the spray comparison as agreement; a roll temperature scan or camber '
+        'The spray cooling value is an average around the roll. The published value is an '
+        'average over the sprayed patch of one cooling zone. The two are therefore not '
+        'comparable.',
+        'Do not read the spray comparison as agreement. A roll temperature scan or camber '
         'fixes the value for your mill.'),
     'FOOTPRINT_PROFILE_STAND_IN': (
-        'Each nozzle cools more in the middle of its fan than at its edges; the shape used is a '
-        'stand-in, because no measured fan profile is published.',
+        'Each nozzle cools more in the middle of its fan than at its edges. The shape used is '
+        'a stand-in, because no measured fan profile is published.',
         'A print of the spray on the roll (pressure film) would give the real shape.'),
     'SPRAY_FLOW_EXPONENT_APPLIED': (
         'The cooling of a nozzle was taken to fall less than its flow (flow to a power below '
-        'one), as published for water sprays and one oil simulation.',
+        'one). This is published for water sprays and one oil simulation.',
         'No action; it changes only partly blocked nozzles.'),
     'FOOTPRINT_WIDER_THAN_VENDOR_PRACTICE': (
-        'The fans overlap more than nozzle makers recommend (1.1 to 1.5 nozzle pitches); a '
-        'blocked nozzle is smoothed more than on such a header.',
-        'Enter the pattern width from the nozzle maker\'s table if you have it.'),
+        'The fans overlap more than nozzle makers recommend (1.1 to 1.5 nozzle pitches). A '
+        'blocked nozzle is smoothed more than on a header they recommend.',
+        "Enter the pattern width from the nozzle maker's table if you have it."),
     'STRIP_EXIT_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT': (
         'A modelled strip exit temperature reaches the flash point of the oil you gave.',
         'Check the real strip and coil temperature; the modelled value is an indicator.'),
@@ -8753,8 +8772,8 @@ FLAGS = {
         'The coil mass uses a typical aluminium density, not a value from your data.',
         'No action.'),
     'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP': (
-        'The power of this foil pass comes from a roll-gap model that overstates the slip; read '
-        'it as an upper estimate.',
+        'The power of this foil pass comes from a roll-gap model that overstates the slip. '
+        'Read it as an upper estimate.',
         'Compare with a logged motor power if there is one.'),
     # SPEC23 package 3: the roll stack in the engine (beside the shape chain)
     'ROLL_STACK_COMPUTED': (
@@ -8782,7 +8801,7 @@ FLAGS = {
         'Read the roll stack numbers as rough.'),
     'KISS_SET_CHANGED_WITHIN_STEP': (
         'Within a small step of load or bending, the length over which the work rolls touch '
-        'changed; that value is an average over the step.',
+        'changed. That value is an average over the step.',
         'No action.'),
     'STACK_NOT_CONVERGED': (
         'A roll stack calculation did not settle.',
@@ -8800,43 +8819,44 @@ FLAGS = {
     # SPEC23 package 4: the roll stack's outputs in the flatness loop and the gauge section
     'BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE': (
         'The flatness loop used the bender with its effect worked out at the present bending '
-        'only; it is not updated as the bending moves.',
+        'only. The effect is not updated as the bending moves.',
         'Read the bending the loop ends at as a first estimate.'),
     'KISS_CHANGES_WITHIN_BENDING_RANGE': (
-        'Within the bending range the work rolls start or stop touching outside the strip, so '
-        'the effect of the bender changes there.',
-        'Read the loop\'s bending beyond that point as rough.'),
+        'Within the bending range the work rolls start or stop touching outside the strip. The '
+        'effect of the bender therefore changes there.',
+        "Read the loop's bending beyond that point as rough."),
     'BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED': (
-        'The bending the flatness loop ends at is indicative: the rolls\' contact outside the '
-        'strip changed along the way, and the bender\'s effect the loop used no longer holds '
+        "The bending the flatness loop ends at is indicative. The rolls' contact outside the "
+        "strip changed along the way, and the bender's effect the loop used no longer holds "
         'there.',
-        'Read the loop\'s bending and the slow overall shape it leaves as rough.'),
+        "Read the loop's bending and the slow overall shape it leaves as rough."),
     'KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE': (
-        'A kiss stiffness from the roll stack is shown beside the gauge sensitivities; they '
+        'A kiss stiffness from the roll stack is shown beside the gauge sensitivities. They '
         'still use the value entered or zero.',
         'Compare the two; enter a value only from the mill.'),
     # SPEC23 package 6
     'ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL': (
         'The flatness of the incoming strip is carried into the second estimate of the roll '
-        'stack in the simple published form; that estimate has no worked-out form for it.',
+        'stack in the simple published form. That estimate has no worked-out form for it.',
         'Read the incoming flatness result of that estimate as indicative.'),
     'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED': (
-        'The roll stack is also shown with the strip tension on the entry side holding the '
-        'strip down as well as the exit side, as a third result beside the other two.',
+        'The roll stack is also shown with the strip tension holding the strip down on the '
+        'entry side as well as the exit side. This is a third result beside the other two.',
         'Read the three results as a range; none is chosen.'),
     'LATERAL_FLOW_FILTER_REPORTED': (
         'Beside the standard flatness, the page shows the band with sideways metal flow in the '
-        'roll gap, from a published rule written for steel; with the strip tension included it '
-        'changes a band little.',
+        'roll gap. The rule for it is published and was written for steel. With the strip '
+        'tension included it changes a band little.',
         'Treat it as a check; the rule is not known for aluminium foil.'),
     'SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH': (
         'A strip span between rolls is shorter than the length over which the stress across '
-        'the width settles, so the second estimate of the tension effect may not hold there.',
+        'the width settles. The second estimate of the tension effect may therefore not hold '
+        'there.',
         'Read the second estimate as indicative for this mill.'),
     # SPEC23 package 7
     'ROLL_STACK_FULL_LENGTH': (
-        'The roll stack was worked out over the whole barrel length, because a tilt, a wedge '
-        'of the incoming strip or a strip off the mill centre was entered.',
+        'The roll stack was worked out over the whole barrel length. The reason is that a '
+        'tilt, a wedge of the incoming strip or a strip off the mill centre was entered.',
         'Read the two sides of the strip separately.'),
     'TILT_FOR_LEVEL_STRIP_OUTSIDE_TILT_RANGE': (
         'The tilt that would level the strip lies outside the tilt range searched.',
@@ -8854,7 +8874,7 @@ FLAGS = {
         'this model cannot describe.',
         'Read the edge as loose; no edge tension is given.'),
     'STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL': (
-        'At the strip edge the model\'s tension reaches the flow stress of the pass; the edge '
+        "At the strip edge the model's tension reaches the flow stress of the pass. The edge "
         'would yield, which this model cannot describe.',
         'Read the edge as very tight; no edge tension is given. Check the roll shape and the '
         'edge drop at the strip edges.'),
@@ -8866,7 +8886,7 @@ FLAGS = {
         'drawing.'),
     'OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON': (
         'The oil that reaches a lane when a zone closes is taken from the spray rows you '
-        'entered: the rows that stay on keep supplying it.',
+        'entered. The rows that stay on keep supplying it.',
         'The value with the oil held as before the switch (oil carried over on the roll) is '
         'still shown beside it.'),
     # SPEC23 package 10: two recipe rules (published limits, no model)
@@ -8888,10 +8908,10 @@ FLAGS = {
     # SPEC27 packages 2 and 3: the recipe's pass search (a screening proposal, not a set-up),
     # then the set-up check of the proposed passes
     'RECIPE_PROPOSED': (
-        'The tool proposed the passes from the stock gauge to the product gauge (to the gauge '
-        'before doubling where the last pass is doubled) and checked them.',
-        'Read the proposed passes and what binds each value; the set-up tables check the '
-        'proposed passes, the route you entered is compared at the search\'s level only.'),
+        'The tool proposed the passes from the stock gauge to the product gauge and checked '
+        'them. Where the last pass is doubled, they go to the gauge before doubling.',
+        'Read the proposed passes and what binds each value. The set-up tables check the '
+        "proposed passes; the route you entered is compared at the search's level only."),
     'RECIPE_NOT_PROPOSED_NEEDS_INPUT': (
         'No passes were proposed: an input the search needs is not entered.',
         'Enter the inputs the recipe block names; nothing is assumed in their place.'),
@@ -8910,8 +8930,8 @@ FLAGS = {
         'are doubtful.',
         'The rows of that pass are kept; read them as rough guides only.'),
     'PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE': (
-        'This product is usually rolled on another kind of mill than one stand, or is a layered '
-        'strip, which the tool does not model.',
+        'This product is usually rolled on another kind of mill than one stand, or is a '
+        'layered strip. The tool models neither.',
         'The table is for the passes as entered; it does not cover the coupled or clad mill.'),
     'LAST_PASS_DOUBLED_NOT_CHECKED': (
         'The last pass is doubled; the tool checks the route up to the pass before it.',
@@ -8920,68 +8940,70 @@ FLAGS = {
     'ALONG_COIL_CHECKED': (
         'The passes were followed along the coil: thread, ramps, run, slow-down and tail.',
         'Read the times and lengths as what follows from the speeds, ramps and coil sizes '
-        'entered; nothing of the strip or the rolls is solved along them.'),
+        'entered. Nothing of the strip or the rolls is solved along them.'),
     # SPEC24 package 10: the flags of the set-up check's sensitivity run (its own block)
     'SENSITIVITY_STATE_FAILED': (
-        'At least one re-solved state of the sensitivity run did not finish; the settings that '
+        'At least one re-solved state of the sensitivity run did not finish. The settings that '
         'needed it say so and give no number.',
         'Read the settings marked "a state did not finish" as open; the other settings stand.'),
     'LINK_TABLE_CONTRADICTED': (
         'A setting the tool lists as having no link to a value changed that value in the '
-        're-solved states; that cell is shown with its number.',
-        'Read that setting\'s numbers as the model gives them; the list of links needs a '
-        'look by the tool\'s maintainers.'),
+        're-solved states. That cell is shown with its number.',
+        "Read that setting's numbers as the model gives them; the list of links needs a look "
+        "by the tool's maintainers."),
     'HEATERS_NOT_IN_HEAT_SHARE': (
-        'Edge heaters are entered, and their heat is not in the computed heat share that the '
-        'friction-law end of the sensitivity run uses.',
-        'Read the strip temperature at that end without the heaters\' part.'),
+        'Edge heaters are entered, and their heat is not in the computed heat share. The '
+        'friction-law end of the sensitivity run uses that heat share.',
+        "Read the strip temperature at that end without the heaters' part."),
     'FRICTION_LAW_END_NOT_FORMED': (
         'The second friction assumption of the sensitivity run could not be formed for this '
-        'pass; speed, oil temperature and roughness are shown at the case\'s own friction only.',
+        "pass. Speed, oil temperature and roughness are shown at the case's own friction only.",
         'Read those settings at the one end shown; the other end is missing, not zero.'),
     # SPEC29 packages 18 and 19: the flags the engine writes inside a result block (the floor
     # record, the friction pair, the doubled-pass estimate and its rules, the spray layout, the
     # published stack law, an entered anneal), moved from limitations.BLOCK_FLAG_REGISTER into
     # the app's table; the app shows each beside the block that carries it
     'GAUGE_FLOOR_COVERED_WITH_MARK': (
-        'The last-pass gauge is in the band the tool covers with a mark: rolled by few producers '
-        'or only at the limit, and no published check exists there.',
+        'The last-pass gauge is in the band the tool covers with a mark: rolled by few '
+        'producers or only at the limit. No published check exists there.',
         'Read every number of that pass as an estimate outside what the tool was built for.'),
     'GAUGE_BELOW_FLOOR_REFUSED': (
-        'The last-pass gauge is below the lowest gauge reported for its kind of last pass, so '
-        'the tool computes nothing for it.',
+        'The last-pass gauge is below the lowest gauge reported for its kind of last pass. The '
+        'tool therefore computes nothing for it.',
         'Check the gauge per sheet and whether the last pass is rolled doubled.'),
     'LAST_PASS_KIND_NEEDED_BELOW_8_UM': (
-        'Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled '
-        'single or doubled, and that is not known.',
+        'Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is '
+        'rolled single or doubled. That is not known.',
         'Answer "Is the thinnest pass rolled doubled?" under What are you rolling.'),
     'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': (
-        'Below a 12 µm strip the roll gap of this pass comes from the second foil model (not '
-        'checked against a mill), because the default foil model gave no result.',
+        'Below a 12 µm strip the roll gap of this pass comes from the second foil model, '
+        'because the default foil model gave no result. The second model is not checked '
+        'against a mill.',
         'Read its roll force as rough; where it is marked not credible it is shown and not '
         'used. Check the friction first.'),
     'ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE': (
-        'The doubled pass is estimated as one strip of twice the gauge: an estimate shown beside '
-        'the statement that the tool does not model two sheets in one roll gap.',
+        'The doubled pass is estimated as one strip of twice the gauge. The estimate is shown '
+        'beside the statement that the tool does not model two sheets in one roll gap.',
         'Use its numbers as rough guides only; nothing else in the result reads them.'),
     'DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE': (
-        'A value of the doubled pass lies outside what published doubled passes use (reduction, '
-        'speed, roll roughness, partner sheet or width): a mark, not a block.',
+        'A value of the doubled pass lies outside what published doubled passes use '
+        '(reduction, speed, roll roughness, partner sheet or width). This is a mark, not a '
+        'block.',
         'Look at the rule rows of the doubled pass and the value each one names.'),
     'ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS': (
-        'A partial anneal you entered lowers the flow stress to or below the hardening law\'s '
-        'starting value, so the strain starts again from zero after it.',
+        "A partial anneal you entered lowers the flow stress to or below the hardening law's "
+        'starting value. The strain therefore starts again from zero after it.',
         'Check the fraction the anneal lowers the flow stress by.'),
     'SPRAY_LAYOUT_ENTERED': (
         'The spray nozzles were entered by their positions or by blocks of spacing: the cooling '
         'follows the real nozzle positions.', 'No action.'),
     'SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS': (
-        'The nozzles are not all the same distance apart: a band gap is compared with the '
+        'The nozzles are not all the same distance apart. A band gap is compared with the '
         'distance between the real nozzles nearest its two ends, not with one spacing.',
         'No action; it explains how the band gaps were compared.'),
     'RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE': (
-        'The coil stack follows the one published stack law for wound aluminium foil (13 µm '
-        'oily foil, measured from 0.4 to 3.8 MPa): one measurement, one gauge.',
+        'The coil stack follows the one published stack law for wound aluminium foil: one '
+        'measurement, one gauge. It was measured on 13 µm oily foil, from 0.4 to 3.8 MPa.',
         'A press test on a stack of your own foil replaces it.'),
     'RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES': (
         'The coil reaches pressures outside the 0.4 to 3.8 MPa at which the published stack '
@@ -9868,18 +9890,23 @@ def trust_short(trust):
 
 
 TRUST_LEVELS = ('LOW', 'MODERATE', 'FAIR')
+# the page shows it as a list, one line per sentence that names a level (``ruleHtml``)
 TRUST_RULE = (
-    'Rule, not a statistic: start at FAIR and take the lowest of these caps. LOW if the inputs '
-    'are synthetic, if any "ask first" mill value is left at the typical value or the mill '
-    'values are not marked as your own, if fewer than half of the "ask first" observations '
-    'are answered or no orientation is given, if nothing leads, if the roll-gap model could '
-    'not compute the pass or its result is not credible, or if a part of the screening '
-    'failed. MODERATE if 50-79 % of the '
-    '"ask first" observations are answered, if causes tie for the lead or the leader is less '
-    'than 3 points ahead of the next cause of the same kind, or if the experimental foil '
-    'roll-gap model, an extended roll-gap range, closed-gap rolling or a literature alloy '
-    'suggestion is involved. Never higher than FAIR: nothing in the tool has been compared '
-    'with plant data.')
+    'Rule, not a statistic: start at FAIR and take the lowest of these caps. '
+    'LOW if the inputs are synthetic. '
+    'LOW if any "ask first" mill value is left at the typical value or the mill values are not '
+    'marked as your own. '
+    'LOW if fewer than half of the "ask first" observations are answered or no orientation is '
+    'given. '
+    'LOW if nothing leads. '
+    'LOW if the roll-gap model could not compute the pass or its result is not credible. '
+    'LOW if a part of the screening failed. '
+    'MODERATE if 50 to 79 % of the "ask first" observations are answered. '
+    'MODERATE if causes tie for the lead or the leader is less than 3 points ahead of the next '
+    'cause of the same kind. '
+    'MODERATE if the experimental foil roll-gap model, an extended roll-gap range, closed-gap '
+    'rolling or a literature alloy suggestion is involved. '
+    'Never higher than FAIR: nothing in the tool has been compared with plant data.')
 _CAP_MODERATE_FLAGS = {
     'EXPERIMENTAL_MATTRESS_FOIL_MODEL': 'The foil roll-gap model is experimental.',
     'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN': 'The exit gauge is below the range the '
@@ -19299,9 +19326,24 @@ FLAG_MERGES = (
     (('EXPERIMENTAL_MATTRESS_FOIL_MODEL', 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
       'DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL', 'MATTRESS_REGIME_FOIL'),
      'At this foil gauge the roll gap comes from the experimental foil model, which has no '
-     'benchmark: its numbers (roll force, forward slip and what is computed from them) are '
+     'benchmark. Its numbers (roll force, forward slip and what is computed from them) are '
      'order of magnitude only.',
      'Treat the model parts of the result as rough; lean on the observations.'),
+    # the first pass of the product check and the final one, which may be the same pass
+    (('CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE'),
+     'At least one pass, the final pass among them, lies outside the published range for the '
+     'chosen product.',
+     'Check the pass values or the product; this never changes the shortlist.'),
+)
+# issue 88, family 10: notes with one consequence, each for its own reason: one note that says the
+# consequence once and lists the reasons, each in its flag's own sentence
+FLAG_LISTS = (
+    (('LIGHT_REDUCTION_ELASTIC_STRIP_ZONES_NOT_MODELLED',
+      'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN',
+      'REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN', 'THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN',
+      'HITCHCOCK_RATIO_BEYOND_REVIEWED_ENVELOPE', 'FOUNDATION_MODULUS_FROM_MEMORY_FORMULA'),
+     'The roll-gap numbers are rough for more than one reason:',
+     'Read the roll-gap numbers as rough.'),
 )
 
 
@@ -19351,23 +19393,28 @@ def note_rank(note):
 
 def trust_notes(flags_plain):
     """The notes of "How far to trust this" for the screen: notes that say the same thing merged
-    into one; the notes that ask for something ranked by ``note_rank`` (the result's order kept
+    into one (``FLAG_MERGES``), those with one consequence into one with a list (``FLAG_LISTS``,
+    ``items``); the notes that ask for something ranked by ``note_rank`` (the result's order kept
     inside a rank), at most ``NOTES_SHOWN_MAX`` of them shown; the rest behind one fold line that
     counts them truthfully, in two groups: those that ask for something (ranked) and those that
     need no action. Each note keeps the flags it stands for and its rank."""
     notes, seen = [], {}
-    merged_of = {f: i for i, (fs, _, _) in enumerate(FLAG_MERGES) for f in fs}
+    groups = FLAG_MERGES + FLAG_LISTS
+    merged_of = {f: i for i, (fs, _, _) in enumerate(groups) for f in fs}
     present = {f['flag'] for f in flags_plain}
     for f in flags_plain:
         gi = merged_of.get(f['flag'])
-        if gi is not None and len(present & set(FLAG_MERGES[gi][0])) > 1:
+        if gi is not None and len(present & set(groups[gi][0])) > 1:
             key = ('merge', gi)
-            if key in seen:
-                notes[seen[key]]['flags'].append(f['flag'])
-                continue
-            seen[key] = len(notes)
-            notes.append({'text': FLAG_MERGES[gi][1], 'what_to_do': FLAG_MERGES[gi][2],
-                          'flags': [f['flag']], 'described': True})
+            if key not in seen:
+                seen[key] = len(notes)
+                notes.append({'text': groups[gi][1], 'what_to_do': groups[gi][2], 'flags': [],
+                              'described': True, **({'items': []} if groups[gi] in FLAG_LISTS
+                                                    else {})})
+            note = notes[seen[key]]
+            note['flags'].append(f['flag'])
+            if 'items' in note:
+                note['items'].append(f['text'])
             continue
         key = ('text', f['text'], f['what_to_do'])
         if f.get('described', True) and key in seen:          # word for word the same note
@@ -19756,8 +19803,7 @@ SETUP_STANDING = (
     'plant measurement, and nothing here has been compared with a mill.',
     'It models one stand of a four-high mill; a product usually rolled on a tandem mill is '
     'marked, not hidden.',
-    'No verdict: no row says whether a product is rejected; read the margins and their '
-    'statuses.',
+    'No row says whether a product is good or bad; read the margins and their statuses.',
 )
 
 
@@ -19795,7 +19841,7 @@ def spray_bands_view(result):
                                 if _isnum(lo) and _isnum(hi) else ''),
                       'position': bthermal.SPRAY_BAND_WORDS.get(pos, 'not compared'),
                       'kind': SPRAY_BAND_KIND.get(pos, 'no_comparison'),
-                      'text': thin_plain(b.get('sentence') or ''),
+                      'text': short_sentences(thin_plain(b.get('sentence') or ''), FOLD_WORDS),
                       'num': _numd(low=lo, high=hi, unit='W/(m2 K)',
                                    value=b.get('value_w_m2k'))})
     value = sp.get('value')

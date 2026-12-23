@@ -302,6 +302,7 @@ padding:.6rem .8rem;margin-top:.8rem}
 .flags{list-style:none;padding:0}
 .flags li{border-top:1px solid var(--line);padding:.5rem 0}
 .flags li:first-child{border-top:0}
+.flags li ul{margin:.2rem 0;padding-left:1.1rem;list-style:disc}.flags li li{border:0;padding:.05rem 0}
 .takeaway{display:flex;flex-wrap:wrap;gap:.6rem}
 /* drawer */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:30;background:var(--card);
@@ -1720,7 +1721,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 15};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 16};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -3947,6 +3948,11 @@ APP_JS = r''''use strict';
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
+  // the rule of the trust level: a line per sentence that names a level (issue 88, family 10)
+  function ruleHtml(rule) {
+    var xs = rule.replace(/\. (?=(?:LOW|MODERATE|Never) )/g, '.\n').split('\n');
+    return '<p class="small soft">' + esc(xs[0]) + '</p>' + (xs.length > 1 ? '<ul class="small soft">' + xs.slice(1).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+  }
   function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
@@ -3958,7 +3964,7 @@ APP_JS = r''''use strict';
         var m = /^(.*?): (.{80,})$/.exec(r.text);
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
-      '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
+      '</ul><details class="noprint"><summary class="small">The rule</summary>' + ruleHtml(t.rule) + '</details></details></div>' +
       '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
 
@@ -4171,7 +4177,13 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-open-run="' + cmp.afterId + '">Open the what-if result</button></div>';
   }
   function notesHtml(sum) {
-    function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
+    // issue 88, family 10: a note for several reasons lists them
+    function li(f) {
+      return '<li>' + esc(f.text) + (f.items ? '<ul class="small">' + f.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : f.what_to_do ? '<br>' : '') +
+        (f.what_to_do ? '<span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>';
+    }
+    // under the heading "No action needed", a bare "No action." is not said again
+    function quiet(f) { return li(/^No action( needed)?\.$/.test(f.what_to_do) ? {text: f.text} : f); }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
     // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
@@ -4190,7 +4202,7 @@ APP_JS = r''''use strict';
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
-          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
+          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(g[1] === ns.folded_quiet ? quiet : li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
     }
   }
@@ -6819,7 +6831,7 @@ APP_JS = r''''use strict';
     var ask = ctrlOn(key, 'filter_status') && typed && st.filter.asks;
     var q = ctrlOn(key, 'search') ? st.q : '';
     var on = !!(ask || String(q || '').trim());
-    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || '']); });
+    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || ''].concat(f.items || [])); });
     return {key: key, st: st, all: all, typed: typed, ask: ask, q: q, on: on, hits: hits, nAsk: all.filter(function (f) { return f.asks_for_input; }).length};
   }
   function notesTools(sum, s) {

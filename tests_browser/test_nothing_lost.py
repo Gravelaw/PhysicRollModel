@@ -50,7 +50,7 @@ KIND_RUNS = {
 RUN_DEPENDENT = re.compile(r'\(\d+ s\)|\b\d\d:\d\d\b|\b20\d\d-\d\d-\d\d\b'
                            # the offer of "What moves it" is timed from how long this run took
                            r'|\broughly \d+ (?:s\b|to \d)|\bjust took \d')
-# {sentence no longer drawn: the text on the same page that still says it}
+# {sentence no longer drawn: the text on the same page that still says it, or a tuple of them}
 REPEATS = {
     # the title of the marks, a heading now
     'Closest to an entered or published limit, per checked pass:':
@@ -534,6 +534,215 @@ MOVES = {
         'check state, so the window ends there.',
 }
 REPEATS.update(MOVES)
+# issue 88, family 10: the trust notes. A sentence that ended at a semicolon or a colon ends with a
+# full stop now, word for word the same
+CUT = (
+    'At this foil gauge the roll gap comes from the experimental foil model, which has no '
+    'benchmark:',
+    'its numbers (roll force, forward slip and what is computed from them) are order of '
+    'magnitude only.',
+    'The foil roll-gap model gives a large forward slip, as a model with one constant friction '
+    'value does;',
+    'mill trials found less.',
+    'The oil film, friction, metal strength and strip temperature across the width were worked '
+    'out as differences from a healthy spray header;',
+    'they change no other result.',
+    'The spray cooling value is an average around the roll;',
+    'Do not read the spray comparison as agreement;',
+    'a roll temperature scan or camber fixes the value for your mill.',
+    'the shortlist uses the standard level.',
+    'The fans overlap more than nozzle makers recommend (1.1 to 1.5 nozzle pitches);',
+    'The page shows what each zone of the shapemeter you described would show for the modelled '
+    'bands:',
+    'The strip temperature scan you gave is used to show flatness as measured hot and after '
+    'cooling;',
+    'the scan is your input, not worked out by the tool.',
+    'a match does not show what your mill measured.',
+    'On the directly sprayed patch published oil values are 4 kW/m²K to 14 kW/m²K;',
+    'your coefficient is an average around the roll and compares with them only through the '
+    'wetted arc (the question "How much of the roll circumference do the sprays wet?"), which '
+    'is not entered.',
+    'The mark pitch fits no simple count of marks around the work roll, but it would fit a '
+    'pattern left by a vibrating grinder;',
+    "without the grinder's speeds that cannot be ruled out.",
+    'Each nozzle cools more in the middle of its fan than at its edges;',
+    'the shape used is a stand-in, because no measured fan profile is published.',
+    'Whether the band after a spray zone closes is loose or tight depends on whether the oil on '
+    'that lane stops with the cooling:',
+    'the two bounds (oil held, oil following the valves) give opposite signs.',
+    'The power of this foil pass comes from a roll-gap model that overstates the slip;',
+    'read it as an upper estimate.',
+    'with the strip tension included it changes a band little.',
+    'Within a small step of load or bending, the length over which the work rolls touch changed;',
+    'that value is an average over the step.',
+    'The exit gauge is below 20 µm, outside the range where the foil roll-gap model was probed;',
+    'its numbers are unvalidated.',
+    'At this gauge the work rolls may touch outside the strip;',
+    'that contact is not modelled and was taken as zero.',
+    'A change of the roll gap setting moves the gauge by less than a tenth of itself:',
+    'the strip, not the gap, sets the gauge here.',
+    'A kiss stiffness from the roll stack is shown beside the gauge sensitivities;',
+    'they still use the value entered or zero.',
+    'Read the times and lengths as what follows from the speeds, ramps and coil sizes entered;',
+    'nothing of the strip or the rolls is solved along them.',
+    'The friction of at least one pass was worked out from the roll force you logged for it, in '
+    'a screening roll-gap model;',
+    'it depends on the flow stress you gave.',
+    'Read that friction with its flow-stress dependence (shown per pass);',
+    'where the work rolls touch outside the strip it is too high.',
+    'The nozzles are not all the same distance apart:',
+    'a band gap is compared with the distance between the real nozzles nearest its two ends, '
+    'not with one spacing.',
+)
+REPEATS.update({s: s[0].upper() + s[1:-1] + ('.' if s[-1] in ';:' else s[-1]) for s in CUT})
+# a sentence that is two or three now, or part of a note for several reasons: every one of them
+REPEATS.update({
+    'LOW if the inputs are synthetic, if any "ask first" mill value is left at the typical '
+    'value or the mill values are not marked as your own, if fewer than half of the "ask first" '
+    'observations are answered or no orientation is given, if nothing leads, if the roll-gap '
+    'model could not compute the pass or its result is not credible, or if a part of the '
+    'screening failed.':
+        ('LOW if the inputs are synthetic.',
+         'LOW if any "ask first" mill value is left at the typical value or the mill values are '
+         'not marked as your own.',
+         'LOW if fewer than half of the "ask first" observations are answered or no orientation '
+         'is given.',
+         'LOW if nothing leads.',
+         'LOW if the roll-gap model could not compute the pass or its result is not credible.',
+         'LOW if a part of the screening failed.'),
+    'MODERATE if 50-79 % of the "ask first" observations are answered, if causes tie for the '
+    'lead or the leader is less than 3 points ahead of the next cause of the same kind, or if '
+    'the experimental foil roll-gap model, an extended roll-gap range, closed-gap rolling or a '
+    'literature alloy suggestion is involved.':
+        ('MODERATE if 50 to 79 % of the "ask first" observations are answered.',
+         'MODERATE if causes tie for the lead or the leader is less than 3 points ahead of the '
+         'next cause of the same kind.',
+         'MODERATE if the experimental foil roll-gap model, an extended roll-gap range, '
+         'closed-gap rolling or a literature alloy suggestion is involved.'),
+    "The model's chatter frequency is above the limit where its strip-span model holds, so the "
+    'chatter result is not reliable here.':
+        ("The model's chatter frequency is above the limit where its strip-span model holds.",
+         'The chatter result is therefore not reliable here.'),
+    'At this gauge the work rolls may touch beside the strip (closed-gap rolling), which the '
+    'tool does not model;':
+        ('At this gauge the work rolls may touch beside the strip (closed-gap rolling).',
+         'The tool does not model this: it assumes an open gap.'),
+    'The page shows how much a local difference in friction across the width would mark the '
+    'strip, as a rough linear estimate;':
+        ('The page shows how much a local difference in friction across the width would mark '
+         'the strip.',
+         'It is a rough linear estimate and does not change the scores.'),
+    'it does not change the scores.':
+        ('It is a rough linear estimate and does not change the scores.',),
+    'The second estimate gives less than half the tension effect the standard level uses, so '
+    'the band would be larger than shown by the standard level.':
+        ('The second estimate gives less than half the tension effect the standard level uses.',
+         'With it, the band would be larger than the standard level shows.'),
+    'Whether the sum makes the strip loose or tight depends on how much of the roll temperature '
+    'reaches the oil, which nobody has measured.':
+        ('Whether the sum makes the strip loose or tight depends on how much of the roll '
+         'temperature reaches the oil.',
+         'Nobody has measured that.'),
+    'Besides the roll growth, the page shows what a hot roll stripe does through the oil film, '
+    'the softer metal and the strip temperature, each on its own and summed;':
+        ('Besides the roll growth, the page shows what a hot roll stripe does through the oil '
+         'film, the softer metal and the strip temperature.',
+         'Each is shown on its own and summed.'),
+    'the published value is an average over the sprayed patch of one cooling zone, so the two '
+    'are not comparable.':
+        ('The spray cooling value is an average around the roll.',
+         'The published value is an average over the sprayed patch of one cooling zone.',
+         'The two are therefore not comparable.'),
+    'Beside the standard flatness levels, the page shows a second estimate of how much the '
+    'strip tension holds a band down, from a model of how the strip is held across the width;':
+        ('Beside the standard flatness levels, the page shows a second estimate of how much the '
+         'strip tension holds a band down.',
+         'It comes from a model of how the strip is held across the width.'),
+    'The page shows what a flatness control loop with the settings you entered would do on this '
+    "model, with the tool's own control rule;":
+        ('The page shows what a flatness control loop with the settings you entered would do on '
+         'this model.',
+         "The control rule is the tool's own."),
+    'it is not what your controller did and changes no score.':
+        ('The result is not what your controller did, and it changes no score.',),
+    'a blocked nozzle is smoothed more than on such a header.':
+        ('A blocked nozzle is smoothed more than on a header they recommend.',),
+    'The roll surface temperature used for the oil and the strip is the average around the '
+    'roll, not the value just before the roll gap.':
+        ('The roll surface temperature used for the oil and the strip is the average around the '
+         'roll.',
+         'It is not the value just before the roll gap.'),
+    'The page shows which response time a test that switches one spray zone would give on this '
+    'model, with and without the strip temperature and oil film effects, beside the published '
+    '20 s;':
+        ('The page shows which response time a test that switches one spray zone would give on '
+         'this model, beside the published 20 s.',
+         'It shows it with and without the strip temperature and oil film effects.'),
+    'No action.':
+        ('No action needed (',),
+    'Depending on how the strip is assumed to be held at the roll gap, the second estimate '
+    'changes sign:':
+        ('The second estimate changes sign with how the strip is assumed to be held at the roll '
+         'gap.',),
+    'the tension effect is not known even in direction for one of the assumptions.':
+        ('For one of the assumptions the tension effect is not known even in direction.',),
+    'it changes no score.':
+        ('This changes no score.',),
+    'The roll stack is also shown with the strip tension on the entry side holding the strip '
+    'down as well as the exit side, as a third result beside the other two.':
+        ('The roll stack is also shown with the strip tension holding the strip down on the '
+         'entry side as well as the exit side.',
+         'This is a third result beside the other two.'),
+    'Beside the standard flatness, the page shows the band with sideways metal flow in the roll '
+    'gap, from a published rule written for steel;':
+        ('Beside the standard flatness, the page shows the band with sideways metal flow in the '
+         'roll gap.',
+         'The rule for it is published and was written for steel.'),
+    'The coil temperature starts from the modelled strip temperature leaving the roll gap, '
+    'which is an upper bound:':
+        ('The coil temperature starts from the modelled strip temperature leaving the roll gap.',
+         'That is an upper bound:'),
+    'No verdict:':
+        ('No row says whether a product is good or bad;',),
+    'no row says whether a product is rejected;':
+        ('No row says whether a product is good or bad;',),
+    'A pass lies outside the published range for the chosen product.':
+        ('At least one pass, the final pass among them, lies outside the published range for '
+         'the chosen product.',),
+    'The final pass lies outside the published range for the chosen product.':
+        ('At least one pass, the final pass among them, lies outside the published range for '
+         'the chosen product.',),
+    'The roll stack was worked out over the whole barrel length, because a tilt, a wedge of the '
+    'incoming strip or a strip off the mill centre was entered.':
+        ('The roll stack was worked out over the whole barrel length.',
+         'The reason is that a tilt, a wedge of the incoming strip or a strip off the mill '
+         'centre was entered.'),
+})
+# two or three notes are one with a list of its reasons, so the counts are lower (the unit tests
+# hold them: ``tests.test_band_plain``); the words around the count stay
+REPEATS.update({s: re.sub(r'\d+(?= (?:more|ask)|\)$)', '', s, count=1).rstrip(')') for s in (
+    '30 more notes on this case:',
+    '25 ask for something, 5 need no action',
+    'Ask for something (25)',
+    '24 more notes on this case:',
+    '19 ask for something, 5 need no action',
+    'Ask for something (19)',
+    '36 more notes on this case:',
+    '29 ask for something, 7 need no action',
+    'Ask for something (29)',
+    '43 more notes on this case:',
+    '37 ask for something, 6 need no action',
+    'Ask for something (37)',
+    '44 more notes on this case:',
+    '38 ask for something, 6 need no action',
+    'Ask for something (38)',
+    '46 more notes on this case:',
+    '40 ask for something, 6 need no action',
+    'Ask for something (40)',
+    '47 more notes on this case:',
+    '39 ask for something, 8 need no action',
+    'Ask for something (39)',
+)})
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}
@@ -693,7 +902,9 @@ class NothingLost(BrowserCase):
                     x in now or in_parts(x, now) for x in in_entered_units(s))]
                 used.update(s for s in gone if s in repeats)
                 self.assertEqual([s for s in gone if s not in repeats], [])
-                self.assertEqual([s for s in gone if s in repeats and repeats[s] not in now], [])
+                self.assertEqual([s for s in gone if s in repeats and any(
+                    x not in now for x in ((repeats[s],) if isinstance(repeats[s], str)
+                                           else repeats[s]))], [])
         return used
 
 

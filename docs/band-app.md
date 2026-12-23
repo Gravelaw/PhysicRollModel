@@ -1132,13 +1132,16 @@ in.". The heading's
    mill; no closed-gap rolling; nothing compared with plant data; the score is a tally, not a
    likelihood). "Always true" is always shown. Of the notes, at most five that ask you to do or
    avoid something are shown; notes that say the same thing are shown once (the three notes on
-   the experimental foil model are one note). The five are chosen in this order, the result's
+   the experimental foil model are one note), and notes with one consequence are one note that
+   lists its reasons ("The roll-gap numbers are rough for more than one reason"). A note says in
+   sentences of at most 30 words what is not known or not modelled, then what to do. The five are chosen in this order, the result's
    own order kept within each: first the notes that change how a shown result should be read
    ("Do not lean on ...", "Treat ... as rough / with caution", "order of magnitude only", "not
    modelled"), then those that ask for a check or a value, last those that point to another
    part of the page ("See the zone table ..."). The rest is under one line that counts it, for
-   example "30 more notes on this case: 25 ask for something, 5 need no action", and opens in
-   two groups, "Ask for something" and "No action needed". The engineering report lists every
+   example "29 more notes on this case: 24 ask for something, 5 need no action", and opens in
+   two groups, "Ask for something" and "No action needed". "The rule" under the trust level is a
+   list, one line per condition. The engineering report lists every
    note; the printed page keeps the fold open. On the screen a comparison is written in words
    ("at most 75 °C", "below 0.005", "38 to 45 °C"); the report keeps the engine's text.
 9. **Take it with you.** Open the full engineering report (`docs/band-diagnosis.md`, section 12),

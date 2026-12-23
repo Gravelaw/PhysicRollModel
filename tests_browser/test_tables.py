@@ -728,12 +728,13 @@ class CauseTablesTest(TableCase):
             self.press(page, self.ctl(page, 'notes', 'filter', 'asks'), ' ')
             self.expect_pressed(page, 'notes', 'filter', 'asks')
             asks = [n for n in notes if n['asks_for_input']]
-            self.assertEqual(page.locator('[data-tbody="notes"] .flags li').count(), len(asks))
+            self.assertEqual(page.locator('[data-tbody="notes"] .flags > li').count(), len(asks))
             word = asks[0]['text'].split()[2]
             page.fill('#ts-notes', word)
             self.wait_js(page, "document.activeElement.id === 'ts-notes'", 5000, 'focus kept')
-            hit = [n for n in asks if word.lower() in (n['text'] + ' ' + (n.get('what_to_do') or '')).lower()]
-            self.wait_js(page, f"document.querySelectorAll('[data-tbody=\"notes\"] .flags li')"
+            hit = [n for n in asks if word.lower() in ' '.join(
+                [n['text'], n.get('what_to_do') or '', *n.get('items', [])]).lower()]
+            self.wait_js(page, f"document.querySelectorAll('[data-tbody=\"notes\"] .flags > li')"
                                  f".length === {len(hit)}", 5000, 'the search')
             self.no_overflow(page)
             shot(page, f'p9-T10-sort-filter-{vp}', at='#trust')

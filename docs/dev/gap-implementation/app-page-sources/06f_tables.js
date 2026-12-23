@@ -828,7 +828,7 @@
     var ask = ctrlOn(key, 'filter_status') && typed && st.filter.asks;
     var q = ctrlOn(key, 'search') ? st.q : '';
     var on = !!(ask || String(q || '').trim());
-    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || '']); });
+    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || ''].concat(f.items || [])); });
     return {key: key, st: st, all: all, typed: typed, ask: ask, q: q, on: on, hits: hits, nAsk: all.filter(function (f) { return f.asks_for_input; }).length};
   }
   function notesTools(sum, s) {

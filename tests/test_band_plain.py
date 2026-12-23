@@ -1500,7 +1500,7 @@ class ScreenSentencesTest(unittest.TestCase):
         for t in ('The roll-gap numbers come from the experimental foil model.',
                   'A roll-gap result was computed by the experimental foil model.'):
             self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
-        self.assertEqual(ns['fold_line'], '30 more notes on this case: 25 ask for something, '
+        self.assertEqual(ns['fold_line'], '29 more notes on this case: 24 ask for something, '
                                           '5 need no action')
         # the summary carries the notes; flags_plain stays whole for the report
         s = bpl.plain_summary(artifact('battery-foil-demo'))

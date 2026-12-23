@@ -194,6 +194,11 @@
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
+  // the rule of the trust level: a line per sentence that names a level (issue 88, family 10)
+  function ruleHtml(rule) {
+    var xs = rule.replace(/\. (?=(?:LOW|MODERATE|Never) )/g, '.\n').split('\n');
+    return '<p class="small soft">' + esc(xs[0]) + '</p>' + (xs.length > 1 ? '<ul class="small soft">' + xs.slice(1).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+  }
   function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
@@ -205,7 +210,7 @@
         var m = /^(.*?): (.{80,})$/.exec(r.text);
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
-      '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
+      '</ul><details class="noprint"><summary class="small">The rule</summary>' + ruleHtml(t.rule) + '</details></details></div>' +
       '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
 
@@ -418,7 +423,13 @@
       '<button type="button" class="btn" data-open-run="' + cmp.afterId + '">Open the what-if result</button></div>';
   }
   function notesHtml(sum) {
-    function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
+    // issue 88, family 10: a note for several reasons lists them
+    function li(f) {
+      return '<li>' + esc(f.text) + (f.items ? '<ul class="small">' + f.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : f.what_to_do ? '<br>' : '') +
+        (f.what_to_do ? '<span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>';
+    }
+    // under the heading "No action needed", a bare "No action." is not said again
+    function quiet(f) { return li(/^No action( needed)?\.$/.test(f.what_to_do) ? {text: f.text} : f); }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
     // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
@@ -437,7 +448,7 @@
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
-          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
+          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(g[1] === ns.folded_quiet ? quiet : li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
     }
   }

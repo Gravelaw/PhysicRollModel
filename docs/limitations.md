@@ -1066,138 +1066,138 @@ Every flag of the result, with its plain sentence and the register row it belong
 | flag | what it says | register row |
 |---|---|---|
 | `AGC_CHATTER_INTERACTION_DEPENDS_ON_LOOP_ROLL_OFF` | The effect of gauge control on chatter depends on a simple control-loop model. | L-DYN-05 |
-| `AIR_CASES_BRACKET_THE_NIP_EFFECT` | How much air the ironing roll squeezes out is not known; the page shows the coil with no air and with the full air film as the two limits. | L-COIL-12 |
+| `AIR_CASES_BRACKET_THE_NIP_EFFECT` | How much air the ironing roll squeezes out is not known. The page shows the coil with no air and with the full air film as the two limits. | L-COIL-12 |
 | `ALONG_COIL_CHECKED` | The passes were followed along the coil: thread, ramps, run, slow-down and tail. | L-COIL-RUN-02 |
-| `ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS` | A partial anneal you entered lowers the flow stress to or below the hardening law's starting value, so the strain starts again from zero after it. | L-MAT-04 |
+| `ANNEAL_DROP_BELOW_THE_LAWS_INITIAL_FLOW_STRESS` | A partial anneal you entered lowers the flow stress to or below the hardening law's starting value. The strain therefore starts again from zero after it. | L-MAT-04 |
 | `BENDING_FOR_FLAT_STRIP_OUTSIDE_BENDING_RANGE` | The bending that would take out the slow overall shape lies outside the bending range. | L-SHAPE-23 |
-| `BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE` | The flatness loop used the bender with its effect worked out at the present bending only; it is not updated as the bending moves. | L-LOOP-02 |
-| `BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED` | The bending the flatness loop ends at is indicative: the rolls' contact outside the strip changed along the way, and the bender's effect the loop used no longer holds there. | L-LOOP-02, L-SHAPE-24 |
+| `BENDING_INFLUENCE_LINEARISED_AT_BASE_STATE` | The flatness loop used the bender with its effect worked out at the present bending only. The effect is not updated as the bending moves. | L-LOOP-02 |
+| `BENDING_RESULT_INDICATIVE_ROLL_CONTACT_CHANGED` | The bending the flatness loop ends at is indicative. The rolls' contact outside the strip changed along the way, and the bender's effect the loop used no longer holds there. | L-LOOP-02, L-SHAPE-24 |
 | `BENDING_SEARCH_RANGE_NOT_ENTERED` | No bending range was entered; a wide default range was searched. | L-SHAPE-23 |
 | `BITE_DERIVATION_FAILED_CHATTER_NOT_ASSESSABLE` | No roll-gap result, so the chatter checks could not be made. | L-BITE-13, L-DATA-10 |
 | `BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL` | The roll-gap numbers come from the experimental foil model. | L-BITE-02 |
-| `BITE_FROM_REDUCED_HALF_SPACE_MODEL` | The roll-gap numbers come from the half-space foil model, a reduced form of a published model that has not been checked on a mill. | L-BITE-05 |
+| `BITE_FROM_REDUCED_HALF_SPACE_MODEL` | The roll-gap numbers come from the half-space foil model, a reduced form of a published model. It has not been checked on a mill. | L-BITE-05 |
 | `BITE_MODEL_AUTO` | The tool chose the roll-gap model by gauge (sheet model, foil model where it fails). | informational |
 | `BITE_MODEL_AUTO_HALF_SPACE` | The tool used the sheet roll-gap model and the half-space foil model where the sheet model stops. | L-BITE-05 |
 | `BITE_MODEL_HALF_SPACE` | The half-space foil roll-gap model (a reduced form of a published model) was chosen for every pass. | L-BITE-05 |
 | `BITE_MODEL_MATTRESS` | The experimental foil roll-gap model was chosen for every pass. | L-BITE-02 |
 | `BITE_RESPONSE_SUPPLIED` | The roll-gap values were supplied from outside. | informational |
 | `BITE_TEMPERATURE_NOT_AVAILABLE_REFERENCE_USED` | Without rolling-oil data the bite temperature is unknown; the reference temperature of your factor was used. | L-MAT-01 |
-| `BUCKLING_FE_IN_MILL_STATE_DIFFERS_FROM_SINE_MODE` | For at least one band the wavelength search and the standard rule disagree on whether the strip waves in the mill; the shortlist uses the standard rule. | L-SHAPE-16 |
-| `BUCKLING_FE_RELEASED_STATE_DIFFERS_FROM_SINE_MODE` | For at least one band, or for the whole sheet, the wavelength search and the standard rule disagree on whether the strip waves after the tension is released; the shortlist uses the standard rule. | L-SHAPE-16 |
-| `BUCKLING_FE_REPORTED_BESIDE_SINE_MODE` | Beside the standard band states, the page shows at which band height the strip would start to wave and how long the waves would be, from a search over wavelengths on the modelled flatness; the standard states are the ones the shortlist uses. | L-SHAPE-16 |
-| `CASE_BITE_FORCE_OUTSIDE_REPORTED_RANGE_MODEL_NOT_CREDIBLE` | The roll force the model finds for this pass lies outside the range reported for battery-foil passes, so its roll-gap results are not credible and are left out of the scoring. | L-BITE-14 |
+| `BUCKLING_FE_IN_MILL_STATE_DIFFERS_FROM_SINE_MODE` | For at least one band the wavelength search and the standard rule disagree on whether the strip waves in the mill. The shortlist uses the standard rule. | L-SHAPE-16 |
+| `BUCKLING_FE_RELEASED_STATE_DIFFERS_FROM_SINE_MODE` | The wavelength search and the standard rule disagree on whether the strip waves after the tension is released. They disagree for at least one band, or for the whole sheet. The shortlist uses the standard rule. | L-SHAPE-16 |
+| `BUCKLING_FE_REPORTED_BESIDE_SINE_MODE` | Beside the standard band states, the page shows at which band height the strip would start to wave, and how long the waves would be. This comes from a search over wavelengths on the modelled flatness. The shortlist uses the standard states. | L-SHAPE-16 |
+| `CASE_BITE_FORCE_OUTSIDE_REPORTED_RANGE_MODEL_NOT_CREDIBLE` | The roll force the model finds for this pass lies outside the range reported for battery-foil passes. Its roll-gap results are therefore not credible and are left out of the scoring. | L-BITE-14 |
 | `CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE` | A pass lies outside the published range for the chosen product. | L-DATA-05 |
 | `CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE` | The strength entered is below the published minimum for this gauge. | L-DATA-05 |
-| `CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT` | The model's chatter frequency is above the limit where its strip-span model holds, so the chatter result is not reliable here. | L-DYN-03 |
+| `CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT` | The model's chatter frequency is above the limit where its strip-span model holds. The chatter result is therefore not reliable here. | L-DYN-03 |
 | `CIRCULAR_FLATTENING_ASSUMED_NOT_VALIDATED` | The sheet roll-gap model assumes the rolls flatten into a circle, which is not validated. | L-BITE-01 |
 | `CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED` | With the sprays on one arc the averaged cooling of the roll model differs by more than 5 % from the cooling the surface really gets. | L-HEAT-07 |
-| `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling), which the tool does not model; it assumes an open gap. | L-BITE-15 |
+| `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling). The tool does not model this: it assumes an open gap. | L-BITE-15 |
 | `COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE` | The coil stays above 90 C, where published battery-foil elongation falls with time. | L-MAT-11, L-MAT-10 |
 | `COIL_ABOVE_PUBLISHED_SOFTENING_ONSET` | The coil temperature reaches a published softening temperature for this alloy. | L-MAT-11 |
 | `COIL_COOLING_STRESS_REACHES_YIELD` | In this estimate a hotter lane would be stretched to yield when the coil cools. | L-COIL-07 |
 | `COIL_MASS_DENSITY_FROM_MEMORY` | The coil mass uses a typical aluminium density, not a value from your data. | L-LIM-05 |
-| `COIL_ON_SPAN_RESONANCE_CROSSED_DURING_COIL` | During the coil the once-per-revolution frequency meets the bounce of the coil on the strip span, and that bounce is lightly damped. | L-DYN-12 |
-| `COIL_WINDING_MODEL_REPORTED_BESIDE_LINEAR_CRITERION` | Beside the standard coil check, the page shows the strip wound into the coil lane by lane with the stack stiffness you entered; the shortlist uses the standard check. | L-COIL-11 |
-| `COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND` | The coil temperature starts from the modelled strip temperature leaving the roll gap, which is an upper bound: the strip cools a little before it reaches the coil. | L-COIL-07 |
+| `COIL_ON_SPAN_RESONANCE_CROSSED_DURING_COIL` | During the coil the once-per-revolution frequency meets the bounce of the coil on the strip span. That bounce is lightly damped. | L-DYN-12 |
+| `COIL_WINDING_MODEL_REPORTED_BESIDE_LINEAR_CRITERION` | Beside the standard coil check, the page shows the strip wound into the coil lane by lane, with the stack stiffness you entered. The shortlist uses the standard check. | L-COIL-11 |
+| `COIL_WINDING_TEMPERATURE_TAKEN_AS_STRIP_EXIT_UPPER_BOUND` | The coil temperature starts from the modelled strip temperature leaving the roll gap. That is an upper bound: the strip cools a little before it reaches the coil. | L-COIL-07 |
 | `COLD_START_BY_FRICTION_CONTINUATION` | The half-space model reached the entered friction from a lower friction, because the simpler foil model could not start at it. | L-BITE-11 |
 | `COMPLIANCE_ONLY_LEVEL_NOT_DEFINED_CHANGE_REACHES_GAUGE` | One comparison level of the flatness model is not defined for this soft strip. | L-SHAPE-02 |
 | `CONTACT_END_ZONES_ADDED_TO_SPEC_EQUATIONS` | The foil roll-gap model adds contact end zones to its published equations. | L-BITE-02 |
-| `CONTACT_RADIUS_RATIO_CLAMPED_TO_ONE` | The foil model's contact length is shorter than the undeformed roll would give; the flattening figure was set to its lower limit. | L-BITE-02 |
+| `CONTACT_RADIUS_RATIO_CLAMPED_TO_ONE` | The foil model's contact length is shorter than the undeformed roll would give. The flattening figure was set to its lower limit. | L-BITE-02 |
 | `CONTROL_INCREASES_RESIDUAL` | In this simulation the flatness error at the end is larger than at the start. | L-LOOP-05 |
 | `CONTROL_MADE_BAND` | In this simulation the valve switching itself makes a band in at least one zone for a while. | L-LOOP-05 |
 | `CONTROL_ZONE_AT_LIMIT` | In this simulation at least one spray zone ends fully open or fully closed. | L-LOOP-05 |
-| `CONTROL_ZONE_WITHOUT_AUTHORITY` | At least one spray zone of the flatness control has no effect (its nozzles are blocked): it is held where it started and the loop runs with the other zones. | L-LOOP-08 |
-| `DEAD_LOAD_KEEPS_REPORTED_BAND_FLAT_ON_TABLE` | A band the standard rule calls visible after release would lie flat on an inspection table under its own weight in this rough estimate; the length difference is still there, and the shortlist keeps the standard state. | L-SHAPE-18 |
+| `CONTROL_ZONE_WITHOUT_AUTHORITY` | At least one spray zone of the flatness control has no effect: its nozzles are blocked. It is held where it started, and the loop runs with the other zones. | L-LOOP-08 |
+| `DEAD_LOAD_KEEPS_REPORTED_BAND_FLAT_ON_TABLE` | In this rough estimate a band the standard rule calls visible after release would lie flat on an inspection table under its own weight. The length difference is still there, and the shortlist keeps the standard state. | L-SHAPE-18 |
 | `DERIVED_BY_EXPERIMENTAL_MATTRESS_MODEL` | A roll-gap result was computed by the experimental foil model. | L-BITE-02 |
 | `DERIVED_BY_HALF_SPACE_FOIL_MODEL` | A roll-gap result was computed by the half-space foil model. | L-BITE-05 |
 | `DOUBLED_FINAL_PASS_NOT_MODELLED` | The thinnest pass is rolled doubled (two sheets), but the tool models one sheet. | L-BITE-16 |
-| `DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE` | A value of the doubled pass lies outside what published doubled passes use (reduction, speed, roll roughness, partner sheet or width): a mark, not a block. | L-THIN-07 |
+| `DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE` | A value of the doubled pass lies outside what published doubled passes use (reduction, speed, roll roughness, partner sheet or width). This is a mark, not a block. | L-THIN-07 |
 | `DRIVE_LOSSES_NOT_INCLUDED` | The motor power was taken equal to the power at the rolls: drive losses are not included. | L-LIM-03 |
 | `DUPLICATE_BAND_POSITIONS_MERGED` | Some band positions were closer than 1 mm and were merged into one band. | L-DATA-11 |
-| `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS` | The air film the strip can carry into the coil (an upper estimate) is thicker than the strip itself at the outer wraps. | L-COIL-10 |
-| `ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL` | The flatness of the incoming strip is carried into the second estimate of the roll stack in the simple published form; that estimate has no worked-out form for it. | L-SHAPE-25 |
+| `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS` | At the outer wraps the air film the strip can carry into the coil is thicker than the strip itself. That film is an upper estimate. | L-COIL-10 |
+| `ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL` | The flatness of the incoming strip is carried into the second estimate of the roll stack in the simple published form. That estimate has no worked-out form for it. | L-SHAPE-25 |
 | `ENTRY_RIPPLE_NEAR_STAND_RESONANCE` | A ripple carried into a later pass arrives near that pass's stand resonance. | L-DYN-13 |
 | `ENTRY_RIPPLE_NEAR_TENSION_LOOP_PEAK` | A ripple carried into a later pass arrives where the gauge loop amplifies most. | L-DYN-13 |
-| `ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED` | The roll stack is also shown with the strip tension on the entry side holding the strip down as well as the exit side, as a third result beside the other two. | L-SHAPE-19, L-SHAPE-25 |
-| `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` | The doubled pass is estimated as one strip of twice the gauge: an estimate shown beside the statement that the tool does not model two sheets in one roll gap. | L-THIN-05 |
-| `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` | The exit gauge is below 20 µm, outside the range where the foil roll-gap model was probed; its numbers are unvalidated. | L-BITE-12 |
+| `ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED` | The roll stack is also shown with the strip tension holding the strip down on the entry side as well as the exit side. This is a third result beside the other two. | L-SHAPE-19, L-SHAPE-25 |
+| `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` | The doubled pass is estimated as one strip of twice the gauge. The estimate is shown beside the statement that the tool does not model two sheets in one roll gap. | L-THIN-05 |
+| `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` | The exit gauge is below 20 µm, outside the range where the foil roll-gap model was probed. Its numbers are unvalidated. | L-BITE-12 |
 | `EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR` | The exit gauge is below 8 µm, where no roll-gap model runs. | L-BITE-13 |
-| `EXPERIMENTAL_MATTRESS_FOIL_MODEL` | At this foil gauge the roll gap comes from an experimental model with no benchmark; its numbers are order of magnitude only. | L-BITE-02 |
+| `EXPERIMENTAL_MATTRESS_FOIL_MODEL` | At this foil gauge the roll gap comes from an experimental model with no benchmark. Its numbers are order of magnitude only. | L-BITE-02 |
 | `FAULT_KIND_PUBLISHED_RULES_NO_MODEL` | This kind of fault is answered from published rules; no model decides which cause fits and nothing was compared with plant data. | L-APP-36 |
 | `FINAL_GAUGE_NOT_COVERED_BY_PINHOLE_TABLE` | No published pinhole limit was found for this final gauge in at least one standard. | L-DATA-13 |
 | `FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE` | The final pass lies outside the published range for the chosen product. | L-DATA-05 |
-| `FLATNESS_LOOP_NOT_SETTLED` | In this simulation the valves keep switching to the end of the run: the loop does not settle with these settings. | L-LOOP-05 |
+| `FLATNESS_LOOP_NOT_SETTLED` | In this simulation the valves keep switching to the end of the run. The loop does not settle with these settings. | L-LOOP-05 |
 | `FLATNESS_LOOP_ON_COARSE_GRID` | The simulated loop ran on a roll grid coarse against the flatness zones. | L-LOOP-06 |
-| `FLATNESS_LOOP_SIMULATED` | The page shows what a flatness control loop with the settings you entered would do on this model, with the tool's own control rule; it is not what your controller did and changes no score. | L-LOOP-01 |
+| `FLATNESS_LOOP_SIMULATED` | The page shows what a flatness control loop with the settings you entered would do on this model. The control rule is the tool's own. The result is not what your controller did, and it changes no score. | L-LOOP-01 |
 | `FLATNESS_LOOP_TRIMMING_LIMIT_CYCLE` | In this simulation the valves keep stepping by small amounts while the zone error stays small. | L-LOOP-05 |
 | `FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS` | The flow stress of at least one route pass is the estimated figure (the finished strip's strength), not a value of your mill. | L-FORCE-02 |
 | `FLOW_STRESS_FROM_HARDENING_LAW` | The flow stresses come from the hardening law, not from the values typed in. | L-MAT-04 |
-| `FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED` | The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites was measured about five decades below rolling rates; two other published sources disagree with it by a factor of three to seven, and none was measured on hard foil alloys at rolling rates. | L-MAT-01 |
+| `FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED` | The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites was measured about five decades below rolling rates. Two other published sources disagree with it by a factor of three to seven. None was measured on hard foil alloys at rolling rates. | L-MAT-01 |
 | `FOIL_GAUGE_LOOP_SIMULATED` | The gauge loop by entry tension and speed was simulated; it is the tool's own loop, not the plant's controller. | L-DYN-11 |
-| `FOIL_GAUGE_NO_TENSION_TRIM_RANGE` | The entry tension is zero (or no trim was allowed), so there is no tension to trim: the tension trim cannot correct a gauge change here. | L-DYN-11 |
-| `FOIL_GAUGE_TENSION_TRIM_NOT_ASSESSABLE` | The gauge does not respond to entry tension in this bite, so the tension trim needed for a gauge change cannot be worked out. | L-DYN-11 |
-| `FOOTPRINT_PROFILE_STAND_IN` | Each nozzle cools more in the middle of its fan than at its edges; the shape used is a stand-in, because no measured fan profile is published. | L-HEAT-13 |
-| `FOOTPRINT_WIDER_THAN_VENDOR_PRACTICE` | The fans overlap more than nozzle makers recommend (1.1 to 1.5 nozzle pitches); a blocked nozzle is smoothed more than on such a header. | L-HEAT-14 |
+| `FOIL_GAUGE_NO_TENSION_TRIM_RANGE` | There is no tension to trim: the entry tension is zero, or no trim was allowed. The tension trim therefore cannot correct a gauge change here. | L-DYN-11 |
+| `FOIL_GAUGE_TENSION_TRIM_NOT_ASSESSABLE` | The gauge does not respond to entry tension in this bite. The tension trim needed for a gauge change therefore cannot be worked out. | L-DYN-11 |
+| `FOOTPRINT_PROFILE_STAND_IN` | Each nozzle cools more in the middle of its fan than at its edges. The shape used is a stand-in, because no measured fan profile is published. | L-HEAT-13 |
+| `FOOTPRINT_WIDER_THAN_VENDOR_PRACTICE` | The fans overlap more than nozzle makers recommend (1.1 to 1.5 nozzle pitches). A blocked nozzle is smoothed more than on a header they recommend. | L-HEAT-14 |
 | `FORCE_SENSITIVITY_DERIVED_NOT_FROM_SUPPLIED_BITE` | Some sensitivities come from the tool's roll-gap model, not from the supplied values. | L-BITE-18 |
-| `FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED` | The forward slip of this pass is 0.5 or more, which is unusually large; the roll speed and the roll power are computed with it. | L-BITE-03, L-BITE-04 |
+| `FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED` | The forward slip of this pass is 0.5 or more, which is unusually large. The roll speed and the roll power are computed with it. | L-BITE-03, L-BITE-04 |
 | `FORWARD_SLIP_INSENSITIVE_TO_FRICTION_IN_THIS_REGIME` | With a no-slip zone the forward slip hardly depends on friction; the force is the better indicator here. | L-FRIC-04 |
-| `FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL` | The foil roll-gap model gives a large forward slip, as a model with one constant friction value does; mill trials found less. | L-BITE-03 |
+| `FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL` | The foil roll-gap model gives a large forward slip, as a model with one constant friction value does. Mill trials found less. | L-BITE-03 |
 | `FORWARD_SLIP_OUTSIDE_KINEMATICS_DOMAIN_ZERO_USED_IN_KINEMATICS` | The forward slip is too large for the roll-mark spacings, so zero is used there. | L-BITE-04 |
 | `FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS` | No roll-gap result: the forward slip is unknown and zero is used for roll-mark spacings. | L-BITE-04 |
 | `FOUNDATION_MODULUS_FROM_MEMORY_FORMULA` | A stiffness inside the foil roll-gap model comes from an unchecked formula. | L-BITE-02 |
-| `FRICTION_FROM_LOGGED_ROLL_FORCE` | The friction of at least one pass was worked out from the roll force you logged for it, in a screening roll-gap model; it depends on the flow stress you gave. | L-FORCE-01, L-FORCE-02, L-FORCE-03 |
+| `FRICTION_FROM_LOGGED_ROLL_FORCE` | The friction of at least one pass was worked out from the roll force you logged for it, in a screening roll-gap model. It depends on the flow stress you gave. | L-FORCE-01, L-FORCE-02, L-FORCE-03 |
 | `FRICTION_FROM_PLACEHOLDER_CLOSURE` | The friction used comes from the placeholder law, not from your value. | L-FRIC-01 |
-| `FRICTION_IDENTIFIED_FROM_ENTERED_RECORDS` | A friction value was worked out from the roll force (and slip or torque where entered) of your pass records; it is shown only and used nowhere. | L-FRIC-04 |
-| `FRICTION_LAW_END_NOT_FORMED` | The second friction assumption of the sensitivity run could not be formed for this pass; speed, oil temperature and roughness are shown at the case's own friction only. | L-SET-11 |
+| `FRICTION_IDENTIFIED_FROM_ENTERED_RECORDS` | A friction value was worked out from the roll force (and slip or torque where entered) of your pass records. It is shown only and used nowhere. | L-FRIC-04 |
+| `FRICTION_LAW_END_NOT_FORMED` | The second friction assumption of the sensitivity run could not be formed for this pass. Speed, oil temperature and roughness are shown at the case's own friction only. | L-SET-11 |
 | `FRICTION_STRIPE_LINEAR_FEEDBACK_NOT_SATURATED` | A friction stripe you gave would buckle the strip in the mill; the rough linear estimate then overstates it. | L-SHAPE-12 |
-| `FRICTION_STRIPE_SCREEN_APPLIED` | The page shows how much a local difference in friction across the width would mark the strip, as a rough linear estimate; it does not change the scores. | L-SHAPE-12 |
-| `GAUGE_BELOW_FLOOR_REFUSED` | The last-pass gauge is below the lowest gauge reported for its kind of last pass, so the tool computes nothing for it. | L-THIN-01 |
-| `GAUGE_FLOOR_COVERED_WITH_MARK` | The last-pass gauge is in the band the tool covers with a mark: rolled by few producers or only at the limit, and no published check exists there. | L-THIN-01 |
+| `FRICTION_STRIPE_SCREEN_APPLIED` | The page shows how much a local difference in friction across the width would mark the strip. It is a rough linear estimate and does not change the scores. | L-SHAPE-12 |
+| `GAUGE_BELOW_FLOOR_REFUSED` | The last-pass gauge is below the lowest gauge reported for its kind of last pass. The tool therefore computes nothing for it. | L-THIN-01 |
+| `GAUGE_FLOOR_COVERED_WITH_MARK` | The last-pass gauge is in the band the tool covers with a mark: rolled by few producers or only at the limit. No published check exists there. | L-THIN-01 |
 | `GAUGE_KEEPS_LESS_THAN_HALF_OF_OBSERVED_MARK` | The thickness gauge keeps less than half of at least one mark spacing you saw. | L-MEAS-04 |
-| `GAUGE_NOT_DETECTED_BUT_MARK_NOT_RESOLVABLE` | You saw no gauge variation, but the gauge could not show these marks anyway, so that answer tells little; the scores were not changed. | L-MEAS-05 |
-| `GAUGE_SET_BY_STRIP_NOT_BY_GAP` | A change of the roll gap setting moves the gauge by less than a tenth of itself: the strip, not the gap, sets the gauge here. | L-DYN-09 |
+| `GAUGE_NOT_DETECTED_BUT_MARK_NOT_RESOLVABLE` | You saw no gauge variation, but the gauge could not show these marks anyway. That answer therefore tells little, and the scores were not changed. | L-MEAS-05 |
+| `GAUGE_SET_BY_STRIP_NOT_BY_GAP` | A change of the roll gap setting moves the gauge by less than a tenth of itself. The strip, not the gap, sets the gauge here. | L-DYN-09 |
 | `GAUGE_TRANSFER_APPLIED` | The page shows about how much of each mark the thickness gauge you described keeps (spot size and response time only). | L-MEAS-04 |
-| `GRINDER_CHATTER_NOT_EXCLUDED_NO_GRINDER_DATA` | The mark pitch fits no simple count of marks around the work roll, but it would fit a pattern left by a vibrating grinder; without the grinder's speeds that cannot be ruled out. | L-GRIND-02 |
+| `GRINDER_CHATTER_NOT_EXCLUDED_NO_GRINDER_DATA` | The mark pitch fits no simple count of marks around the work roll, but it would fit a pattern left by a vibrating grinder. Without the grinder's speeds that cannot be ruled out. | L-GRIND-02 |
 | `HALF_SPACE_REGIME_CONVENTIONAL` | The half-space model finds the strip sliding over the whole contact (sheet range). | informational |
 | `HALF_SPACE_REGIME_FOIL` | The half-space model finds a zone where strip and roll move together (foil range). | informational |
-| `HEATERS_NOT_IN_HEAT_SHARE` | Edge heaters are entered, and their heat is not in the computed heat share that the friction-law end of the sensitivity run uses. | L-SET-11 |
+| `HEATERS_NOT_IN_HEAT_SHARE` | Edge heaters are entered, and their heat is not in the computed heat share. The friction-law end of the sensitivity run uses that heat share. | L-SET-11 |
 | `HEAT_PARTITION_INPUTS_INCONSISTENT` | Two inputs for how the roll-gap heat is shared disagree. | L-HEAT-05 |
-| `HEAT_SHARE_OUTSIDE_0_1_TEMPERATURE_DIFFERENCE_DOMINATES` | The computed heat share lies outside 0 to 1: the temperature difference between strip and roll moves more heat than the roll gap makes. | L-HEAT-04 |
+| `HEAT_SHARE_OUTSIDE_0_1_TEMPERATURE_DIFFERENCE_DOMINATES` | The computed heat share lies outside 0 to 1. The temperature difference between strip and roll moves more heat than the roll gap makes. | L-HEAT-04 |
 | `HITCHCOCK_RATIO_BEYOND_REVIEWED_ENVELOPE` | The rolls flatten more than the reviewed range of the sheet roll-gap model. | L-BITE-01 |
 | `HYPOTHESIS_EVALUATION_FAILED` | One or more causes could not be evaluated and are shown as "cannot tell". | L-DATA-10 |
 | `IDENTIFIED_FRICTION_DIFFERS_FROM_CASE_FRICTION` | The friction worked out from your pass records differs by more than 20 % from the friction entered for the pass. | L-FRIC-04 |
-| `KERNEL_CLOSURES_DISAGREE_IN_SIGN` | Depending on how the strip is assumed to be held at the roll gap, the second estimate changes sign: the tension effect is not known even in direction for one of the assumptions. | L-SHAPE-19 |
-| `KERNEL_FEEDBACK_BELOW_HALF_OF_POINTWISE` | The second estimate gives less than half the tension effect the standard level uses, so the band would be larger than shown by the standard level. | L-SHAPE-19 |
+| `KERNEL_CLOSURES_DISAGREE_IN_SIGN` | The second estimate changes sign with how the strip is assumed to be held at the roll gap. For one of the assumptions the tension effect is not known even in direction. | L-SHAPE-19 |
+| `KERNEL_FEEDBACK_BELOW_HALF_OF_POINTWISE` | The second estimate gives less than half the tension effect the standard level uses. With it, the band would be larger than the standard level shows. | L-SHAPE-19 |
 | `KERNEL_STEADY_STATE_NOT_DEFINED` | For at least one assumption about how the strip is held at the roll gap the second estimate has no steady answer. | L-SHAPE-19 |
-| `KISS_CHANGES_WITHIN_BENDING_RANGE` | Within the bending range the work rolls start or stop touching outside the strip, so the effect of the bender changes there. | L-LOOP-02, L-SHAPE-24 |
+| `KISS_CHANGES_WITHIN_BENDING_RANGE` | Within the bending range the work rolls start or stop touching outside the strip. The effect of the bender therefore changes there. | L-LOOP-02, L-SHAPE-24 |
 | `KISS_ON_ONE_SIDE_ONLY` | In the roll stack model the work rolls touch on one side of the strip only. | L-SHAPE-26, L-SHAPE-24 |
-| `KISS_SET_CHANGED_WITHIN_STEP` | Within a small step of load or bending, the length over which the work rolls touch changed; that value is an average over the step. | L-SHAPE-23 |
-| `KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE` | A kiss stiffness from the roll stack is shown beside the gauge sensitivities; they still use the value entered or zero. | informational |
-| `KISS_STIFFNESS_NOT_MODELLED_ZERO_USED` | At this gauge the work rolls may touch outside the strip; that contact is not modelled and was taken as zero. | L-DYN-09 |
+| `KISS_SET_CHANGED_WITHIN_STEP` | Within a small step of load or bending, the length over which the work rolls touch changed. That value is an average over the step. | L-SHAPE-23 |
+| `KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE` | A kiss stiffness from the roll stack is shown beside the gauge sensitivities. They still use the value entered or zero. | informational |
+| `KISS_STIFFNESS_NOT_MODELLED_ZERO_USED` | At this gauge the work rolls may touch outside the strip. That contact is not modelled and was taken as zero. | L-DYN-09 |
 | `LAST_PASS_DOUBLED_NOT_CHECKED` | The last pass is doubled; the tool checks the route up to the pass before it. | L-SET-04 |
-| `LAST_PASS_KIND_NEEDED_BELOW_8_UM` | Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled single or doubled, and that is not known. | L-THIN-01 |
-| `LATERAL_FLOW_FILTER_REPORTED` | Beside the standard flatness, the page shows the band with sideways metal flow in the roll gap, from a published rule written for steel; with the strip tension included it changes a band little. | L-SHAPE-15 |
+| `LAST_PASS_KIND_NEEDED_BELOW_8_UM` | Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled single or doubled. That is not known. | L-THIN-01 |
+| `LATERAL_FLOW_FILTER_REPORTED` | Beside the standard flatness, the page shows the band with sideways metal flow in the roll gap. The rule for it is published and was written for steel. With the strip tension included it changes a band little. | L-SHAPE-15 |
 | `LENGTHWISE_MODEL_BAND_NOT_UNDER_GAUGE` | None of the modelled lengthwise bands passes under the thickness gauge. | L-MEAS-04 |
 | `LIGHT_REDUCTION_ELASTIC_STRIP_ZONES_NOT_MODELLED` | The reduction is light (below 10 %), where the short elastic zones the model leaves out matter more. | L-BITE-09 |
-| `LINK_TABLE_CONTRADICTED` | A setting the tool lists as having no link to a value changed that value in the re-solved states; that cell is shown with its number. | L-SET-10 |
-| `LOCAL_FRICTION_CHANGE_ABOVE_20_PERCENT_LINEAR_SOURCE_INDICATIVE` | Somewhere across the width the friction changes by more than a fifth; the straight-line estimate built on it is then rough. | L-SHAPE-14 |
+| `LINK_TABLE_CONTRADICTED` | A setting the tool lists as having no link to a value changed that value in the re-solved states. That cell is shown with its number. | L-SET-10 |
+| `LOCAL_FRICTION_CHANGE_ABOVE_20_PERCENT_LINEAR_SOURCE_INDICATIVE` | Somewhere across the width the friction changes by more than a fifth. The straight-line estimate built on it is then rough. | L-SHAPE-14 |
 | `LOCAL_FRICTION_FROM_PLACEHOLDER_CLOSURE_SLOPE` | The friction change across the width uses a friction law whose slope is a rough stand-in, not fitted to measurements. | L-FRIC-01, L-SHAPE-13 |
-| `LOCAL_NET_INCOMPLETE_TERM_MISSING` | One part of the sum could not be worked out (for example no softening of the metal with temperature was given), so the sum is incomplete. | L-SHAPE-14 |
-| `LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT` | Whether the sum makes the strip loose or tight depends on how much of the roll temperature reaches the oil, which nobody has measured. | L-SHAPE-14 |
-| `LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND` | Whether the band after a spray zone closes is loose or tight depends on whether the oil on that lane stops with the cooling: the two bounds (oil held, oil following the valves) give opposite signs. | L-FRIC-10 |
-| `LOCAL_SOURCES_COMPUTED` | Besides the roll growth, the page shows what a hot roll stripe does through the oil film, the softer metal and the strip temperature, each on its own and summed; it changes no score. | L-SHAPE-14 |
+| `LOCAL_NET_INCOMPLETE_TERM_MISSING` | One part of the sum could not be worked out, so the sum is incomplete. One example is that no softening of the metal with temperature was given. | L-SHAPE-14 |
+| `LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT` | Whether the sum makes the strip loose or tight depends on how much of the roll temperature reaches the oil. Nobody has measured that. | L-SHAPE-14 |
+| `LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND` | Whether the band after a spray zone closes is loose or tight depends on whether the oil on that lane stops with the cooling. The two bounds (oil held, oil following the valves) give opposite signs. | L-FRIC-10 |
+| `LOCAL_SOURCES_COMPUTED` | Besides the roll growth, the page shows what a hot roll stripe does through the oil film, the softer metal and the strip temperature. Each is shown on its own and summed. This changes no score. | L-SHAPE-14 |
 | `LOCAL_SOURCES_REVERSE_A_BAND` | At a band of the roll growth, the oil film and metal parts cancel it or turn it round in this rough estimate. | L-SHAPE-14 |
 | `LOCAL_SOURCES_SUMMED_ON_LINEAR_PROFILE_SATURATION_NOT_APPLIED` | The parts are added on the straight-line flatness profile; a band that buckles is not capped there. | L-SHAPE-14 |
-| `LOCAL_STATE_COMPUTED` | The oil film, friction, metal strength and strip temperature across the width were worked out as differences from a healthy spray header; they change no other result. | L-SHAPE-13 |
-| `LOCAL_STATE_FROM_CIRCUMFERENTIAL_MEAN_SURFACE_TEMPERATURE` | The roll surface temperature used for the oil and the strip is the average around the roll, not the value just before the roll gap. | L-SHAPE-13 |
+| `LOCAL_STATE_COMPUTED` | The oil film, friction, metal strength and strip temperature across the width were worked out as differences from a healthy spray header. They change no other result. | L-SHAPE-13 |
+| `LOCAL_STATE_FROM_CIRCUMFERENTIAL_MEAN_SURFACE_TEMPERATURE` | The roll surface temperature used for the oil and the strip is the average around the roll. It is not the value just before the roll gap. | L-SHAPE-13 |
 | `LOOP_AMPLIFIES_COIL_FREQUENCY` | The simulated gauge loop makes a once-per-revolution disturbance of a coil larger, not smaller. | L-DYN-11 |
 | `LOW_ORDER_FLATNESS_LEFT_TO_BENDING_NOT_MODELLED` | The smooth overall shape (mean, slope, curve) is left to bending and tilt, which the tool does not model. | L-LOOP-02 |
 | `LUDERS_STRAIN_NOT_SUPPLIED_ZERO_USED_IN_WINDOWS` | No yield-point strain was given, so zero is used in the bending check. | L-MAT-09 |
-| `MARGINALLY_STABLE_LOOP_SETTINGS` | The entered gauge-loop settings are stable, but only just (a phase margin below 10 degrees or a gain margin below 1.5): a disturbance rings for a long time. The loop was simulated. | L-DYN-11 |
+| `MARGINALLY_STABLE_LOOP_SETTINGS` | The entered gauge-loop settings are stable, but only just: a disturbance rings for a long time. The phase margin is below 10 degrees or the gain margin is below 1.5. The loop was simulated. | L-DYN-11 |
 | `MATERIAL_NOT_STATED_LITERATURE_PROPOSAL_SHOWN` | Alloy and temper are a suggestion from the literature, not the plant's statement. | L-MAT-07 |
 | `MATERIAL_SELECTION_FAILED` | The alloy and temper suggestion could not be built. | L-DATA-10 |
 | `MATTRESS_REGIME_FOIL` | The pass is in the foil range where the experimental roll-gap model is used. | L-BITE-02 |
-| `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE` | The entered forward slip does not fit the roll-gap model at the friction that matches the force: a model with one constant friction value over-estimates foil slip, and mill trials found friction varying through the bite. | L-FRIC-03 |
+| `MEASURED_SLIP_NOT_REPRODUCED_BY_CONSTANT_FRICTION_BITE` | The entered forward slip does not fit the roll-gap model at the friction that matches the force. A model with one constant friction value over-estimates foil slip. Mill trials found friction varying through the bite. | L-FRIC-03 |
 | `MEASUREMENT_SECTION_FAILED` | The shapemeter part of the page could not be worked out. | L-DATA-10 |
 | `MILL_LIMITS_CHECKED` | The passes were checked against the mill limits you entered. | L-LIM-01 |
 | `MILL_LIMIT_EXCEEDED_IN_A_PASS` | At least one pass needs more than a mill limit you entered allows. | L-LIM-01, L-LIM-02 |
@@ -1205,13 +1205,13 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `MODELLED_EXIT_TEMPERATURE_ABOVE_BATTERY_COIL_LIMIT` | The modelled strip exit temperature is above a published battery-foil coil limit. | L-COIL-07 |
 | `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` | A modelled band is narrower or weaker than a zone can show: the shapemeter would probably not show it. | L-MEAS-01 |
 | `MODEL_STEADY_THERMAL_STRIPES_PRESENT` | The roll temperature model finds steady hot stripes on the work roll. | informational |
-| `NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING` | The hardening law softens at large strain (a negative late slope), as reported for purified Al-Fe and high-purity grades beyond 80 % reduction. | L-MAT-05 |
+| `NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING` | The hardening law softens at large strain (a negative late slope). This is reported for purified Al-Fe and high-purity grades beyond 80 % reduction. | L-MAT-05 |
 | `NEXT_MEASUREMENTS_FAILED` | The list of next checks could not be built. | L-DATA-10 |
-| `NIP_AIR_FILM_FROM_PUBLISHED_FORMULA` | The air the ironing roll lets into the coil is an upper estimate from a published formula for smooth surfaces with no side leakage, not checked on aluminium foil; the page shows the coil with no air and with that air as the two limits. | L-COIL-12 |
+| `NIP_AIR_FILM_FROM_PUBLISHED_FORMULA` | The air the ironing roll lets into the coil is an upper estimate, not checked on aluminium foil. It comes from a published formula for smooth surfaces with no side leakage. The page shows the coil with no air and with that air as the two limits. | L-COIL-12 |
 | `NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE` | The coil size, ironing roll size, speed or roll load lie outside what the published nip formula was worked out for. | L-COIL-12 |
-| `NO_SLIP_ZONE_CREEP_ABOVE_ONE_PERCENT` | In the half-space model the strip creeps a little where it should move with the roll; the forward slip is less exact than usual. | L-BITE-09 |
+| `NO_SLIP_ZONE_CREEP_ABOVE_ONE_PERCENT` | In the half-space model the strip creeps a little where it should move with the roll. The forward slip is less exact than usual. | L-BITE-09 |
 | `OIL_SUPPLY_BELOW_SMOOTH_FILM` | Under at least one working nozzle less oil arrives than the film in the roll gap would carry. | L-FRIC-09 |
-| `OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON` | The oil that reaches a lane when a zone closes is taken from the spray rows you entered: the rows that stay on keep supplying it. | L-FRIC-10, L-HEAT-16 |
+| `OIL_SUPPLY_FROM_THE_ROWS_THAT_STAY_ON` | The oil that reaches a lane when a zone closes is taken from the spray rows you entered. The rows that stay on keep supplying it. | L-FRIC-10, L-HEAT-16 |
 | `OIL_SUPPLY_TEMPERATURE_ABOVE_SITE_CAP` | An oil temperature you gave reaches the site limit you gave. | L-HEAT-11 |
 | `OIL_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT` | An oil temperature you gave reaches the flash point of the oil. | L-HEAT-11 |
 | `ONE_SIDED_TENSION_DIFFERENCE_AT_ZERO_TENSION` | With zero tension the effect of tension on the roll force was taken from one side only. | L-BITE-17 |
@@ -1220,23 +1220,23 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `PASS_OUTSIDE_MODEL_RANGE_DOUBTFUL` | On at least one pass the roll-gap model is outside its range, so that pass's values are doubtful. | L-SET-02, L-BITE-13 |
 | `PEAK_PRESSURE_ABOVE_16_PLANE_STRAIN_YIELD` | The highest roll pressure is above what published foil solutions show. | L-BITE-10 |
 | `PLACEHOLDER_FRICTION_CLOSURE_NOT_FITTED` | The friction-speed law is a placeholder and not fitted. | L-FRIC-01 |
-| `POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP` | The power of this foil pass comes from a roll-gap model that overstates the slip; read it as an upper estimate. | L-LIM-03, L-BITE-03 |
-| `PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE` | This product is usually rolled on another kind of mill than one stand, or is a layered strip, which the tool does not model. | L-SET-04 |
-| `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND` | How the coil stack compresses was entered as your own law. One measured law for oily aluminium foil is published (13 µm foil, 0.4 to 3.8 MPa, one measurement) and the tool offers it; the winding result depends on which law is used. | L-COIL-09 |
+| `POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP` | The power of this foil pass comes from a roll-gap model that overstates the slip. Read it as an upper estimate. | L-LIM-03, L-BITE-03 |
+| `PRODUCT_USUALLY_ROLLED_OUTSIDE_THE_TOOL_RANGE` | This product is usually rolled on another kind of mill than one stand, or is a layered strip. The tool models neither. | L-SET-04 |
+| `RADIAL_STACK_LAW_IS_AN_INPUT_NO_ALUMINIUM_DATA_FOUND` | How the coil stack compresses was entered as your own law, and the winding result depends on which law is used. One measured law for oily aluminium foil is published, and the tool offers it. It is one measurement on 13 µm foil, from 0.4 to 3.8 MPa. | L-COIL-09 |
 | `RADIAL_STACK_LAW_OTHER_GAUGE` | The strip gauge is outside 9 to 20 µm; the published stack law was measured on 13 µm foil only. | L-COIL-09 |
 | `RADIAL_STACK_LAW_OUTSIDE_MEASURED_PRESSURES` | The coil reaches pressures outside the 0.4 to 3.8 MPa at which the published stack law was measured. | L-COIL-09 |
-| `RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE` | The coil stack follows the one published stack law for wound aluminium foil (13 µm oily foil, measured from 0.4 to 3.8 MPa): one measurement, one gauge. | L-COIL-09 |
+| `RADIAL_STACK_LAW_PUBLISHED_ONE_GAUGE` | The coil stack follows the one published stack law for wound aluminium foil: one measurement, one gauge. It was measured on 13 µm oily foil, from 0.4 to 3.8 MPa. | L-COIL-09 |
 | `RATE_SENSITIVITY_EXTRAPOLATED_BEYOND_MEASURED_RATES` | The rate sensitivity was measured far below rolling strain rates and is used beyond that range. | L-MAT-01 |
 | `RATE_TEMPERATURE_FACTOR_REJECTED` | For at least one pass the rate and temperature factor fell outside 0.2 to 5 and was not used. | L-MAT-02 |
 | `RECIPE_NOT_PROPOSED_NEEDS_INPUT` | No passes were proposed: an input the search needs is not entered. | L-RECIPE-02 |
-| `RECIPE_PROPOSED` | The tool proposed the passes from the stock gauge to the product gauge (to the gauge before doubling where the last pass is doubled) and checked them. | L-RECIPE-02, L-RECIPE-03, L-RECIPE-04, L-RECIPE-06 |
+| `RECIPE_PROPOSED` | The tool proposed the passes from the stock gauge to the product gauge and checked them. Where the last pass is doubled, they go to the gauge before doubling. | L-RECIPE-02, L-RECIPE-03, L-RECIPE-04, L-RECIPE-06 |
 | `RECIPE_RULES_CHECKED` | The coil temperature and the final gauge were checked against published limits: softening temperatures and pinhole limits of the product standards. | L-MAT-11, L-DATA-13 |
 | `REDUCED_HALF_SPACE_FOIL_MODEL` | The half-space foil model leaves out the stretching of strip and roll surface inside the contact. | L-BITE-05 |
 | `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` | The pass reduces the gauge by more than half, outside the reviewed range of the roll-gap model. | L-BITE-12 |
 | `REEL_RUNOUT_RIPPLE_COMPUTED` | The tension and gauge ripple from coil run-out were computed for the entered reels. | L-DYN-12 |
-| `REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE` | At this reel the roll gap feeds the span instead of damping it: the coil-on-span resonance is not held by the bite in this linear screen. | L-DYN-12 |
+| `REEL_SPAN_NEGATIVELY_DAMPED_BY_BITE` | At this reel the roll gap feeds the span instead of damping it. In this linear screen the bite does not hold the coil-on-span resonance. | L-DYN-12 |
 | `REEL_TENSION_BELOW_MINIMUM_IN_A_PASS` | At least one pass asks a reel for less tension than it can hold steadily. | L-LIM-01, L-LIM-02 |
-| `REGIME_CHANGE_WITHIN_FINITE_DIFFERENCE_STENCIL` | A small change of the pass moves it across the sheet / foil boundary of the roll-gap model, so its sensitivities straddle the two. | L-BITE-17 |
+| `REGIME_CHANGE_WITHIN_FINITE_DIFFERENCE_STENCIL` | A small change of the pass moves it across the sheet / foil boundary of the roll-gap model. Its sensitivities therefore straddle the two. | L-BITE-17 |
 | `RELATIVE_RIPPLE_GROWS_FROM_PASS_TO_PASS` | A gauge ripple carried from one pass to the next grows relative to the gauge. | L-DYN-13 |
 | `RIGID_BOUND_NOT_DEFINED_BUMP_REACHES_GAUGE` | One comparison level of the flatness model is not defined because the roll bump reaches the gauge. | L-SHAPE-02 |
 | `ROLL_ENTRY_TEMPERATURE_ASSUMED_COOLANT_OR_OIL` | The work-roll surface temperature entering the roll gap was taken as the coolant or oil temperature. | L-HEAT-04 |
@@ -1246,33 +1246,33 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `ROLL_KISS_ACTIVE` | In one roll stack state the work rolls touch outside the strip. | L-SHAPE-21, L-SHAPE-24 |
 | `ROLL_KISS_IN_STACK_MODEL` | In the roll stack model the work rolls touch each other outside the strip on this pass. | L-SHAPE-24, L-SHAPE-21 |
 | `ROLL_PROFILE_BANDS_DEPEND_ON_DETREND_ORDER` | The bands of the measured roll profile change with how the smooth crown is taken out. | L-GRIND-04 |
-| `ROLL_PROFILE_GRID_TOO_COARSE` | The points of the measured roll profile are too far apart to show a narrow mark; a missing band there does not mean the roll has none. | L-GRIND-03 |
+| `ROLL_PROFILE_GRID_TOO_COARSE` | The points of the measured roll profile are too far apart to show a narrow mark. A missing band there does not mean the roll has none. | L-GRIND-03 |
 | `ROLL_STACK_COMPUTED` | The bending of the rolls and their contact were worked out for the entered roll sizes, at both tension levels, beside the flatness model. | informational |
-| `ROLL_STACK_FULL_LENGTH` | The roll stack was worked out over the whole barrel length, because a tilt, a wedge of the incoming strip or a strip off the mill centre was entered. | L-SHAPE-26 |
+| `ROLL_STACK_FULL_LENGTH` | The roll stack was worked out over the whole barrel length. The reason is that a tilt, a wedge of the incoming strip or a strip off the mill centre was entered. | L-SHAPE-26 |
 | `ROLL_STACK_NOT_CONVERGED` | At least one roll stack calculation did not settle; its result is shown with its status. | L-SHAPE-22 |
 | `ROLL_STACK_OUTSIDE_LINEAR_STRIP_LAW` | The roll gap changes so much across the width that the strip law used by the roll stack is outside its range. | L-SHAPE-21 |
-| `ROLL_SURFACE_CYCLE_COMPUTED` | The roll surface temperature within one revolution was computed from the angular layout of bite and sprays you entered; it changes no other result. | L-HEAT-07 |
+| `ROLL_SURFACE_CYCLE_COMPUTED` | The roll surface temperature within one revolution was computed from the angular layout of bite and sprays you entered. It changes no other result. | L-HEAT-07 |
 | `SCREENS_SECTION_FAILED` | The simple screens (spray coverage, oil film) could not be computed. | L-DATA-10 |
-| `SENSITIVITY_STATE_FAILED` | At least one re-solved state of the sensitivity run did not finish; the settings that needed it say so and give no number. | L-SET-09 |
+| `SENSITIVITY_STATE_FAILED` | At least one re-solved state of the sensitivity run did not finish. The settings that needed it say so and give no number. | L-SET-09 |
 | `SENSITIVITY_STEP_NOT_CONVERGED` | The roll-gap sensitivities change with the step used to compute them. | L-BITE-17 |
 | `SET_UP_CHECKED` | The set-up was checked against the product's published limits, pass by pass. | L-SET-02, L-SET-03 |
 | `SET_UP_DEPENDS_ON_UNKNOWN_ESTIMATE` | On at least one pass the tool has two estimates and the limit lies between them. | L-SET-02 |
 | `SET_UP_OUTSIDE_A_LIMIT` | On at least one pass a value is outside a published or entered limit. | L-SET-02 |
 | `SHAPEMETER_DOES_NOT_COVER_STRIP` | The shapemeter zones you described do not cover the whole strip width. | L-MEAS-01 |
 | `SHAPEMETER_NEIGHBOUR_SPREADING_APPLIED` | Part of each zone reading is shared with its neighbours, as you set it. | L-MEAS-02 |
-| `SHAPEMETER_OPERATOR_APPLIED` | The page shows what each zone of the shapemeter you described would show for the modelled bands: zone averages of a model, not a forecast of the screen. | L-MEAS-01 |
+| `SHAPEMETER_OPERATOR_APPLIED` | The page shows what each zone of the shapemeter you described would show for the modelled bands. These are zone averages of a model, not a forecast of the screen. | L-MEAS-01 |
 | `SHAPEMETER_TEMPERATURE_COMPENSATED` | Your shapemeter corrects for strip temperature, so it would show the flatness without the temperature part. | L-MEAS-03 |
 | `SHAPE_INPUTS_SUPPLIED` | Strip-shape inputs were supplied from a plant model. | informational |
 | `SHEAR_CAP_ACTIVE` | Friction reached the shear strength of the metal somewhere in the contact; the model caps it there. | L-BITE-11 |
 | `SIGNATURES_SECTION_FAILED` | The mark-spacing checks could not be computed. | L-DATA-10 |
-| `SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH` | A strip span between rolls is shorter than the length over which the stress across the width settles, so the second estimate of the tension effect may not hold there. | L-SHAPE-19 |
-| `SPAN_SHORTER_THAN_WIDTH_BEAM_MODEL_INDICATIVE` | The span is shorter than the strip is wide, so the beam model of the lateral stress from the roller alignment is indicative only. | L-COIL-13 |
-| `SPAN_TENSION_STIFFENING_NOT_NEGLIGIBLE` | In the lateral stress from the roller alignment the span is long and tense enough that tension stiffening, which the beam model leaves out, is not small. | L-COIL-13 |
+| `SPAN_SHORTER_THAN_DEVELOPMENT_LENGTH` | A strip span between rolls is shorter than the length over which the stress across the width settles. The second estimate of the tension effect may therefore not hold there. | L-SHAPE-19 |
+| `SPAN_SHORTER_THAN_WIDTH_BEAM_MODEL_INDICATIVE` | The span is shorter than the strip is wide. The beam model of the lateral stress from the roller alignment is therefore indicative only. | L-COIL-13 |
+| `SPAN_TENSION_STIFFENING_NOT_NEGLIGIBLE` | The beam model of the lateral stress from the roller alignment leaves out tension stiffening. This span is long and tense enough that it is not small. | L-COIL-13 |
 | `SPEED_EFFECT_FROM_PLACEHOLDER_FRICTION_SLOPE` | The speed effect on gauge comes from a placeholder friction law that is not fitted to any mill. | L-DYN-10 |
-| `SPRAY_COEFFICIENT_BASIS_NOT_COMPARABLE` | The spray cooling value is an average around the roll; the published value is an average over the sprayed patch of one cooling zone, so the two are not comparable. | L-HEAT-03 |
-| `SPRAY_FLOW_EXPONENT_APPLIED` | The cooling of a nozzle was taken to fall less than its flow (flow to a power below one), as published for water sprays and one oil simulation. | L-HEAT-15 |
+| `SPRAY_COEFFICIENT_BASIS_NOT_COMPARABLE` | The spray cooling value is an average around the roll. The published value is an average over the sprayed patch of one cooling zone. The two are therefore not comparable. | L-HEAT-03 |
+| `SPRAY_FLOW_EXPONENT_APPLIED` | The cooling of a nozzle was taken to fall less than its flow (flow to a power below one). This is published for water sprays and one oil simulation. | L-HEAT-15 |
 | `SPRAY_LAYOUT_ENTERED` | The spray nozzles were entered by their positions or by blocks of spacing: the cooling follows the real nozzle positions. | informational |
-| `SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS` | The nozzles are not all the same distance apart: a band gap is compared with the distance between the real nozzles nearest its two ends, not with one spacing. | L-HEAT-19 |
+| `SPRAY_LAYOUT_SPACING_EVIDENCE_FROM_POSITIONS` | The nozzles are not all the same distance apart. A band gap is compared with the distance between the real nozzles nearest its two ends, not with one spacing. | L-HEAT-19 |
 | `SPRAY_ROWS_MODELLED` | The spray header was entered with several rows per roll; each row cools with its own share of the flow. | informational |
 | `STACK_CONVERGED_WITH_DAMPED_STEPS` | A roll stack calculation settled only with smaller steps. | L-SHAPE-22 |
 | `STACK_NOT_CONVERGED` | A roll stack calculation did not settle. | L-SHAPE-22 |
@@ -1281,16 +1281,16 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `STRAIN_RATE_FROM_UNDEFORMED_ARC` | The strain rate of each pass uses the contact length of the undeformed roll. | L-MAT-01 |
 | `STRIP_EDGE_SLACK_OUTSIDE_LINEAR_MODEL` | At the strip edge the model's tension falls below zero; the edge would be slack, which this model cannot describe. | L-SHAPE-27 |
 | `STRIP_EDGE_TIGHT_ABOVE_LIMIT` | In the roll stack model the strip edge is tighter than the edge tension limit you entered. | L-SHAPE-27 |
-| `STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL` | At the strip edge the model's tension reaches the flow stress of the pass; the edge would yield, which this model cannot describe. | L-SHAPE-27 |
+| `STRIP_EDGE_TIGHT_OUTSIDE_LINEAR_MODEL` | At the strip edge the model's tension reaches the flow stress of the pass. The edge would yield, which this model cannot describe. | L-SHAPE-27 |
 | `STRIP_EXIT_TEMPERATURE_AT_OR_ABOVE_OIL_FLASH_POINT` | A modelled strip exit temperature reaches the flash point of the oil you gave. | L-HEAT-11 |
 | `STRIP_EXPANSION_COEFFICIENT_FROM_MEMORY_DEFAULT` | The heat expansion of aluminium is a textbook value, not checked against your alloy. | L-SHAPE-10 |
 | `STRIP_HEAT_FRACTION_COMPUTED_FROM_INTERFACE_MODEL` | The strip's share of the roll-gap heat was computed by an interface model instead of the share you entered. | L-HEAT-04 |
 | `STRIP_MAP_FAILED` | The along-the-strip picture could not be built. | L-DATA-10 |
 | `STRIP_NOT_THERMALLY_THIN_LUMPED_MODEL_INDICATIVE` | The strip is too thick for one temperature through its thickness. | L-HEAT-04 |
-| `STRIP_SHAPE_OUTSIDE_MODEL_RANGE` | The roll would grow, or the strip would be stretched, by more than the strip-shape model covers (for example with the sprays off or nearly off): the strip shape and the parts that build on it were not assessed. | L-SHAPE-20 |
+| `STRIP_SHAPE_OUTSIDE_MODEL_RANGE` | The strip shape and the parts that build on it were not assessed. The roll would grow, or the strip would be stretched, by more than the strip-shape model covers. One example is sprays that are off or nearly off. | L-SHAPE-20 |
 | `STRIP_TEMPERATURE_CHANGES_A_BAND_STATE` | The strip temperature changes whether a band shows in the mill or after release. | L-SHAPE-10 |
 | `STRIP_TEMPERATURE_SCAN_DOES_NOT_COVER_STRIP` | The temperature scan does not reach the whole strip width; the end values are carried to the edges. | L-SHAPE-11 |
-| `STRIP_TEMPERATURE_TERM_SUPPLIED_PROFILE` | The strip temperature scan you gave is used to show flatness as measured hot and after cooling; the scan is your input, not worked out by the tool. | L-SHAPE-10 |
+| `STRIP_TEMPERATURE_TERM_SUPPLIED_PROFILE` | The strip temperature scan you gave is used to show flatness as measured hot and after cooling. The scan is your input, not worked out by the tool. | L-SHAPE-10 |
 | `STRIP_TEMPERATURE_TERM_WITHOUT_MECHANICAL_PROFILE` | There is no modelled flatness for this pass, so only the temperature part is shown. | L-SHAPE-11 |
 | `STRIP_THICKNESS_SPRING_NOT_IN_PUBLISHED_MODEL` | The half-space model lets the strip compress a little under the roll; the published model does not. It raises the roll force by a few per cent. | L-BITE-07 |
 | `SUPPLIED_BITE_SENSITIVITIES_NOT_VERIFIED` | The roll-gap values were supplied from outside and are not checked by the tool. | L-DATA-03 |
@@ -1300,21 +1300,21 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `THERMAL_SENSITIVITY_FAILED` | The heat-share sensitivity table could not be computed. | L-DATA-10 |
 | `THERMAL_SENSITIVITY_PER_PASS_FAILED` | The per-pass heat-share table could not be computed. | L-DATA-10 |
 | `THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN` | The pass is thinner than the range the sheet roll-gap model was reviewed for. | L-BITE-01 |
-| `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` | Below a 12 µm strip the roll gap of this pass comes from the second foil model (not checked against a mill), because the default foil model gave no result. | L-THIN-03 |
+| `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` | Below a 12 µm strip the roll gap of this pass comes from the second foil model, because the default foil model gave no result. The second model is not checked against a mill. | L-THIN-03 |
 | `TILT_FOR_LEVEL_STRIP_OUTSIDE_TILT_RANGE` | The tilt that would level the strip lies outside the tilt range searched. | L-SHAPE-26, L-LOOP-02 |
 | `UNSTABLE_LOOP_SETTINGS` | The entered gauge-loop settings are unstable; the loop was not simulated. | L-DYN-11 |
 | `USER_SUPPLIED_INPUTS_NOT_VERIFIED` | The values were entered by a person and have not been checked by the tool. | L-DATA-03 |
-| `WIDTH_COUPLING_KERNEL_REPORTED` | Beside the standard flatness levels, the page shows a second estimate of how much the strip tension holds a band down, from a model of how the strip is held across the width; the shortlist uses the standard level. | L-SHAPE-19 |
+| `WIDTH_COUPLING_KERNEL_REPORTED` | Beside the standard flatness levels, the page shows a second estimate of how much the strip tension holds a band down. It comes from a model of how the strip is held across the width. The shortlist uses the standard level. | L-SHAPE-19 |
 | `WIDTH_SECTION_PARTIAL_FAILURE` | Part of the across-the-width model could not be computed. | L-DATA-10 |
 | `WIDTH_SHAPE_CHAIN_NOT_ASSESSABLE_NO_BITE` | Without a roll-gap result the strip-shape part of the width model is not assessed. | L-BITE-13 |
 | `WIDTH_THERMAL_NOT_ASSESSABLE_NO_BITE_HEAT` | Without the roll-gap heat the roll temperature model could not run. | L-BITE-13 |
-| `WINDING_DISAGREES_WITH_LINEAR_RIDGE_CRITERION` | The lane-by-lane winding and the standard coil check disagree on whether a ridge stretches the strip in the coil; the shortlist uses the standard check. | L-COIL-11 |
+| `WINDING_DISAGREES_WITH_LINEAR_RIDGE_CRITERION` | The lane-by-lane winding and the standard coil check disagree on whether a ridge stretches the strip in the coil. The shortlist uses the standard check. | L-COIL-11 |
 | `WINDING_INNER_LAPS_IN_HOOP_COMPRESSION` | In the lane-by-lane winding the inner laps end in compression along their length. | L-COIL-09 |
 | `WINDING_LANE_SLACK` | In the lane-by-lane winding at least one lane is wound without tension (a long lane). | L-COIL-11 |
 | `WINDING_LANE_YIELDS` | In the lane-by-lane winding at least one lane is stretched beyond yield in the coil. | L-COIL-11 |
-| `WINDING_YIELD_VERDICT_DEPENDS_ON_ALLOCATION_POINT` | For at least one lane the lane-by-lane winding says "yields" with one numerical choice and "does not yield" with the other; that lane is not decided. | L-COIL-11 |
+| `WINDING_YIELD_VERDICT_DEPENDS_ON_ALLOCATION_POINT` | At least one lane is not decided in the lane-by-lane winding. One numerical choice says "yields" and the other says "does not yield". | L-COIL-11 |
 | `WOUND_IN_TENSION_CAPPED_AT_YIELD` | With the ironing roll the tension wound into the coil would reach the yield stress; it was capped there. The rule behind it is an upper limit, published for low nip loads. | L-COIL-12 |
 | `ZERO_OIL_SUPPLY_UNDER_BLOCKED_NOZZLE_NO_SPREADING_MODEL` | Under a fully blocked nozzle no oil arrives in this estimate; oil that spreads from the neighbours is not counted. | L-FRIC-09 |
-| `ZONE_STEP_TEST_EMULATED` | The page shows which response time a test that switches one spray zone would give on this model, with and without the strip temperature and oil film effects, beside the published 20 s; a match does not show what your mill measured. | L-LOOP-07, L-HEAT-09 |
-| `ZONE_STRUCTURE_AT_REGIME_BOUNDARY` | The pass sits between the sheet and the foil range; the half-space model used the sheet-type contact and reports the other one beside it. | L-BITE-08 |
+| `ZONE_STEP_TEST_EMULATED` | The page shows which response time a test that switches one spray zone would give on this model, beside the published 20 s. It shows it with and without the strip temperature and oil film effects. A match does not show what your mill measured. | L-LOOP-07, L-HEAT-09 |
+| `ZONE_STRUCTURE_AT_REGIME_BOUNDARY` | The pass sits between the sheet and the foil range. The half-space model used the sheet-type contact and reports the other one beside it. | L-BITE-08 |
 <!-- END GENERATED BLOCK: flag-index -->

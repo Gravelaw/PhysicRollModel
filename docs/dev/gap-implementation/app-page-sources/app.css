@@ -263,6 +263,7 @@ padding:.6rem .8rem;margin-top:.8rem}
 .flags{list-style:none;padding:0}
 .flags li{border-top:1px solid var(--line);padding:.5rem 0}
 .flags li:first-child{border-top:0}
+.flags li ul{margin:.2rem 0;padding-left:1.1rem;list-style:disc}.flags li li{border:0;padding:.05rem 0}
 .takeaway{display:flex;flex-wrap:wrap;gap:.6rem}
 /* drawer */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:30;background:var(--card);

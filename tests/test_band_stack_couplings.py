@@ -510,7 +510,7 @@ class GaugeBesideTests(unittest.TestCase):
                 self.assertNotIn(word.lower(), text, (f, word))
         self.assertEqual(FLAGS[fg.FLAG_KISS_BESIDE][0],
                          'A kiss stiffness from the roll stack is shown beside the gauge '
-                         'sensitivities; they still use the value entered or zero.')
+                         'sensitivities. They still use the value entered or zero.')
 
 
 RAW_TOKENS = re.compile(r'\b(ACTUATOR_ON|NO_AUTHORITY|NOT_ASSESSABLE|ABOVE_THRESHOLD|'

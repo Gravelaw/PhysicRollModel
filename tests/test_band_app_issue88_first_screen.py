@@ -357,7 +357,7 @@ class FirstScreen(unittest.TestCase):
 
     def test_the_summary_keeps_its_shape(self):
         """The new keys are inside existing blocks: none that the schema does not name."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 15)
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         for name, (s, _) in self.sums.items():
