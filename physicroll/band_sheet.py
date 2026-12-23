@@ -141,14 +141,17 @@ def _wording(q, way):
 
 
 def _help(q, way):
+    """The whole help: a sheet has no folds, so what the page puts behind "More about this
+    question" follows the short help (issue 88, family 9)."""
     w = bpl.SETUP_WORDS
     if way == 'setup':
         if q.id == 'route':
             return w['route_help']
         if q.id == 'product':
-            return w['product_help']
-        return (w.get('helps') or {}).get(q.id) or q.help
-    return q.help
+            return bpl.help_text(w['product_help'], w['product_help_more'])
+        if q.id in w['helps']:
+            return bpl.help_text(w['helps'][q.id], w['helps_more'][q.id])
+    return q.full_help
 
 
 def _choice_label(choices, v):
@@ -313,7 +316,7 @@ def _kind_text(q, values, which):
     the kind of fault chosen, else None."""
     for k, w, h in q.kind_words:
         if k == _kind(values):
-            return w if which == 'wording' else h
+            return w if which == 'wording' else bpl.help_text(h, q.more_of(k))
     return None
 
 

@@ -484,7 +484,7 @@ class Questions(unittest.TestCase):
                 self.assertEqual(q.step, 'see')
                 self.assertFalse(q.ask_first)
                 self.assertEqual(q.unknown, 'null')
-                self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
+                self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
                 self.assertLessEqual(len(q.help.split()), 30)
         self.assertEqual(bpl.QUESTION_BY_ID['fault_kind'].choices, bf.KINDS)
         d = bpl.QUESTION_BY_ID['fault_kind'].to_dict()

@@ -60,21 +60,21 @@ class QuestionTableTest(unittest.TestCase):
             if q.kind in ('number', 'numbers'):
                 self.assertIn(q.unit, bpl.UNITS, qid)
             for w in bpl.FORBIDDEN + FORBIDDEN_EXTRA:
-                self.assertNotIn(w, (q.wording + ' ' + q.help).lower(), qid)
+                self.assertNotIn(w, (q.wording + ' ' + q.full_help).lower(), qid)
         n = sum(len(g[3]) for g in bpl.ADDON_GROUPS)
         self.assertEqual(len(set(q for g in bpl.ADDON_GROUPS for q in g[3])), n)
 
     def test_required_drawing_values_say_where_to_look(self):
         for qid in ('rs_bearing_centres', 'rs_bending_centres'):
-            h = bpl.QUESTION_BY_ID[qid].help
+            h = bpl.QUESTION_BY_ID[qid].full_help
             self.assertIn('drawing', h)
             self.assertIn('No typical value is filled in', h)
         for qid in bpl.ADDON_QUESTIONS['mill_data_sheet']:
             self.assertIn('data sheet', bpl.QUESTION_BY_ID[qid].help, qid)
         self.assertIn('grinding sheet', bpl.QUESTION_BY_ID['rs_work_crown'].help)
         self.assertIn('spray bar drawing', bpl.QUESTION_BY_ID['spray_rows'].help)
-        self.assertIn('kgf', bpl.QUESTION_BY_ID['ml_unwind_range'].help)
-        self.assertIn('either', bpl.QUESTION_BY_ID['ml_max_roll_speed'].help)
+        self.assertIn('kgf', bpl.QUESTION_BY_ID['ml_unwind_range'].full_help)
+        self.assertIn('either', bpl.QUESTION_BY_ID['ml_max_roll_speed'].full_help)
 
     def test_unit_round_trips(self):
         for unit, shown, si in (('kn_per_chock', 250.0, 250e3), ('um_radius', 12.5, 12.5e-6),

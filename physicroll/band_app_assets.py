@@ -115,6 +115,13 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q:first-of-type{border-top:0}
 .q .w{font-weight:600;display:block;margin-bottom:.2rem}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
+/* issue 88, family 9: the rest of a help in a fold on the help's own last line */
+.helpbox{margin:.1rem 0 .4rem;font-size:.88rem;color:var(--soft);overflow-wrap:anywhere}
+.helpbox>.help,.qmore,.qmore>summary{display:inline}
+.qmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.qmore>summary::before{content:"\25B8\00A0"}.qmore[open]>summary::before{content:"\25BE\00A0"}
+.qmore>p{margin:.3rem 0 0;max-width:var(--measure)}
+@media (max-width:860px){.qmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
 #bp-err:empty{display:none}
@@ -2182,6 +2189,21 @@ APP_JS = r''''use strict';
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
   function qHelp(q) { var kw = kindWords(q); if (kw) { return kw.help; } var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  // issue 88, family 9: the rest of a help (why it matters, what the tool does without the value,
+  // published figures), in the fold directly under the help it belongs to
+  function qMore(q) {
+    var kw = kindWords(q), w = M.setup_words;
+    if (kw) { return kw.help_more || ''; }
+    if (isSetup() && q.id === 'product') { return w.product_help_more || ''; }
+    if (isSetup() && w.helps && w.helps[q.id]) { return (w.helps_more || {})[q.id] || ''; }
+    return q.help_more || '';
+  }
+  // the help of a question as it is drawn: "text" and "more" are given where the form has its own
+  function helpHtml(q, prefix, text, more) {
+    var key = 'help_' + prefix + '_' + q.id;
+    return '<div class="helpbox"><p class="help" id="' + prefix + '-h-' + q.id + '">' + esc(text) + '</p>' +
+      (more ? ' <details class="qmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this question<span class="sr">: ' + esc(qWord(q)) + '</span></summary><p>' + esc(more) + '</p></details>' : '') + '</div>';
+  }
   function qWord(q) {
     if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
     var kw = kindWords(q); if (kw) { return kw.wording; }
@@ -2726,7 +2748,7 @@ APP_JS = r''''use strict';
     if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
     return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
       '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
+      (ctx.help && ctx.help[q.id] ? helpHtml(q, ctx.prefix, ctx.help[q.id](), '') : helpHtml(q, ctx.prefix, qHelp(q), qMore(q))) +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
       widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
@@ -3520,7 +3542,7 @@ APP_JS = r''''use strict';
     var help = isSetup() ? M.setup_words.product_help : q.help;
     var need = isSetup() && !v ? '<span class="need' + (quietErr('product') ? ' quiet' : '') + '">needed</span>' : '';
     var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(qWord(q)) + need + '</label>' +
-      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
+      helpHtml(q, 'f', help, qMore(q)) + '<div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
       esc(S.prodFilter || '') + '" aria-controls="f-in-product"></div><div class="numrow" style="margin-top:.4rem"><select id="f-in-product" data-select="product"><option value="null">Not chosen</option>';
     var filt = (S.prodFilter || '').toLowerCase();
     M.products.forEach(function (g) {
@@ -5567,7 +5589,7 @@ APP_JS = r''''use strict';
     var q = Q.recipe_mode;
     if (!q) { return ''; }
     var h = '<div class="q recipe-choice" id="f-q-recipe_mode" data-q="recipe_mode"><p class="w" id="f-l-recipe_mode">' + esc(qWord(q)) + '</p>' +
-      '<p class="help" id="f-h-recipe_mode">' + esc(qHelp(q)) + '</p>' + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
+      helpHtml(q, 'f', qHelp(q), qMore(q)) + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
       '<div class="err" role="alert">' + esc(shownErr('recipe_mode')) + '</div></div>';
     if (!isPropose()) { return h; }
     h += '<div class="recipe-in">';

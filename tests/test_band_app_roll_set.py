@@ -94,7 +94,7 @@ class CountsTest(unittest.TestCase):
         self.assertEqual((q.step, q.group, q.unit, q.unknown, q.ask_first, q.kind),
                          ('mill', 'Rolls and stand', 'mm', 'null', False, 'number'))
         self.assertEqual(q.wording, "The other backup roll's diameter, if the two differ")
-        self.assertEqual(q.help, 'From the roll shop record. Marks once per turn of a backup '
+        self.assertEqual(q.full_help, 'From the roll shop record. Marks once per turn of a backup '
                                  'roll fit one roll only: with both diameters the tool tests '
                                  'each.')
         ids = [x.id for x in bpl.QUESTIONS]
@@ -107,7 +107,7 @@ class CountsTest(unittest.TestCase):
         heads = [h for h, _ in bpl.ADDON_SUBHEADINGS['roll_drawings']]
         self.assertIn('The grinding card: how the rolls in the mill today are ground', heads)
         self.assertNotIn('How the rolls are ground', heads)
-        h = bpl.QUESTION_BY_ID['rs_work_camber'].help
+        h = bpl.QUESTION_BY_ID['rs_work_camber'].full_help
         self.assertIn('the result says so', h)
         self.assertIn('A published crown for foil work rolls is 40 to 90 µm, basis not stated '
                       '(it is shown beside the result as a reference, never filled in).', h)

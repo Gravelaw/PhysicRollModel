@@ -113,7 +113,7 @@ class Counts(unittest.TestCase):
     def test_short_help_texts(self):
         for qid in NEW_IDS:
             q = bpl.QUESTION_BY_ID[qid]
-            n = len(re.findall(r'[.!?](\s|$)', q.help))
+            n = len(re.findall(r'[.!?](\s|$)', q.full_help))
             self.assertLessEqual(n, 2, qid)
         for f in bpl.QUESTION_BY_ID['idle_rolls'].fields:
             self.assertLessEqual(len(f.hint.split()), 40)
