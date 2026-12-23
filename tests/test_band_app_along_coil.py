@@ -491,7 +491,7 @@ class PageTest(unittest.TestCase):
         self.assertIn('return h + oosHtml(v) + \'</section>\';', card)
         oos = js[js.index('function oosHtml(v)'):]
         self.assertNotIn('<details', oos[:oos.index('</div>')])
-        self.assertIn('How to read this: ', card)
+        self.assertIn('howTo(v.how_to_read.timeline, ', card)
         self.assertIn("SC_MARK.computed = ", js)
         self.assertIn('data-goto="', js[js.index('function needsHtml('):])
         self.assertIn('.actab td::before{content:attr(data-label)', assets.APP_CSS)

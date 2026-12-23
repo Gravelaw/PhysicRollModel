@@ -334,7 +334,7 @@
         document.body.appendChild(a); a.click(); a.remove();
       }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); }).catch(pageFailed);
     }
-    else if (d.print) { window.print(); }
+    else if (d.print) { printOnePage(d.print); }
     else if (d.drawer !== undefined) {
       if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
@@ -432,6 +432,23 @@
     S.focusSel = '[data-prov="' + id + '"]'; render();
     announce(qWord(Q[id]) + ': back to the typical value');
   }
+  // issue 88: the one-page summary is the first page of the run's report, printed alone; what the
+  // browser's own print command prints stays the whole page. A report without that page (made by
+  // an earlier version, or not made) prints the page as it is.
+  function printOnePage(id) {
+    apiBlob('/api/runs/' + id + '/report.html').then(function (b) { return b.text(); }).catch(function () { return ''; }).then(function (t) {
+      var doc = new DOMParser().parseFromString(t, 'text/html'), page = doc.querySelector('.repfront'), css = doc.getElementById('front-css');
+      onePageGone();
+      if (page && css) {
+        var box = document.createElement('div');
+        box.id = 'onepage'; box.className = 'onepage';
+        [css, doc.querySelector('h1'), page].forEach(function (n) { box.appendChild(document.importNode(n, true)); });
+        document.body.appendChild(box); document.body.classList.add('print-one');
+      }
+      window.print();
+    }).catch(pageFailed);
+  }
+  function onePageGone() { var x = document.getElementById('onepage'); if (x) { x.remove(); } document.body.classList.remove('print-one'); }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -1071,8 +1088,9 @@
     if (!a) { return; }
     e.preventDefault(); app.focus();
   });
-  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open]),.srow .rdet:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
+  window.addEventListener('afterprint', onePageGone);
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }

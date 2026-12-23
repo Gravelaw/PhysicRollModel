@@ -8,10 +8,17 @@ version = "0.4.0rc1"
 description = "Synthetic offline cold rolling demonstrator"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
+authors = [{name = "Akshay Jain / Gravelaw"}]
 dependencies = []
+
+[project.urls]
+Source = "https://github.com/Gravelaw/PhysicRollModel"
 
 [tool.setuptools]
 packages = ["physicroll"]
+# both go into the wheel's .dist-info. Here and not under [project]: setuptools before 77 does
+# not know the key there, and later ones refuse it beside the licence table above
+license-files = ["LICENSE", "NOTICE"]
 
 [tool.setuptools.package-data]
 physicroll = [

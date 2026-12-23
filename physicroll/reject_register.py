@@ -62,7 +62,9 @@ ROW_STATUSES = (
     'NO_MODEL', 'SET_BEFORE_OR_AFTER_ROLLING', 'ARISES_IN_DOUBLED_PASS_NOT_MODELLED',
     'NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED', 'LIMIT_NOT_ENTERED', 'CASE_PASS_ONLY',
     'NOT_ASSESSABLE', 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
-    'DEPENDS_ON_THE_FRICTION_RANGE')
+    'DEPENDS_ON_THE_FRICTION_RANGE',
+    # owner's decision of 2026-12-22 (issue 88): a row whose limit does not apply is not compared
+    'NO_COMPARISON_OTHER_ALLOY', 'NO_COMPARISON_NEEDS_TENSILE_STRENGTH', 'FORWARD_SLIP_NOT_USED')
 STATUS_SENTENCES = {
     'DEPENDS_ON_THE_FRICTION_RANGE': 'The friction of this pass was backed out of the roll '
                                      'force you logged, and the work rolls touch outside the '
@@ -105,7 +107,19 @@ STATUS_SENTENCES = {
     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'The size of the disturbance behind this value is not '
                                      'published in the tool\'s sources; enter your own to have '
                                      'it assessed.',
+    'NO_COMPARISON_OTHER_ALLOY': 'The published limit is for another kind of alloy than the one '
+                                 'entered, so the two are shown side by side and not compared.',
+    'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'The limit is a tensile strength and none was '
+                                            'entered; the flow stress of the pass is shown '
+                                            'beside it for information and is not compared.',
+    'FORWARD_SLIP_NOT_USED': 'The foil roll-gap model gives a larger forward slip than mill '
+                             'trials found, so the slip is shown and not used to judge '
+                             'skidding.',
 }
+# the statuses of a class whose limit applies only on its own basis, beside its treatment's
+CLASS_STATUSES = {'herringbone': ('NO_COMPARISON_OTHER_ALLOY',),
+                  'strength_elongation': ('NO_COMPARISON_NEEDS_TENSILE_STRENGTH',),
+                  'skidding': ('FORWARD_SLIP_NOT_USED',)}
 TREATMENT_SENTENCES = {
     'EXIST_EVERY': 'The tool computes a value for every pass of the route.',
     'EXIST_CASE': ('The engine computes a value for the pass under study; the set-up check '
@@ -560,6 +574,7 @@ def statuses_allowed(cls, treatment, doubled):
             out.append('CASE_PASS_ONLY')
         if cls.id in GAUGE_BUDGET_IDS:
             out.append('NOT_ASSESSED_NEEDS_YOUR_VALUE')
+        out += CLASS_STATUSES.get(cls.id, ())
     if doubled == 'not_known' and treatment in _PER_PASS + ('RULE_LIMIT', 'DOUBLED'):
         out.append('NOT_KNOWN_WHETHER_LAST_PASS_IS_DOUBLED')
     if 'WITHIN_LIMIT' in out and treatment in _PER_PASS:

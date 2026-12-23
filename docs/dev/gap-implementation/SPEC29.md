@@ -1781,3 +1781,22 @@ Found by the first run of the whole suite on Windows (pull request 87).
 - **Lesson.** A value from an iterated solve is stored at the digits the iteration reproduces,
   not at the sixteen a float prints. The whole suite runs on Windows only in a pull request, so
   a brief that adds a stored value from a new model opens one early.
+
+### A7 — Three set-up rows compared only where their limit applies, and the fifth recorded exception (2026-12-23)
+
+Owner's decision of 2026-12-22 (issue 88).
+
+- **What was built.** Three statuses in `reject_register.ROW_STATUSES`:
+  `NO_COMPARISON_OTHER_ALLOY` (herringbone, `band_signatures.hard_al_mg`),
+  `NO_COMPARISON_NEEDS_TENSILE_STRENGTH` (strength; the optional input
+  `setup_check.measured_strength`) and `FORWARD_SLIP_NOT_USED` (skidding; `foil_bite.LARGE_SLIP`).
+  A row with one of them keeps its value and its limit, has no margin, heads no pass and is not
+  counted as outside a limit.
+- **The fifth recorded exception to "additive only".** In the five set-up worked examples the
+  status, sentence and margins of these three rows change, and with them what is formed from
+  them: the status counts, the closest row of a pass, the windows and moves that named one of them.
+  No value and no limit of a row changes. `recorded_exceptions.json` beside `verify_additive.py` names each
+  changed place with the digest of its value before and after; the check accepts these and
+  nothing else (`tests/test_verify_additive.py`).
+- **Not changed.** The recipe search still marks a pass above 40 % reduction (its marking tier
+  `herringbone_band`), whatever the alloy.

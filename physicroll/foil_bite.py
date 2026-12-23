@@ -147,7 +147,8 @@ BASIS = {
 }
 
 # X20 [SPEC17]: the cause of large forward slip, worded once and used everywhere.
-LARGE_SLIP_FLAG = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'   # threshold 0.15
+LARGE_SLIP_FLAG = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'
+LARGE_SLIP = 0.15               # above it the flag is set
 LARGE_SLIP_EXPLANATION = (
     'Large forward slip is what a constant Coulomb friction model with a no-slip zone gives. One '
     'published model computes 5 % to 45 % on a 50 -> 25 um pass and describes such values as '
@@ -638,7 +639,7 @@ def solve_mattress_bite(entry_thickness_m, exit_thickness_m, width_m, work_roll_
         flags.append('THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN')
     if force_change > 1e-4 or slip_change > 1e-6:
         flags.append('GRID_REFINEMENT_NOT_MET')
-    if core['forward_slip_fraction'] > 0.15:
+    if core['forward_slip_fraction'] > LARGE_SLIP:
         flags.append(LARGE_SLIP_FLAG)
     if h1 < 2 * core['limiting_thickness_m']:
         flags.append('NEAR_MATTRESS_LIMITING_THICKNESS')
@@ -816,7 +817,7 @@ def derive_bite_response_mattress(bite_pass, *, roll_youngs_modulus_pa=210e9,
     if abs(fine['force_per_width_n_m'] - nominal['force_per_width_n_m']) > \
             1e-4 * abs(fine['force_per_width_n_m']):
         flags.append('GRID_REFINEMENT_NOT_MET')
-    if nominal['forward_slip_fraction'] > 0.15:
+    if nominal['forward_slip_fraction'] > LARGE_SLIP:
         flags.append(LARGE_SLIP_FLAG)
     ratio = nominal['contact_length_m'] ** 2 / (p.work_roll_radius_m * (h0 - h1))
     if ratio < 1:

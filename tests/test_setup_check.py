@@ -526,7 +526,7 @@ class ReportTests(unittest.TestCase):
                'route_rows': rows, 'status_counts': {'WITHIN_LIMIT': 1},
                'limitations': ['A limitation.']}
         html = brep._setup_check_block({'setup_check': sec})
-        self.assertIn('Set-up check: what the product is rejected on', html)
+        self.assertIn('Set-up check: the closest limits', html)
         for st in rr.ROW_STATUSES:
             self.assertIn(brep.SETUP_STATUS_WORDS[st], html)
         for r in rows:
@@ -540,7 +540,7 @@ class ReportTests(unittest.TestCase):
 
     def test_fixture_report_has_the_block(self):
         html = brep.render_band_report(full())
-        self.assertIn('Set-up check: what the product is rejected on', html)
+        self.assertIn('Set-up check: the closest limits', html)
         self.assertNotIn('Set-up check', brep.render_band_report(R[(False, 'diagnosis')]))
 
 
@@ -563,7 +563,7 @@ class CommittedArtifactTests(unittest.TestCase):
         self.assertEqual([x.split()[0] for x in s['route']['left_out']], ['ALT1', 'ALT2'])
         self.assertEqual(s['route']['case_pass_label'].split()[0], 'F2')
         html = (ART / 'setup-check-demo.report.html').read_text(encoding='utf-8')
-        self.assertIn('Set-up check: what the product is rejected on', html)
+        self.assertIn('Set-up check: the closest limits', html)
         # SPEC24 package 9: a pass's weakest-margin sentence is replaced by the one-line summary
         # at the top of the part; every other sentence is on the page with the roll model's
         # estimates under their plain names (A7)

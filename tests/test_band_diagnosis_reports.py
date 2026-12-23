@@ -69,10 +69,12 @@ class BandDiagnosisReportTests(PlantedCasesBase):
         r = copy.deepcopy(self.chatter)
         r['case_name'] = '<script>alert(1)</script>'
         html = render_band_report(r)
-        for heading in ('What the model predicts on the strip', 'Chatter stability',
-                        'Pass-schedule sweep', 'Frequency', 'Forced response',
-                        'Levers', 'Hypotheses', 'Limitations and sources',
-                        'Next measurements'):
+        for heading in ('What the model predicts on the strip',
+                        'Chatter: the speed where vibration starts to grow',
+                        'The chatter check for every pass of the route', 'Vibration sources',
+                        'How much roll run-out', 'What moves the chatter speed, and other checks',
+                        'Every cause, with its evidence', 'Limitations and sources',
+                        'What to check next'):
             self.assertIn(heading, html)
         self.assertNotIn('<script>', html)
         self.assertIn('&lt;script&gt;', html)
@@ -81,20 +83,26 @@ class BandDiagnosisReportTests(PlantedCasesBase):
         self.assertEqual(html, render_band_report(r))
         for res in (self.failed, self.nozzle, self.empty):
             out = render_band_report(res)
-            self.assertIn('Hypotheses', out)
+            self.assertIn('Every cause, with its evidence', out)
             self.assertIsNone(re.search(r'\b(nan|inf|infinity)\b', out, re.IGNORECASE))
 
     def test_report_v1_structure_unchanged_by_phase2(self):
         """A v1 result keeps the phase-1 page: same h2 headings, no phase-2 section."""
-        v1 = ['Leading hypotheses', 'Next measurements', 'What the model predicts on the strip',
-              'Chatter stability', 'Pass-schedule sweep', 'Frequency-speed map',
-              'Forced response and time trace', 'Levers', 'Hypotheses',
-              'Limitations and sources']
+        # issue 88: the first page, the causes and what to check, then the appendices
+        v1 = ['The result', 'Check first', 'What this is, and what it is not',
+              'What was entered', 'Key to the source codes',
+              'The causes that fit best', 'What to check next', 'What was entered, in full',
+              'Every cause, with its evidence', 'What the model predicts on the strip',
+              'Chatter: the speed where vibration starts to grow',
+              'The chatter check for every pass of the route', 'Vibration sources against speed',
+              'How much roll run-out shows on the strip',
+              'What moves the chatter speed, and other checks', 'Limitations and sources',
+              'About this report', 'Key to the source codes, in full']
         for res in (self.chatter, self.bearing, self.nozzle):
             self.assertEqual(res['case_schema'], 'physicroll.band_case.v1')
             html = render_band_report(res)
             self.assertEqual(re.findall(r'<h2[^>]*>([^<]*)</h2>', html), v1)
-            for absent in ('Which family of causes', 'Across the width', 'Short-lived bands',
+            for absent in ('Along or across the strip', 'Across the width', 'Short-lived bands',
                            'Why thin gauge is worse', 'Process:', 'Gauge control, drive',
                            '<th scope="col">family</th>'):
                 self.assertNotIn(absent, html)

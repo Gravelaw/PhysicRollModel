@@ -119,11 +119,11 @@
       var c = p.charts, pre = many ? p.short + ': ' : '', grp = 'along-' + pi;
       var described = function (e) { return !!(e && e.chart_id && e.series); };
       if (c.timeline) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' +
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3>' + howTo(v.how_to_read.timeline, (v.how_to_read_points || {}).timeline, 'timeline' + pi, pre + v.chart_titles.timeline) +
           (described(c.timeline) ? ecAlong(c.timeline, 'timeline', grp) : ecNoChart());
       }
       if (c.crown.length) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(function (e) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3>' + howTo(v.how_to_read.crown, (v.how_to_read_points || {}).crown, 'crown' + pi, pre + v.chart_titles.crown) + c.crown.map(function (e) {
           if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
           if (!described(e)) { return ecNoChart(); }
           return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'crown', grp) +
@@ -131,7 +131,7 @@
         }).join('');
       }
       if (c.tail.length) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(function (e) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3>' + howTo(v.how_to_read.tail, (v.how_to_read_points || {}).tail, 'tail' + pi, pre + v.chart_titles.tail) + c.tail.map(function (e) {
           if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
           if (!described(e)) { return ecNoChart(); }
           return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'tail', null) + '</div>';

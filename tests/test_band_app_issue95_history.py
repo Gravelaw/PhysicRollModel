@@ -329,7 +329,7 @@ class Summary(unittest.TestCase):
     def test_the_block(self):
         r = with_history(causes_artifacts()['battery-foil-demo'])
         s = bpl.plain_summary(r)
-        self.assertEqual(s['schema_revision'], 10)        # rank 2 of issue 95: 10 (was 9)
+        self.assertEqual(s['schema_revision'], 12)        # rank 2 of issue 95: 10 (was 9)
         v = s['history_view']
         self.assertEqual(v['title'], 'What changed before it started')
         self.assertIn('published cases', v['lead'])
@@ -366,7 +366,7 @@ class Summary(unittest.TestCase):
     def test_schema(self):
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 10)  # rank 2 of issue 95: 10 (was 9)
+        self.assertEqual(schema['x-schema-revision'], 12)  # rank 2 of issue 95: 10 (was 9)
         self.assertIn('history_view', schema['properties'])
         self.assertIn('Revision 9 (issue 95)', schema['description'])
         try:
@@ -390,7 +390,9 @@ class Report(unittest.TestCase):
         self.assertIn(bh.RULE_BY_ID['oil_filter_changed'].check, h1)
         self.assertEqual(h1.count(bh.RULE_BY_ID['oil_filter_changed'].check), 2)  # list, block
         h2 = brep.render_band_report(with_history(r, {'changes_before_start': [bh.NOTHING]}))
-        self.assertEqual(h2, h0)
+        # issue 88: "nothing changed" is an answer, listed with what was entered; no block
+        self.assertNotIn('<h2>What changed before it started</h2>', h2)
+        self.assertIn('What changed before it started: <strong>', h2)
 
 
 class Sheet(unittest.TestCase):
@@ -431,7 +433,7 @@ class Sheet(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_page_parts(self):
         js = assets.APP_JS
-        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 10};", js)   # rank 2
+        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 12};", js)   # rank 2
         self.assertIn("if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }", js)
         self.assertIn('function historyCard(v)', js)
         self.assertIn("var TICK_ALONE = '" + bh.NOTHING + "';", js)

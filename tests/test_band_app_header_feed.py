@@ -409,14 +409,14 @@ class ResultLine(unittest.TestCase):
         _, s = fixture('one-sided-header')
         # revision 8 here; issue 95 raised it to 9 (what changed before it started), its rank 2
         # to 10 (holes and edge faults)
-        self.assertEqual(bpl.SCHEMA_REVISION, 10)
-        self.assertEqual(s['schema_revision'], 10)
-        self.assertIn("'physicroll.band_plain.v1': 10", assets.APP_JS)
+        self.assertEqual(bpl.SCHEMA_REVISION, 12)
+        self.assertEqual(s['schema_revision'], 12)
+        self.assertIn("'physicroll.band_plain.v1': 12", assets.APP_JS)
         self.assertIn('function oneSidedHtml(v, p)', assets.APP_JS)
         self.assertIn('function offCentreTag(r)', assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 10)                # issue 95: 9; rank 2: 10
+        self.assertEqual(schema['x-schema-revision'], 12)                # issue 95: 9; rank 2: 10
         self.assertIn('Revision 8 (SPEC30 package 12)', schema['description'])
         check = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                             / 'band-app-check-v1.schema.json').read_text(encoding='utf-8'))

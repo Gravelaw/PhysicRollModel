@@ -38,8 +38,9 @@ def demo():
 
 
 def part(html):
-    a = html.index('<section class="sc">')
-    return html[a:html.index('</section>', a)]
+    """The set-up part whole: what stands before the appendices, then what stands in them
+    (issue 88)."""
+    return ''.join(re.findall(r'<section class="sc">.*?</section>', html, re.S))
 
 
 class _Text(HTMLParser):
@@ -180,10 +181,19 @@ class DemoPartTests(unittest.TestCase):
         f2 = {x['class_id']: x for x in sc['passes'][-1]['rows']}
         cond = brep._sc_condition(f2['thickness'], sc, sc['passes'][-1]['label'])
         self.assertTrue(cond.startswith('at a held screw position, no gauge control credited'))
-        self.assertEqual(brep._sc_margin(f2['herringbone']), 'none: at the limit')
+        # issue 88: these rows of the demo are not compared, so the margin words are read from
+        # rows judged here with the demo's own values
+        from physicroll import setup_check
+        def judged(row, kind):
+            return dict(row, **setup_check.judge([{'name': '', 'value': row['value'],
+                                                   'limit': row['limit']}], kind))
+        self.assertEqual([brep._sc_margin(f2[c]) for c in ('herringbone', 'skidding')], ['', ''])
+        self.assertEqual(brep._sc_margin(judged(f2['herringbone'], 'maximum')),
+                         'none: at the limit')
         s3 = {x['class_id']: x for x in sc['passes'][2]['rows']}
-        self.assertIn('percentage points', brep._sc_margin(s3['herringbone']))
-        self.assertEqual(brep._sc_margin(f2['skidding']), 'room 30.3 percentage points')
+        self.assertIn('percentage points', brep._sc_margin(judged(s3['herringbone'], 'maximum')))
+        self.assertEqual(brep._sc_margin(judged(f2['skidding'], 'minimum')),
+                         'room 30.3 percentage points')
         cell = brep._sc_limit_cell(f2['mill_force'])
         self.assertEqual(re.sub('<[^>]+>', '', cell).count('entered'), 1)
 
@@ -387,7 +397,7 @@ class SetupPathReportTest(unittest.TestCase):
         html = brep.render_band_report(r)
         self.assertIn(brep.SETUP_PATH_LEFT_OUT, html)
         self.assertLess(html.index(brep.SETUP_PATH_LEFT_OUT), html.index('<section class="sc">'))
-        for left_out in ('Leading hypotheses', 'Next measurements', 'Forced response'):
+        for left_out in ('The causes that fit best', 'What to check next', 'How much roll run-out'):
             self.assertNotIn(left_out, html)
         top = html[:html.index('<section class="sc">')]
         txt = texts(top[top.index('<body>'):])[0] + ' ' + texts(part(html))[0]

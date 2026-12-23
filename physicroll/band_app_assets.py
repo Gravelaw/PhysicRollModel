@@ -1,10 +1,13 @@
 """Page assets of the band app (HTML, CSS and JavaScript as string constants).
 
 Kept as Python strings so that they ship in a wheel without changing ``pyproject.toml``'s
-package data (which lists JSON and CSV resources only). No external URL, no web font, no
-inline script: the page loads ``/app.js`` and ``/app.css`` from the app itself.
+package data (which lists JSON and CSV resources only). Nothing is loaded from outside, no web
+font, no inline script: the page loads ``/app.js`` and ``/app.css`` from the app itself. The one
+address in the page is the text of its ``generator`` line (where the software comes from).
 """
 from html import escape
+
+from .app_name import APP_NAME, AUTHOR, ORIGIN, ORIGIN_MARK
 
 PAGE_TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -12,6 +15,8 @@ PAGE_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="band-app-token" content="{token}">
+<meta name="author" content="{author}">
+<meta name="generator" content="{generator}">
 <title>PhysicRoll</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/vendor/echarts.min.js" defer></script>
@@ -27,7 +32,9 @@ PAGE_TEMPLATE = """<!doctype html>
 
 
 def page_html(token):
-    return PAGE_TEMPLATE.format(token=escape(token, quote=True))
+    return PAGE_TEMPLATE.format(
+        token=escape(token, quote=True), author=escape(AUTHOR, quote=True),
+        generator=escape(f'{APP_NAME} {ORIGIN} {ORIGIN_MARK}', quote=True))
 
 
 APP_CSS = r''':root{--ink:#14202B;--paper:#F3F4F1;--panel:#E4E8E3;--line:#C9D0CA;--soft:#47545F;
@@ -75,6 +82,13 @@ text-decoration:underline}
 margin:0 0 16px}
 .card>h2{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
 .howto{color:var(--soft);font-size:.92rem;margin:-.2rem 0 .8rem}
+/* its fold opens from the end of the line, the list below it */
+.howbox{margin:-.2rem 0 .8rem;font-size:.92rem}
+.howbox>.howto,.howmore,.howmore>summary{display:inline}
+.howbox>.howto~.howmore>summary{font-weight:400}.howmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.howmore>summary::before{content:"\25B8\00A0"}.howmore[open]>summary::before{content:"\25BE\00A0"}
+.howmore>ul{margin:.3rem 0 0}
+@media (max-width:860px){.howmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .screening-note{font-size:.88rem;color:var(--soft);border-left:3px solid var(--orange);
 padding:.1rem .6rem;margin:.4rem 0 .8rem}
 /* progress */
@@ -340,7 +354,7 @@ svg .spray{opacity:.11}
 .evid .vw{font-weight:700}.evid .vw.ok{color:var(--green)}.evid .vw.no{color:var(--red)}
 .evsub{margin:.2rem 0 0;padding-left:1.1rem}.evsub li{border:0;padding:.05rem 0}
 @page{size:A4;margin:11mm}
-@media print{body{font-size:9.5pt;line-height:1.35}.pr-hide,.howto,.profile details,.trust .meter+p{display:none!important}
+@media print{body{font-size:9.5pt;line-height:1.35}.pr-hide,.howto,.howbox,.rowscav,.profile details,.trust .meter+p{display:none!important}
 .card{padding:6px 8px;margin-bottom:6px}.card h2{font-size:11pt;margin-bottom:2px}
 .headline .text{font-size:12pt}.statusline{padding:2px 6px;margin-top:4px}
 .bar{padding:1px 2px;grid-template-columns:30px minmax(0,13rem) minmax(0,1fr) 2.2rem}
@@ -502,17 +516,17 @@ background:var(--card);padding:.35rem .6rem;min-width:4.6rem;min-height:44px}
 .ptab .pt{font-weight:700}.ptab .pc{display:flex;flex-wrap:wrap;gap:2px}.ptab .cnt{font-size:.72rem;margin:0;padding:0 .25rem}
 .passbody .pname{margin:.2rem 0 .3rem}
 .setup-card .takeaway-line{font-size:1.02rem}
-.scalehead{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
+.scalehead{display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
 .scalehead .scl{display:flex;justify-content:space-between;width:200px}
 .grp{margin:.9rem 0 .2rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
 .srows{list-style:none;padding:0;margin:0}
-.srow{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:.2rem 12px;align-items:center;
-border-top:1px solid var(--line);padding:.45rem 0}
-.srow .s1 .nm{font-weight:600}.srow .s1 .st{margin-bottom:.1rem}
+.srow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:.2rem 12px;align-items:center;
+border-top:1px solid var(--line);padding:.15rem 0}
+.srow .s1 .nm{font-weight:600}
 .srow .s2{display:block;outline-offset:2px}.srow .s3{font-size:.9rem}
-.srow .s3 .vl,.srow .s3 .lm{font-weight:600}.srow .s3 .mg{display:block}
+.srow .s3 .vl,.srow .s3 .lm{font-weight:600}
 .srow .rdet{grid-column:1/-1;margin:0}.srow .rdet>summary{font-size:.8rem;color:var(--blue);cursor:pointer}
-.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}
+.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}.srow .rfull p{margin:.1rem 0}
 .mbar2{width:200px;height:20px;display:block}
 .mbar2 .trk{fill:var(--track)}.mbar2 .lim{stroke:var(--now);stroke-width:1.5}
 .mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}
@@ -562,7 +576,8 @@ border-top:1px solid var(--line);padding:.45rem 0}
 .ptab{min-width:0;padding:.3rem .3rem;align-items:center}.ptab .pc{justify-content:center}
 .ptab .cnt{font-size:.68rem;padding:0 .15rem;gap:.15em}
 }
-@media print{.setup-result .rdet,.setup-result details.more{display:none}}
+@media print{.setup-result .fric .rdet,.setup-result details.more{display:none}
+.srow .rdet>:not(.rfull,.thin,.ends2,.noise){display:none}}
 .setup-targets>summary .g-state{font-weight:400;font-size:.9rem}
 /* SPEC24 package 10 review: a heading focused by script shows no ring (keyboard focus on the
    cards stays visible); the phone step names; the route control on one line; a list question on
@@ -651,7 +666,9 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .routeedit input{min-width:0}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
-@media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* the fold's title sits at the end of the row's line and stays there; its text opens below */
+@media screen and (min-width:861px){.srow .rdet>summary{position:absolute;top:.4rem;right:0;white-space:nowrap}
+.srow .rdet:not([open]){position:absolute;right:0;top:0}}
 /* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
    sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
    sentences and their folds; print opens the notes */
@@ -1213,7 +1230,7 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .appfoot{max-width:var(--col)}
 /* running text: a readable line, never the whole column */
 .wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
-.acdet>summary .act,.evid,.flags{max-width:var(--measure)}
+.acdet>summary .act,.evid,.flags,.howbox{max-width:var(--measure)}
 .wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
 /* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
 .inputgrid{grid-template-columns:minmax(0,1fr) clamp(300px,calc(300px + (100vw - 1366px) * .12),380px)}
@@ -1541,6 +1558,10 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 .m3dpair .faultrows .basis{display:inline-block}
 @media print{.faultrows .rowmore:not([open]){display:none}}
 @media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}
+/* issue 88: the one-page summary, the first page of the report printed alone */
+.onepage{display:none}
+@media print{body.print-one>:not(.onepage){display:none!important}body.print-one>.onepage{display:block}
+.onepage h1{font-size:14pt;margin:0 0 2pt}.onepage .repfront{break-after:auto}}
 '''
 
 APP_JS = r''''use strict';
@@ -1664,6 +1685,17 @@ APP_JS = r''''use strict';
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
+  // issue 88, family 4: how to read a card, a table or a chart: one short text and, where it has
+  // more to say, every point in the fold behind it. "key" keeps the fold open over a redraw,
+  // "about" says to a screen reader what it reads. A summary stored before revision 12 has no
+  // points: its one long text stands as it was.
+  function howTo(text, points, key, about) {
+    var p = '<p class="howto">' + esc(text) + '</p>';
+    if (!points || !points.length) { return p; }
+    key = 'how_' + key;
+    return '<div class="howbox">' + p + ' <details class="howmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>How to read this<span class="sr">: ' + esc(about) + '</span></summary><ul class="small">' +
+      points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></div>';
+  }
 
   // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
   // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
@@ -1673,7 +1705,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 10};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 12};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -3545,7 +3577,7 @@ APP_JS = r''''use strict';
     if (p.generated_by_model && !(S.banner && S.bannerSpot === 'mill')) { h += '<p class="banner">Worked example: its observations were generated by the model, not seen on a plant.</p>'; }
     if (p.kind === 'run') { h += '<p class="banner" role="status"><strong>Starting point: ' + esc(p.label) + '.</strong> Values you do not change stay as they were in that run.</p>'; }
     h += '<div class="q" data-q="own_mill"><label class="chip"><input type="checkbox" id="ownmill"' + (S.answers.own_mill ? ' checked' : '') +
-      '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the case counts as synthetic and the trust level stays low.</p></div>';
+      '> These are my mill\'s real values</label><p class="help">Tick this only when the mill values below are your mill\'s. Without it the trust level stays low.</p></div>';
     h += '<h3>The key mill values</h3>';
     h += qsHtml(M.questions.filter(function (q) { return q.step === 'mill' && q.ask_first && q.kind !== 'nozzles' && shown(q); }));
     // finding 9: a set-up check has no bands; the spray header stays reachable, folded closed
@@ -4068,7 +4100,7 @@ APP_JS = r''''use strict';
     }
     var g = S.resultGeometry;
     var nn = g && g.nozzles ? g.nozzles.length : 0;
-    var h = '<p class="howto">Change one or two values of this run and see what the model says would change. This is what the model says would change, not what will happen on the mill.</p><div class="whatif">' +
+    var h = '<p class="howto">Change one or two values of this run. The result is what the model says would change, not what will happen on the mill.</p><div class="whatif">' +
       stepper('exit_gauge', 'Exit gauge (must stay below ' + sig(a.entry_gauge, 4) + ' µm)', 'µm', isNum(a.exit_gauge) ? Math.max(0.5, Math.round(a.exit_gauge * 0.05 * 10) / 10) : 1, 'exit_gauge' in w ? w.exit_gauge : a.exit_gauge) +
       stepper('exit_speed', 'Exit speed', 'm/min', 30, 'exit_speed' in w ? w.exit_speed : a.exit_speed) +
       stepper('exit_tension', 'Exit tension (stress, 0 or more)', 'MPa', 2, 'exit_tension' in w ? w.exit_tension : a.exit_tension);
@@ -4171,6 +4203,9 @@ APP_JS = r''''use strict';
     var rest = xs.slice(3);
     return ul(xs.slice(0, 3)) + (rest.length ? '<details class="rowmore" data-more="always"' + (S.openMore && S.openMore.always ? ' open' : '') + '><summary>' + rest.length + ' more, always true</summary>' + ul(rest) + '</details>' : '');
   }
+  // the marks of the picture "Where across the width", one per line (the fold of its "how to read")
+  var WHERE_POINTS = ['The strip is seen from above, with the spray header over it.', 'Solid bars are the bands you saw.', 'Outlined boxes with a letter are where the model puts a candidate.',
+    'The line above shows where the roll grows.', 'Hover, tap or tab to a mark for its position.'];
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
     var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
@@ -4191,8 +4226,7 @@ APP_JS = r''''use strict';
     part('On the mill', function () { h += m3dCard(sum); });
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
-        '<p class="howto">How to read this: each row is a cause published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) +
-        '. Fits: an answer speaks for it and none against. Open: no answer speaks to it yet. Does not fit: an answer speaks against it.</p>' +
+        '<p class="howto">Causes published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) + '. Fits: an answer for it, none against. Open: no answer yet. Does not fit: one against.</p>' +
         (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     h += m3dPairClose(sum);
@@ -4209,7 +4243,7 @@ APP_JS = r''''use strict';
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full report</button>' +
         '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+        '<button type="button" class="btn" data-print="' + run.id + '">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
     });
     h += '</div>';
     app.innerHTML = h;
@@ -4249,13 +4283,12 @@ APP_JS = r''''use strict';
     part('What could not be assessed', function () {
       var missing = sum.not_assessable.filter(function (x) { return x.kind === 'not_assessable' || x.kind === 'failed'; });
       if (sum.roll_gap_failed && missing.length) {
-        h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">How to read this: the roll-gap model could not compute the pass where the bands show, so these parts of the screening are missing. The shortlist below rests on the rest.</p>' +
+        h += '<section class="card" id="not-assessed-top"><h2>What could not be assessed</h2><p class="howto">The roll-gap model could not compute the pass where the bands show. These parts are missing; the shortlist below rests on the rest.</p>' +
           '<ul>' + missing.map(function (x) { return '<li><strong>' + esc(x.what) + '</strong>: ' + esc(x.why) + '</li>'; }).join('') + '</ul></section>';
       }
     });
     part('The shortlist', function () {
-      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">How to read this: each bar is one possible cause of ' + esc(sum.family.observed ? sum.family.observed_words : 'the marks') +
-        '. Bars to the right fit what you entered; bars left of zero do not fit. Select a bar for the details.</p>' +
+      h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + changeBox(sum) + '<p class="howto">Each bar is one possible cause. Bars to the right fit what you entered; bars left of zero do not. Select one for the details.</p>' +
         shortlistBlock(sum, shortIds) +
         (otherIds.length ? '<details class="more"' + (S.otherOpen ? ' open' : '') + ' data-other="1"><summary>Causes of the other kind, and why they do not fit</summary>' + barsHtml(sum, otherIds, {old: S.baseSummary}) + '</details>' : '') +
         '</section>';
@@ -4265,12 +4298,12 @@ APP_JS = r''''use strict';
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '') + '</section>'; });
     if (transverse) {
       part('Along the strip', function () {
-        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">How to read this: the top strip shows the mark spacing you measured, the bottom one ' + (sum.along_view.predicted_range ? 'where the best-fitting candidate would put its marks. It fits where your marks fall in or close to the shaded bands.' : 'the spacing of the best-fitting candidate with a spacing.') + '</p>' +
+        h += '<section class="card" id="where"><h2>Along the strip</h2><p class="howto">' + (sum.along_view.predicted_range ? 'Top: the mark spacing you measured. Bottom: where the best-fitting candidate puts its marks. It fits where yours fall in or near the shaded bands.' : 'How to read this: the top strip shows the mark spacing you measured, the bottom one the spacing of the best-fitting candidate with a spacing.') + '</p>' +
           (sum.along_view.available ? '<div class="fig">' + alongSvg(sum.along_view) + '</div>' + (sum.along_view.predicted_range ? '<p class="small slipcap">' + esc(sum.along_view.predicted_range.caption) + '</p>' : '') : '<p class="empty">No spacing measured yet: measure the mark spacing at two speeds to see this picture.</p>') + '</section>';
       });
     } else {
       part('Where across the width', function () {
-        h += '<section class="card stripcard" id="where"><h2>Where across the width</h2><p class="howto">How to read this: the strip seen from above with the spray header over it. Solid bars are the bands you saw; outlined boxes with a letter are where the model puts a candidate; the line above shows where the roll grows. Hover, tap or tab to a mark for its position.</p>' +
+        h += '<section class="card stripcard" id="where"><h2>Where across the width</h2>' + howTo('The strip seen from above. Solid bars: the bands you saw. Outlined boxes with a letter: where the model puts a candidate.', WHERE_POINTS, 'where', 'Where across the width') +
           shapemeterPrint(sum) + stripResult(sum) + loopPrint(sum) + '</section>';
       });
     }
@@ -4284,7 +4317,7 @@ APP_JS = r''''use strict';
       if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
-        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">How to read this: one small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are not credible or have no roll-gap result and are left out.</p>' +
+        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
           ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
       }
     });
@@ -4303,7 +4336,7 @@ APP_JS = r''''use strict';
     part('Take it with you', function () {
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway"><button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' +
         '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
-        '<button type="button" class="btn" data-print="1">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
+        '<button type="button" class="btn" data-print="' + run.id + '">Print a one-page summary</button><button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div><div id="delslot"></div></section>';
     });
     h += '</div>';
     app.innerHTML = h;
@@ -4910,7 +4943,7 @@ APP_JS = r''''use strict';
   var MB = {w: 200, h: 20, mid: 100, k: 88};
   function marginBar(row) {
     var b = row.bar;
-    if (!b) { return '<span class="nobar small soft">' + (row.class_id === 'roll_kiss' ? 'no share of the limit: a bending setting' : 'no share: in its own unit only') + '</span>'; }
+    if (!b) { return '<span class="nobar small soft">' + (row.class_id === 'roll_kiss' ? 'no share of the limit: a bending setting' : ['no_comparison', 'not_assessed'].indexOf(row.kind) >= 0 ? 'not compared' : 'no share: in its own unit only') + '</span>'; }
     function X(f) { return MB.mid + f * MB.k; }
     var near = Math.abs(b.lo) < Math.abs(b.hi) ? b.lo : b.hi, far = near === b.lo ? b.hi : b.lo;
     var s = '<svg class="mbar2" viewBox="0 0 ' + MB.w + ' ' + MB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc(row.tip) + '">';
@@ -4959,15 +4992,28 @@ APP_JS = r''''use strict';
     }
     return '<p class="onesided small"><span class="mark oschip" tabindex="0" data-tip="' + esc(x.tip) + '" aria-label="' + esc(name + x.line + '. ' + x.tip) + '">' + esc(name + x.line) + '</span></p>';
   }
-  function rowHtml(r, open) {
+  // issue 88, family 3: a row is one line (what is checked, the bar, the value against the limit
+  // with its origin, the status); the full words, both estimates and the source are in its fold
+  function rowFullHtml(r) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
-    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"' + m3dsRowMark(r) + '><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
-      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
-      (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
-      (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+    return '<div class="rfull"><p>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b></p><p>' +
+      (r.value ? esc(r.value) + ' <span class="soft">' + (r.short && r.short.joint === 'beside' ? 'beside' : 'against') + '</span> ' : '<span class="soft">limit</span> ') + esc(r.limit) + og + '</p>' +
+      (r.margin ? '<p>' + esc(r.margin) + '</p>' : '') + (r.condition ? '<p>' + esc(r.condition) + '</p>' : '') + '</div>';
+  }
+  function rowHtml(r) {
+    // a result stored before revision 11 has no short line: its own words
+    var s = r.short || {name: r.name, value: r.value, joint: r.value ? 'against' : 'limit', limit: r.limit, origin: r.origin_words, note: '', status: r.status_words, tag: '', units: ''};
+    var ends = r.ends && r.ends.length, key = 'row:' + (r.pass_id || 'route') + ':' + r.id;
+    var basis = [s.origin, s.note].filter(Boolean).join(', ');
+    return '<li class="srow r-' + r.kind + (ends ? ' r-ends' : '') + '"' + m3dsRowMark(r) + '><div class="s1">' + chip(r.kind, s.status) + ' <span class="nm">' + esc(s.name) + '</span>' + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
+      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + (r.thin && r.thin.tag ? ' <span class="tag">' + esc(r.thin.tag) + '</span>' : '') + (s.tag ? ' <span class="tag">' + esc(s.tag) + '</span>' : '') + '</div>' +
+      '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + (ends ? '<span class="nobar small soft">both ends in details</span>' : marginBar(r)) + '</div>' +
+      '<div class="s3">' + (s.value ? '<span class="vl">' + esc(s.value) + '</span>' + waitsTag(r) + offCentreTag(r) : '') + (s.joint ? ' <span class="soft">' + esc(s.joint) + '</span> <span class="lm">' + esc(s.limit) + '</span>' : '') +
+      (basis ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">(' + esc(basis) + ')</span>' : '') + '</div>' +
+      '<details class="rdet" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>details<span class="sr">: ' + esc(r.name) + '</span></summary>' +
+      rowFullHtml(r) + (ends ? endsHtml(r) : '') + (s.units ? '<p>' + esc(s.units) + '</p>' : '') +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
-      '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
+      r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
   }
   // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
   // holds, the full sentences behind details
@@ -5001,7 +5047,7 @@ APP_JS = r''''use strict';
     TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
       copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
-      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+      viewSwitch(v, view) + (v.rows_caveat ? '<p class="small soft rowscav">' + esc(v.rows_caveat) + '</p>' : '') + howTo(v.how_to_read, v.how_to_read_points, 'limits', 'How close each limit is') + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
     else if (view === 'route') { h += routePart(v, true) + oneSidedHtml(v, null); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
@@ -5038,7 +5084,7 @@ APP_JS = r''''use strict';
     body += frictionHtml(p.friction);
     // issue 88: the row below carries the tag "closest on this pass"; its sentence is one click away
     body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
-    body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
+    body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span><span></span></div>';
     // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
     // stay unless the rows are sorted: then one list, closest margin first)
     if (limitsSorted()) {
@@ -5163,7 +5209,7 @@ APP_JS = r''''use strict';
       }
       h += frictionBox(st);
     });
-    h += '<p class="howto">' + esc(sv.moves_how_to_read) + '</p>';
+    h += howTo(sv.moves_how_to_read, sv.moves_how_to_read_points, 'moves', 'What moves the closest limits');
     // SPEC28 package 9 (T6): sort by the effect, keep one setting (06f_tables.js)
     var ms = movesState(sv), hidden = 0;
     TBL.moves = {draw: function () { ENDS.shown = true; return movesBlock(sv); }, act: function (a, val) {
@@ -5225,7 +5271,7 @@ APP_JS = r''''use strict';
       }).join('') + '</ul></div>';
   }
   function windowsCard(sv) {
-    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2><p class="howto">' + esc(sv.windows_how_to_read) + '</p>';
+    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2>' + howTo(sv.windows_how_to_read, sv.windows_how_to_read_points, 'windows', 'How far each setting can go');
     sv.windows.forEach(function (p) {
       if (p.already_outside.length) {
         h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>';
@@ -5315,6 +5361,7 @@ APP_JS = r''''use strict';
       h += '<section class="card noprint"><h2>Take it with you</h2><div class="takeaway">' +
         (run.report_available !== false ? '<button type="button" class="btn" data-report="' + run.id + '">Open the full engineering report</button>' : '') +
         '<button type="button" class="btn" data-download="case.json">Download the case file</button><button type="button" class="btn" data-download="result.json">Download the result</button>' +
+        '<button type="button" class="btn" data-print="' + run.id + '">Print a one-page summary</button>' +
         (run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table without it</button>' : '') +
         '<button type="button" class="btn" data-back-input="1">Change the answers</button>' + deleteButton(run) + '</div>' +
         (run.base_run_id && run.base_deleted ? '<p class="small soft">Made from a run that was deleted since.</p>' : '') + '<div id="delslot"></div></section>';
@@ -5447,11 +5494,11 @@ APP_JS = r''''use strict';
       var c = p.charts, pre = many ? p.short + ': ' : '', grp = 'along-' + pi;
       var described = function (e) { return !!(e && e.chart_id && e.series); };
       if (c.timeline) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.timeline) + '</p>' +
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.timeline) + '</h3>' + howTo(v.how_to_read.timeline, (v.how_to_read_points || {}).timeline, 'timeline' + pi, pre + v.chart_titles.timeline) +
           (described(c.timeline) ? ecAlong(c.timeline, 'timeline', grp) : ecNoChart());
       }
       if (c.crown.length) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.crown) + '</p>' + c.crown.map(function (e) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.crown) + '</h3>' + howTo(v.how_to_read.crown, (v.how_to_read_points || {}).crown, 'crown' + pi, pre + v.chart_titles.crown) + c.crown.map(function (e) {
           if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not formed, not drawn: ' + esc(e.reason) + '.</p>'; }
           if (!described(e)) { return ecNoChart(); }
           return '<div class="acfig" data-chart="crown" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'crown', grp) +
@@ -5459,7 +5506,7 @@ APP_JS = r''''use strict';
         }).join('');
       }
       if (c.tail.length) {
-        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3><p class="howto">How to read this: ' + esc(v.how_to_read.tail) + '</p>' + c.tail.map(function (e) {
+        h += '<h3 class="acch">' + esc(pre + v.chart_titles.tail) + '</h3>' + howTo(v.how_to_read.tail, (v.how_to_read_points || {}).tail, 'tail' + pi, pre + v.chart_titles.tail) + c.tail.map(function (e) {
           if (!e.formed) { return '<p class="acnot"><b>' + esc(cap(e.end_words)) + '</b>: not drawn, ' + esc(e.reason) + '.</p>'; }
           if (!described(e)) { return ecNoChart(); }
           return '<div class="acfig" data-chart="tail" data-end="' + esc(e.end) + '"><p class="acbt">' + esc(cap(e.end_words)) + '</p>' + ecAlong(e, 'tail', null) + '</div>';
@@ -5561,7 +5608,7 @@ APP_JS = r''''use strict';
     // SPEC28 package 10: the ECharts adapter draws it from its description (today's drawing for
     // a summary stored before package 8)
     var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
+    h += howTo(v.how_to_read) + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
     h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
     var d = v.details || {};
@@ -5605,9 +5652,11 @@ APP_JS = r''''use strict';
     if (!v || !v.available) { return ''; }
     var open = S.openMore && S.openMore.rc_states;
     var h = '<details class="more rcstates" id="recipe-states" data-more="rc_states"' + (open ? ' open' : '') + '><summary>' + esc(v.title) + ': ' + esc(v.pass_name) + '</summary>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
+    // the friction ends its values are named by, a point of the fold (issue 88, family 4)
+    var pts = v.how_to_read_points;
+    h += howTo(v.how_to_read, pts && pts.concat(v.ends_key || []), 'rc_states', v.title);
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
-    if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
+    if (v.ends_key && !pts) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
     if (v.waits_line) { h += '<p class="small soft">' + esc(v.waits_line) + '</p>'; }   // SPEC30 package 11
     h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }
@@ -8555,7 +8604,7 @@ APP_JS = r''''use strict';
     var bands = m3dBandsOf(sum).length > 0, rid = String(S.run && S.run.id);
     if (V3.mode !== 'result' || V3.runId !== rid) { V3.runId = rid; m3dvForget(); }      // another result: nothing drawn yet
     return '<section class="card noprint m3dcard" id="onmill"><h2>On the mill</h2>' +
-      '<p class="howto">How to read this: orange is the part where the selected cause sits' + (bands ? ', dark stripes are the bands you saw' : '') + '. Select another cause in the shortlist to move it.</p>' + m3dvalHow() +
+      '<p class="howto">Orange is the part where the selected cause sits' + (bands ? ', dark stripes are the bands you saw' : '') + '. Select another cause in the shortlist to move it.</p>' + m3dvalHow() +
       '<div class="m3d" data-m3d="result" data-m3d-state="loading" role="group" aria-label="The mill in 3D with the selected cause">' + m3dLegend(bands) +
       '<div class="m3d-grid"><div class="m3ds-bar" data-m3dv-part="bar">' + m3dvBar(sum) + '</div>' + m3dStage(true) + '<div class="m3d-side" id="m3d-side">' + m3dSideResult(sum) + '</div></div>' + m3dHonest(m3dWords().motion) + '</div></section>';
   }
@@ -10840,7 +10889,7 @@ APP_JS = r''''use strict';
     var rid = String(S.run && S.run.id), k = m3dqKind(sum.fault_kind, m3dfGet), w = m3dWords(), bar = m3dvBar(sum);
     if (V3.mode !== 'result' || V3.runId !== rid) { V3.runId = rid; V3.fault = null; m3dvForget(); bar = m3dvBar(sum); }
     return '<section class="card noprint m3dcard" id="onmill"><h2>' + esc(w.card) + '</h2>' +
-      '<p class="howto">How to read this: orange is the part where the selected cause sits' + (k && k.draw !== 'none' ? ', dark is the fault' : '') + '. Select a cause in the shortlist to move it.</p>' + (m3dvIds(sum).indexOf('values') >= 0 ? m3dvalHow() : '') +
+      '<p class="howto">Orange is the part where the selected cause sits' + (k && k.draw !== 'none' ? ', dark is the fault' : '') + '. Select a cause in the shortlist to move it.</p>' + (m3dvIds(sum).indexOf('values') >= 0 ? m3dvalHow() : '') +
       '<div class="m3d m3df" data-m3d="result" data-m3d-state="loading" role="group" aria-label="The mill in 3D with the selected cause">' + m3dLegend(k && k.draw !== 'none' ? k.legend : false) +
       '<div class="m3d-grid">' + (bar ? '<div class="m3ds-bar" data-m3dv-part="bar">' + bar + '</div>' : '') + m3dStage(true) + '<div class="m3d-side" id="m3d-side">' + m3dfSide(sum) + '</div></div>' + m3dHonest(w.motion) + '</div></section>';
   }
@@ -11566,7 +11615,7 @@ APP_JS = r''''use strict';
         document.body.appendChild(a); a.click(); a.remove();
       }, function () { goneOr(dlRun.id, function () { /* the file is not there: nothing to save */ }); }).catch(pageFailed);
     }
-    else if (d.print) { window.print(); }
+    else if (d.print) { printOnePage(d.print); }
     else if (d.drawer !== undefined) {
       if (d.drawer === '1') { S.drawer = true; refreshRuns(); } else { closeDrawer(); }
     }
@@ -11664,6 +11713,23 @@ APP_JS = r''''use strict';
     S.focusSel = '[data-prov="' + id + '"]'; render();
     announce(qWord(Q[id]) + ': back to the typical value');
   }
+  // issue 88: the one-page summary is the first page of the run's report, printed alone; what the
+  // browser's own print command prints stays the whole page. A report without that page (made by
+  // an earlier version, or not made) prints the page as it is.
+  function printOnePage(id) {
+    apiBlob('/api/runs/' + id + '/report.html').then(function (b) { return b.text(); }).catch(function () { return ''; }).then(function (t) {
+      var doc = new DOMParser().parseFromString(t, 'text/html'), page = doc.querySelector('.repfront'), css = doc.getElementById('front-css');
+      onePageGone();
+      if (page && css) {
+        var box = document.createElement('div');
+        box.id = 'onepage'; box.className = 'onepage';
+        [css, doc.querySelector('h1'), page].forEach(function (n) { box.appendChild(document.importNode(n, true)); });
+        document.body.appendChild(box); document.body.classList.add('print-one');
+      }
+      window.print();
+    }).catch(pageFailed);
+  }
+  function onePageGone() { var x = document.getElementById('onepage'); if (x) { x.remove(); } document.body.classList.remove('print-one'); }
   function alertBox(t) { announce(t || ''); window.alert(t || 'Something went wrong.'); }
 
   function reopenRun(runId, gotoQ) {
@@ -12303,8 +12369,9 @@ APP_JS = r''''use strict';
     if (!a) { return; }
     e.preventDefault(); app.focus();
   });
-  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open]),.srow .rdet:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
+  window.addEventListener('afterprint', onePageGone);
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     if (Math.abs(window.innerWidth - lastW) < 40) { return; }

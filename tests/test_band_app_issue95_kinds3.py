@@ -370,7 +370,7 @@ class SummaryAndReport(unittest.TestCase):
         schemas = ROOT / 'physicroll' / '_resources' / 'schemas'
         schema = json.loads((schemas / 'band-app-summary-v1.schema.json')
                             .read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 10)          # same shape: not raised
+        self.assertEqual(schema['x-schema-revision'], 12)          # same shape: not raised
         for name in ('summary', 'run', 'runs'):
             text = (schemas / f'band-app-{name}-v1.schema.json').read_text(encoding='utf-8')
             for kind in KINDS:
@@ -386,7 +386,7 @@ class SummaryAndReport(unittest.TestCase):
                 r = bd.diagnose(case_of(**given))
                 s = bpl.plain_summary(r)
                 self.assertEqual((s['schema_revision'], s['fault_kind'], s['fault_kind_words']),
-                                 (10, kind, bf.KIND_WORDS[kind]))
+                                 (12, kind, bf.KIND_WORDS[kind]))
                 self.assertEqual(s['fault_view']['best_id'], best)
                 self.assertEqual(s['trust']['level'], 'LOW')
                 self.assertEqual([x['text'] for x in s['trust']['reasons']],
@@ -529,7 +529,7 @@ class Questions(unittest.TestCase):
         """73 / 44 / 232 (66 in step 1 before issue 101, 53 before); nothing is asked first that was not."""
         self.assertEqual(sum(q.step == 'see' for q in bpl.QUESTIONS), 73)
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
-        self.assertEqual(len(bpl.SETUP_QUESTIONS), 22)         # 16 before rank 9
+        self.assertEqual(len(bpl.SETUP_QUESTIONS), 23)         # 16 before rank 9
 
     def test_front_page(self):
         _, title, text = bpl.WAYS_IN[0][:3]

@@ -136,6 +136,7 @@ class ThinAndDoubledResult(BrowserCase):
                 page.wait_for_selector('.result .ptab, .result #vtab-pass')
                 if page.locator('.result #vtab-pass').count():
                     page.click('.result #vtab-pass')
+                page.click('.result .srow:has(.tpair) > .rdet > summary')      # issue 88: in the row's fold
                 page.wait_for_selector('.result .thin .tpair summary')
                 page.click('.result .thin .tpair summary')
                 page.wait_for_selector('.result .thin .tpair[open] .tpairtab tbody tr',

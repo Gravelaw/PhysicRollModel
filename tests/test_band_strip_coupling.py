@@ -440,6 +440,9 @@ class ArtifactTests(unittest.TestCase):
 
 
 # ============================================================================= report
+SECTION = 'Sideways metal flow in the roll gap (option'      # the report's heading
+
+
 class ReportTests(unittest.TestCase):
     def test_new_blocks_render(self):
         html = render_band_report(MILL)
@@ -465,7 +468,10 @@ class ReportTests(unittest.TestCase):
         for row in r['width']['shape']['lateral_flow']['single_cosine_band_ratio']:
             row['kernel'] = None
         html = render_band_report(r)
-        block = html[html.find('Sideways metal flow'):html.find('Sideways metal flow') + 4000]
+        # the section's own heading: the question of the same name is in "What was entered"
+        at = html.find(SECTION)
+        self.assertGreater(at, 0)
+        block = html[at:at + 4000]
         self.assertIsNone(BAD_TOKENS.search(block))
         stack = html[html.find('incoming strip: entry crown'):]
         stack = stack[:stack.find('</table>')]
@@ -474,7 +480,7 @@ class ReportTests(unittest.TestCase):
         r['width']['shape']['lateral_flow'] = {'status': 'FAILED', 'error': 'x'}
         self.assertIn('Lateral-flow filter', render_band_report(r))
         r['width']['shape']['lateral_flow'] = {'status': 'NOT_SUPPLIED', 'not_supplied': True}
-        self.assertNotIn('Sideways metal flow', render_band_report(r))
+        self.assertNotIn(SECTION, render_band_report(r))
 
 
 if __name__ == '__main__':

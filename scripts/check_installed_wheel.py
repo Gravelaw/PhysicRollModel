@@ -39,6 +39,21 @@ VENDOR_CHECK = (
     "assert b'eval(' not in t3 and b'new Function' not in t3; "
     "print('vendored files in the wheel:', len(names))")
 
+# the credit travels with the wheel: the author, and the texts of LICENSE and NOTICE as committed
+CREDIT_CHECK = (
+    "import hashlib, sys; from importlib.metadata import distribution; "
+    "from physicroll.app_name import AUTHOR; "
+    "d = distribution('physicroll'); "
+    "assert d.metadata['Author'] == AUTHOR, 'the wheel names the author ' "
+    "+ repr(d.metadata['Author']); "
+    "names = d.metadata.get_all('License-File') or []; "
+    "assert sorted(names) == ['LICENSE', 'NOTICE'], 'License-File: ' + repr(names); "
+    "held = {p.name: hashlib.sha256(p.locate().read_bytes()).hexdigest() for p in d.files "
+    "if '.dist-info' in p.parts[0] and p.name in names}; "
+    "assert held == dict(zip(('LICENSE', 'NOTICE'), sys.argv[1:])), "
+    "'LICENSE or NOTICE is missing from the wheel or differs'; "
+    "print('author and licence files in the wheel:', AUTHOR, *sorted(held))")
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
@@ -54,7 +69,7 @@ def main(argv=None):
         else:
             source = target / 'source'
             source.mkdir()
-            for name in ('pyproject.toml', 'LICENSE'):
+            for name in ('pyproject.toml', 'LICENSE', 'NOTICE'):
                 shutil.copyfile(ROOT / name, source / name)
             shutil.copytree(ROOT / 'physicroll', source / 'physicroll',
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
@@ -82,6 +97,10 @@ def main(argv=None):
         sha3 = hashlib.sha256((ROOT / 'physicroll' / '_resources' / 'vendor' /
                                'three.min.js').read_bytes()).hexdigest()
         subprocess.run([str(python), '-I', '-c', VENDOR_CHECK, ','.join(VENDOR_FILES), sha, sha3],
+                       cwd=outside, env=clean_env, check=True)
+        subprocess.run([str(python), '-I', '-c', CREDIT_CHECK,
+                        *(hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+                          for name in ('LICENSE', 'NOTICE'))],
                        cwd=outside, env=clean_env, check=True)
         subprocess.run([
             str(python), '-I', '-c',

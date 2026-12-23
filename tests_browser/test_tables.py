@@ -179,7 +179,7 @@ class LimitsTableTest(TableCase):
         prow = [r for g in p['groups'] for r in g['rows']]
         names = page.locator('#passpanel .srow .nm').evaluate_all(
             'ns => ns.map(n => n.firstChild.textContent.trim())')
-        self.assertEqual(names[:len(prow)], [r['name'] for r in stable_sort(prow, row_share)])
+        self.assertEqual(names[:len(prow)], [r['short']['name'] for r in stable_sort(prow, row_share)])
         # filter: only rows outside (a click), in both views
         self.ctl(page, 'limits', 'filter', 'outside').click()
         self.expect_pressed(page, 'limits', 'filter', 'outside')

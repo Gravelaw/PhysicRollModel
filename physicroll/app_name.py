@@ -17,3 +17,9 @@ APP_SENTENCE = (
 OLD_APP_NAME = 'Band Screening'         # up to 0.3.0rc1: the data folder on Windows
 POSIX_DATA_NAME = 'physicroll'
 OLD_POSIX_DATA_NAME = 'band-screening'
+# who wrote it and where it comes from (NOTICE, CITATION.cff, docs/authorship.md)
+AUTHOR = 'Akshay Jain / Gravelaw'
+ORIGIN = 'https://github.com/Gravelaw/PhysicRollModel'
+# a unique string that a code search finds in copies of this code. It is public, not a secret, and
+# proves nothing by itself: docs/authorship.md says how the author proves authorship
+ORIGIN_MARK = 'physicroll-origin-75fc738e75d3d48e175cb74942b4a0c0'

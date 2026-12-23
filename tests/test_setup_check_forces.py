@@ -260,7 +260,8 @@ class ConditionLineTest(unittest.TestCase):
 
     def test_the_report_carries_it_under_each_pass_and_in_the_tables(self):
         html = brep.render_band_report(R['result'])
-        part = html[html.index('<section class="sc">'):]
+        # issue 88: the passes are in the second part, behind the first page
+        part = html[html.rindex('<section class="sc">'):]
         part = part[:part.index('</section>')]
         for code in KEEP:
             p = by_code(R['result'])[code]
@@ -269,7 +270,7 @@ class ConditionLineTest(unittest.TestCase):
             self.assertIn(brep._e(p['friction_source']['words']), part[head:table])
         # the per-pass lines (2) and the process table's sentences (3)
         self.assertEqual(html.count(brep._e(COND)), 5)
-        keys = html[html.index('Key model numbers'):]
+        keys = html[html.index('Main numbers of the roll-gap model'):]
         keys = keys[:keys.index('</table>')]
         self.assertIn('computed at the upper end', keys)
         self.assertNotIn('None', keys)

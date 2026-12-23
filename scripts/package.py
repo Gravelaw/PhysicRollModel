@@ -8,7 +8,8 @@ ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser()
 p.add_argument('--output',type=Path,default=ROOT.parent/'PhysicRollModel-v0.3-reviewed-AA5052.zip')
 args=p.parse_args()
-include=['README.md','LICENSE','.gitignore','pyproject.toml','requirements-preview.txt','requirements-verify-usd.txt']
+include=['README.md','LICENSE','NOTICE','CITATION.cff','packaging/THIRD-PARTY-NOTICES.md','.gitignore','pyproject.toml',
+         'requirements-preview.txt','requirements-verify-usd.txt']
 for directory in ['physicroll','blender','scenarios','schema','tests','scripts','docs','artifacts']:
     for path in sorted((ROOT/directory).rglob('*')):
         if path.is_file() and '__pycache__' not in path.parts and path.suffix not in ['.pyc','.log','.blend1']:

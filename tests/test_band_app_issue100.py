@@ -130,9 +130,9 @@ class Item1Parts(unittest.TestCase):
 
     def test_item1_report_parts(self):
         for name, blocks in (
-                ('along-coil-demo', ('_along_coil_block', '_output_part', '_setup_check_block',
+                ('along-coil-demo', ('_along_coil_block', '_output_part', '_setup_check_parts',
                                      '_chatter_section', '_lim_section')),
-                ('mill-data-demo', ('_width_section', '_setup_check_block', '_strip_section'))):
+                ('mill-data-demo', ('_width_section', '_setup_check_parts', '_strip_section'))):
             result = stored(name)
             for path in ((result.get('path'), 'setup') if name.startswith('along')
                          else (result.get('path'),)):

@@ -594,8 +594,13 @@ class SetupOnTheMill(BrowserCase):
             seen |= set(st.values())
             # and the rows drawn in the table say the same
             rows = page.eval_on_selector_all('#passpanel .srow', """els => els.map(e => [e.dataset.m3dsRow,
-                [...e.classList].find(c => /^r-(outside|close|depends|within)$/.test(c)).slice(2)])""")
-            for rid, kind in rows:
+                [...e.classList].find(c => /^r-(outside|close|depends|within|no_comparison|not_assessed)$/
+                                       .test(c)).slice(2)])""")
+            # issue 88: a row that is not compared is drawn and colours no part
+            loose = {rid for rid, kind in rows if kind in ('no_comparison', 'not_assessed')}
+            self.assertIn('herringbone', loose)
+            self.assertFalse({'no_comparison', 'not_assessed'} & set(st.values()))
+            for rid, kind in [x for x in rows if x[0] not in loose]:
                 for place in bpl.MILL_ROW_PLACES[rid]:
                     if place != bpl.MILL_PLACE_OFF:
                         order = [k[0] for k in bpl.MILL_ROW_KINDS]
