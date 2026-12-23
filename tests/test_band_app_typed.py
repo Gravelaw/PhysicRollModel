@@ -517,11 +517,11 @@ class TablesTest(unittest.TestCase):
 
 class RevisionTest(unittest.TestCase):
     def test_revision_and_schema(self):
-        self.assertEqual(bpl.SCHEMA_REVISION, 13)   # SPEC30 package 12: 8; issue 95: 9; rank 2: 10
+        self.assertEqual(bpl.SCHEMA_REVISION, 14)   # SPEC30 package 12: 8; issue 95: 9; rank 2: 10
         if Draft202012Validator is None:
             self.skipTest('optional JSON Schema validator unavailable')
         schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 13)
+        self.assertEqual(schema['x-schema-revision'], 14)
         v = Draft202012Validator(schema)
         for name, (r, s) in demos().items():
             with self.subTest(demo=name):

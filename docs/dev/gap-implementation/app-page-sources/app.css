@@ -516,6 +516,12 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .arrow{flex:none}.arrow.up{fill:var(--more)}.arrow.down{fill:var(--less)}
 .dir-up{color:var(--more)}.dir-down{color:var(--less)}
 .mvbar{width:120px;height:12px;display:block;flex:none}.mvbar .more{fill:var(--more)}.mvbar .less{fill:var(--less)}.mvbar .lim{stroke:var(--now);stroke-width:1}
+.sline{margin:.15rem 0}.outlist .cond{margin:.1rem 0}
+.sfold{margin:.1rem 0}.sfold>summary{font-size:.8rem;color:var(--blue);cursor:pointer}.sfold p{font-size:.86rem;margin:.25rem 0}
+.mvw .sfold:not([open]){display:inline-block;margin:0 0 0 .5rem}
+.tag.chg{background:transparent;border:1px solid var(--cl);color:var(--ink);font-weight:600}
+.sfold[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}
+.more li p{margin:.15rem 0}
 .wout{font-size:.92rem}
 .wsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin:.6rem 0}
 .wset{border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;background:var(--card)}
