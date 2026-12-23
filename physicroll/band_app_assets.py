@@ -555,6 +555,12 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .arrow{flex:none}.arrow.up{fill:var(--more)}.arrow.down{fill:var(--less)}
 .dir-up{color:var(--more)}.dir-down{color:var(--less)}
 .mvbar{width:120px;height:12px;display:block;flex:none}.mvbar .more{fill:var(--more)}.mvbar .less{fill:var(--less)}.mvbar .lim{stroke:var(--now);stroke-width:1}
+.sline{margin:.15rem 0}.outlist .cond{margin:.1rem 0}
+.sfold{margin:.1rem 0}.sfold>summary{font-size:.8rem;color:var(--blue);cursor:pointer}.sfold p{font-size:.86rem;margin:.25rem 0}
+.mvw .sfold:not([open]){display:inline-block;margin:0 0 0 .5rem}
+.tag.chg{background:transparent;border:1px solid var(--cl);color:var(--ink);font-weight:600}
+.sfold[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}
+.more li p{margin:.15rem 0}
 .wout{font-size:.92rem}
 .wsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin:.6rem 0}
 .wset{border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;background:var(--card)}
@@ -1712,7 +1718,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 13};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 14};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -5223,19 +5229,51 @@ APP_JS = r''''use strict';
   function endsRef() {
     return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
   }
+  // issue 88, family 7: the fold of a statement or of a card's head
+  function sensFold(key, title, about, lines) {
+    if (!lines || !lines.length) { return ''; }
+    key = 'sens_' + key;
+    return '<details class="rdet sfold" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>' + esc(title) + '<span class="sr">: ' + esc(about) + '</span></summary>' +
+      lines.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
+  }
+  function sensTags(ts) { return (ts || []).map(function (t) { return ' <span class="tag' + (t.indexOf('changes the ') === 0 ? ' chg' : '') + '">' + esc(t) + '</span>'; }).join(''); }
+  function outsideItem(a) {
+    if (!a.short) { return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>: ' + esc(a.how) + '</li>'; }
+    return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>' + a.short.map(function (s) {
+      return '<p class="sline"><span class="sfirst">' + esc(s.line) + '</span>' + sensTags(s.tags) + '</p>' + (s.first ? '<p class="cond">' + esc(s.first) + '</p>' : '');
+    }).join('') + sensFold('out_' + a.name, 'details', a.name, a.fold) + '</li>';
+  }
+  function moveWords(m, x) {
+    var s = x.short;
+    if (!s) {
+      return 'Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
+        '<span class="cond">' + esc(x.note) + '</span>';
+    }
+    return '<span class="sfirst">Raising <b>' + esc(s.setting) + '</b> by ' + esc(s.step) + ': ' + esc(s.margin_name) + ', ' + (s.amount ? esc(s.amount) + ' ' : '') + '<b class="dir-' + x.arrow + '">' + esc(s.effect) + '</b>' + (s.side ? ', ' + esc(s.side) : '') + '.</span>' + sensTags(s.tags) +
+      sensFold('mv_' + m.pass_id + '_' + m.id + '_' + x.id, 'details', s.line, x.fold);
+  }
+  function apartHtml(m) {
+    if (!m.apart.length) { return ''; }
+    return '<details class="apart"><summary>Settings that do not move it here</summary>' + (m.apart_lists ? m.apart_lists.map(function (g) {
+      return '<p class="cond">' + esc(g.title) + '</p><ul class="small">' + g.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }).join('') : '<p class="cond">' + esc(m.apart.join('; ')) + '.</p>') + '</details>';
+  }
   function frictionBox(st) {
     if (!st.friction_ends) { return ''; }
     if (ENDS.shown) { return endsRef(); }
     ENDS.shown = true;
+    // issue 88, family 7: one line at the head of the card, all that is known of the ends in its fold
+    if (st.friction_ends_short) {
+      return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading) + '</strong> ' + esc(st.friction_ends_short) + '</p>' +
+        sensFold('ends', 'What is known of friction against speed', 'the friction ends', st.friction_ends_lines) + '</div>';
+    }
     return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
-    var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
+    var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2>' + (sv.moves_caveat ? '<p class="small soft">' + esc(sv.moves_caveat) + '</p>' : '<p class="small soft">' + esc(sv.intro) + '</p>');
     sv.statements.forEach(function (st) {
       if (st.already_outside.length) {
-        h += '<h3>On ' + esc(st.pass_name) + ', already outside at the operating point</h3><ul class="outlist">' + st.already_outside.map(function (a) {
-          return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>: ' + esc(a.how) + '</li>';
-        }).join('') + '</ul>';
+        h += '<h3>On ' + esc(st.pass_name) + ', already outside at the operating point</h3><ul class="outlist">' + st.already_outside.map(outsideItem).join('') + '</ul>';
       }
       h += frictionBox(st);
     });
@@ -5255,19 +5293,19 @@ APP_JS = r''''use strict';
       items.forEach(function (m) {
         h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
           movesBy(m, ms).map(function (x) {
-            return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
-              '<span class="cond">' + esc(x.note) + '</span></span></li>';
+            return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><div class="mvw">' + moveWords(m, x) + '</div></li>';
           }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
-          (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
+          apartHtml(m) + '</div>';
       });
     });
     if (hidden) { h += '<p class="small soft">' + hidden + ' margin' + (hidden > 1 ? 's are' : ' is') + ' not moved by ' + esc(ms.names[ms.pick]) + '.</p>'; }
-    return h + '</div></section>';
+    return h + '</div>' + (sv.moves_caveat ? sensFold('how', 'How this was computed', 'What moves the closest limits', [sv.intro]) : '') + '</section>';
   }
   // the block of the moves card that its controls redraw
   function movesBlock(sv) {
     var html = movesCard(sv), i = html.indexOf('<div class="tblock" data-table="moves">');
-    return html.slice(i, html.length - '</section>'.length);
+    var end = html.lastIndexOf('<details class="rdet sfold" data-more="sens_how"');
+    return html.slice(i, end > i ? end : html.length - '</section>'.length);
   }
   var WB = {w: 240, h: 26, x0: 8, x1: 232};
   function windowBar(row) {
@@ -5301,19 +5339,21 @@ APP_JS = r''''use strict';
       }).join('') + '</ul></div>';
   }
   function windowsCard(sv) {
-    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2>' + howTo(sv.windows_how_to_read, sv.windows_how_to_read_points, 'windows', 'How far each setting can go');
+    var short = !!sv.windows_caveat;       // issue 88, family 7: the caveats once, here
+    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2>' + (short ? '<p class="small soft endsref">' + esc(sv.windows_caveat) + (ENDS.shown && sv.windows.some(function (p) { return p.settings.some(function (s) { return s.two_ends; }); }) ?
+      ' ' + esc(sv.windows_ends) + ' <a href="#friction-ends" data-jump="friction-ends">the friction ends above</a>.' : '') + '</p>' : '') + howTo(sv.windows_how_to_read, sv.windows_how_to_read_points, 'windows', 'How far each setting can go');
     sv.windows.forEach(function (p) {
       if (p.already_outside.length) {
-        h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>';
+        h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + (short ? '. The windows leave them out.</p>' : '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>');
       }
       var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
-      if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
+      if (st && p.settings.some(function (s) { return s.two_ends; }) && !(short && ENDS.shown)) { h += frictionBox(st); }
       // SPEC28 package 9 (T5): sort by room, "ends inside the range", one friction end
       var w = windowsState(p);
       TBL.windows = {draw: function () { return windowsBlock(sv, p); }, say: function () { var w2 = windowsState(p); return w2.list.length + ' of ' + p.settings.length + ' settings shown.'; }};
       h += windowsBlock(sv, p, w);
     });
-    h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
+    h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + (short ? '<li>Every window is among the other margins, ended only by a margin against an entered or published limit.</li>' : '') + '</ul></details>';
     if (sv.speed_terms.length || sv.limitations.length) {
       h += '<details class="more"><summary>The speed term of the gauge budget, and the limits of this step</summary><ul class="small">' + sv.speed_terms.concat(sv.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     }
@@ -5325,11 +5365,11 @@ APP_JS = r''''use strict';
     h += '<div class="wsets">' + w.list.map(function (s) {
         if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
         var rows = w.end && s.two_ends ? s.rows.filter(function (r) { return r.end === w.end; }) : s.rows;
-        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
-          (s.two_ends && rows.length > 1 ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + (s.tag ? sensTags([s.tag]) : '') + '</p>' +
+          (s.two_ends && rows.length > 1 && !sv.windows_caveat ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
           rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
       }).join('') + '</div>';
-    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + (p.sentence_lines || p.sentences.map(function (t) { return [t]; })).map(function (ls) { return '<li>' + ls.map(function (t, i) { return i ? '<p>' + esc(t) + '</p>' : esc(t); }).join('') + '</li>'; }).join('') + '</ul></details>';
     return h + '</div>';
   }
 

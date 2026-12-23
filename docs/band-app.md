@@ -2094,7 +2094,10 @@ took. When it is done it opens at "What moves the closest limits".
   and what would bring it back (a linear estimate, not checked), the note on the friction ends,
   then for each margin at risk the three settings that move it most: an arrow (up: more room,
   down: less room) and a bar for raising the setting by the run's smaller step, the change in the
-  margin's unit, and the settings not linked in the model or below what it resolves, folded.
+  margin's unit, and the settings not linked in the model or below what it resolves, folded. Each
+  statement is one short line (the setting, its step, the margin, whether it is then inside its
+  limit); its full sentence and conditions are under "details". A move of the last pass's exit
+  gauge is marked "changes the product gauge".
 - **How far each setting can go**: one block per setting, one under the other on desktop and
   phone alike: a range bar across the whole block (the range
   searched as a grey track, the setting now as a tick, each way only what the run holds: solid to
@@ -2102,9 +2105,9 @@ took. When it is done it opens at "What moves the closest limits".
   where it is used up by an amount not known, nothing where there is no window), and for each way
   the status in the report's words ("ends here (checked)", "none used up in range", "amount not
   known", "not established", "no link in the model", which reads "no window: a gap of the
-  model") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
+  model"; "a limit drops out" where the report has a second "not established") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
   have two named rows, "friction held" and "friction from the tool's unfitted placeholder law",
-  never one without the other, and the box above them says that the ends are the tool's two
+  never one without the other, and the box at the head of the first card says that the ends are the tool's two
   assumptions, not bounds of a mill.
 
 What they can say: how the model's margins move when one setting moves, the others held, and

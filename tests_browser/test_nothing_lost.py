@@ -432,6 +432,91 @@ COMPUTED.update({f'Up to {x} % was within the limits that stop a pass;':
                  f'Up to {x} % was within the limits that stop a pass. What ends it:'
                  for x in ('60', '59.1', '53')})
 REPEATS.update(COMPUTED)
+# issue 88, family 7: "What moves it" and the windows: a statement's first line is short, its full
+# sentence and its conditions are its fold; a caveat of the card stands once at its head; a list is a
+# list; one name for each friction end
+_SPRAY = ("the spray level (as its heat-transfer coefficient, which the header's flow exponent links to "
+          'the flow)')
+MOVES = {
+    'outside the limit for each estimate Thickness against the tolerance:':
+        'outside the limit for each estimate Thickness against the tolerance',
+    'outside the limit Rewind reel tension against its range:':
+        'outside the limit Rewind reel tension against its range',
+    'no setting of the list brings it back within its limit inside the range searched (linear '
+    'estimates).':
+        'No setting of the list brings it back within its limit inside the range searched (linear '
+        'estimates).',
+    # the friction as the rest of the page shows it, and the ends under their names of the windows
+    'Friction at this pass is your value 0.03;': 'Friction at this pass is your value 0.0300;',
+    '"friction does not change with speed";': '"friction held";',
+    '"friction changes as the tool\'s unfitted placeholder law" (-0.00204 per m/s at this pass).':
+        '"friction from the tool\'s unfitted placeholder law" (-0.00204 per m/s at this pass).',
+    'Raising the exit gauge of the pass by +2 % (0.36 µm):':
+        'Raising the exit gauge of the pass by 2 % (0.36 µm) lowers the margin by 0.0933',
+    'less room, 0.0933 percentage points': 'lowers the margin by 0.0933 percentage points',
+    'Raising the work-roll radius (regrind) by +2 % (2.7 mm):':
+        'Raising the work-roll radius (regrind) by 2 % (2.7 mm) raises the margin by 0.0616',
+    'more room, 0.0616 percentage points': 'raises the margin by 0.0616 percentage points',
+    "Raising the oil inlet temperature by +2 K (friction from the tool's unfitted placeholder "
+    'law):':
+        'Raising the oil inlet temperature by 2 K raises the margin by 0.0535 percentage points '
+        "(1.78 % of the limit) (the two steps agree) (with friction from the tool's unfitted "
+        'placeholder law).',
+    'more room, 0.0535 percentage points': 'raises the margin by 0.0535 percentage points',
+    'Raising the exit tension by +2 % (0.84 MPa):':
+        'Raising the exit tension by 2 % (0.84 MPa) raises the margin by 18.1 N',
+    'more room, 0.0181 kN': 'raises the margin by 18.1 N',
+    'Raising the entry tension by +2 % (0.76 MPa):':
+        'Raising the entry tension by 2 % (0.76 MPa) raises the margin by 27.4 N',
+    'more room, 0.0274 kN': 'raises the margin by 27.4 N',
+    'more room, 22.8 kN per chock': 'raises the margin by 22.8 kN per chock',
+    'less room, 17.9 kN per chock': 'lowers the margin by 17.9 kN per chock',
+    'less room, 16.2 kN per chock': 'lowers the margin by 16.2 kN per chock',
+    # the settings that do not move a margin: a list
+    'no link in the model (a gap of the model that says nothing about the mill):':
+        'No link in the model (a gap of the model that says nothing about the mill):',
+    'no effect at this point (below what the model resolves):':
+        'No effect at this point (below what the model resolves):',
+    'the strip temperature at the entry coil;': 'the strip temperature at the entry coil',
+    'the coolant temperature.': 'the coolant temperature',
+    'the exit speed, the entry tension, the oil inlet temperature, the work-roll bending, an added '
+    f'parabolic work-roll camber (on radius), {_SPRAY}, the coolant temperature, the work-roll radius '
+    '(regrind), the work-roll roughness, the strip temperature at the entry coil.': _SPRAY,
+    'the exit speed, the exit tension, the exit gauge of the pass, the oil inlet temperature, the '
+    f'work-roll bending, an added parabolic work-roll camber (on radius), {_SPRAY}, the coolant '
+    'temperature, the work-roll radius (regrind), the work-roll roughness, the strip temperature at '
+    'the entry coil.': _SPRAY,
+    'Every window below is among the other margins, ended only by a margin against an entered or '
+    'published limit.':
+        'Every window is among the other margins, ended only by a margin against an entered or '
+        'published limit.',
+    # the two friction ends, once at the head of each card
+    'Two ends of friction, each an assumption of the tool:':
+        'Two ends, each an assumption of the tool.',
+    'see the box above.': 'see the friction ends above.',
+    'Two ends, one row each:': 'Read the rows of one setting together:',
+    "the tool's two assumptions on friction (see the box above).":
+        'Two ends, each an assumption of the tool.',
+    'Read them together.': 'Read the rows of one setting together: see the friction ends above.',
+    'The exit gauge of the pass now 18 µm': 'The exit gauge now 18 µm changes the product gauge',
+    'The work-roll camber (added, parabolic, on radius) now 0 µm':
+        'The added work-roll camber (parabolic, on radius) now 0 µm',
+    'The work-roll radius (regrind) now 135 mm':
+        'The work-roll radius (regrind, half the diameter you enter) now 135 mm',
+    'The strip temperature at the entry coil now 40 °C': 'The entry coil temperature now 40 °C',
+    'it can rise or fall to either end of the range searched (1700 W/m2K to 5100 W/m2K, a search '
+    'range of 50 % either way) without using up a margin against an entered or published limit, '
+    'checked by one re-solved state at each end.':
+        'it can rise or fall to either end of the range searched (1700 W/(m²·K) to 5100 W/(m²·K), a '
+        'search range of 50 % either way) without using up a margin against an entered or published '
+        'limit, checked by one re-solved state at each end.',
+    # "not established" stood for two window statuses
+    'not established a row that had a margin at the operating point cannot be assessed in the check '
+    'state, so the window ends there.':
+        'a limit drops out a row that had a margin at the operating point cannot be assessed in the '
+        'check state, so the window ends there.',
+}
+REPEATS.update(MOVES)
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}

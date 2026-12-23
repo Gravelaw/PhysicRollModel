@@ -380,6 +380,8 @@ class EnteredLawRun(unittest.TestCase):
                 v['windows'][0]['sentences'] + v['speed_terms'] + v['limitations']:
             self.assertEqual(ENGINE_TOKEN.findall(t), [], t)
             self.assertNotIn('entered_law', t)
+        from tests.test_band_app_issue88_moves import check_card       # its word budget
+        check_card(self, self.r)
         from physicroll import band_app_assets
         js = band_app_assets.APP_JS
         self.assertIn('st.friction_ends_heading ||', js)

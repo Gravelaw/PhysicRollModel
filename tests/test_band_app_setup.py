@@ -57,7 +57,9 @@ TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'mar
              'already_outside', 'not_counted', 'limitations', 'notes', 'gauge_note',
              'how_to_read', 'moves_how_to_read', 'windows_how_to_read', 'meaning', 'title',
              'route_note', 'pass_name', 'value_words', 'low_words', 'high_words', 'now',
-             'qualifier', 'range_from', 'not_available', 'speed_terms', 'what', 'source')
+             'qualifier', 'range_from', 'not_available', 'speed_terms', 'what', 'source',
+             'line', 'first', 'fold', 'friction_ends_short', 'friction_ends_lines', 'sentence_lines',
+             'moves_caveat', 'windows_caveat', 'windows_ends')
 
 _DEMO = []
 

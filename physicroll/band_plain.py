@@ -155,7 +155,11 @@ SCHEMA = 'physicroll.band_plain.v1'
 # ``gauge_view``, ``temperature_view`` and ``between_passes_view``; ``short`` and ``_lines``,
 # ``_more``, ``parts`` keys beside a long text (the lines of its fold); ``computed_line`` in
 # ``fault_view``. The time chart of the coil has its speed in m/min.
-SCHEMA_REVISION = 13
+# Revision 14 (issue 88, family 7): the sensitivity view in short lines. ``short`` (a first line in
+# parts and as one text) and ``fold`` on a move and on a margin already outside,
+# ``friction_ends_short`` and ``_lines``, ``apart_lists``, ``sentence_lines``, ``tag`` on a window's
+# setting, ``moves_caveat``, ``windows_caveat`` and ``windows_ends``; its texts in entered units.
+SCHEMA_REVISION = 14
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -16808,11 +16812,170 @@ def _arrow(c):
             {'arrow': 'down', 'words': 'less room'})
 
 
+# issue 88, family 7: the card "What moves it". A statement's first line has at most ``MOVE_WORDS``
+# words: the setting, its step in the unit it is entered in, what the step does to which margin,
+# and on which side of its limit that leaves it. Its conditions are in its fold, a caveat of the
+# whole card stands once at its head. Everything is read from the block's own fields.
+MOVE_WORDS, MOVE_TAG_WORDS, SENS_CAVEATS = 18, 8, 2
+MOVE_SETTINGS = {'reduction': 'the exit gauge', 'work_roll_camber': 'the added work-roll camber',
+                 'spray_level': 'the spray level', 'work_roll_radius': 'the work-roll radius',
+                 'coil_start_temperature': 'the entry coil temperature'}
+MOVE_MARGINS = {'bending_range': 'bending', 'roll_kiss': 'rolls touching', 'mill_torque': 'torque',
+                'mill_speed': 'speed', 'model_domain': 'roll-gap model',
+                'edge_tension': 'edge tension', 'troughs_creases': 'span troughs',
+                'coil_ridges': 'coil ridges', 'coil_locked_gauge_marks': 'gauge marks',
+                'off_gauge_speed_change': 'speed-change thickness',
+                'profile_flatness_mismatch': 'profile mismatch', 'strength_elongation': 'strength'}
+RADIUS_NOTE = 'You enter the diameter: it changes by twice this step.'
+CHANGES_PRODUCT = 'changes the product gauge'
+CHANGES_NEXT = 'changes the gauge into the next pass'
+MOVES_CAVEAT = ('The model\'s own estimates, not compared with a mill: one setting moved at a time, '
+                'the others held.')
+WINDOWS_CAVEAT = 'A window is the model\'s own estimate, checked by one more run of the model.'
+ONE_AT_A_TIME = ' One setting at a time, the others held.'
+WINDOWS_ENDS = 'Read the rows of one setting together: see'
+# two window statuses of the report are both "not established": here each has its own words
+WINDOW_WORDS = {'CHECK_STATE_LOST_A_ROW': 'a limit drops out'}
+WINDOW_AMOUNTS = {'CHECK_STATE_LOST_A_ROW': 'how far is not known', 'NOT_ESTABLISHED': ''}
+
+
+def _margin_name(cid, plain_name):
+    return MOVE_MARGINS.get(cid) or _row_short_name(plain_name)
+
+
+def _setting_short(s, name):
+    return MOVE_SETTINGS.get(name) or breport._sc_setting_name(dict(s, name=None,
+                                                                   words=s.get('words') or name))[0]
+
+
+def _sens_reel(cid):
+    return cid in ('reel_tension_entry', 'reel_tension_exit')
+
+
+def _sens_amount(v, unit, cid=None):
+    """A size in the unit its quantity is entered in (``entered_units``)."""
+    if cid == 'mill_torque' and unit == 'N m':
+        return f'{scheck._g(v / 1e3)} kN·m'
+    return _unit_words(entered_units(scheck.q(v, unit), _sens_reel(cid)))
+
+
+def _gauge_tag(name, ent):
+    """What a move of the exit gauge changes besides the margin: never a free setting."""
+    if name != 'reduction':
+        return ''
+    return CHANGES_NEXT if (ent or {}).get('next_label') else CHANGES_PRODUCT
+
+
+def _side_after(cells):
+    """On which side of its limit a step leaves a margin, over every estimate of it: from the
+    margin and the change of each (``cells``)."""
+    out = set()
+    for c in cells:
+        b, d = c.get('base_value'), (c.get('change_per_step') or [None])[0]
+        if c.get('status') in ('NO_LINK_IN_MODEL', 'NO_EFFECT_AT_THIS_POINT'):
+            d = 0.0
+        if not _isnum(b) or not _isnum(d):
+            return ''
+        out.add(('still ' if (b >= 0) == (b + d >= 0) else 'now ')
+                + ('inside' if b + d >= 0 else 'outside'))
+    return next(iter(out)) if len(out) == 1 else 'depends on the estimate' if out else ''
+
+
+def _move_short(sv, m, x, s, ent, unit):
+    """The first line of one "what moves it" statement in parts, and as one text (``line``)."""
+    c, cid, end = x.get('change_per_step'), m.get('class_id'), x.get('end')
+    step = (s.get('steps_si') or [None])[0]
+    step = _sens_amount(step, breport._sc_set_unit(s)) if _isnum(step) else ''
+    amount = _sens_amount(abs(c), unit, cid) if _isnum(c) else ''
+    if step.endswith(' per chock') and amount.endswith(' per chock'):
+        step = step[:-len(' per chock')]
+    side = _side_after([k for k in sv.get('cells') or [] if k.get('quantity') == 'margin'
+                        and k.get('pass_label') == m.get('label') == k.get('of_pass')
+                        and k.get('class_id') == cid and k.get('setting') == x.get('setting')
+                        and k.get('end') == end])
+    out = {'setting': _setting_short(s, x.get('setting')), 'step': step,
+           'margin_name': _margin_name(cid, m.get('plain_name')), 'amount': amount,
+           'effect': _arrow(c)['words'], 'side': side,
+           'tags': [t for t in (_gauge_tag(x.get('setting'), ent),
+                                'not linear' if x.get('status') == 'NONLINEAR' else '',
+                                'at one friction end' if end else '') if t]}
+    out['line'] = clean(f'Raising {out["setting"]} by {step}: {out["margin_name"]}, '
+                        + ' '.join(t for t in (amount, out['effect']) if t)
+                        + (f', {side}' if side else '')) + '.'
+    return out
+
+
+def _back_short(b, a, s, ent):
+    """The first line of one move that brings a margin back inside its limit, and what the same
+    move uses up before that."""
+    es = [e for e in a.get('estimates') or [] if e]
+    unit = breport._sc_set_unit(s)
+    out = {'line': clean(
+        f'{"Lowering" if b.get("direction") == "lower" else "Raising"} '
+        f'{_setting_short(s, b.get("setting"))} by {_sens_amount(b["change"], unit)} brings '
+        f'{_margin_name(a.get("class_id"), a.get("plain_name"))} inside its limit'
+        + (f' for one of {_COUNT_WORDS.get(len(es), str(len(es))).lower()} estimates'
+           if b.get('estimate') and len(es) > 1 else '')) + '.', 'first': '',
+           'tags': [t for t in (_gauge_tag(b.get('setting'), ent),
+                                'at one friction end' if b.get('end') else '', 'not checked')
+                    if t]}
+    f = b.get('ended_first_by')
+    if f:
+        n, d = _margin_name(f.get('class_id'), f.get('plain_name')), f.get('linear_change')
+        out['first'] = clean(f'Before that it uses up the room for {n}' + (
+            f', after {_sens_amount(d, unit)}.' if _isnum(d) and d > 0 else
+            ', which is at its limit now.' if d == 0 else '.'))
+    return out
+
+
+def _ends_lines_short(fe, names):
+    """(the one line on the friction ends at the head of the card, the lines of its fold)."""
+    text = breport.sc_plain(fe.get('sentence') or '', names)
+    if not text:
+        return '', []
+    mu = fe.get('friction_used')
+    if _isnum(mu):                  # the friction as the rest of the page shows it
+        for a, z in (('is your value ', ';'), ('(', ');')):
+            text = text.replace(a + scheck._g(mu) + z, a + _fric(mu) + z)
+    ends = fe.get('ends') or []
+    short = ('How friction changes with speed is not known: the exit speed is shown at each end, oil '
+             'inlet temperature and work-roll roughness at the tool\'s own.' if 'entered_law' in ends
+             else 'How friction changes with speed is not known: exit speed, oil inlet temperature '
+             'and work-roll roughness are shown at each end.' if len(ends) > 1 else
+             'How friction changes with speed is not known, and only one assumption on it could be '
+             'shown.')
+    return short, fold_items(clean(text))
+
+
+def _sens_words(x):
+    """The view in the units as entered, with one name for each friction end (the one of the
+    window rows and of the report's windows table) and one spelling of each unit."""
+    if isinstance(x, str):
+        for a, b in _END_NAMES:
+            x = x.replace(a, b)
+        return _unit_words(x)
+    if isinstance(x, list):
+        return [_sens_words(v) for v in x]
+    if isinstance(x, dict):
+        return {k: v if k in _KEPT_KEYS else _sens_words(v) for k, v in x.items()}
+    return x
+
+
+_END_NAMES = (
+    ('"friction does not change with speed"', f'"{breport.SC_END_WORDS["friction_held"]}"'),
+    ('"friction changes as the tool\'s unfitted placeholder law"',
+     f'"{breport.SC_END_WORDS["placeholder_law"]}"'),
+    ('"friction changes as the load-sharing law you entered"',
+     f'"{breport.SC_END_WORDS["load_sharing_law"]}"'),
+    ('friction from the load-sharing law', breport.SC_END_WORDS['load_sharing_law']))
+
+
 def _moves_view(sv, sc_, result):
     rows_by = {p['label']: {r['class_id']: r for r in p.get('rows') or []}
                for p in sc_.get('passes') or []}
     settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
                    for p in sv.get('passes') or []}
+    ent_by = {p['label']: p for p in sv.get('passes') or []}
     groups = []
     for gid, title in (('entered_or_published', 'Against entered or published limits'),
                        ('computed_by_the_tool', 'Beside, against a limit the tool computes '
@@ -16835,17 +16998,28 @@ def _moves_view(sv, sc_, result):
                 sub = [breport.sc_plain(x['estimate'], names)] if x.get('estimate') else []
                 sub.append(breport.SENS_CELL_WORDS.get(x.get('status'), ''))
                 a = _arrow(c)
+                short = _move_short(sv, m, x, s, ent_by.get(m.get('label')), u)
+                said = clean(breport.sc_plain(x.get('words') or '', names))
+                note = clean('; '.join(t for t in sub if t))
                 by.append(dict(a, id=x.get('setting'),
                                num=r6({'change': c, 'unit': u or None} if _isnum(c) else {}),
-                               setting=clean(s.get('words') or x.get('setting') or ''),
+                               setting=short['setting'], short=short,
+                               # the fold of the statement: its full sentence and its conditions
+                               fold=fold_list([t for t in (
+                                   entered_units(_cap1(re.sub(
+                                       r'(raises|lowers) it by', r'\1 the margin by', said)),
+                                       _sens_reel(m.get('class_id'))) + '.' if said else '',
+                                   'Estimate: ' + note + '.' if note else '',
+                                   RADIUS_NOTE if x.get('setting') == 'work_roll_radius' else '')
+                                   if t]),
                                step=breport._sc_step(s),
-                               amount=(scheck.q(abs(c), u) if _isnum(c) else ''),
+                               amount=short['amount'],
                                share=(abs(c) / cmax if _isnum(c) and cmax > 0 else 0.0),
                                change=c, end=x.get('end'),
                                end_words=breport.SC_END_WORDS.get(x.get('end'), '')
                                if x.get('end') else '',
-                               note=clean('; '.join(t for t in sub if t))))
-            gaps = []
+                               note=note))
+            gaps, lists = [], []
             for key, what in (('not_linked_in_the_model', 'no link in the model (a gap of the '
                                'model that says nothing about the mill)'),
                               ('no_effect_at_this_point', 'no effect at this point (below what '
@@ -16854,13 +17028,17 @@ def _moves_view(sv, sc_, result):
                 if ks:
                     gaps.append(f'{what}: ' + ', '.join(settings.get(k, {}).get('words', k)
                                                         for k in ks))
+                    lists.append({'title': _cap1(what) + ':', 'items': [
+                        clean(settings.get(k, {}).get('words', k)) for k in ks]})
             items.append({'id': m.get('class_id'), 'pass_id': pass_id(m.get('label')),
                           'num': _row_num(row) if row else {},
                           'name': clean(m.get('plain_name') or ''), 'pass_name':
                           m.get('pass_name') or '', 'short': _short(m.get('label')),
                           'kind': kind, 'status_words': w_,
-                          'margin': clean(_sc_margin_plain(row)) if row else '',
+                          'margin': entered_units(clean(_sc_margin_plain(row)), _sens_reel(
+                              m.get('class_id'))) if row else '',
                           'moved_by': by, 'apart': [clean(g) for g in gaps],
+                          'apart_lists': lists,
                           'sentence': clean(breport.sc_plain(m.get('sentence') or '', names))})
         if items:
             groups.append({'id': gid, 'title': title, 'items': items})
@@ -16872,6 +17050,7 @@ def _statements_view(sv, sc_, result):
                for p in sc_.get('passes') or []}
     settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
                    for p in sv.get('passes') or []}
+    ent_by = {p['label']: p for p in sv.get('passes') or []}
     out = []
     for ps in sv.get('pass_statements') or []:
         lab = ps.get('label')
@@ -16885,9 +17064,18 @@ def _statements_view(sv, sc_, result):
             how = ('; '.join(breport._sc_bring_back(b, settings, names) for b in bb) if bb else
                    'no setting of the list brings it back within its limit inside the range '
                    'searched (linear estimates)')
+            said = [_cap1(clean(breport._sc_bring_back(b, settings, names))) + '.' for b in bb]
             outside.append({'kind': kind, 'status_words': w_,
-                            'name': clean(a.get('plain_name') or ''), 'how': clean(how) + '.'})
+                            'name': clean(a.get('plain_name') or ''), 'how': clean(how) + '.',
+                            'short': [_back_short(b, a, settings.get(b.get('setting')) or {},
+                                                  ent_by.get(lab)) for b in bb] or [{
+                                'line': clean('No single setting brings ' + _margin_name(
+                                    a.get('class_id'), a.get('plain_name'))
+                                    + ' inside its limit within the range searched.'),
+                                'first': '', 'tags': []}],
+                            'fold': fold_list(said or [_cap1(clean(how)) + '.'])})
         fe = ps.get('friction_ends') or {}
+        ends_short, ends_lines = _ends_lines_short(fe, names)
         out.append({'label': lab, 'pass_name': next(
             (p.get('pass_name') for p in sv.get('passes') or [] if p.get('label') == lab), lab),
             'already_outside': outside,
@@ -16895,6 +17083,7 @@ def _statements_view(sv, sc_, result):
                             for x in ps.get('not_counted') or []],
             'friction_ends': clean(breport.sc_plain(fe.get('sentence') or '', names)),
             'friction_ends_heading': ends_heading(fe.get('ends') or []),
+            'friction_ends_short': ends_short, 'friction_ends_lines': ends_lines,
             'friction_settings': list(fe.get('settings') or []),
             'sentence': clean(breport.sc_plain(ps.get('sentence') or '', names))})
     return out
@@ -16945,10 +17134,12 @@ def _window_end_view(ws, s, names, end):
         kind, near, far = breport.sc_window_extent(w, s)
         wk, wwords, _ = breport.SC_WINDOW.get(w.get('window_status'),
                                               ('w-none', 'not established', ''))
+        st = w.get('window_status')
         dirs.append({'id': d, 'num': _window_num(w, s, kind, near, far),
-                     'dir': d, 'status': w.get('window_status'), 'mark': wk,
-                     'status_words': wwords,
-                     'amount': _unit_words(clean(breport._sc_amount(w, s, names))),
+                     'dir': d, 'status': st, 'mark': wk,
+                     'status_words': WINDOW_WORDS.get(st, wwords),
+                     'amount': WINDOW_AMOUNTS[st] if st in WINDOW_AMOUNTS else
+                     _unit_words(clean(breport._sc_amount(w, s, names))),
                      'ends_it': clean(breport._sc_ends_it(w, names)),
                      'only_no_effect': bool(w.get('only_no_effect')),
                      'segment': ({'kind': kind, 'near': near, 'far': far}
@@ -17032,7 +17223,11 @@ def _windows_view(sv, sc_, result):
                                  else None, 'unit': s.get('unit') or None,
                                  'room_share': min(rooms) if rooms else None}.items()
                                  if v is not None}),
-                             'words': clean(short), 'qualifier': clean(qual),
+                             'words': MOVE_SETTINGS.get(s['name']) or clean(short),
+                             'qualifier': clean(qual).replace('added, ', '') + (
+                                 ', half the diameter you enter' if s['name'] == 'work_roll_radius'
+                                 else ''),
+                             'tag': _gauge_tag(s['name'], p),
                              'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
                              if s.get('value') is not None else '',
                              'range_from': clean(s.get('range_from') or ''),
@@ -17044,7 +17239,10 @@ def _windows_view(sv, sc_, result):
         out.append({'label': lab, 'pass_id': pass_id(lab),
                     'pass_name': p.get('pass_name') or lab,
                     'already_outside': outside, 'settings': settings,
-                    'sentences': sentences})
+                    'sentences': sentences,
+                    # "One setting at a time": said once, above the windows
+                    'sentence_lines': [fold_items(t.replace(ONE_AT_A_TIME, ''))
+                                       for t in in_entered_units(sentences)]})
     return out
 
 
@@ -17062,7 +17260,9 @@ def setup_sensitivity_view(result):
         return {'available': False, 'reason': clean(words(bad))}
     names = breport._sc_names(sc_, (sc_.get('route') or {}).get('case_pass_label'), result)
     pn = ', '.join(p.get('pass_name') or p['label'] for p in sv.get('passes') or [])
-    return _no_verdict_words({'available': True,
+    return _sens_words(in_entered_units(_no_verdict_words({'available': True,
+            'moves_caveat': MOVES_CAVEAT, 'windows_caveat': WINDOWS_CAVEAT,
+            'windows_ends': WINDOWS_ENDS,
             'intro': (f'From {sv.get("state_count", "")} re-solved states of {pn}, one setting at '
                       'a time with the others held; a window is a linear estimate checked by '
                       'one re-solved state.'),
@@ -17072,14 +17272,14 @@ def setup_sensitivity_view(result):
             'windows': _windows_view(sv, sc_, result),
             'windows_how_to_read': WINDOWS_HOW_TO_READ,
             'windows_how_to_read_points': list(WINDOWS_HOW_POINTS),
-            'window_legend': [{'mark': v[0], 'words': v[1], 'meaning': v[2]}
-                              for v in breport.SC_WINDOW.values()],
+            'window_legend': [{'mark': v[0], 'words': WINDOW_WORDS.get(k, v[1]), 'meaning': v[2]}
+                              for k, v in breport.SC_WINDOW.items()],
             'end_words': dict(breport.SC_END_WORDS),
-            'speed_terms': [clean(breport.sc_plain(t['sentence'], names))
-                            for t in (sv.get('speed_terms') or {}).values()],
-            'limitations': [clean(breport.sc_plain(t, names)) for t in sv.get('limitations')
-                            or []],
-            'flags': list(sv.get('flags') or [])})
+            'speed_terms': fold_list([clean(breport.sc_plain(t['sentence'], names))
+                                      for t in (sv.get('speed_terms') or {}).values()]),
+            'limitations': fold_list([clean(breport.sc_plain(t, names))
+                                      for t in sv.get('limitations') or []]),
+            'flags': list(sv.get('flags') or [])})))
 
 
 # ----------------------------------------------------------------------------- along the coil
