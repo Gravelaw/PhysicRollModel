@@ -207,7 +207,7 @@ jobs:
         env:
           EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
         run: |
-          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
+          # pyproject.toml, LICENSE, NOTICE and the package only, as scripts/check_installed_wheel.py
           # builds it; nothing is fetched but the build backend (setuptools)
           $src = Join-Path $env:RUNNER_TEMP 'wheel-source'
           $out = Join-Path $env:RUNNER_TEMP 'wheelhouse'
@@ -215,7 +215,7 @@ jobs:
             if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
             New-Item -ItemType Directory -Path $d | Out-Null
           }
-          Copy-Item -LiteralPath pyproject.toml, LICENSE -Destination $src
+          Copy-Item -LiteralPath pyproject.toml, LICENSE, NOTICE -Destination $src
           Copy-Item -LiteralPath physicroll -Destination $src -Recurse
           Get-ChildItem -LiteralPath $src -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
           python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir $out $src
@@ -407,7 +407,7 @@ jobs:
         env:
           EXPECTED_WHEEL: ${{ steps.rel.outputs.wheel }}
         run: |
-          # pyproject.toml, LICENSE and the package only, as scripts/check_installed_wheel.py
+          # pyproject.toml, LICENSE, NOTICE and the package only, as scripts/check_installed_wheel.py
           # builds it; nothing is fetched but the build backend (setuptools)
           $src = Join-Path $env:RUNNER_TEMP 'wheel-source'
           $out = Join-Path $env:RUNNER_TEMP 'wheelhouse'
@@ -415,7 +415,7 @@ jobs:
             if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
             New-Item -ItemType Directory -Path $d | Out-Null
           }
-          Copy-Item -LiteralPath pyproject.toml, LICENSE -Destination $src
+          Copy-Item -LiteralPath pyproject.toml, LICENSE, NOTICE -Destination $src
           Copy-Item -LiteralPath physicroll -Destination $src -Recurse
           Get-ChildItem -LiteralPath $src -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
           python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir $out $src

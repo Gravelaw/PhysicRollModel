@@ -565,7 +565,8 @@ class WorkflowTest(unittest.TestCase):
                      'Write and verify SHA256SUMS.txt'):
             self.assertEqual(self.step('release', name), self.step('release-rehearsal', name))
         wheel = self.step('release', 'Build the wheel from a copy of the checkout')
-        self.assertIn('Copy-Item -LiteralPath pyproject.toml, LICENSE -Destination $src', wheel)
+        self.assertIn('Copy-Item -LiteralPath pyproject.toml, LICENSE, NOTICE -Destination $src',
+                      wheel)
         self.assertIn('Copy-Item -LiteralPath physicroll -Destination $src -Recurse', wheel)
         self.assertIn('python -m pip wheel --disable-pip-version-check --no-deps --wheel-dir $out '
                       '$src', wheel)

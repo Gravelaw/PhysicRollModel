@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: PhysicRoll
+authors:
+  - given-names: Akshay
+    family-names: Jain
+    alias: Gravelaw
+repository-code: "https://github.com/Gravelaw/PhysicRollModel"
+license: Apache-2.0
+version: 0.4.0rc1
+date-released: 2026-12-23

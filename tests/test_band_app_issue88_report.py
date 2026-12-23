@@ -330,6 +330,32 @@ class Appendices(unittest.TestCase):
             self.assertEqual(v.lower(), bpl.STANDING_WORDS[k].lower())
 
 
+class CasesTheFormCannotShow(unittest.TestCase):
+    """A report is also made from results the app's form does not produce."""
+
+    def test_a_value_per_roll_end_is_named_not_listed(self):
+        r = copy.deepcopy(fixtures.committed('battery-foil-demo'))
+        r['inputs']['width_model']['roll_ends'] = {'end_htc_w_m2k': [0.0, 0.0],
+                                                   'end_temperature_k': 400.0}
+        with self.assertRaises(TypeError):                 # the form's own reading still refuses it
+            bpl.answers_from_case(r['inputs'])
+        html = brep.render_band_report(r)
+        self.assertIn('<div class="repfront">', html)
+        out = appendices(html)
+        self.assertIn('Not listed, because the case file gives them in a form the questions '
+                      'cannot show', out)
+        self.assertIn(bpl.QUESTION_BY_ID['re_end_loss'].wording.rstrip('?'), out)
+
+    def test_a_lean_set_up_run_has_the_first_page(self):
+        r = copy.deepcopy(fixtures.committed('setup-check-demo'))
+        self.assertEqual(r['path'], 'setup')
+        r['path'] = 'setup_lean'
+        r['hypotheses'] = []
+        page = first(brep.render_band_report(r))
+        self.assertIn(front.title(r), page)
+        self.assertIn('Closest to an entered or published limit', page)
+
+
 class ThePrintedPage(unittest.TestCase):
     def test_the_app_prints_the_first_page_of_the_report(self):
         from physicroll.band_app_assets import APP_JS
