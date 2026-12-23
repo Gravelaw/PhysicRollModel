@@ -11,8 +11,8 @@
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
-  function figNotes(notes, source) {
-    return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  function figNotes(notes, source) {      // issue 88, family 5: under a fold
+    return '<details class="rdet"><summary>details</summary><ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
   }
   function outputHtml(b, rows, notes, anchor) {
     return '<div class="figs" data-figs="output"><h4 class="grp"' + (anchor ? ' id="output-energy"' : '') + '>' + esc(b.title) + '</h4>' +
@@ -38,6 +38,6 @@
     if (!b) { return ''; }
     return '<div class="figs" data-figs="off-gauge"><h3 class="acch">' + esc(b.title) + '</h3>' + (!b.available ? '<p class="small soft">' + esc(b.reason) + '</p>' :
       '<p class="fkey">' + esc(b.statement) + '</p>' + b.passes.map(function (p) {
-        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
+        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.short || p.text) + '</p>' + (p.short ? '<details class="rdet"><summary>details</summary><p>' + esc(p.text) + '</p></details>' : '') + (p.assessed ? figTable(p.head, p.rows) : '');
       }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }

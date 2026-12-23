@@ -271,20 +271,21 @@ class CardViewTest(unittest.TestCase):
         r = demo()
         v = bpl.along_coil_view(r)
         self.assertTrue(v['available'])
-        self.assertEqual(v['statement'], br.AC_STATEMENT)
+        self.assertEqual(v['statement'], bpl.AC_CARD_STATEMENT.format(origin='typical values'))
         (p,) = v['passes']
         self.assertEqual([x['id'] for x in p['lines']], LINES)
         ref = br.ac_takeaways(next(iter(r['setup_check']['along_coil']['passes'].values())))
         for line, (key, kind, words) in zip(p['lines'], ref):
             self.assertEqual((line['id'], line['kind'], line['words'], line['title']),
                              (key, kind, br.AC_KINDS[kind], br.AC_TITLES[key]))
-            self.assertEqual(line['text'], br._cap(words))   # the report's words, no key here
+            # the report's words in the units as entered, no key here
+            self.assertEqual(line['text'], bpl.entered_units(br._cap(words)))
         kinds = {x['id']: x['kind'] for x in p['lines']}
         self.assertEqual(kinds, {'timeline': 'computed', 'speed_states': 'computed',
                                  'reels': 'not_assessed', 'main_drive': 'within',
                                  'crown': 'within', 'tail': 'depends'})
         text = ' '.join(strings(v))
-        for t in ('4090 s', '99.4 %', '1.11 kN', '122 %', '45.6 kN', '3.71 % thicker',
+        for t in ('4090 s', '99.4 %', '1110 N', '122 %', '45.6 kN', '3.71 % thicker',
                   'between 10 % and 25 % of the entry tension'):
             self.assertIn(t, text)
         self.assertEqual([lg['kind'] for lg in v['legend']],
@@ -361,7 +362,7 @@ class CardViewTest(unittest.TestCase):
         # SPEC28 package 8: the chart descriptions name the same points, in the axes' units, to
         # six significant digits
         self.assertEqual([(x['x'], x['y']) for x in ch['timeline']['points']],
-                         [(bpl.r6(t), bpl.r6(v)) for t, v in pts])
+                         [(bpl.r6(t), bpl.r6(v * 60)) for t, v in pts])      # m/min, as entered
         self.assertEqual(ch['timeline']['series'][0]['points_from'], ['points'])
         fh = by['friction_held']
         for i, lv in enumerate(fh['levels']):
@@ -420,7 +421,7 @@ class CardViewTest(unittest.TestCase):
                                                       ValueError('a test fault'))
         v = bpl.along_coil_view(r)
         self.assertTrue(v['failed'])
-        self.assertEqual(v['statement'], br.AC_STATEMENT)
+        self.assertEqual(v['statement'], bpl.AC_CARD_STATEMENT.format(origin='typical values'))
 
 
 class SpeedLawTest(unittest.TestCase):
@@ -569,7 +570,7 @@ class ClosedRowFactTest(unittest.TestCase):
         r = demo()
         (p,) = bpl.along_coil_view(r)['passes']
         facts = {x['id']: x['fact'] for x in p['lines']}
-        self.assertEqual(facts['timeline'], '68.2 min in all, 99.4 % of the strip at 10 m/s')
+        self.assertEqual(facts['timeline'], '68.2 min in all, 99.4 % of the strip at 600 m/min')
         # UX review package 6, item 7: the row's status is "not assessed", so its fact says
         # what is missing; the slack strip the tool computed stays in the opened row, with its
         # conditions

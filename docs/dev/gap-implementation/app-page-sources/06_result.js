@@ -483,6 +483,12 @@
   // the marks of the picture "Where across the width", one per line (the fold of its "how to read")
   var WHERE_POINTS = ['The strip is seen from above, with the spray header over it.', 'Solid bars are the bands you saw.', 'Outlined boxes with a letter are where the model puts a candidate.',
     'The line above shows where the roll grows.', 'Hover, tap or tab to a mark for its position.'];
+  // issue 88, family 5: where the numbers of a computed block come from, one line
+  function basisLine(v) { return v && v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : ''; }
+  function directionHtml(gv) {
+    if (!gv.direction_short) { return gv.direction_text ? '<p>' + esc(gv.direction_text) + '</p>' : ''; }
+    return '<details class="more"><summary>The direction in numbers</summary><ul class="small">' + gv.direction_more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+  }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
     var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
@@ -504,7 +510,7 @@
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
         '<p class="howto">Causes published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) + '. Fits: an answer for it, none against. Open: no answer yet. Does not fit: one against.</p>' +
-        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.computed_line ? '<p class="small soft cbasis">' + esc(fv.computed_line) + '</p>' : '') + (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     h += m3dPairClose(sum);
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
@@ -594,14 +600,16 @@
       if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
-        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
-          ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+        // issue 88, family 5: the conclusion and where it comes from, then the chart; the
+        // sentence with its numbers folded under it
+        h += '<section class="card noprint" id="gauge-direction"><h2>Thinner or thicker</h2>' + (sum.gauge_view.direction_short ? '<p class="takeaway-line">' + esc(sum.gauge_view.direction_short) + '</p>' : '') + basisLine(sum.gauge_view) + '<p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
+          ecGauge((sum.pass_view_charts || {}).gauge) + directionHtml(sum.gauge_view) + '</section>';
       }
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
         h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+          basisLine(sum.temperature_view) + '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
     part('How far to trust this', function () {

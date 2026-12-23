@@ -323,7 +323,7 @@ class CardViewTest(unittest.TestCase):
         self.assertEqual(v['how_to_read'], 'Each step is one pass; the label says what ended it. '
                          'Within the limits the tool knows of, not a set-up for a mill.')
         self.assertRegex(v['sentence'], r'^The tool proposes \d+ passes from ')
-        self.assertIn('what binds', v['sentence'])
+        self.assertTrue(v['bound_lines'][0].startswith('What binds (stops a pass going further): '))
         texts = strings(v) + strings(s)
         self.assertGreater(len(texts), 300)
         self.assertEqual(plain_problems(texts), [])
@@ -404,10 +404,10 @@ class CardViewTest(unittest.TestCase):
             keys = [(q['text'], q['kind']) for q in c['plant']]
             self.assertEqual(len(keys), len(set(keys)), keys)
         run = next(r for r in s['rows'] if r['id'] == 'strip_speed')['cells']['run']['plant']
-        self.assertEqual([q['text'] for q in run], ['yours: 10 m/s'])
+        self.assertEqual([q['text'] for q in run], ['yours: 600 m/min'])
         ex = next(r for r in s['rows'] if r['id'] == 'exit_tension')['cells']['run']['plant']
-        self.assertIn('your passes (reel force): 0.907 kN', [q['text'] for q in ex])
-        self.assertIn('your recipe value (reel force): 1.9 kN', [q['text'] for q in ex])
+        self.assertIn('your passes (reel force): 907 N', [q['text'] for q in ex])
+        self.assertIn('your recipe value (reel force): 1900 N', [q['text'] for q in ex])
 
     def test_entered_passes_are_named_by_their_gauges(self):
         """Your passes read "your pass 85 → 50 µm" in the set-up summary: no case label, no

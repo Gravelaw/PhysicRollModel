@@ -211,7 +211,7 @@
   // ------------------------------------------------------------------ the one add-on card pattern
   function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
-    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + flatLine(card.flat_rolls);
+    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + (card.basis ? '<p class="small soft cbasis">' + esc(card.basis) + '</p>' : '') + flatLine(card.flat_rolls);
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }

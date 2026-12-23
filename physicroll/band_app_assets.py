@@ -1705,7 +1705,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 12};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 13};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -4206,6 +4206,12 @@ APP_JS = r''''use strict';
   // the marks of the picture "Where across the width", one per line (the fold of its "how to read")
   var WHERE_POINTS = ['The strip is seen from above, with the spray header over it.', 'Solid bars are the bands you saw.', 'Outlined boxes with a letter are where the model puts a candidate.',
     'The line above shows where the roll grows.', 'Hover, tap or tab to a mark for its position.'];
+  // issue 88, family 5: where the numbers of a computed block come from, one line
+  function basisLine(v) { return v && v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : ''; }
+  function directionHtml(gv) {
+    if (!gv.direction_short) { return gv.direction_text ? '<p>' + esc(gv.direction_text) + '</p>' : ''; }
+    return '<details class="more"><summary>The direction in numbers</summary><ul class="small">' + gv.direction_more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+  }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
     var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
@@ -4227,7 +4233,7 @@ APP_JS = r''''use strict';
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
         '<p class="howto">Causes published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) + '. Fits: an answer for it, none against. Open: no answer yet. Does not fit: one against.</p>' +
-        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.computed_line ? '<p class="small soft cbasis">' + esc(fv.computed_line) + '</p>' : '') + (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     h += m3dPairClose(sum);
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
@@ -4317,14 +4323,16 @@ APP_JS = r''''use strict';
       if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
-        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
-          ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+        // issue 88, family 5: the conclusion and where it comes from, then the chart; the
+        // sentence with its numbers folded under it
+        h += '<section class="card noprint" id="gauge-direction"><h2>Thinner or thicker</h2>' + (sum.gauge_view.direction_short ? '<p class="takeaway-line">' + esc(sum.gauge_view.direction_short) + '</p>' : '') + basisLine(sum.gauge_view) + '<p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
+          ecGauge((sum.pass_view_charts || {}).gauge) + directionHtml(sum.gauge_view) + '</section>';
       }
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
         h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+          basisLine(sum.temperature_view) + '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
     part('How far to trust this', function () {
@@ -4706,7 +4714,7 @@ APP_JS = r''''use strict';
   // ------------------------------------------------------------------ the one add-on card pattern
   function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
-    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + flatLine(card.flat_rolls);
+    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + (card.basis ? '<p class="small soft cbasis">' + esc(card.basis) + '</p>' : '') + flatLine(card.flat_rolls);
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
@@ -5462,10 +5470,11 @@ APP_JS = r''''use strict';
     // interface review package 2 (C1): the closed row says one fact; the whole sentence opens
     // with the row
     return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
-      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? '<p class="aclong">' + esc(l.text) + '</p>' : '') + needsHtml(l.needs) +
+      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? (l.text_lines || [l.text]).map(function (t) { return '<p class="aclong">' + esc(t) + '</p>'; }).join('') : '') + needsHtml(l.needs) +
       (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       l.blocks.map(acBlock).join('') + '</div></details></li>';
   }
+  function endsLines(v) { return (v.ends_lines && v.ends_lines.length ? v.ends_lines : [v.ends_note]).map(function (t) { return '<p class="small">' + esc(t) + '</p>'; }).join(''); }
   function alongCard(sum) {
     var v = sum.along_coil_view;
     if (!v || !v.available) { return ''; }
@@ -5482,10 +5491,10 @@ APP_JS = r''''use strict';
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     if (v.ends_note && ENDS.shown) {
       // the box is on the page already (finding 7): one line here, this card's own note folded
-      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary><p class="small">' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
+      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary>' + endsLines(v) + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
     } else if (v.ends_note) {
       ENDS.shown = true;
-      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_short || v.ends_note) + '</p>' + (v.ends_short ? '<details class="rdet"><summary>What is known of friction against speed</summary>' + endsLines(v) + '</details>' : '') + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
     // SPEC28 package 10: the charts are drawn by the ECharts adapter (06g_echarts.js) from their
     // descriptions; the time charts of one pass share a read-out (group); a chart not formed keeps
@@ -5611,9 +5620,10 @@ APP_JS = r''''use strict';
     h += howTo(v.how_to_read) + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
     h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
+    h += rcFold('Why the doubled last pass is not proposed', rcList(v.doubled_lines), 'rc_doubled');
     var d = v.details || {};
-    h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
-    h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
+    h += rcFold('The fewest passes under each set of limits', rcList(v.more_fold) + acTable(d.tiers), 'rc_tiers');
+    h += rcFold('What binds, pass by pass', rcList(v.bound_lines) + (d.binds ? bindsBlock(d.binds) : ''), 'rc_binds');     // SPEC28 package 9 (T7)
     h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
@@ -8208,16 +8218,16 @@ APP_JS = r''''use strict';
     if (d.failed) { return h + '<p>' + esc(d.lead) + '</p></section>'; }
     h += '<p class="dgauges"><b>' + esc(d.short) + '</b> ' + esc(d.gauges) + '</p>';
     h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
-    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
-    if (d.floor) { h += '<p class="small">' + esc(d.floor) + '</p>'; }
-    if (d.records) { h += '<p class="small">' + esc(d.records.text) + '</p>'; }
     if (d.table) { h += acTable(d.table); }
+    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    // issue 88, family 5: at most two lines above the table; the floor and the records under it
+    if (d.floor || d.records) { h += '<details class="more"><summary>Gauge floor and force records</summary>' + (d.floor ? '<p class="small">' + esc(d.floor) + '</p>' : '') + (d.records ? (d.records.lines || [d.records.text]).map(function (x) { return '<p class="small">' + esc(x) + '</p>'; }).join('') : '') + '</details>'; }
     if (d.rules.length) {
       var out = d.rules.some(function (r) { return r.kind === 'outside'; });
       var open = (S.openMore && S.openMore.drules) || (out && !(S.openMore && S.openMore.drules === false));
       h += '<details class="more drules" data-more="drules"' + (open ? ' open' : '') + '><summary>' + esc(d.rules_line || 'Published practice of the doubled pass') + '</summary>' +
         '<p class="small soft">Rules that mark and never block; not counted.</p><ul class="drl">' + d.rules.map(function (r) {
-          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b><span class="cond">' + esc(r.text) + '</span>' + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
+          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b>' + (r.parts || [r.text]).map(function (t) { return '<span class="cond">' + esc(t) + '</span>'; }).join('') + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
         }).join('') + '</ul>' + (d.rules_where ? '<p class="small soft">' + esc(d.rules_where) + '</p>' : '') + '</details>';
     }
     if (d.sheet.length) { h += '<details class="more"><summary>Per sheet, without a roll gap (' + d.sheet.length + ')</summary><ul class="small">' + d.sheet.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
@@ -8296,7 +8306,7 @@ APP_JS = r''''use strict';
     var v = sum.between_passes_view;
     if (!v || !v.available) { return ''; }
     var h = '<section class="card setup-card between" id="between-passes"><h2>' + esc(v.title) + '</h2>' +
-      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + needsHtml(v.needs);
+      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + (v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : '') + needsHtml(v.needs);
     if (v.chart) {
       // the how-to-read line right under the chart (before its tools and its list)
       h += '<div class="fig ecwide">' + ecBox(v.chart, {fam: 'between_passes', shape: 'between', refKey: true, label: v.chart.description,
@@ -8374,8 +8384,8 @@ APP_JS = r''''use strict';
   }
   function breakList(rows) {
     return '<ul class="blist">' + rows.map(function (r) {
-      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.sentence) + '</p>' +
-        (r.details.length ? '<details class="rdet"><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
+      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.short || r.sentence) + '</p>' +
+        (r.details.length || r.short ? '<details class="rdet"><summary>details</summary>' + (r.short ? r.sentence_lines : []).concat(r.details).map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function breakHead(b, anchor) { return '<h4 class="grp"' + (anchor ? ' id="break-indicators"' : '') + '>' + esc(b.title) + '</h4><p class="small soft">' + esc(b.available ? b.statement : b.reason) + '</p>'; }
@@ -10117,8 +10127,8 @@ APP_JS = r''''use strict';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
-  function figNotes(notes, source) {
-    return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  function figNotes(notes, source) {      // issue 88, family 5: under a fold
+    return '<details class="rdet"><summary>details</summary><ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
   }
   function outputHtml(b, rows, notes, anchor) {
     return '<div class="figs" data-figs="output"><h4 class="grp"' + (anchor ? ' id="output-energy"' : '') + '>' + esc(b.title) + '</h4>' +
@@ -10144,7 +10154,7 @@ APP_JS = r''''use strict';
     if (!b) { return ''; }
     return '<div class="figs" data-figs="off-gauge"><h3 class="acch">' + esc(b.title) + '</h3>' + (!b.available ? '<p class="small soft">' + esc(b.reason) + '</p>' :
       '<p class="fkey">' + esc(b.statement) + '</p>' + b.passes.map(function (p) {
-        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
+        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.short || p.text) + '</p>' + (p.short ? '<details class="rdet"><summary>details</summary><p>' + esc(p.text) + '</p></details>' : '') + (p.assessed ? figTable(p.head, p.rows) : '');
       }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }
   // ------------------------------------------------------------------ after the mill
@@ -10153,7 +10163,10 @@ APP_JS = r''''use strict';
   // output and drive energy. Published figures: no mark, no count, no filter, no sort, not in the
   // copied rows or the CSV. Hidden while the table shows one kind of limit row only.
   function readLines(ls) {
-    return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
+    return '<ul>' + ls.map(function (l) {
+      var ps = l.parts || [l.text];                       // a long line in several, its source last
+      return ps.map(function (t, i) { return '<li' + (i ? '' : ' data-line="' + esc(l.id) + '"') + '>' + esc(t) + (i === ps.length - 1 ? ' <span class="soft">(' + esc(l.read) + ')</span>' : '') + '</li>'; }).join('');
+    }).join('') + '</ul>';
   }
   function afterMillFold(b, notes) {
     return '<details class="rdet"><summary>details</summary>' + notes.concat([b.source_line]).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
@@ -10164,13 +10177,16 @@ APP_JS = r''''use strict';
   function coatingHtml(b) {
     return afterMillPart('coating', b, function () {
       return '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.requirement) + '</b> ' + esc(b.no_prediction) + '</p>' +
-        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
-        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
-        '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') +
+        '<p data-line="roughness">' + esc(b.roughness_first || b.roughness) + '</p>' +
         (b.roughness_hint ? '<p data-line="hint"><b>' + esc(b.roughness_hint) + '</b></p>' : '') +
+        // issue 88, family 5: what is published to move it, and the roughness in full, folded
+        '<details class="rdet" data-more-line="movers"><summary>What is published on it</summary><p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
+        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') + '</details>' +
+        '<details class="rdet" data-more-line="roughness"><summary>More on the roughness</summary>' + (b.roughness_more ? '<p>' + esc(b.roughness_more) + '</p>' : '') +
         (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
         (b.roughness_reference ? '<p class="small soft" data-line="reference">' + esc(b.roughness_reference) + '</p>' : '') +
-        '<p class="small soft">' + esc(b.source_line) + '</p>';
+        '<p class="small soft">' + esc(b.source_line) + '</p></details>';
     });
   }
   function annealHtml(b) {

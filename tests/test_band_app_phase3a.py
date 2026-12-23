@@ -330,9 +330,9 @@ class CardsTest(unittest.TestCase):
         self.assertEqual(c['meaning'], [
             'At the bending in use on this pass, 0 kN per chock, the work rolls touch outside '
             'the strip with 54.4 to 61.1 kN in total (both sides).',
-            'The rolls stop touching above about 27.6 to 29.5 kN of bending per chock, or with '
-            'about 12 to 12.6 µm or more added work-roll crown (on the radius), or a strip '
-            'wider than about 1.44 m.',
+            'The rolls stop touching above about 27.6 to 29.5 kN of bending per chock. They '
+            'also stop with about 12 to 12.6 µm or more added work-roll crown (on the radius), '
+            'or with a strip wider than about 1.44 m.',
             'A flat strip needs +111 to +114 kN of bending per chock; your data sheet allows '
             '−250 to +400. At that bending the rolls no longer touch.',
             'The model\'s strip edge comes out slack: outside what this linear model can say, so '
@@ -346,9 +346,9 @@ class CardsTest(unittest.TestCase):
         m = bpl._roll_stack_view(r)['meaning']
         self.assertEqual(len(m), 3)
         self.assertEqual(m[1], 'The rolls stop touching with about 12 to 12.6 µm or more added '
-                               'work-roll crown (on the radius), or a strip wider than about '
-                               '1.44 m; no bending in the range searched (-250 to 400 kN per '
-                               'chock) makes them touch.')
+                               'work-roll crown (on the radius). They also stop with a strip '
+                               'wider than about 1.44 m. No bending in the range searched '
+                               '(-250 to 400 kN per chock) makes them touch.')
         # no bending where the touching stops: nothing said about the touching at the flat
         # strip's bending
         self.assertTrue(m[2].endswith('your data sheet allows −250 to +400.'), m[2])
@@ -422,7 +422,7 @@ class CardsTest(unittest.TestCase):
         self.assertIn('between 0.1 and 0.3 µm thicker than 25 mm from the edge at the two strip '
                       'edges', v['text'])
         self.assertIn('50 to 55 kN', v['text'])
-        self.assertIn('a tilt of −5 to −4 µm', ' '.join(v['meaning']))
+        self.assertIn('A tilt of −5 to −4 µm', ' '.join(v['meaning']))
         c = bpl._phase3a_cards({'roll_stack_view': v}, {})[0]
         self.assertIsNone(c['chart'])
         self.assertIn('words only', ' '.join(c['details']))
@@ -436,12 +436,13 @@ class CardsTest(unittest.TestCase):
         v = s['roll_stack_view']
         lv = r['width']['roll_stack']['levels']
         c = card(s, 'rollstack')
-        self.assertTrue(c['takeaway'].startswith('Depending on how strongly strip tension acts'))
+        self.assertTrue(c['takeaway'].startswith('The gauge at the strip centre is '))
+        self.assertIn('Depending on how strongly strip tension acts', ' '.join(c['details']))
         self.assertIn(bpl._res(lv['pointwise']['base']['crown_25_mm_m'] * 1e6, bpl.STEP_UM_GAUGE),
                       c['takeaway'])
         self.assertIn(bpl._res(lv['kernel']['base']['crown_25_mm_m'] * 1e6, bpl.STEP_UM_GAUGE),
                       c['takeaway'])
-        self.assertIn('roll kiss', c['takeaway'])
+        self.assertIn('roll kiss', ' '.join(c['details']))
         joined = ' '.join(c['details'])
         for n in ('pointwise', 'kernel'):
             self.assertIn(f'{n} level', joined)

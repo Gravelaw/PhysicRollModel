@@ -116,9 +116,13 @@ class AfterTheMill(BrowserCase):
                 text = page.inner_text(f'{OUT} + {COATING}')
                 self.assertIn(v['requirement'], text)
                 self.assertIn(am.NO_PREDICTION, text)
+                self.assertIn(v['roughness_first'], text)
+                # what is published on it stands in the folds under it (issue 88, family 5)
+                self.open_every_fold(page)
+                text = page.inner_text(f'{OUT} + {COATING}')
                 self.assertIn('Test pens of three makes read differently', text)
                 self.assertIn('not a requirement', text)
-                self.assertIn(v['roughness'], text)
+                self.assertIn(v['roughness_more'], text)
                 self.assertEqual(page.locator(f'{OUT} + {COATING} li[data-line]').count(),
                                  len(am.MOVERS))
                 self.assertEqual(page.locator(ANNEAL).count(), 0)      # hard foil
@@ -273,7 +277,8 @@ class AfterTheMill(BrowserCase):
                     part = self.run_with(page, step2=step2, oil={'roll_roughness': '0.3'})
                     line = page.inner_text(f'{part} [data-line="roughness"]')
                     self.assertIn(words, line)
-                    self.assertIn(am.ALONG_WORDS, line)
+                    self.open_every_fold(page)               # the rest, in the folds under it
+                    self.assertIn(am.ALONG_WORDS, page.inner_text(part))
                     self.assertIn(am.ROUGHNESS_DIRECTION, page.inner_text(part))
                     self.assertIn(am.ROUGHNESS_REFERENCE,
                                   page.inner_text(f'{part} [data-line="reference"]'))

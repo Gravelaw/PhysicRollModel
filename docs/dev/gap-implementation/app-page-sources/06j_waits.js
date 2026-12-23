@@ -8,7 +8,7 @@
     var v = sum.between_passes_view;
     if (!v || !v.available) { return ''; }
     var h = '<section class="card setup-card between" id="between-passes"><h2>' + esc(v.title) + '</h2>' +
-      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + needsHtml(v.needs);
+      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + (v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : '') + needsHtml(v.needs);
     if (v.chart) {
       // the how-to-read line right under the chart (before its tools and its list)
       h += '<div class="fig ecwide">' + ecBox(v.chart, {fam: 'between_passes', shape: 'between', refKey: true, label: v.chart.description,

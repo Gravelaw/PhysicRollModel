@@ -151,7 +151,11 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 12 (issue 88, family 4): the lines of the fold under a "how to read" text:
 # ``how_to_read_points`` in the set-up view, on ``recipe_states`` and (per chart) in the along-coil
 # view, ``moves_how_to_read_points`` and ``windows_how_to_read_points`` in the sensitivity view.
-SCHEMA_REVISION = 12
+# Revision 13 (issue 88, family 5): the computed blocks in short lines. ``basis`` on a card, in
+# ``gauge_view``, ``temperature_view`` and ``between_passes_view``; ``short`` and ``_lines``,
+# ``_more``, ``parts`` keys beside a long text (the lines of its fold); ``computed_line`` in
+# ``fault_view``. The time chart of the coil has its speed in m/min.
+SCHEMA_REVISION = 13
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -10289,7 +10293,36 @@ def _gauge_view(result):
             'quantities': [{'key': k, 'label': lab, 'unit': u, 'unit_label': unit_label(u),
                             'reading': rd} for k, lab, u, rd in GAUGE_QUANTITIES],
             'passes': passes, 'direction_text': words(direction),
+            # issue 88, family 5 (added keys): the direction in one short line, the sentence with
+            # its numbers for the fold
+            'direction_short': _direction_short(words(direction)),
+            'direction_more': fold_items(words(direction)), 'basis': _view_basis(result),
             'engine_text': clean(g.get('text')), 'bite_free_text': clean(g.get('bite_free_text'))}
+
+
+def _view_basis(result):
+    """'Computed from typical values.' for a view of the band result; '' where not known."""
+    origin = computed_from(result.get('inputs') or {})
+    return f'Computed from {origin}.' if origin else ''
+
+
+DIRECTION_VERDICTS = (
+    ('thinner is worse for this mechanism in the model',
+     'In the model a thinner strip shows this stripe sooner.'),
+    ('thinner is less sensitive for this mechanism in the model',
+     'In the model a thinner strip shows this stripe later: it is less sensitive.'),
+    ('gauge makes little difference for this mechanism in the model',
+     'In the model the gauge makes little difference to this stripe.'),
+    ('the direction is not fully determined',
+     'The model does not settle whether a thinner strip shows this stripe sooner.'),
+    ('the direction is mixed for this mechanism in the model',
+     'In the model the direction is mixed: sooner in one check, later in another.'))
+
+
+def _direction_short(text):
+    """The conclusion of the direction sentence (``band_report.gauge_direction``) alone, in one
+    short line; '' where the sentence has none of its conclusions (the page then shows it)."""
+    return next((w for k, w in DIRECTION_VERDICTS if k in (text or '')), '')
 
 
 def _direction_in_um(direction, rows):
@@ -10333,7 +10366,8 @@ def _temperature_view(result):
              'pass_name': gauge_words(src(r).get('entry_thickness_m'),
                                       src(r).get('exit_thickness_m')) or r.get('label')}
             for r in tc['strip_exit_temperatures'] if r.get('value') is not None]
-    return {'available': bool(rows), 'rows': rows, 'coil_limits_c': tc.get('coil_limits_c'),
+    return {'available': bool(rows), 'rows': rows, 'basis': _view_basis(result),
+            'coil_limits_c': tc.get('coil_limits_c'),
             'battery_limits_apply': tc.get('battery_coil_limits_apply'),
             'caveat': 'A modelled strip exit temperature is not the coil temperature: the '
                       'published limits are for the coil. Read the bars as indicators.',
@@ -10509,10 +10543,12 @@ def _friction_view(result, case=None):
                                                    'not known after release') + '.')
                         if st.get('peak_i_units') is not None else f'Stripe {k + 1}: no value.'})
     return {'available': True, 'text': text, 'rows': rows, 'stripes': stripes,
-            'trend_words': words(fs.get('trend_text') or ''),
-            'sign_words': words(fs.get('sign_note') or ''),
-            'caveat': 'A rough linear estimate from the roll-gap model; it never changes the '
-                      'scores.'}
+            # "a -> b" in the engine's text, in words
+            'trend_words': re.sub(r'\s*->\s*', ' to ', words(fs.get('trend_text') or '')),
+            'sign_words': re.sub(r' \(gap A\d+\)', '', words(fs.get('sign_note') or '')),
+            # the estimate is not scored; the oil data entered with it is (the film ratio)
+            'caveat': 'A rough linear estimate from the roll-gap model; the stripe estimate itself '
+                      'never changes the scores.'}
 
 
 def _roll_profile_view(result):
@@ -11039,11 +11075,18 @@ def _hot_stripe_view(result, case=None):
             head += (f'from {_f3(e0["used"])} with the oil held as before to '
                      f'{_f3(e0["follows"])} with the oil following the valves')
         text = head + ', depending also on how much the roll warms the oil. ' + band_text
+        short = (f'{e0["label"][0].upper() + e0["label"][1:]}: the net lies between '
+                 f'{_f3(e0["low"])} and {_f3(e0["high"])} I-units. At the largest band '
+                 f'({r0["label"]}) it lies between {_f3(r0["low"])} and {_f3(r0["high"])} '
+                 'I-units, against a healthy header.')
     else:
         text = band_text
+        short = (f'Against a healthy header, the largest band ({r0["label"]}) lies between '
+                 f'{_f3(r0["low"])} and {_f3(r0["high"])} I-units. It depends on how much the '
+                 'roll warms the oil.')
     rows = ev_rows + rows
     return {'available': True, 'rows': rows,
-            'text': text,
+            'text': text, 'short': short,
             'sign_text': (('Whether it is loose or tight after a zone closes depends on whether '
                            'the oil on that lane stops too. ' if any(
                                r['sign_depends'] for r in ev_rows) else '')
@@ -11097,7 +11140,7 @@ def _feedback_check_view(result):
                             f'stripe gives {_f3(1 / ratio) if ratio else "–"} of the value this '
                             f'tool uses; with it the band would read '
                             f'{_f3(abs(kl["peak_i_units"]))} I-units.'),
-            'caveat': ('A second estimate, not a corrected value: neither is checked on a mill; '
+            'caveat': ('A second estimate, not a corrected value. Neither is checked on a mill; '
                        'a roll stack with a closed gap or a plant test of a known stripe would '
                        'decide it.')}
 
@@ -11372,12 +11415,12 @@ def _qty(value, unit):
     """A result value with its unit for a sentence (at most 4 significant figures)."""
     a = abs(value)
     if unit == 'N':
-        return (f'{_f4(value / 1e6)} MN' if a >= 1e7 else f'{_f4(value / 1e3)} kN' if a >= 1e5
-                else f'{_f4(value)} N')
+        # as entered: roll forces in kN, reel tensions in N, roll torque in kN·m, power in kW
+        return f'{_f4(value / 1e3)} kN' if a >= 1e5 else f'{_f4(value)} N'
     if unit == 'N m':
-        return f'{_f4(value / 1e3)} kN·m' if a >= 1e4 else f'{_f4(value)} N·m'
+        return f'{_f4(value / 1e3)} kN·m'
     if unit == 'W':
-        return f'{_f4(value / 1e6)} MW' if a >= 1e7 else f'{_f4(value / 1e3)} kW'
+        return f'{_f4(value / 1e3)} kW'
     if unit == 'm/s':
         return f'{_f4(value * 60)} m/min'
     if unit == 'N per chock':
@@ -11385,6 +11428,166 @@ def _qty(value, unit):
     if unit == 'm':
         return f'{_f4(value * 1e6)} µm' if a < 1e-3 else f'{_f4(value * 1e3)} mm'
     return f'{_f4(value)} {unit}'
+
+
+# issue 88, family 5: a computed block says in one line what it was computed from and that it
+# changes nothing, has at most two caveat lines above its table or chart, no visible sentence over
+# 30 words and none over 45 in its folds. The engine's texts stay as they are in the result; the
+# short forms are derived here, and what they leave out is in the block's fold.
+VISIBLE_WORDS, FOLD_WORDS, CAVEAT_LINES = 30, 45, 2
+_SENTENCE = re.compile(r'(?<=[.!?]) (?=\S)')
+
+
+def _n_words(text):
+    return len([w for w in text.split() if any(c.isalnum() for c in w)])
+
+
+def _split_outside(text, mark):
+    """``text`` cut after each ``mark`` that stands outside brackets."""
+    out, depth, start = [], 0, 0
+    for i, c in enumerate(text):
+        depth += (c in '([') - (c in ')]')
+        if c == mark and depth <= 0 and text[i + 1:i + 2] == ' ':
+            out.append(text[start:i + 1])
+            start = i + 2
+    return out + [text[start:]]
+
+
+def fold_items(text, limit=FOLD_WORDS):
+    """``text`` as the lines of a fold, every word kept: whole where each of its sentences has at
+    most ``limit`` words, else cut after a sentence, then at the semicolons and, where that is
+    not enough, at the first colon, at the comma nearest the middle and before the last bracket of
+    the long sentence."""
+    if not text:
+        return []
+    sents = _SENTENCE.split(text)
+    if all(_n_words(x) <= limit for x in sents):
+        return [text]
+    out, run = [], []
+    for x in sents:
+        if _n_words(x) <= limit:
+            run.append(x)
+            continue
+        if run:
+            out.append(' '.join(run))
+            run = []
+        for part in _split_outside(x, ';'):
+            for mark in (':', ','):              # the colon first, then the comma nearest the middle
+                cut = _split_outside(part, mark) if _n_words(part) > limit else [part]
+                if len(cut) > 1:
+                    k = 1 if mark == ':' else min(range(1, len(cut)), key=lambda i: abs(
+                        _n_words(' '.join(cut[:i])) - _n_words(part) / 2))
+                    out.append(' '.join(cut[:k]))
+                    part = ' '.join(cut[k:])
+            head, br, tail = part.rpartition(' (')
+            out += [head, '(' + tail] if br and _n_words(part) > limit else [part]
+    return out + ([' '.join(run)] if run else [])
+
+
+def fold_list(texts, limit=FOLD_WORDS):
+    """``fold_items`` of each text, in order."""
+    return [x for t in texts or [] for x in fold_items(t, limit)]
+
+
+def short_sentences(text, limit=VISIBLE_WORDS):
+    """``text`` with each sentence over ``limit`` words ended at its semicolons."""
+    out = []
+    for x in _SENTENCE.split(text or ''):
+        parts = _split_outside(x, ';') if _n_words(x) > limit else [x]
+        out += [q[:1].upper() + q[1:] for q in
+                [q[:-1] + '.' if q.endswith(';') else q for q in parts]] if len(parts) > 1 else parts
+    return ' '.join(out)
+
+
+def computed_from(case):
+    """'typical values', 'your values' or 'your values and typical ones': where the mill, pass and
+    material values of ``case`` come from (its origin note); '' where the case names none of them
+    or is a mill's own case without a note, whose values nobody marked."""
+    org = value_origins(case)
+    n = sum(1 for o in org.values() if o == 'preset')
+    if not org or (n == len(org) and case.get('synthetic') is False):
+        return ''
+    return ('typical values' if n == len(org) else 'your values and typical ones' if n else
+            'your values')
+
+
+_NUM = r'\d[\d.]*(?:e[+-]?\d+)?'
+_TWO_SPEEDS = re.compile(rf'{_NUM} m/s \((\d[\d.,]* m/min)\)')
+# "0.3, 1 and 2 m/s", "0.3 to 35.8 m/s", "10 m/s": every number the unit belongs to
+_SPEEDS = re.compile(rf'((?:{_NUM}(?:, | and | or | to ))*{_NUM}) m/s(?![²2/\w])')
+_MEGANEWTONS = re.compile(rf'({_NUM}(?: to {_NUM})?) MN(?![/\w]| per )')
+_KILONEWTONS = re.compile(rf'({_NUM}(?: to {_NUM})?) kN(?![/·\w]| per | m\b)')
+_ROLL_TORQUE = re.compile(rf'(torque per work roll )({_NUM}(?: N m)?(?: to {_NUM})?) N m\b')
+_REEL_WORDS = re.compile(r'\b(?:reel|unwind|rewind)\b', re.I)
+# what is asked, and so shown, in m/s: a law of friction against speed, and the published one
+_LAW_IN_M_S = re.compile(r'e-folding|pilot mill')
+STRONG_LEVEL, WEAK_LEVEL = ('if strip tension acts strongly on the gauge',
+                            'if strip tension acts weakly on the gauge')
+
+
+def _times(factor, text, fmt):
+    return re.sub(_NUM, lambda m: fmt(_r12(float(m.group(0)) * factor)), text)
+
+
+def _plain_g(v):
+    return f'{v:.10g}'
+
+
+def entered_units(text, reel=False):
+    """A text of the engine in the units the form asks for: strip and roll speeds in m/min, roll
+    forces in kN, reel forces in N, the torque of a work roll in kN·m, of a reel motor in N·m. The
+    same numbers, only converted; a law of friction against speed keeps m/s, as it is asked.
+    ``reel``: the text is a value of a reel, though it does not say so."""
+    if _LAW_IN_M_S.search(text):
+        return text
+    text = _TWO_SPEEDS.sub(r'\1', text)
+    text = _SPEEDS.sub(lambda m: _times(60, m.group(1), lambda v: _fixed(v, 3)) + ' m/min', text)
+    text = _MEGANEWTONS.sub(lambda m: _times(1000, m.group(1), _plain_g) + ' kN', text)
+    text = ' '.join(
+        _KILONEWTONS.sub(lambda m: _times(1000, m.group(1), _plain_g) + ' N', x)
+        if (reel or _REEL_WORDS.search(x)) and 'roll force' not in x else x for x in _SENTENCE.split(text))
+    text = _ROLL_TORQUE.sub(lambda m: m.group(1) + _times(
+        0.001, m.group(2).replace(' N m', ''), _plain_g) + ' kN·m', text)
+    return re.sub(r'(?<=\d) (k?)N m\b', r' \1N·m', text)
+
+
+_KEPT_KEYS = frozenset(('id', 'unit', 'plant_unit', 'label', 'pass_id', 'question', 'wording'))
+
+
+def in_entered_units(x, reel=False):
+    """``x`` with every text of it in the entered units (``entered_units``); numbers, their typed
+    units, ids and labels stay. A table column of the torque per work roll goes to kN·m."""
+    if isinstance(x, str):
+        return entered_units(x, reel)
+    if isinstance(x, (list, tuple)):
+        return [in_entered_units(v, reel) for v in x]
+    if not isinstance(x, dict):
+        return x
+    if isinstance(x.get('name'), str) and ('lines' in x or 'cells' in x or 'cell' in x):
+        reel = bool(_REEL_WORDS.search(x['name']))        # a row of the recipe: its cells too
+    out = {k: v if k in _KEPT_KEYS else in_entered_units(v, reel) for k, v in x.items()}
+    head, rows = x.get('head'), x.get('rows')
+    if isinstance(head, list) and isinstance(rows, list):
+        for i, h in enumerate(head):
+            if isinstance(h, str) and 'per work roll' in h.lower():
+                for r, new in zip(rows, out['rows']):
+                    if isinstance(r, list) and i < len(r) and isinstance(r[i], str):
+                        new[i] = re.sub(rf'({_NUM}(?: to {_NUM})?) N m\b', lambda m: _times(
+                            0.001, m.group(1), _plain_g) + ' kN·m', r[i])
+    return out
+
+
+def setup_origin(result):
+    """``computed_from`` for a set-up result: with friction worked out of a logged roll force on
+    a checked pass, that too."""
+    o = computed_from(result.get('inputs') or {}) if isinstance(result, dict) else ''
+    sc_ = result.get('setup_check') if isinstance(result, dict) else None
+    passes = sc_.get('passes') if isinstance(sc_, dict) else None
+    logged = any((p.get('friction_source') or {}).get('source') == 'backed_out_of_logged_force'
+                 for p in passes or [] if isinstance(p, dict))
+    if not logged:
+        return o
+    return (f'{o}, with the friction from your logged force' if o else 'your logged force')
 
 
 def _um(x):
@@ -11441,6 +11644,13 @@ LEVEL_WORDS = {'pointwise': 'pointwise level', 'kernel': 'kernel level',
 ML_CAVEAT = ('A rule check against the data sheet as you entered it: no physics is added and the '
              'limits themselves are not checked. One steady speed per pass; threading and speed '
              'changes are not checked.')
+
+
+def _unchecked_words(names, per_line=6):
+    """The limits not entered, at most ``per_line`` to a sentence (None without one)."""
+    parts = [', '.join(names[i:i + per_line]) for i in range(0, len(names), per_line)]
+    return ' '.join(f'{"Not" if not k else "Also not"} checked, no limit entered: {x}.'
+                    for k, x in enumerate(parts)) or None
 
 
 def _ml_limit_words(c):
@@ -11644,16 +11854,15 @@ def _mill_limits_view(result):
                 tail = (f'{where}the {what} would be {_qty(c["value"], c["unit"])}, above '
                         f'{_ml_limit_words(c)}')
             text = (f'{len(outside)} of the {len(evaluated)} checked values lie outside the '
-                    f'mill\'s data sheet; the furthest: {tail}.')
+                    f'mill\'s data sheet. The furthest: {tail}.')
         else:
             mf = _ml_fraction(c)
-            text = ('Every checked value lies within the mill\'s data sheet; the closest: the '
+            text = ('Every checked value lies within the mill\'s data sheet. The closest: the '
                     f'{what} {where.strip()}'
                     + (f', {_f3(mf * 100)} % from its limit.' if mf is not None else '.'))
     return {'available': True, 'columns': cols, 'rows': rows, 'text': text,
             'case_lines': case_lines,
-            'unchecked_text': ('Not checked, no limit entered: ' + ', '.join(
-                unchecked + case_unchecked) + '.') if unchecked or case_unchecked else None,
+            'unchecked_text': _unchecked_words(unchecked + case_unchecked),
             'flag_lines': [FLAGS[f][0] for f in ml.get('flags') or [] if f in FLAGS
                            and f not in ('MILL_LIMITS_CHECKED',)],
             'caveat': ML_CAVEAT}
@@ -11663,7 +11872,8 @@ def _mill_limits_view(result):
 STACK_LEVELS = ('pointwise', 'kernel')
 STACK_CAVEAT = ('Both estimates are shown because the tool does not know which holds: strip '
                 'tension acts on the gauge, and nobody has measured how strongly for this case. '
-                'Nothing here changes the shortlist.')
+                'Read them together. The roll-stack result itself changes nothing in the '
+                'shortlist.')
 EDGE_STATUS_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT':
                      'tight, above the limit you entered', 'EDGE_AT_MEAN_TENSION':
                      'at the mean tension', 'LOOSE_EDGE': 'loose'}
@@ -11711,7 +11921,7 @@ def _onset_words(kind, d1, d2, touching):
         nums = _span([d['value'] * scale for d in found], _f3)
         rng = nums + unit
         if kind == 'strip_width':
-            return f'a strip {"wider" if side == "above" else "narrower"} than about {rng}'
+            return f'with a strip {"wider" if side == "above" else "narrower"} than about {rng}'
         if kind == 'added_camber':
             more = 'or more' if side == 'above' else 'or less'
             return f'with about {rng} {more} added work-roll crown (on the radius)'
@@ -12149,8 +12359,10 @@ def between_passes_view(result):
                        f'{scheck.q(ci["interlayer_gap_m"], "m")}.')
         if blk.get('reference'):
             how.append(clean(blk['reference']))
-        out.update(sentence=_bp_sentence(blk), chart=between_passes_chart(blk),
-                   table=_bp_table(blk), how=[clean(x) for x in how if x],
+        origin = setup_origin(result)
+        out.update(basis=f'Computed from {origin}.' if origin else '',
+                   sentence=_bp_sentence(blk), chart=between_passes_chart(blk),
+                   table=_bp_table(blk), how=fold_list([clean(x) for x in how if x]),
                    exactness=blk.get('exactness'))
     json.dumps(out, allow_nan=False)
     return out
@@ -12205,6 +12417,16 @@ def _roll_stack_view(result):
            if any(brs.full_length_applies(lv[n]) for n in STACK_LEVELS) else '')
     crowns = [c for n in ok for c in _crowns(*states[n])]
     kiss = [states[n][1]['kiss_force_n'] for n in ok]
+    short = ('' if len(ok) == 2 else 'Only one of the two estimates could be formed. ') + (
+        'The gauge at the strip centre is ' + (
+            f'{_span([c * 1e6 for c in crowns], _res_fmt(STEP_UM_GAUGE))} µm '
+            if len(crowns) > 1 else f'{_um_gauge(crowns[0])} ') + 'thicker than 25 mm from the '
+        'edge' + (' at the two strip edges' if full else '') + '.') + (
+        f' The work rolls touch outside the strip with '
+        f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total.'
+        if all(k > 0 for k in kiss) else
+        ' The work rolls stay apart outside the strip.' if not any(k > 0 for k in kiss) else
+        ' The work rolls touch outside the strip in one estimate only.')
     lead = ('Depending on how strongly strip tension acts, which nobody has measured for this '
             'case, ' if len(ok) == 2 else 'With only one of the two estimates formed, ')
     where = (' at the two strip edges' if full else '')
@@ -12214,13 +12436,13 @@ def _roll_stack_view(result):
         + f'thicker than 25 mm from the edge{where}')
     touch = [k > 0 for k in kiss]
     if all(touch):
-        text += (', and the work rolls touch outside the strip (the roll kiss) with '
+        text += ('. The work rolls touch outside the strip (the roll kiss) with '
                  f'{_span([k / 1e3 for k in kiss], _res_fmt(STEP_KN))} kN in total (both '
                  'sides).')
     elif not any(touch):
-        text += ', and the work rolls stay apart outside the strip.'
+        text += '. The work rolls stay apart outside the strip.'
     else:
-        text += (', and the work rolls touch outside the strip in one estimate only ('
+        text += ('. The work rolls touch outside the strip in one estimate only ('
                  + ', '.join(f'{_res(k / 1e3, STEP_KN)} kN {names[n][1]}'
                              for n, k in zip(ok, kiss))
                  + ').')
@@ -12287,13 +12509,15 @@ def _roll_stack_view(result):
         found = [x for x in ons if isinstance(x, str)]
         none_ = [x[1] for x in ons if isinstance(x, tuple)]
         if ons and (all(touch) or not any(touch)):
-            line = ((('The rolls stop touching ' if all(touch) else
-                      'The rolls would start to touch ') + ', or '.join(found))
-                    if found else '')
-            if none_:
-                tail = '; '.join(none_)
-                line = (line + '; ' + tail) if line else tail[:1].upper() + tail[1:]
-            meaning.insert(onset_at, line + sym + '.')       # before the bending for flat
+            head = 'The rolls stop touching ' if all(touch) else 'The rolls would start to touch '
+            parts = [head + found[0]] if found else []
+            if found[1:]:
+                parts.append('They ' + ('also stop ' if all(touch) else 'would also touch ')
+                             + ', or '.join(found[1:]))
+            parts += [x[:1].upper() + x[1:] for x in none_]
+            # before the bending for flat; in the symmetric model, said once after them
+            meaning.insert(onset_at, '. '.join(parts) + '.' + (
+                f' This is{sym}.' if sym else ''))
     # the edge of the state the pass runs in: the full-length one when that model is in use
     et = [((lv[n].get('full_length') or {}).get('edge_tension') if states[n][0] == 'full'
            else lv[n].get('edge_tension')) or {} for n in ok]
@@ -12320,11 +12544,11 @@ def _roll_stack_view(result):
                     'model can say) and is reported in the other.')
     if edge:
         meaning.append(edge)
-    meaning = meaning[:4]
-    # the details: per level, with the engine's names of the levels
-    details = []
-    per = '; '.join(f'{_res(states[n][1]["kiss_force_n"] / 1e3, STEP_KN)} kN at the '
-                    f'{LEVEL_WORDS[n]}'
+    meaning = [short_sentences(x) for x in meaning[:4]]
+    # the details: per level, the levels by what they mean (their names in the report once)
+    details = [text]
+    per = '; '.join(f'{_res(states[n][1]["kiss_force_n"] / 1e3, STEP_KN)} kN '
+                    f'{names[n][1]}'
                     + (f' ({_f3(states[n][1]["kiss_share_of_screw_load"] * 100)} % of the screw '
                        f'load, over {_f3(states[n][1]["kiss_length_per_side_m"] * 1e3)} mm at '
                        'each side)' if states[n][0] == 'half' else
@@ -12339,8 +12563,8 @@ def _roll_stack_view(result):
         + ' (the larger the feedback, the more strip tension evens out the gauge).')
     if bf and all(b.get('status') == 'FOUND' for b in bf):
         details.append('Bending for a flat strip' + sym + ': ' + '; '.join(
-            f'{_signed_fmt(STEP_KN)(b["bending_n_per_chock"] / 1e3)} kN per chock at the '
-            f'{LEVEL_WORDS[n]}'
+            f'{_signed_fmt(STEP_KN)(b["bending_n_per_chock"] / 1e3)} kN per chock '
+            f'{names[n][1]}'
             for n, b in zip(ok, bf)) + '.')
     if full:
         details.append('With the entered tilt, entry wedge or strip position the roll model '
@@ -12363,7 +12587,7 @@ def _roll_stack_view(result):
     if sides and all(s.get('mean_i_units') is not None for s in sides):
         details.append('Strip edge: the last 25 mm come out longer than the mean by '
                        + _span([s['mean_i_units'] for s in sides], _res_fmt(STEP_I_UNITS))
-                       + ' I-units at the two levels.')
+                       + ' I-units in the two estimates.')
     ef = ((w.get('thermal_steady') or {}).get('edge_falloff') or {}).get('edges') or {}
     lens = [e['decay_length_m'] for e in ef.values() if isinstance(e, dict)
             and e.get('decay_length_m') is not None]
@@ -12382,9 +12606,9 @@ def _roll_stack_view(result):
         s = (f'In the simulated flatness loop the bender ends at '
              f'{_res((lb.get("bending_end_n_per_chock") or 0.0) / 1e3, STEP_KN)} kN per chock, '
              'driven by '
-             'the pointwise level' + sym
-             + (f'; the kernel level\'s effect is {_f3(other)} times that (shown beside, not '
-                'used)' if other is not None else '; the kernel level\'s effect could not be '
+             f'the estimate "{names["pointwise"][1]}"' + sym
+             + (f'. The other estimate\'s effect is {_f3(other)} times that (shown beside, not '
+                'used)' if other is not None else '. The other estimate\'s effect could not be '
                 'formed') + '.')
         if tc.get('status') == 'ABOVE_THRESHOLD':
             s += (' Indicative only: the roll contact changed along the way, so the straight-'
@@ -12426,7 +12650,7 @@ def _roll_stack_view(result):
     extra = ([flat['tip']] if flat else
              [clean(gc['sentence'])] if isinstance(gc, dict) and gc.get('sentence') else [])
     details = extra + list(details) + (rsv['card_lines'] if rsv['available'] else [])
-    return {'available': True, 'text': text, 'details': details, 'series': series,
+    return {'available': True, 'text': text, 'short': short, 'details': details, 'series': series,
             'levels': ok, 'alt': alt, 'edge_text': edge, 'meaning': meaning,
             'caveat': STACK_CAVEAT, 'flat_rolls': flat,
             'ground_camber': ({'entered': gc.get('entered'), 'which': list(gc.get('which') or [])}
@@ -12499,8 +12723,7 @@ def _recipe_view(result):
     if rows:
         vals = [r['value'] for r in rows]
         pin_text = (f'At the final gauge of {_um(gauge)} the standards allow at most '
-                    f'{_span(vals, _f3)} pinholes per m², by standard and grade: limits the '
-                    'product must meet; the tool does not predict pinholes.')
+                    f'{_span(vals, _f3)} pinholes per m², by standard and grade.')
     elif ph.get('status') == 'NOT_ASSESSABLE' or not ph:
         pin_text = 'Pinholes: no published limit for this product.'
     else:
@@ -12512,7 +12735,8 @@ def _recipe_view(result):
         if isinstance(x, dict) and x.get('text'):
             t = re.sub(r'\s*Context only, not used by the rule\.\s*$', '',
                        thin_plain(x['text']))
-            lines.append(f'{PINHOLE_CONTEXT_TITLE}: {t}')
+            lines += [f'{PINHOLE_CONTEXT_TITLE}: {t}' if not k else t
+                      for k, t in enumerate(fold_items(t, FOLD_WORDS - 6))]
     if tk is None and not rows:
         return {'available': False}
     return {'available': True, 'coil_temperature_k': tk, 'refs': refs, 'rows': rows,
@@ -12902,7 +13126,7 @@ def _phase3a_cards(views, sc):
                 if len(v['series']) == 2 else [])
         cards.append(_card(
             'rollstack', 'What the rolls do: gauge across the width, kiss and bending',
-            'roll_drawings', v['text'],
+            'roll_drawings', v['short'],
             'The two lines are the two estimates of the roll model; the shading is how far '
             'they differ.', chart, v['details'], v['alt'], caveat=v['caveat'],
             meaning=v['meaning'], **({'flat_rolls': v['flat_rolls']} if v.get('flat_rolls')
@@ -12985,6 +13209,17 @@ def _ref_at(rid, label, value, kind='line'):
     return r
 
 
+# the engine's note (``not_evidence_note``) stands in full in the details
+STEP_TEST_CAVEAT = ('A match with the published time is not evidence: the model rests on '
+                    'assumptions, and the test\'s protocol is not recorded.')
+
+
+def _step_test_details(v):
+    """The finding and the note on what a match says, the note once."""
+    note = v['not_evidence']
+    return [v['finding']] + ([note] if note and note not in (v['finding'] or '') else [])
+
+
 def _phase2_cards(views):
     cards = []
     v = views['control_loop_view']
@@ -13025,9 +13260,9 @@ def _phase2_cards(views):
                    for k, c in enumerate(v['curves'])],
                   [_ref_at('test_end', f'a {_f3(v["window_s"])} s test ends here',
                            v['window_s'])]),
-            [v['finding']], [f'{c["label"]}: reaches {_f3(c["i_units"][-1])} I-units after '
+            _step_test_details(v), [f'{c["label"]}: reaches {_f3(c["i_units"][-1])} I-units after '
                              f'{_f3(c["time_s"][-1])} s' for c in v['curves']],
-            caveat=v['not_evidence']))
+            caveat=STEP_TEST_CAVEAT))
         if v['rows']:
             allf = [f['time_constant_s'] for r in v['rows'] for f in r['fits']]
             cards.append(_card(
@@ -13047,9 +13282,9 @@ def _phase2_cards(views):
                                             'purple')],
                      [_ref_at('published', 'published', v['published_s'])],
                      meaning='the response time a fit gives depends on the test length'),
-                [v['finding']], [f'{r["label"]}: ' + ', '.join(
+                _step_test_details(v), [f'{r["label"]}: ' + ', '.join(
                     f'{_f3(f["time_constant_s"])} s for a test of {_f3(f["window_s"])} s'
-                    for f in r['fits']) for r in v['rows']], caveat=v['not_evidence']))
+                    for f in r['fits']) for r in v['rows']], caveat=STEP_TEST_CAVEAT))
     v = views['hot_stripe_view']
     if v.get('left_out'):
         cards.append(_card('hotstripe', 'A hot stripe: four effects', 'oil_data', v['text'],
@@ -13057,7 +13292,7 @@ def _phase2_cards(views):
                            left_out=True))
     elif v.get('available'):
         cards.append(_card(
-            'hotstripe', 'A hot stripe: four effects', 'oil_data', v['text'],
+            'hotstripe', 'A hot stripe: four effects', 'oil_data', v['short'],
             'The bar runs from oil entering at the strip to oil entering at the roll '
             'temperature.',
             _rng([{'label': r['label'], 'low': r['low'], 'high': r['high'],
@@ -13076,7 +13311,7 @@ def _phase2_cards(views):
                     if any(r.get('chosen') for r in v['rows']) else []),
                  [_ref_at('zero', 'no band', 0.0)],
                  meaning='where it lies depends on how much the roll warms the oil'),
-            [v['sign_text']] + [f'{r["label"]}: ' + ', '.join(
+            [v['text'], v['sign_text']] + [f'{r["label"]}: ' + ', '.join(
                 f'{k} {_f3(x)}' for k, x in r['terms'].items() if x is not None) + ' I-units'
                 for r in v['rows'] if r['terms']],
             [f'{r["label"]}: between {_f3(r["low"])} and {_f3(r["high"])} I-units, '
@@ -13248,6 +13483,35 @@ def _phase2_cards(views):
     return cards
 
 
+# the cards beside the scores: neither what the card shows nor any entry of its group in step 3
+# reaches a cause's score (tests/test_band_app_issue88_computed.py, ``Beside``). Not here, because
+# an entry of the group that feeds the card feeds the scores too: the friction stripe, the hot
+# stripe and the heat share (the oil's viscosity: the film ratio), the roll surface (the sprays:
+# the roll temperature), the roll stack (the roll ends: the thermal crown) and the waves (the
+# roll-gap model); nor the measured roll profile, the friction of the route passes, the strength
+# factor, the roll-gap model, the estimates of the band's size and the alignment
+CARDS_BESIDE_THE_SHORTLIST = frozenset((
+    'shapemeter', 'gauge', 'hotcold', 'records', 'loop', 'steptest', 'stepfit', 'winding',
+    'coiltemp', 'milllimits', 'recipe', 'gaugeloop'))
+NO_CHANGE_SHORTLIST = 'This card and its entries change nothing in the shortlist.'
+# cards that compute nothing: published limits, or a comparison of what was entered
+CARDS_NOT_COMPUTED = frozenset(('recipe',))
+
+
+def card_basis(card, origin, filled):
+    """The one line of a card on where it comes from and what it changes (issue 88, family 5):
+    ``origin`` the origin words of the case (``computed_from``), ``filled`` whether the card's
+    group in step 3 has entries. '' where neither is known."""
+    parts = []
+    if origin and card['id'] not in CARDS_NOT_COMPUTED:
+        parts.append(f'Computed from {origin}' + (
+            ' and your entries for this card in step 3.' if filled and origin == 'typical values'
+            else '.'))
+    if card['id'] in CARDS_BESIDE_THE_SHORTLIST:
+        parts.append(NO_CHANGE_SHORTLIST)
+    return ' '.join(parts)
+
+
 def _cards_and_more(views, result, case=None):
     cards = _cards_from_views(views, result)
     try:
@@ -13262,6 +13526,17 @@ def _cards_and_more(views, result, case=None):
         if c['id'] in CARD_NEEDS_GROUP and not (status.get(c['group']) or {}).get('filled'):
             g = next(g for g in CARD_NEEDS_GROUP[c['id']] if (status.get(g) or {}).get('filled'))
             c.update(group=g, group_title=GROUP_TITLES[g])
+    try:
+        origin = computed_from(case if case is not None else result.get('inputs') or {})
+    except (KeyError, TypeError, ValueError, AttributeError):
+        origin = ''
+    for c in cards:
+        c.update(details=fold_list(c['details']),
+                 text_alternative=fold_list(c['text_alternative']))
+        basis = '' if c.get('left_out') else card_basis(
+            c, origin, bool((status.get(c['group']) or {}).get('filled')))
+        if basis:
+            c['basis'] = basis
     shown = {c['id'] for c in cards}
     more = [{'what': what, 'group': g, 'group_title': GROUP_TITLES[g]}
             for cid, _, g, _, what in CARD_SPECS if what and cid not in shown]
@@ -15725,7 +16000,13 @@ def _doubled_value_words(v, unit):
     return 'estimate ' + scheck.q(v, unit)
 
 
-def doubled_part(sc_):
+def _doubled_roll_torque(text):
+    """'estimate 324 N m' of a work roll in kN·m, as it is asked."""
+    return re.sub(rf'({_NUM}) N m\b',
+                  lambda m: _times(0.001, m.group(1), _plain_g) + ' kN·m', text)
+
+
+def doubled_part(sc_, origin=''):
     """The card part "The doubled pass, estimated as one strip of twice the gauge" of a set-up
     result whose last pass is doubled (``setup_check.doubled_pass``, SPEC29 packages 12 and 14):
     every number named an estimate; the rule rows as a list with the engine's status words; a
@@ -15754,8 +16035,12 @@ def doubled_part(sc_):
         flagged = (e.get('bite_credibility') == bd.CREDIBILITY_OUTSIDE and not e.get('not_used')
                    and x.get('status') in ('ESTIMATE_WITHIN_ENTERED_LIMIT',
                                            'ESTIMATE_ABOVE_ENTERED_LIMIT'))
-        rows.append([clean(x.get('name') or '').capitalize(), _doubled_value_words(v, unit),
-                     scheck.q(lim, unit) if _isnum(lim) else 'none entered',
+        name = clean(x.get('name') or '').capitalize()
+        roll = 'work roll' in name and unit == 'N m'
+        inu = (lambda t: _doubled_roll_torque(t) if roll else entered_units(
+            t, bool(_REEL_WORDS.search(name))))  # noqa: E731
+        rows.append([name, inu(_doubled_value_words(v, unit)),
+                     inu(scheck.q(lim, unit)) if _isnum(lim) else 'none entered',
                      thin_plain(x.get('status_words') or '')
                      + (', on a force marked not credible' if flagged else '')
                      + (f': {thin_plain(x["reason"])}' if x.get('reason') else '')])
@@ -15795,6 +16080,7 @@ def doubled_part(sc_):
                       'status': st, 'kind': kind,
                       'status_words': thin_plain(r.get('status_words') or ''),
                       'text': thin_plain(r.get('sentence') or ''), 'needs': need,
+                      'parts': fold_items(thin_plain(r.get('sentence') or '')),
                       'num': _numd(value=r.get('value') if _isnum(r.get('value')) else None,
                                  unit=r.get('unit'))})
     parts = []
@@ -15824,16 +16110,17 @@ def doubled_part(sc_):
     return {'title': DOUBLED_PART_TITLE, 'failed': False, 'pass_id': pass_id(d.get('label')),
             'short': _short(d.get('label')), 'gauges': gauges,
             'lead': ('Not the headline and not counted: the route is checked up to the pass '
-                     'before the doubled pass. Every number here is an estimate.'),
-            'tip': DOUBLED_ESTIMATE_TIP, 'line': est_line, 'floor': floor_line,
-            'records': rec, 'table': table,
+                     'before the doubled pass. Every number here'
+                     + (f', computed from {origin},' if origin else '') + ' is an estimate.'),
+            'tip': DOUBLED_ESTIMATE_TIP, 'line': short_sentences(est_line), 'floor': floor_line,
+            'records': dict(rec, lines=fold_items(rec['text'])) if rec else rec, 'table': table,
             'rules': rules, 'rules_where': DOUBLED_INPUT_WHERE if counts.get(
                 tg.RULE_NEEDS_INPUT) else '', 'rules_line': ('Published practice of the doubled pass: '
                                            + ', '.join(parts) + '.') if parts else '',
-            'sheet': sheet,
+            'sheet': fold_list(sheet),
             'not_built': [thin_plain(t) for t in d.get('not_built') or []],
             'flags': [FLAGS[f][0] for f in d.get('flags') or [] if f in FLAGS],
-            'details': [t for t in det if t],
+            'details': fold_list(det),
             'num': _numd(gauge_per_sheet_entry=h0, gauge_per_sheet_exit=h1,
                        strip_entry=s0, strip_exit=s1, unit='m',
                        force_per_width=fpw if _isnum(fpw) else None)}
@@ -15852,6 +16139,7 @@ def setup_view(result):
         return {'available': False, 'reason': clean(words(bad))}
     rt = sc_.get('route') or {}
     names_case = breport._sc_names(sc_, rt.get('case_pass_label'), result)
+    origin = setup_origin(result)         # what the computed blocks say they come from
     passes = []
     last = (rt.get('checked_labels') or [None])[-1]
     route_w = (sc_.get('weakest') or {}).get('label')
@@ -16048,7 +16336,7 @@ def setup_view(result):
         'route_matrix': vparts.part('The whole route', lambda: route_matrix(passes, pass_rows)),
         'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
         # SPEC29 package 18: the doubled last pass as an estimate (None without one)
-        'doubled_part': vparts.part('The doubled last pass', lambda: doubled_part(sc_)),
+        'doubled_part': vparts.part('The doubled last pass', lambda: doubled_part(sc_, origin)),
         # SPEC30 package 10: once per table, when a row read a roll stack made with flat rolls
         'flat_rolls': (vparts.part('Flat rolls', lambda: flat_rolls_view(result)) if any(
             isinstance(r.get('camber_basis'), dict) for p in sc_.get('passes') or []
@@ -16058,11 +16346,11 @@ def setup_view(result):
         # issue 95 rank 5 (added key): the strip break indicators, apart from every row, count
         # and mark above (None in a result made before them)
         'break_indicators': vparts.part('Strip break indicators',
-                                        lambda: break_view(sc_, names_case)),
+                                        lambda: break_view(sc_, names_case, origin)),
         # issue 95 rank 7 (added key): output and drive energy, computed figures apart from every
         # row, count and mark above (None in a result made before them)
         'output_energy': vparts.part('Output and drive energy',
-                                     lambda: output_view(sc_, names_case)),
+                                     lambda: output_view(sc_, names_case, origin)),
         # issue 95 rank 9 (added keys): the surface for coating of battery foil and the final
         # anneal of an annealed product, published figures apart from every row, count and mark
         # above (None where the block does not apply, and in a result made before them)
@@ -16083,7 +16371,14 @@ def _sources_line(ids, note):
             if n else '')
 
 
-def break_view(sc_, names):
+def _short_reason(sentence):
+    """A row's sentence over 30 words, ended before its first bracket or side clause."""
+    if _n_words(sentence) <= VISIBLE_WORDS:
+        return ''
+    return re.split(r' \(|, ', sentence, maxsplit=1)[0].rstrip('.') + '.'
+
+
+def break_view(sc_, names, origin=''):
     """``setup_check.break_indicators`` for the page (issue 95 rank 5): per checked pass the rows
     with their band as a level from 1 to 4 (never a status or a mark of the limits), the rows
     not assessed with their reason, and the stock. None without the block."""
@@ -16109,12 +16404,15 @@ def break_view(sc_, names):
                 'text': (brk._share_words(*lo_hi) if banded else r.get('text') or
                          ('see its row' if r['status'] == 'SEE_THE_ROW' else 'not assessed')),
                 'sentence': plain(r['sentence']), 'reason': plain(r['reason']),
+                'short': _short_reason(plain(r['sentence'])),
+                'sentence_lines': fold_items(plain(r['sentence'])),
                 'details': [plain(d) for d in r['details']]})
         passes.append({'label': p['label'], 'pass_id': pass_id(p['label']),
                        'short': _short(p['label']), 'rows': rows})
     st = b['stock']
     ids = [i for i in brk.ROW_IDS if any(r['id'] == i for p in passes for r in p['rows'])]
-    return {'available': True, 'title': brk.TITLE, 'statement': b['statement'],
+    return {'available': True, 'title': brk.TITLE,
+            'statement': b['statement'] + (f' Computed from {origin}.' if origin else ''),
             'checks': [{'id': i, 'name': BREAK_HEADS[i]} for i in ids], 'passes': passes,
             'bands': [{'level': n + 1, 'text': f'{x["range"]}: {x["words"]}' + (
                            f', {brk.EXTREME_WORDS}' if x['id'] == 'extreme' else '')}
@@ -16128,7 +16426,16 @@ def break_view(sc_, names):
                       'source_line': _sources_line(st['sources'], st['note'])}}
 
 
-def output_view(sc_, names):
+def _computed_statement(text, origin):
+    """'Computed figures, no limits: ...' with where the figures come from."""
+    if not origin or not text.startswith('Computed figures'):
+        return text
+    text = text.replace('Computed figures', f'Computed from {origin}', 1)
+    head, mark, rest = text.partition(': ')
+    return f'{head}. {rest[:1].upper()}{rest[1:]}' if mark else text
+
+
+def output_view(sc_, names, origin=''):
     """``setup_check.output_energy`` for the page (issue 95 rank 7): the table (a row per checked
     pass and the whole route), the sentence on what the energy is, and the notes. No status and no
     mark of the limits. None without the block."""
@@ -16140,11 +16447,12 @@ def output_view(sc_, names):
                 'reason': 'Output and drive energy could not be computed; nothing else in the '
                           'result depends on them.'}
     t = outen.energy_table(b)
-    return {'available': True, 'title': b['title'], 'statement': b['statement'],
+    return {'available': True, 'title': b['title'],
+            'statement': _computed_statement(b['statement'], origin),
             'drives_only': b['drives_only'], 'head': t['head'],
             'rows': [{'pass_id': None if x['id'] == 'route' else pass_id(x['id']),
                       'route': x['id'] == 'route', 'cells': x['cells']} for x in t['rows']],
-            'notes': [clean(breport.sc_plain(x, names)) for x in b['notes']],
+            'notes': fold_list([clean(breport.sc_plain(x, names)) for x in b['notes']]),
             'source_line': _sources_line(b['sources'], 'the plant totals')}
 
 
@@ -16163,11 +16471,17 @@ def coating_view(sc_):
     return {'available': True, 'title': b['title'], 'statement': b['statement'],
             'requirement': clean(w['requirement_sentence']), 'no_prediction': w['no_prediction'],
             'answers': w['answers_sentence'], 'lead': w['lead'],
-            'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read']}
+            # ``parts``: a long line in several (issue 88, family 5), the reading on the last
+            'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read'],
+                       'parts': fold_items(m['text'], FOLD_WORDS - _n_words(m['read']))}
                       for m in w['movers'] if m['applies']],
             'notes': [w['note'], w['pens'], amill.COIL_HOLD_BASIS],
             'roughness': r['sentence'], 'roughness_hint': r.get('hint'),
-            'roughness_notes': list(r['caveats']), 'roughness_reference': r.get('reference'),
+            # what the block shows of the roughness, and the rest for its fold
+            'roughness_first': ' '.join(_SENTENCE.split(r['sentence'])[:2]),
+            'roughness_more': ' '.join(_SENTENCE.split(r['sentence'])[2:]),
+            'roughness_notes': fold_list(r['caveats']),
+            'roughness_reference': r.get('reference'),
             'source_line': _sources_line(b['sources'], 'patents for the most part')}
 
 
@@ -16197,7 +16511,7 @@ def anneal_view(sc_):
                                          'text')}
 
 
-def off_gauge_view(sc_):
+def off_gauge_view(sc_, origin=''):
     """``setup_check.off_gauge_length`` for the card "Along the coil" (issue 95 rank 7): per pass
     its table or the reason it is not assessed. None without the block."""
     b = sc_.get('off_gauge_length')
@@ -16216,8 +16530,14 @@ def off_gauge_view(sc_):
             'assessed': done, 'head': t['head'], 'rows': t['rows'],
             'text': clean(f'{p["pass_name"]}. Tolerance: {p["tolerance_words"]}.' if done
                           else p['sentence'])})
-    return {'available': True, 'title': b['title'], 'statement': b['statement'],
-            'passes': passes, 'notes': [clean(x) for x in b['notes']],
+        full = passes[-1]['text']
+        passes[-1]['short'] = '' if all(_n_words(x) <= VISIBLE_WORDS for x in _SENTENCE.split(
+            full)) else re.split(r'(?<=not assessed): | \(|; |, ', full.replace(
+                p['pass_name'], '\0', 1), maxsplit=1)[0].replace('\0', p['pass_name']).rstrip(
+                    '.') + '.'
+    return {'available': True, 'title': b['title'],
+            'statement': _computed_statement(b['statement'], origin),
+            'passes': passes, 'notes': fold_list([clean(x) for x in b['notes']]),
             'source_line': _sources_line(b['sources'], 'the two figures beside it')}
 
 
@@ -17231,13 +17551,13 @@ def ac_chart_descriptions(charts, k, pid):
             ph.setdefault('tip', f'{ph["name"]}: {cc.time_words(ph["start"])} to '
                                  f'{cc.time_words(ph["end"])}')
     if tl:
-        vmax = max([q['v'] for q in tl['points']] or [0]) * 1.12 or 1
+        vmax = max([q['v'] * 60 for q in tl['points']] or [0]) * 1.12 or 1
         win = tl.get('windows') or []
-        _xy(tl['points'], lambda q: q['t'], lambda q: q['v'])
+        _xy(tl['points'], lambda q: q['t'], lambda q: _r12(q['v'] * 60))  # as entered
         out['timeline'] = chart_complete(
             tl, f'along-{k}-timeline', 'along_coil', 'time',
             _ax('time from the start of threading', 's', lo=0, hi=tl['total_s']),
-            _ax('exit speed', 'm/s', lo=0, hi=vmax),
+            _ax('exit speed', 'm/min', lo=0, hi=vmax),
             [_ser('speed', 'exit speed', {'id': 'speed', 'shape': 'circle', 'fill': 'solid',
                                           'dash': 'solid', 'colour': 'ac-line'}, None,
                   points_from=['points'])],
@@ -17488,6 +17808,14 @@ def _ac_spec30_lines(lines, p, result, kinds):
                           [str(i) for i in range(len(rows))])}]})
 
 
+# the report's statement and friction-ends note in the short form of the card (issue 88, family 5)
+AC_CARD_STATEMENT = ('A screening of one coil run, computed from {origin}: not a record of the mill, '
+                     'and not counted in the marks above.')
+AC_ENDS_SHORT = ('How friction changes with speed is not known for this mill. Each end is an '
+                 'assumption of the tool or your own statement, not a bound: a mill can lie outside '
+                 'all of them.')
+
+
 def along_coil_view(result):
     """The card "Along the coil" (SPEC25 package 9) of a set-up result: the statement, per pass
     the six lines of the report (word, mark and colour from one kind; each with its details),
@@ -17499,7 +17827,9 @@ def along_coil_view(result):
         return {'available': False, 'reason': 'not asked'}
     bad = breport._bad(ac)
     if bad:
-        return {'available': True, 'failed': True, 'statement': breport.AC_STATEMENT,
+        return {'available': True, 'failed': True,
+                'statement': AC_CARD_STATEMENT.format(origin=setup_origin(result)
+                                                      or 'the values entered'),
                 'reason': ac_plain(words(bad))[0], 'passes': [],
                 'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
     passes, kinds, ends_shown, end_ids = [], set(), False, []
@@ -17550,19 +17880,37 @@ def along_coil_view(result):
     lims, _ = _ac_texts(ac.get('limitations'))
     lims = [_PACKING_FORMULA.sub('the weight of the coil you weighed over that of a solid coil',
                                  x) for x in lims]
-    out = {'available': True, 'failed': False, 'statement': breport.AC_STATEMENT,
+    # wherever the steel benchmark is named, its clause stands in the same line (L21)
+    ends_lines = [x if 'steel' not in x or bbench.OTHER_METAL_CLAUSE in x else
+                  f'{x.rstrip(".")}; {bbench.OTHER_METAL_CLAUSE}.' for x in fold_items(ends)]
+    origin = setup_origin(result)
+    passes = in_entered_units(passes)
+    for p_ in passes:
+        for ln in p_['lines']:
+            # issue 88, family 5: the opened line's long sentence and its details, no sentence
+            # over 45 words
+            ln['text_lines'] = fold_items(ln['text'])
+            ln['sentences'] = fold_list(ln['sentences'])
+            for blk in ln['blocks']:
+                if blk.get('sentences'):
+                    blk['sentences'] = fold_list(blk['sentences'])
+    inputs = fold_list([entered_units(x) for x in inputs])
+    lims = fold_list([entered_units(x) for x in lims])
+    out = {'available': True, 'failed': False,
+           'statement': AC_CARD_STATEMENT.format(origin=origin or 'the values entered'),
            'ramp_sentence': clean(ac.get('ramp_sentence') or ''),
            'passes': passes, 'ends_note': ends, 'entered_law': _ac_entered_law(result),
+           'ends_short': AC_ENDS_SHORT if ends else '', 'ends_lines': ends_lines,
            'ends_heading': ends_heading(end_ids),
            'legend': [{'kind': k, 'words': breport.AC_KIND_LEGEND[k]}
                       for k in breport.AC_KIND_LEGEND if k in kinds],
            'chart_titles': dict(AC_CHART_TITLES), 'how_to_read': dict(AC_CHART_HOW),
            'how_to_read_points': {k: list(x) for k, x in AC_CHART_POINTS.items()},
            'inputs': inputs, 'limitations': lims,
-           'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
+           'film': entered_units(ac_plain(ac.get('bearing_film_sentence') or '')[0]),
            'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
     # issue 95 rank 7 (added key): the strip outside the tolerance at head and tail
-    out['off_gauge'] = off_gauge_view(sc_)
+    out['off_gauge'] = off_gauge_view(sc_, setup_origin(result))
     out['recipe_states'] = recipe_states_view(result)        # SPEC27 package 7: its first fold
     w = recipe_waits_line(result) if out['recipe_states'].get('available') else ''
     if w:                                     # SPEC30 package 11 (only with waits entered)
@@ -17576,6 +17924,11 @@ def along_coil_view(result):
 # "Along the coil". Words, order and marks are the report's recipe part (package 6: its helpers
 # are called here); every number and every chart point is read from the result (L17).
 RECIPE_CARD_TITLE = 'The proposed passes'
+# the statement of the record (``recipe_record.STATEMENT``) in two short sentences
+RECIPE_CARD_STATEMENT = ('A proposal within the limits the tool knows of, from a screening model. It is '
+                         'computed from {origin} and is not a set-up for a mill.')
+RECIPE_DOUBLED_SHORT = ('The doubled last pass is not proposed: the proposal ends at the gauge that '
+                        'enters it.')
 RECIPE_STATES_TITLE = 'The recipe, state by state'
 RECIPE_HOW_TO_READ = ('Each step is one pass; the label says what ended it. Within the limits '
                       'the tool knows of, not a set-up for a mill.')
@@ -17627,6 +17980,19 @@ _RC_KEY_WORDS = (
                                                    'has one"'),
     (r'\s*\[(?:D|TR|derived)[^\[\]]*\]', ''),
     (r'\s*\((?:P\d+R?|P\d+ \d)[^()]*\)', ''),
+    # the search's own words for its limits, and "verdict", in plain words (issue 88, family 5)
+    (r'not a verdict', 'not a judgement'),
+    (r'Closest to a blocking limit:', 'Closest to a limit that stops a pass:'),
+    (r'(\d+) marks? outside a marking tier on the proposed passes \(each pass says which\); a '
+     r'marking tier does not block\.',
+     lambda m: f'On the proposed passes, {m.group(1)} value{"s lie" if m.group(1) != "1" else " lies"}'
+               ' outside a limit that only marks and does not stop a pass (each pass says which).'),
+    (r'\bblocking(?=[:.])', 'stopping a pass'),
+    (r'the search has no tier for this value', 'the search has no limit for this value'),
+    (r'\(nominal roll-gap solves with the search\'s tiers\)',
+     '(roll-gap runs at the values entered, with the search\'s limits)'),
+    (r'\s*\(per_pass is "all" for the check of the proposal\)', ''),
+    (r'pointwise level', STRONG_LEVEL), (r'kernel level', WEAK_LEVEL),
     # read as a verdict out of context ("pass the ..."): the same sentence, said another way
     (r'On every proposed pass the set-up check', 'On every proposed pass, the set-up check'),
     (r'slowing down passes the speed-up states', 'slowing down goes through the speed-up states'),
@@ -17726,8 +18092,8 @@ def recipe_chart(result):
         ended = _rc_bind_short(rb)
         tip = (f'Pass {i}: {gauge_words(g[0], g[1])}'
                + (f', {_rc_pct(red)} reduction' if _isnum(red) else '')
-               + (f'. Up to {_rc_pct(rb["value"])} was within the limits that stop a pass; '
-                  f'{ended} ends it' if _isnum(rb.get('value')) else '') + '.')
+               + (f'. Up to {_rc_pct(rb["value"])} was within the limits that stop a pass. '
+                  f'What ends it: {ended}' if _isnum(rb.get('value')) else '') + '.')
         prop.append({'pass': i, 'gauge_m': g[1], 'reduction': red,
                      'pass_id': pass_id(p.get('label')),
                      'label': re.sub(r'^the ', '', ended),
@@ -17758,12 +18124,13 @@ def recipe_chart(result):
 
 
 def _rc_sentence(rc):
-    """One sentence: the count and what bound it."""
+    """(the count, what bound it): the card's sentence and the first line of its fold "What
+    binds, pass by pass"."""
     search = rc.get('search') or {}
     passes = search.get('passes') or []
     g = search.get('gauges_m') or []
     if search.get('status') != 'PROPOSED' or not passes or len(g) < 2:
-        return ''
+        return '', ''
     groups = []
     for p in passes:
         w = _rc_bind_short(p.get('reduction_binds'))
@@ -17777,8 +18144,8 @@ def _rc_sentence(rc):
     bound = ', '.join(f'{w} on {which(ns)}' for w, ns in groups)
     n = len(passes)
     return (f'The tool proposes {n} pass{"es" if n != 1 else ""} from {_um_words(g[0] * 1e6)} µm '
-            f'to {_um_words(g[-1] * 1e6)} µm, the fewest within the limits that stop a pass; '
-            f'what binds (stops a pass going further): {bound}.')
+            f'to {_um_words(g[-1] * 1e6)} µm, the fewest within the limits that stop a pass.',
+            f'What binds (stops a pass going further): {bound}.')
 
 
 def _rc_windows(search):
@@ -17955,7 +18322,7 @@ def recipe_doubled_row(rc):
     else:
         est = 'no estimate: the gauge before doubling is not known'
     return {'title': RECIPE_DOUBLED_TITLE, 'pass_id': pass_id(src.get('label')),
-            'gauges': gauges, 'line': (gauges + ': ' if gauges else '') + est + '.',
+            'gauges': gauges, 'line': (f'{gauges}. {breport._cap(est)}' if gauges else est) + '.',
             'before': before, 'reduction_from': used, 'tip': DOUBLED_ESTIMATE_TIP,
             'num': _numd(gauge_per_sheet_entry=h0 if _isnum(h0) else None,
                          gauge_per_sheet_exit=h1 if _isnum(h1) else None,
@@ -17994,7 +18361,8 @@ def pinhole_lines(result):
     ctx = ph.get('context') if isinstance(ph.get('context'), dict) else None
     items = [thin_plain(x.get('text') or '') for x in (ctx or {}).get('items') or []
              if isinstance(x, dict) and x.get('text')]
-    items = [re.sub(r'\s*Context only, not used by the rule\.\s*$', '', t) for t in items]
+    items = fold_list([re.sub(r'\s*Context only, not used by the rule\.\s*$', '', t)
+                       for t in items])
     if not lines and not items:
         return None
     return {'lines': lines,
@@ -18013,7 +18381,9 @@ def recipe_view(result):
     search = rc.get('search') or {}
     st = search.get('status')
     out = {'available': True, 'title': RECIPE_CARD_TITLE,
-           'statement': rc_plain(rrec.STATEMENT), 'how_to_read': RECIPE_HOW_TO_READ}
+           'statement': RECIPE_CARD_STATEMENT.format(origin=setup_origin(result)
+                                                     or 'the values entered'),
+           'how_to_read': RECIPE_HOW_TO_READ}
     if st != 'PROPOSED':
         out.update(proposed=False, sentence=RECIPE_SEARCH_WORDS.get(
             st, 'No passes were proposed.'), needs=_rc_needs(rc),
@@ -18021,20 +18391,26 @@ def recipe_view(result):
         json.dumps(out, allow_nan=False)
         return out
     cmp_ = rc.get('comparison') if isinstance(rc.get('comparison'), dict) else {}
-    out.update(proposed=True, sentence=_rc_sentence(rc),
+    count, bound = _rc_sentence(rc)
+    more = [rc_plain(t) for t in (search.get('sentences') or [])[1:] if t]
+    doubled = rc_plain((rc.get('doubled_pass') or search.get('doubled_pass') or {}).get(
+        'sentence') or '')
+    out.update(proposed=True, sentence=count, bound_lines=fold_items(bound),
                chart=recipe_chart_description(recipe_chart(result)),
-               more=[rc_plain(t) for t in (search.get('sentences') or [])[1:] if t],
-               doubled=rc_plain((rc.get('doubled_pass') or search.get('doubled_pass')
-                                 or {}).get('sentence') or ''),
-               comparison=[rc_plain(t) for t in (cmp_.get('sentences') or [])
-                           if t and not cmp_.get('not_supplied')],
+               # one short line each on the card, the longer ones in the fold on the fewest passes
+               more=[t for t in more if _n_words(t) <= VISIBLE_WORDS],
+               more_fold=fold_list([t for t in more if _n_words(t) > VISIBLE_WORDS]),
+               doubled=RECIPE_DOUBLED_SHORT if doubled else '', doubled_lines=fold_items(doubled),
+               comparison=fold_list([rc_plain(t) for t in (cmp_.get('sentences') or [])
+                                     if t and not cmp_.get('not_supplied')]),
                details={'tiers': _rc_tiers_rows(search),
                         'binds': _rc_binds_rows(search, _proposed_ids(rc)),
                         'windows': _rc_windows(search), 'friction': _rc_friction(search)},
-               check=[rc_plain(t) for t in rc.get('sentences') or [] if t],
+               check=fold_list([rc_plain(t) for t in rc.get('sentences') or [] if t]),
                # SPEC29 package 18 (added keys): the doubled pass after the proposal, the
                # pinhole lines (by agreement; the context the rule does not use)
                doubled_row=recipe_doubled_row(rc), pinholes=pinhole_lines(result))
+    out = in_entered_units(out)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -18272,6 +18648,7 @@ def recipe_states_view(result):
            'comparison': [rc_plain(t) for t in (cmp_.get('sentences') or [])
                           if t and not cmp_.get('not_supplied')],
            'statement': rc_plain(((rc.get('record') or {}).get('statement')) or rrec.STATEMENT)}
+    out = in_entered_units(out)
     json.dumps(out, allow_nan=False)
     return out
 
@@ -19255,6 +19632,9 @@ def _fault_on_the_mill(result, view):
             **({'mill_values': values} if values else {})}
 
 
+FAULT_COMPUTED_LINE = 'The computed lines change no standing.'
+
+
 def fault_summary(result, case=None):
     """Issue 95 (ranks 2, 6 and 8): the plain summary of a result that is not bands (``band_faults``):
     the headline, the rule rows as a shortlist without scores, the history block, what to check
@@ -19317,6 +19697,9 @@ def fault_summary(result, case=None):
                        # mill_values: the numbers of the computed lines, drawn where they act
                        **vparts.part(MILL3D_PART, lambda: _fault_on_the_mill(result, view), {}),
                        'rows': rows,
+                       # issue 88, family 5: said once for every computed line of the list
+                       **({'computed_line': FAULT_COMPUTED_LINE}
+                          if any(r['computed_lines'] for r in rows) else {}),
                        **({'also_called_line': view['also_called_line']}
                           if view.get('also_called_line') else {}),
                        **({'route': view['route']} if view.get('route') else {})},
