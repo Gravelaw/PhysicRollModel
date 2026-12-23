@@ -7,7 +7,8 @@
 Output: ``dist/BandScreening/BandScreening.exe`` with its ``_internal`` folder (on Linux, for the
 local check, the same without ``.exe``). ``BAND_BUILD_INFO`` names another ``build_info.json``
 than ``build/build_info.json``. ``physicroll`` must be installed in the building Python
-(``pip install --no-deps .``) so that its metadata is copied and the app reports its version.
+(``pip install --no-deps .``) so that its metadata is copied: the app reports its version, and
+``LICENSE`` and ``NOTICE`` come along in its ``.dist-info`` folder.
 """
 import json
 import os

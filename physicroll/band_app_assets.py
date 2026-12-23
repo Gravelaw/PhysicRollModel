@@ -1,10 +1,13 @@
 """Page assets of the band app (HTML, CSS and JavaScript as string constants).
 
 Kept as Python strings so that they ship in a wheel without changing ``pyproject.toml``'s
-package data (which lists JSON and CSV resources only). No external URL, no web font, no
-inline script: the page loads ``/app.js`` and ``/app.css`` from the app itself.
+package data (which lists JSON and CSV resources only). Nothing is loaded from outside, no web
+font, no inline script: the page loads ``/app.js`` and ``/app.css`` from the app itself. The one
+address in the page is the text of its ``generator`` line (where the software comes from).
 """
 from html import escape
+
+from .app_name import APP_NAME, AUTHOR, ORIGIN, ORIGIN_MARK
 
 PAGE_TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -12,6 +15,8 @@ PAGE_TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="band-app-token" content="{token}">
+<meta name="author" content="{author}">
+<meta name="generator" content="{generator}">
 <title>PhysicRoll</title>
 <link rel="stylesheet" href="/app.css">
 <script src="/vendor/echarts.min.js" defer></script>
@@ -27,7 +32,9 @@ PAGE_TEMPLATE = """<!doctype html>
 
 
 def page_html(token):
-    return PAGE_TEMPLATE.format(token=escape(token, quote=True))
+    return PAGE_TEMPLATE.format(
+        token=escape(token, quote=True), author=escape(AUTHOR, quote=True),
+        generator=escape(f'{APP_NAME} {ORIGIN} {ORIGIN_MARK}', quote=True))
 
 
 APP_CSS = r''':root{--ink:#14202B;--paper:#F3F4F1;--panel:#E4E8E3;--line:#C9D0CA;--soft:#47545F;

@@ -1,9 +1,9 @@
 PhysicRoll: third-party notices
 ===================================
 
-PhysicRoll (the PhysicRollModel band app) is licensed under the Apache License 2.0 (the file
-LICENSE). The installed program also carries the third-party software listed below. Nothing in
-it connects to the internet.
+PhysicRoll (the PhysicRollModel band app), Copyright 2026 Akshay Jain / Gravelaw, is licensed
+under the Apache License 2.0 (the files LICENSE and NOTICE). The installed program also carries
+the third-party software listed below. Nothing in it connects to the internet.
 
 This list was taken from what the PyInstaller build collected (its warn and xref files and the
 contents of the built folder; first taken from the Linux check build of SPEC28 package 1 and

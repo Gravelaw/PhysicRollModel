@@ -17,6 +17,7 @@ from unittest import mock
 from physicroll import band_app
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
+from physicroll.app_name import APP_NAME, ORIGIN, ORIGIN_MARK
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = band_app.load_worked_examples(ROOT / 'scenarios')
@@ -139,6 +140,11 @@ class GuardTest(ServerCase):
             self.assertEqual(resp.getheader('Cache-Control'), 'no-store')
             self.assertEqual(resp.getheader('Referrer-Policy'), 'no-referrer')
             text = body.decode()
+            if path == '/':
+                # the one address in the page: the text of the generator line, never loaded
+                mark = f'content="{APP_NAME} {ORIGIN} {ORIGIN_MARK}">'
+                self.assertEqual(text.count(mark), 1)
+                text = text.replace(mark, '')
             self.assertNotIn('http://', text, path)
             self.assertNotIn('https://', text, path)
             if path == '/':

@@ -109,7 +109,7 @@ it with `--program`. Keep the build outside the repository:
 S=/some/scratch/folder
 python3.12 -m venv $S/venv
 $S/venv/bin/pip install -r packaging/build-requirements.txt
-mkdir -p $S/src && cp -r pyproject.toml LICENSE physicroll $S/src/ && \
+mkdir -p $S/src && cp -r pyproject.toml LICENSE NOTICE physicroll $S/src/ && \
     $S/venv/bin/pip install --no-deps $S/src
 $S/venv/bin/python packaging/build_info.py --out $S/build/build_info.json
 BAND_BUILD_INFO=$S/build/build_info.json $S/venv/bin/pyinstaller packaging/windows/band-app.spec \
@@ -131,7 +131,8 @@ by hand.
 1. **Set the version** in `pyproject.toml` (`version = "..."`), in the canonical PEP 440 form:
    `0.4.0rc1`, `0.4.0`, `0.4.1.dev1` (not `0.4.0-rc1` or `v0.4.0`). A version with `a`, `b`,
    `rc` or `dev` is published as a pre-release. `python packaging/release_info.py` prints the
-   tag, the notes file, the pre-release flag and the file names it gives.
+   tag, the notes file, the pre-release flag and the file names it gives. Set the same version,
+   and the date, in `CITATION.cff` (`tests/test_authorship.py` compares the version).
 2. **Write the notes** `docs/releases/<version>.md`: what the version is and has, the downloads,
    how to install and check them, the known limits. They become the release's text. They must
    name the version and hold no placeholder (`TODO`, `TBD`, ...): `python
@@ -146,11 +147,12 @@ by hand.
    artifact `release-rehearsal` (7 days); if GitHub refuses the upload that is a warning. This job
    has a read-only token and runs no `gh` command: it cannot make or change a release. (By hand
    on `main` the installer's name ends in the commit; on the tag it does not.)
-5. **Tag the `main` commit** and push the tag:
+5. **Tag the `main` commit** with a signed tag and push it (the author's key, set up once:
+   [`docs/authorship.md`](../docs/authorship.md)):
 
    ```
    git switch main && git pull
-   git tag v0.4.0rc1        # "v" + the pyproject.toml version
+   git tag -s v0.4.0rc1 -m "PhysicRoll 0.4.0rc1"   # "v" + the pyproject.toml version
    git push origin v0.4.0rc1
    ```
 
@@ -159,11 +161,11 @@ repository, and only the steps that call `gh` get the token), all in one job on 
 runner, in this order: checks the tag is `v` + the `pyproject.toml` version and the notes file
 is written; refuses a tag whose commit is not on `main`; refuses when a release (also a draft)
 exists for the tag; builds and smoke-tests the installer as `frozen-app` does; builds the wheel
-from a copy of `pyproject.toml`, `LICENSE` and `physicroll/`, checks its name, installs it in a
-new venv outside the checkout and runs `scripts/check_installed_wheel.py --wheel` on it; puts the
-installer and the wheel in one folder and writes `SHA256SUMS.txt` there (the format `sha256sum
--c` reads) and verifies it; creates the release as a **draft** with the notes as its text (a
-pre-release when the version is one); attaches the three files; checks the draft still is a
+from a copy of `pyproject.toml`, `LICENSE`, `NOTICE` and `physicroll/`, checks its name, installs
+it in a new venv outside the checkout and runs `scripts/check_installed_wheel.py --wheel` on it;
+puts the installer and the wheel in one folder and writes `SHA256SUMS.txt` there (the format
+`sha256sum -c` reads) and verifies it; creates the release as a **draft** with the notes as its
+text (a pre-release when the version is one); attaches the three files; checks the draft still is a
 draft and holds them with the same sizes; and only then publishes it. A release does not use
 GitHub's workflow-artifact storage at all: nothing is uploaded to it or fetched from it, so a
 full artifact store cannot stop a release. A failure before the last step leaves at most a

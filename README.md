@@ -171,6 +171,7 @@ Every limitation, analyst choice and flag is listed in the
 | [`docs/simulation-coverage-gaps.md`](docs/simulation-coverage-gaps.md) | What the simulation does not cover yet, from a literature review |
 | [`docs/research/band-screening-2026-11/`](docs/research/band-screening-2026-11/README.md) | The research reports behind the tool |
 | [`docs/core-demonstrator.md`](docs/core-demonstrator.md) | The core rolling demonstrator (below) |
+| [`docs/authorship.md`](docs/authorship.md) | Who wrote this, how to credit it and how to check a release |
 
 ## The core rolling demonstrator
 
@@ -196,4 +197,7 @@ Commands, scope and the optional studies are in
   python -m unittest discover -s tests -v
   ```
 
-- Licence: Apache-2.0, see [`LICENSE`](LICENSE).
+- Licence: Copyright 2026 Akshay Jain / Gravelaw, Apache-2.0, see [`LICENSE`](LICENSE). A copy,
+  changed or not, must keep the `LICENSE` and the [`NOTICE`](NOTICE). To cite PhysicRoll, use
+  [`CITATION.cff`](CITATION.cff). Who wrote it and how to check a release:
+  [`docs/authorship.md`](docs/authorship.md).
