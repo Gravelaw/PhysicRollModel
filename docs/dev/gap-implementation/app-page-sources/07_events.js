@@ -1071,7 +1071,7 @@
     if (!a) { return; }
     e.preventDefault(); app.focus();
   });
-  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open]),.srow .rdet:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {

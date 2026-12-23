@@ -4422,8 +4422,14 @@ SETUP_STATUS_WORDS = {
     'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED': 'limit in another unit or condition: not compared',
     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value',
     'DEPENDS_ON_THE_FRICTION_RANGE': 'depends on the friction within the range your force '
-                                     'allows'}
-SC_NOT_ASSESSED = ('NOT_ASSESSABLE', 'LIMIT_NOT_ENTERED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
+                                     'allows',
+    'NO_COMPARISON_OTHER_ALLOY': 'no comparison: the band is for hard Al-Mg alloys',
+    'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'no comparison: enter the tensile strength',
+    'FORWARD_SLIP_NOT_USED': 'not assessed: the model overstates the forward slip'}
+# not compared, with a value and a limit to show side by side: drawn as a row of its group
+SC_SIDE_BY_SIDE = ('NO_COMPARISON_OTHER_ALLOY', 'NO_COMPARISON_NEEDS_TENSILE_STRENGTH',
+                   'FORWARD_SLIP_NOT_USED')
+SC_NOT_ASSESSED = ('NOT_ASSESSABLE', 'FORWARD_SLIP_NOT_USED', 'LIMIT_NOT_ENTERED', 'NOT_ASSESSED_NEEDS_YOUR_VALUE',
                    'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED')
 SC_CLOSE_FRACTION = 0.10   # SPEC24 package 9: amber "within 10 %" (as band_plain.ML_CLOSE_FRACTION)
 # the mark, colour class and legend words of each kind of status (one source for all three)
@@ -4434,7 +4440,7 @@ SC_KIND_LEGEND = {'within': 'within the limit', 'close': 'within, less than 10 %
                   'outside': 'outside the limit', 'depends': 'depends on the estimate',
                   'not_assessed': 'not assessed: no limit entered, a value needed, a limit in '
                                   'another unit, or not assessable',
-                  'no_comparison': 'no comparison: no published limit or no model'}
+                  'no_comparison': 'no comparison: no limit that applies, or no model'}
 SC_ORIGIN_WORDS = {'entered': 'entered', 'published': 'published',
                    'computed': 'computed by the tool',
                    'tool_threshold': 'threshold set by the tool', 'none': ''}
@@ -4607,6 +4613,8 @@ def _sc_limit(row):
     pre = SC_LIMIT_KIND.get(row.get('limit_kind'), '')
     if row.get('class_id') in SC_KISS:
         pre = 'the rolls clear above '
+    if row.get('status') == 'NO_COMPARISON_OTHER_ALLOY' and row.get('limit_band'):
+        return 'published band ' + _sc_span(*row['limit_band'], u)
     if row.get('limit_range'):
         a, b = row['limit_range'][:2]
         return pre + (_q(a, u) if a == b else _sc_span(a, b, u))
@@ -4691,6 +4699,8 @@ def _sc_condition(row, sc, label):
         out.append('against a threshold the tool sets itself')
     if st == 'NOT_ASSESSABLE':
         out.append(_sc_reason(row))
+    if row.get('class_id') == 'herringbone' and st in SC_MARGIN_STATUSES:
+        out.append('the band is for hard Al-Mg alloys')
     if row.get('target_note'):                                  # issue 95: a loose-edge target
         out.append('your target has loose edges on purpose')
     return '; '.join(x for x in out if x)

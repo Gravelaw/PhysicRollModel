@@ -69,6 +69,7 @@ from . import run_stage
 from . import setup_targets as stg
 from . import strip_shape as ss
 from . import thin_gauge
+from .foil_bite import LARGE_SLIP, LARGE_SLIP_FLAG
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
@@ -77,7 +78,8 @@ KEYS = ('product', 'route_labels', 'targets', 'disturbances', 'per_pass', 'per_p
         'between_passes',       # SPEC30 package 6 (kept only when entered, R3)
         'stock',                # issue 95 rank 5 (kept only when a value is entered)
         'handling',             # issue 95 rank 7 (kept only when a value is entered)
-        'after_mill')           # issue 95 rank 9 (kept only when a value is entered)
+        'after_mill',           # issue 95 rank 9 (kept only when a value is entered)
+        'measured_strength')    # issue 88 (kept only when a value is entered)
 # SPEC24 package 5: 'all' (default), 'case_pass_only' or a list of route labels (the passes
 # whose own sub-state is computed; the others read CASE_PASS_ONLY)
 PER_PASS = ('all', 'case_pass_only')
@@ -97,6 +99,7 @@ MARGIN_STATUSES = ('WITHIN_LIMIT', 'OUTSIDE_LIMIT', 'WITHIN_FOR_EVERY_ESTIMATE',
                    'DEPENDS_ON_THE_FRICTION_RANGE')
 OUTSIDE_STATUSES = ('OUTSIDE_LIMIT', 'OUTSIDE_FOR_EVERY_ESTIMATE')
 NO_CRITICAL_SPEED = 'NO_CRITICAL_SPEED_IN_SCAN'
+FOIL_MODELS = ('experimental_mattress', 'reduced_half_space')    # a sweep row's bite_model
 SPEED_SCAN_M_S = (0.05, 60.0)     # the chatter scan of band_diagnosis (SPEED_SCAN_M_S)
 
 CHECKED_FLAG = 'SET_UP_CHECKED'
@@ -139,6 +142,10 @@ BASIS = (
     'a scan unstable already at 0.05 m/s as outside (each scan carries its status).',
     'Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard '
     'Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.',
+    'Compared only where the limit applies: the herringbone band for a hard Al-Mg alloy (a 5xxx '
+    'alloy with 2 % magnesium or more); the minimum tensile strength with a tensile strength '
+    'entered (else the flow stress of the pass is shown beside it, not compared); skidding where '
+    'the foil roll-gap model does not mark its forward slip as too large (above 0.15).',
     'The pass under study carries the roll stack, shape, trough and coil values; the other '
     'passes read "computed for the pass under study only" for those classes. The coil ridge '
     'height is computed for the pass under study only, with the coil sizes entered for the case '
@@ -257,7 +264,30 @@ def validate(section, case):
         after = after_mill.validate_inputs(section['after_mill'])
         if after is not None:
             out['after_mill'] = after
+    # issue 88: the tensile strength of the rolled strip, kept only when entered (R3)
+    if section.get('measured_strength') is not None:
+        strength = _measured_strength(section['measured_strength'])
+        if strength is not None:
+            out['measured_strength'] = strength
     return out
+
+
+def _measured_strength(v):
+    w = 'setup_check.measured_strength'
+    if not isinstance(v, dict):
+        raise ValueError(f'{w} must be an object or null')
+    extra = sorted(set(v) - {'tensile_strength_pa', 'provenance'})
+    if extra:
+        raise ValueError(f'{w} has unknown keys {extra}; allowed: '
+                         "['tensile_strength_pa', 'provenance']")
+    rm = v.get('tensile_strength_pa')
+    if rm is None:
+        return None
+    if not bproc._is_num(rm) or not 0 < rm <= bpr.MAX_FLOW_STRESS_PA:
+        raise ValueError(f'{w}.tensile_strength_pa must be null or a strength above 0, up to '
+                         f'{bpr.MAX_FLOW_STRESS_PA:g} Pa')
+    return {'tensile_strength_pa': float(rm),
+            'provenance': _text('measured_strength.provenance', v.get('provenance'))}
 
 
 def _route_label_list(route_labels, schedule):
@@ -745,11 +775,22 @@ def _reduction(p):
 def _fill_herringbone(ctx, row, p):
     r = _reduction(p)
     lim = bsig.HERRINGBONE_ELEVATED_REDUCTION
-    row.update(judge([{'name': 'reduction', 'value': r, 'limit': lim}], 'maximum'))
-    risk = ('HIGH' if r >= bsig.HERRINGBONE_HIGH_REDUCTION else 'ELEVATED' if r >= lim
-            else 'LOW')
+    mat = ctx.case['material']
+    applies = bsig.hard_al_mg(mat.get('alloy'), mat.get('magnesium_wt_pct'))
+    risk = None
+    if applies == 'yes':
+        row.update(judge([{'name': 'reduction', 'value': r, 'limit': lim}], 'maximum'))
+        risk = ('HIGH' if r >= bsig.HERRINGBONE_HIGH_REDUCTION else 'ELEVATED' if r >= lim
+                else 'LOW')
+    else:
+        name = str(mat.get('alloy') or '').strip()
+        row.update(status='NO_COMPARISON_OTHER_ALLOY', _why=(
+            f'{name} is not one' if applies == 'no' else
+            f'the tool does not know whether {name or "the alloy"} is one (enter its magnesium '
+            'content)'))
     row.update(value=r, value_unit='fraction', limit=lim, limit_kind='maximum',
                limit_unit='fraction', risk_level=risk,
+               limit_band=[lim, bsig.HERRINGBONE_HIGH_REDUCTION],
                limit_source=_source('the published onset band of 0.40 to 0.45 reduction', (),
                                     'CIT', 'Szucs et al. 2020 and Alcoa citing Schey; the '
                                            'bands are for hard Al-Mg alloys'))
@@ -759,16 +800,23 @@ def _fill_herringbone(ctx, row, p):
 def _fill_skidding(ctx, row, p):
     if p['row_index'] == 0 or p['is_case_pass']:
         f = _get(ctx.result, 'screens', 'forward_slip', 'forward_slip_fraction')
+        too_large = LARGE_SLIP_FLAG in (_get(ctx.result, 'bite', 'flags') or ())
     else:
         sw = _by_label(_get(ctx.result, 'schedule_sweep', 'rows'), p) or {}
         if 'rejected' in sw:
             return _not_assessable(row, 'the roll-gap model gave no result for this pass, so '
                                         'there is no forward slip', sw['rejected'])
         f = sw.get('forward_slip_fraction')
+        too_large = (sw.get('bite_model') in FOIL_MODELS and f is not None
+                     and f > LARGE_SLIP)
     if f is None:
         return _not_assessable(row, 'no forward slip was computed for this pass')
     lim = bsig.MARGINAL_FORWARD_SLIP
-    row.update(judge([{'name': 'forward slip', 'value': f, 'limit': lim}], 'minimum'))
+    if too_large:
+        # the page's trust note says not to use this slip: shown, not compared
+        row.update(status='FORWARD_SLIP_NOT_USED')
+    else:
+        row.update(judge([{'name': 'forward slip', 'value': f, 'limit': lim}], 'minimum'))
     row.update(value=f, value_unit='fraction', limit=lim, limit_kind='minimum',
                limit_unit='fraction',
                limit_source=_source('the forward-slip threshold of the screen', (), 'D',
@@ -2758,16 +2806,22 @@ def _fill_strength(ctx, row, checked, reg):
     if e is None or e.get('mean_flow_stress_pa') is None:
         return _not_assessable(row, 'the material comparison has no row for the last checked '
                                     'pass')
-    v = e['mean_flow_stress_pa']
+    rm = (ctx.sc.get('measured_strength') or {}).get('tensile_strength_pa')
+    v = e['mean_flow_stress_pa'] if rm is None else rm
     row.update(value=v, value_unit='Pa', label=p['label'],
                pass_name=pass_name(p['label'], p['src'], p['is_case_pass']),
-               quantity='entered mean flow stress of the last checked pass',
-               engine_note='a check of the entered value, not a computed strength')
+               quantity=('entered mean flow stress of the last checked pass' if rm is None else
+                         'entered tensile strength'),
+               engine_note=('the flow stress is not a tensile strength' if rm is None else
+                            'a check of the entered value, not a computed strength'))
     if e.get('standard_min_pa') is None:
         row.update(status='NO_PUBLISHED_LIMIT')
         return row
-    row.update(judge([{'name': 'entered flow stress', 'value': v,
-                       'limit': e['standard_min_pa']}], 'minimum'))
+    if rm is None:
+        row.update(status='NO_COMPARISON_NEEDS_TENSILE_STRENGTH')
+    else:
+        row.update(judge([{'name': 'entered tensile strength', 'value': v,
+                           'limit': e['standard_min_pa']}], 'minimum'))
     row.update(limit=e['standard_min_pa'], limit_kind='minimum', limit_unit='Pa',
                limit_source=_source(f'the standard minimum tensile strength of the '
                                     f'{e.get("band_label") or ""} band'.replace('  ', ' '),
@@ -3324,6 +3378,8 @@ def merge_friction_ends(up, low, lo, hi, reason=None):
         if su == sl or (side_u is not None and side_u == side_l):
             fr['status'] = 'SAME_STATUS_AT_BOTH_ENDS'
             if su not in _SIDE:
+                if su == 'FORWARD_SLIP_NOT_USED':           # shown at both ends, not compared
+                    _value_words(fr, low, up, lo, hi)
                 return out
             _union(out, low, up)
             _value_words(fr, low, up, lo, hi)
@@ -3683,6 +3739,19 @@ def sentence(row):
     elif st == 'LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED':
         s = (f'{name}{on}: the limit is given in another unit or condition than the tool '
              'computes, so the two are not compared.')
+    elif st == 'NO_COMPARISON_OTHER_ALLOY':
+        band = row.get('limit_band')
+        span = f', {_g(100 * band[0])} to {q(band[1], "fraction")} reduction,' if band else ''
+        s = (f'{name}{on}: {val}; no comparison: the published onset band{span} is for hard '
+             f'Al-Mg alloys, and {why}.')
+    elif st == 'NO_COMPARISON_NEEDS_TENSILE_STRENGTH':
+        s = (f'{name}{on}: no comparison: enter the tensile strength. For information, the '
+             f'flow stress of the pass is {val}; the minimum is {q(row["limit"], "Pa")}, '
+             f'{_origin_words(row)}.')
+    elif st == 'FORWARD_SLIP_NOT_USED':
+        s = (f'{name}{on}: not assessed: the foil roll-gap model gives a forward slip of {val}, '
+             'larger than mill trials found, so it is not used. The threshold is '
+             f'{_limit_words(row)}, {_origin_words(row)}.')
     elif st == 'DEPENDS_ON_THE_FRICTION_RANGE':
         # SPEC26 package 2 review: formed by merge_friction_ends with both ends; this is the
         # one-line form for a row given that status by hand

@@ -476,7 +476,10 @@ class SetupViewTest(unittest.TestCase):
                     self.assertIn(row['status'], ('WITHIN_LIMIT', 'OUTSIDE_LIMIT',
                                                   'WITHIN_FOR_EVERY_ESTIMATE',
                                                   'OUTSIDE_FOR_EVERY_ESTIMATE',
-                                                  'DEPENDS_ON_THE_ESTIMATE'))
+                                                  'DEPENDS_ON_THE_ESTIMATE',
+                                                  # issue 88: shown beside its limit
+                                                  'NO_COMPARISON_OTHER_ALLOY',
+                                                  'FORWARD_SLIP_NOT_USED'))
                     if row['class_id'] in ('thickness', 'off_gauge_speed_change'):
                         self.assertIn('held screw position', row['condition'])
         self.assertEqual(v['passes'][-1]['cannot_say'][0]['text'],

@@ -502,17 +502,17 @@ background:var(--card);padding:.35rem .6rem;min-width:4.6rem;min-height:44px}
 .ptab .pt{font-weight:700}.ptab .pc{display:flex;flex-wrap:wrap;gap:2px}.ptab .cnt{font-size:.72rem;margin:0;padding:0 .25rem}
 .passbody .pname{margin:.2rem 0 .3rem}
 .setup-card .takeaway-line{font-size:1.02rem}
-.scalehead{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
+.scalehead{display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
 .scalehead .scl{display:flex;justify-content:space-between;width:200px}
 .grp{margin:.9rem 0 .2rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
 .srows{list-style:none;padding:0;margin:0}
-.srow{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:.2rem 12px;align-items:center;
-border-top:1px solid var(--line);padding:.45rem 0}
-.srow .s1 .nm{font-weight:600}.srow .s1 .st{margin-bottom:.1rem}
+.srow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:.2rem 12px;align-items:center;
+border-top:1px solid var(--line);padding:.15rem 0}
+.srow .s1 .nm{font-weight:600}
 .srow .s2{display:block;outline-offset:2px}.srow .s3{font-size:.9rem}
-.srow .s3 .vl,.srow .s3 .lm{font-weight:600}.srow .s3 .mg{display:block}
+.srow .s3 .vl,.srow .s3 .lm{font-weight:600}
 .srow .rdet{grid-column:1/-1;margin:0}.srow .rdet>summary{font-size:.8rem;color:var(--blue);cursor:pointer}
-.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}
+.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}.srow .rfull p{margin:.1rem 0}
 .mbar2{width:200px;height:20px;display:block}
 .mbar2 .trk{fill:var(--track)}.mbar2 .lim{stroke:var(--now);stroke-width:1.5}
 .mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}
@@ -562,7 +562,8 @@ border-top:1px solid var(--line);padding:.45rem 0}
 .ptab{min-width:0;padding:.3rem .3rem;align-items:center}.ptab .pc{justify-content:center}
 .ptab .cnt{font-size:.68rem;padding:0 .15rem;gap:.15em}
 }
-@media print{.setup-result .rdet,.setup-result details.more{display:none}}
+@media print{.setup-result .fric .rdet,.setup-result details.more{display:none}
+.srow .rdet>:not(.rfull,.thin,.ends2,.noise){display:none}}
 .setup-targets>summary .g-state{font-weight:400;font-size:.9rem}
 /* SPEC24 package 10 review: a heading focused by script shows no ring (keyboard focus on the
    cards stays visible); the phone step names; the route control on one line; a list question on
@@ -651,7 +652,9 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .routeedit input{min-width:0}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
-@media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* the fold's title sits at the end of the row's line and stays there; its text opens below */
+@media screen and (min-width:861px){.srow .rdet>summary{position:absolute;top:.4rem;right:0;white-space:nowrap}
+.srow .rdet:not([open]){position:absolute;right:0;top:0}}
 /* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
    sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
    sentences and their folds; print opens the notes */
@@ -1673,7 +1676,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 10};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 11};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -4910,7 +4913,7 @@ APP_JS = r''''use strict';
   var MB = {w: 200, h: 20, mid: 100, k: 88};
   function marginBar(row) {
     var b = row.bar;
-    if (!b) { return '<span class="nobar small soft">' + (row.class_id === 'roll_kiss' ? 'no share of the limit: a bending setting' : 'no share: in its own unit only') + '</span>'; }
+    if (!b) { return '<span class="nobar small soft">' + (row.class_id === 'roll_kiss' ? 'no share of the limit: a bending setting' : ['no_comparison', 'not_assessed'].indexOf(row.kind) >= 0 ? 'not compared' : 'no share: in its own unit only') + '</span>'; }
     function X(f) { return MB.mid + f * MB.k; }
     var near = Math.abs(b.lo) < Math.abs(b.hi) ? b.lo : b.hi, far = near === b.lo ? b.hi : b.lo;
     var s = '<svg class="mbar2" viewBox="0 0 ' + MB.w + ' ' + MB.h + '" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc(row.tip) + '">';
@@ -4959,15 +4962,28 @@ APP_JS = r''''use strict';
     }
     return '<p class="onesided small"><span class="mark oschip" tabindex="0" data-tip="' + esc(x.tip) + '" aria-label="' + esc(name + x.line + '. ' + x.tip) + '">' + esc(name + x.line) + '</span></p>';
   }
-  function rowHtml(r, open) {
+  // issue 88, family 3: a row is one line (what is checked, the bar, the value against the limit
+  // with its origin, the status); the full words, both estimates and the source are in its fold
+  function rowFullHtml(r) {
     var og = r.origin_words ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">' + esc(r.origin_words) + '</span>' : '';
-    return '<li class="srow r-' + r.kind + (r.ends && r.ends.length ? ' r-ends' : '') + '"' + m3dsRowMark(r) + '><div class="s1">' + chip(r.kind, r.status_words) + '<span class="nm">' + esc(r.name) + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
-      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + '</span></div>' +
-      (r.ends && r.ends.length ? '<div class="s2">' + endsHtml(r) + '</div>' : '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + marginBar(r) + '</div>') +
-      '<div class="s3">' + (r.value ? '<span class="vl">' + esc(r.value) + '</span>' + waitsTag(r) + offCentreTag(r) + ' <span class="soft">against</span> ' : '<span class="soft">limit</span> ') + '<span class="lm">' + esc(r.limit) + '</span>' + og +
-      (r.margin ? '<span class="mg">' + esc(r.margin) + '</span>' : '') + (r.condition ? '<span class="cond">' + esc(r.condition) + '</span>' : '') + '</div>' +
+    return '<div class="rfull"><p>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b></p><p>' +
+      (r.value ? esc(r.value) + ' <span class="soft">' + (r.short && r.short.joint === 'beside' ? 'beside' : 'against') + '</span> ' : '<span class="soft">limit</span> ') + esc(r.limit) + og + '</p>' +
+      (r.margin ? '<p>' + esc(r.margin) + '</p>' : '') + (r.condition ? '<p>' + esc(r.condition) + '</p>' : '') + '</div>';
+  }
+  function rowHtml(r) {
+    // a result stored before revision 11 has no short line: its own words
+    var s = r.short || {name: r.name, value: r.value, joint: r.value ? 'against' : 'limit', limit: r.limit, origin: r.origin_words, note: '', status: r.status_words, tag: '', units: ''};
+    var ends = r.ends && r.ends.length, key = 'row:' + (r.pass_id || 'route') + ':' + r.id;
+    var basis = [s.origin, s.note].filter(Boolean).join(', ');
+    return '<li class="srow r-' + r.kind + (ends ? ' r-ends' : '') + '"' + m3dsRowMark(r) + '><div class="s1">' + chip(r.kind, s.status) + ' <span class="nm">' + esc(s.name) + '</span>' + (r.closest ? ' <span class="tag">closest on this pass</span>' : '') +
+      (r.rests ? ' <span class="tag rests">rests on the flow stress</span>' : '') + (r.thin && r.thin.tag ? ' <span class="tag">' + esc(r.thin.tag) + '</span>' : '') + (s.tag ? ' <span class="tag">' + esc(s.tag) + '</span>' : '') + '</div>' +
+      '<div class="s2 mark" tabindex="0" data-tip="' + esc(r.tip) + '">' + (ends ? '<span class="nobar small soft">both ends in details</span>' : marginBar(r)) + '</div>' +
+      '<div class="s3">' + (s.value ? '<span class="vl">' + esc(s.value) + '</span>' + waitsTag(r) + offCentreTag(r) : '') + (s.joint ? ' <span class="soft">' + esc(s.joint) + '</span> <span class="lm">' + esc(s.limit) + '</span>' : '') +
+      (basis ? ' <span class="og og-' + esc(r.origin) + '" title="' + esc(r.source) + '">(' + esc(basis) + ')</span>' : '') + '</div>' +
+      '<details class="rdet" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>details<span class="sr">: ' + esc(r.name) + '</span></summary>' +
+      rowFullHtml(r) + (ends ? endsHtml(r) : '') + (s.units ? '<p>' + esc(s.units) + '</p>' : '') +
       thinRowHtml(r.thin, r.pass_id) + noiseHtml(r.noise) +          // SPEC29 package 18 (06h_thin.js)
-      '<details class="rdet"' + (open ? ' open' : '') + '><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
+      r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details></li>';
   }
   // SPEC26 3.3: the friction of the pass in one short line, the line on what the logged force
   // holds, the full sentences behind details
@@ -5001,7 +5017,7 @@ APP_JS = r''''use strict';
     TBL.limits = {draw: function () { return passCard(v); }, act: function (a, val, el) { return limitsAct(v, a, val, el); },
       copy: function (el) { limitsCopy(v, el); }, csv: function (el) { limitsCsv(v, el); }, say: function () { return limitsSay(v); }};
     var h = '<section class="card setup-card" id="setup-table" data-table="limits"><h2>' + (view === 'pass' ? 'How close each limit is, pass by pass' : 'How close each limit is') + '</h2>' +
-      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
+      viewSwitch(v, view) + '<p class="howto">' + esc(v.how_to_read + (v.rows_caveat ? ' ' + v.rows_caveat : '')) + '</p>' + flatLine(v.flat_rolls) + limitsTools(v, view) + limitsActive(v) + pinLine(v);
     if (view === 'pass') { h += passPart(v); }
     else if (view === 'route') { h += routePart(v, true) + oneSidedHtml(v, null); }
     else if (!narrowView()) { h += '<h3 class="vhead">The whole route</h3>' + routePart(v, false) + '<h3 class="vhead">Pass by pass</h3>' + passPart(v); }
@@ -5038,7 +5054,7 @@ APP_JS = r''''use strict';
     body += frictionHtml(p.friction);
     // issue 88: the row below carries the tag "closest on this pass"; its sentence is one click away
     body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
-    body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span></div>';
+    body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span><span></span></div>';
     // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
     // stay unless the rows are sorted: then one list, closest margin first)
     if (limitsSorted()) {
@@ -12303,7 +12319,7 @@ APP_JS = r''''use strict';
     if (!a) { return; }
     e.preventDefault(); app.focus();
   });
-  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
+  window.addEventListener('beforeprint', function () { app.querySelectorAll('details.notesfold:not([open]),.srow .rdet:not([open])').forEach(function (d) { d.open = true; d.setAttribute('data-print-opened', '1'); }); });
   window.addEventListener('afterprint', function () { app.querySelectorAll('details[data-print-opened]').forEach(function (d) { d.open = false; d.removeAttribute('data-print-opened'); }); });
   var lastW = window.innerWidth;
   window.addEventListener('resize', function () {

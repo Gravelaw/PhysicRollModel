@@ -470,17 +470,17 @@ background:var(--card);padding:.35rem .6rem;min-width:4.6rem;min-height:44px}
 .ptab .pt{font-weight:700}.ptab .pc{display:flex;flex-wrap:wrap;gap:2px}.ptab .cnt{font-size:.72rem;margin:0;padding:0 .25rem}
 .passbody .pname{margin:.2rem 0 .3rem}
 .setup-card .takeaway-line{font-size:1.02rem}
-.scalehead{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
+.scalehead{display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:12px;font-size:.75rem;color:var(--soft);margin:.6rem 0 .1rem}
 .scalehead .scl{display:flex;justify-content:space-between;width:200px}
 .grp{margin:.9rem 0 .2rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft)}
 .srows{list-style:none;padding:0;margin:0}
-.srow{display:grid;grid-template-columns:minmax(0,1.1fr) 200px minmax(0,1fr);gap:.2rem 12px;align-items:center;
-border-top:1px solid var(--line);padding:.45rem 0}
-.srow .s1 .nm{font-weight:600}.srow .s1 .st{margin-bottom:.1rem}
+.srow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 200px minmax(0,1.15fr) 5rem;gap:.2rem 12px;align-items:center;
+border-top:1px solid var(--line);padding:.15rem 0}
+.srow .s1 .nm{font-weight:600}
 .srow .s2{display:block;outline-offset:2px}.srow .s3{font-size:.9rem}
-.srow .s3 .vl,.srow .s3 .lm{font-weight:600}.srow .s3 .mg{display:block}
+.srow .s3 .vl,.srow .s3 .lm{font-weight:600}
 .srow .rdet{grid-column:1/-1;margin:0}.srow .rdet>summary{font-size:.8rem;color:var(--blue);cursor:pointer}
-.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}
+.srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}.srow .rfull p{margin:.1rem 0}
 .mbar2{width:200px;height:20px;display:block}
 .mbar2 .trk{fill:var(--track)}.mbar2 .lim{stroke:var(--now);stroke-width:1.5}
 .mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}
@@ -530,7 +530,8 @@ border-top:1px solid var(--line);padding:.45rem 0}
 .ptab{min-width:0;padding:.3rem .3rem;align-items:center}.ptab .pc{justify-content:center}
 .ptab .cnt{font-size:.68rem;padding:0 .15rem;gap:.15em}
 }
-@media print{.setup-result .rdet,.setup-result details.more{display:none}}
+@media print{.setup-result .fric .rdet,.setup-result details.more{display:none}
+.srow .rdet>:not(.rfull,.thin,.ends2,.noise){display:none}}
 .setup-targets>summary .g-state{font-weight:400;font-size:.9rem}
 /* SPEC24 package 10 review: a heading focused by script shows no ring (keyboard focus on the
    cards stays visible); the phone step names; the route control on one line; a list question on
@@ -619,7 +620,9 @@ padding:.5rem .2rem;cursor:pointer;list-style:none}
 .routeedit input{min-width:0}
 }
 .fric .rdet p{font-size:.88rem;margin:.3rem 0}
-@media (min-width:861px){.srow.r-ends .s2,.srow.r-ends .s3{grid-column:2/-1}}
+/* the fold's title sits at the end of the row's line and stays there; its text opens below */
+@media screen and (min-width:861px){.srow .rdet>summary{position:absolute;top:.4rem;right:0;white-space:nowrap}
+.srow .rdet:not([open]){position:absolute;right:0;top:0}}
 /* interface review package 2: the result's sticky bar (one row; on a phone 44 px, its chips scroll
    sideways, never the page), the trust panel after the shortlist on a phone, the shorter screen
    sentences and their folds; print opens the notes */

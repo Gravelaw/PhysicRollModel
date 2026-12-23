@@ -468,9 +468,9 @@ class ResultPart(unittest.TestCase):
         _, s = fixture()
         # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part), issue 95 to 9
         # (what changed before it started), its rank 2 to 10 (holes and edge faults)
-        self.assertEqual(bpl.SCHEMA_REVISION, 10)
-        self.assertEqual(s['schema_revision'], 10)
-        self.assertIn("'physicroll.band_plain.v1': 10", assets.APP_JS)
+        self.assertEqual(bpl.SCHEMA_REVISION, 11)
+        self.assertEqual(s['schema_revision'], 11)
+        self.assertIn("'physicroll.band_plain.v1': 11", assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         self.assertIn('between_passes_view', schema['properties'])

@@ -1970,11 +1970,14 @@ order, each with the number of its rows within, close to and outside a limit (th
 pass is open first). The buttons are tabs: the arrow keys (Home, End) go to the next pass, and
 each button's tooltip and the name a screen reader hears give its counts in words, "S2: 7
 within, 1 close, 3 outside". For the pass: its closest margin in one sentence, then one line per check
-that has a margin, grouped "What the product must meet", "The pass and the mill" and "Marks and
+that has a margin (or a value to show beside a limit that does not apply), grouped "What the product must meet", "The pass and the mill" and "Marks and
 defects on the strip": the status (word, mark and colour from the same status, the words of the
-report), the name, a bar and the value against the limit with where the limit comes from
-(entered, published, computed by the tool, a threshold set by the tool), the margin and, where it
-applies, its condition (a thickness row: "at a held screw position, no gauge control credited").
+report, in one word), the short name, a bar and the value against the limit with where the limit
+comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
+most 8 words where it changes how the row is read (a thickness row: "screw held, no gauge control").
+The full name and status, the margin and the condition are under "details". Three rows are not
+compared where their limit does not apply: herringbone for an alloy that is not a hard Al-Mg alloy,
+strength without a tensile strength entered, and skidding where the model overstates the slip.
 The bar is the margin as a share of the limit: the middle line is the limit, to the right the
 room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
 two estimates are one bar, solid where both are and light where only one reaches. A row without a

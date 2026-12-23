@@ -1,0 +1,1539 @@
+{
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after].",
+ "files": {
+  "setup-check-demo.result.json": {
+   ".setup_check.passes[0].rows[3].margin": [
+    "70f94b6cbda67091",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction": [
+    "d05a20ef9e1e5a4f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[0].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "0f8a82476970ff04",
+    "c193bbcdd1ca6372"
+   ],
+   ".setup_check.passes[0].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[1].rows[3].margin": [
+    "205f301a24d1f026",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction": [
+    "6cb902d4e99dcf47",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[1].rows[3].risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "1585e88f6ec1367b",
+    "6cb2562e9a4fcec7"
+   ],
+   ".setup_check.passes[1].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].rows[3].margin": [
+    "a0e87c7a0bdd71bf",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction": [
+    "9e4f410de944fa50",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "93b7221a2e465d58",
+    "df947552e209d10c"
+   ],
+   ".setup_check.passes[2].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].weakest.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.passes[2].weakest.margin_fraction": [
+    "9e4f410de944fa50",
+    "2a1e500280b0b1f8"
+   ],
+   ".setup_check.passes[2].weakest.sentence": [
+    "daa09b8d9f1e67e9",
+    "6d245b35baec554e"
+   ],
+   ".setup_check.passes[3].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[16].margin": [
+    "80ddf011631036e2",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction": [
+    "c063eb7bfd3e0f7e",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].sentence": [
+    "da966e46c7b2d3e7",
+    "23147965f8cf0735"
+   ],
+   ".setup_check.passes[3].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[16].margin": [
+    "3949e5037cd600b0",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction": [
+    "b89c86b84eb59fa6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].sentence": [
+    "92b70e1449fa5a95",
+    "669f0f424ae4c04b"
+   ],
+   ".setup_check.passes[4].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.route_rows[1].engine_note": [
+    "bf32bb0ee65f5318",
+    "950a4f04d89f9fc0"
+   ],
+   ".setup_check.route_rows[1].margin": [
+    "6cbfd024ebb38eb6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction": [
+    "29ea598def84cce9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "c04c4d121d4234a3",
+    "b1f58dc646fec4d5"
+   ],
+   ".setup_check.route_rows[1].status": [
+    "2143ee678cbff6f5",
+    "44265da72604318f"
+   ],
+   ".setup_check.sensitivity.base_agreement (list)": [
+    "683996318b40d3e4",
+    "f10485f54a302af4"
+   ],
+   ".setup_check.sensitivity.cells (list)": [
+    "56c69330a38ad465",
+    "04c7b8091d739d6a"
+   ],
+   ".setup_check.sensitivity.margin_cell_counts.LINEAR": [
+    "ad57366865126e55",
+    "8241649609f88ccd"
+   ],
+   ".setup_check.sensitivity.margin_cell_counts.NO_LINK_IN_MODEL": [
+    "cd70bea023f752a0",
+    "49d180ecf5613281"
+   ],
+   ".setup_check.sensitivity.moves[2].class_id": [
+    "7da8064862cc8535",
+    "c6667ccaf2e1aca7"
+   ],
+   ".setup_check.sensitivity.moves[2].limit_origin": [
+    "dd2653c12a35c69d",
+    "d89a4874e2f33976"
+   ],
+   ".setup_check.sensitivity.moves[2].margin": [
+    "8aed642bf5118b9d",
+    "f00fef59d6ff0bcb"
+   ],
+   ".setup_check.sensitivity.moves[2].margin_fraction": [
+    "8aed642bf5118b9d",
+    "d9e2d7dccb5bd1b9"
+   ],
+   ".setup_check.sensitivity.moves[2].moved_most_by[0].change_per_step": [
+    "db8f9495689a3b2c",
+    "8c6767caed1a9012"
+   ],
+   ".setup_check.sensitivity.moves[2].moved_most_by[0].d_per_unit": [
+    "0f304a94c205cccf",
+    "7e73ce6a91ba3c3e"
+   ],
+   ".setup_check.sensitivity.moves[2].moved_most_by[0].setting": [
+    "0ac0b7655c3b4464",
+    "0397cfe0e01d2d55"
+   ],
+   ".setup_check.sensitivity.moves[2].moved_most_by[0].words": [
+    "4febb6bd1236072b",
+    "1f37aaa9a7b7fb66"
+   ],
+   ".setup_check.sensitivity.moves[2].not_linked_in_the_model[1]": [
+    "0397cfe0e01d2d55",
+    "0600b6b48884732a"
+   ],
+   ".setup_check.sensitivity.moves[2].not_linked_in_the_model[2]": [
+    "0600b6b48884732a",
+    "0ac0b7655c3b4464"
+   ],
+   ".setup_check.sensitivity.moves[2].plain_name": [
+    "ade34de1bce7d379",
+    "482aea99a55b2cad"
+   ],
+   ".setup_check.sensitivity.moves[2].sentence": [
+    "31a4de3a75fbe978",
+    "5836df17073f4cec"
+   ],
+   ".setup_check.sensitivity.moves[3].class_id": [
+    "c6667ccaf2e1aca7",
+    "3c14f5fd794b04ef"
+   ],
+   ".setup_check.sensitivity.moves[3].margin": [
+    "f00fef59d6ff0bcb",
+    "97a7443a3432f6cc"
+   ],
+   ".setup_check.sensitivity.moves[3].margin_fraction": [
+    "d9e2d7dccb5bd1b9",
+    "f7a9d893ca45224c"
+   ],
+   ".setup_check.sensitivity.moves[3].moved_most_by (list)": [
+    "eb16bffd18af15c4",
+    "1205911b23b1e0fb"
+   ],
+   ".setup_check.sensitivity.moves[3].not_linked_in_the_model (list)": [
+    "f7dd9fcf9a65c561",
+    "549712e2bbf91b6e"
+   ],
+   ".setup_check.sensitivity.moves[3].plain_name": [
+    "482aea99a55b2cad",
+    "32d0dfb094d08706"
+   ],
+   ".setup_check.sensitivity.moves[3].sentence": [
+    "5836df17073f4cec",
+    "eb8d5675249e82ef"
+   ],
+   ".setup_check.sensitivity.moves[3].status": [
+    "2143ee678cbff6f5",
+    "6b62acbd27c8dd90"
+   ],
+   ".setup_check.sensitivity.pass_statements[0].already_outside[0].brought_back_by[0].ended_first_by.class_id": [
+    "7da8064862cc8535",
+    "3c14f5fd794b04ef"
+   ],
+   ".setup_check.sensitivity.pass_statements[0].already_outside[0].brought_back_by[0].ended_first_by.estimate": [
+    "74234e98afe7498f",
+    "2a85c24a9745972c"
+   ],
+   ".setup_check.sensitivity.pass_statements[0].already_outside[0].brought_back_by[0].ended_first_by.linear_change": [
+    "8aed642bf5118b9d",
+    "b81fc457cb9c6e52"
+   ],
+   ".setup_check.sensitivity.pass_statements[0].already_outside[0].brought_back_by[0].ended_first_by.plain_name": [
+    "ade34de1bce7d379",
+    "32d0dfb094d08706"
+   ],
+   ".setup_check.sensitivity.pass_statements[0].sentence": [
+    "de18f6545b8ec4d0",
+    "1a94152a4a31de3c"
+   ],
+   ".setup_check.sensitivity.sentences[0]": [
+    "de18f6545b8ec4d0",
+    "1a94152a4a31de3c"
+   ],
+   ".setup_check.sensitivity.sentences[3]": [
+    "31a4de3a75fbe978",
+    "5836df17073f4cec"
+   ],
+   ".setup_check.sensitivity.sentences[4]": [
+    "5836df17073f4cec",
+    "eb8d5675249e82ef"
+   ],
+   ".setup_check.sensitivity.sentences[9]": [
+    "e50a5aa62b3e6092",
+    "8ee9c0e2b17d277f"
+   ],
+   ".setup_check.sensitivity.setting_windows[3].sentence": [
+    "e50a5aa62b3e6092",
+    "8ee9c0e2b17d277f"
+   ],
+   ".setup_check.sensitivity.setting_windows[3].statuses[1]": [
+    "b0b3cc7d8d5e6a36",
+    "e62afe0e2ea53c71"
+   ],
+   ".setup_check.sensitivity.windows[2].beside": [
+    "6850f078f977d09c",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[4].beside": [
+    "7edb053645d146fb",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[7].beside": [
+    "9982e96c23f65b42",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[8].beside": [
+    "4feb2ea5790f2da3",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[8].check.margins (list)": [
+    "c90ac71f02d40e35",
+    "4465b73834df38b1"
+   ],
+   ".setup_check.sensitivity.windows[8].sentence": [
+    "2991d0624840c7cb",
+    "3648c1dc265fe283"
+   ],
+   ".setup_check.sensitivity.windows[9].check.margins (list)": [
+    "1c5488f8ca00012f",
+    "7c09220b1d23ac18"
+   ],
+   ".setup_check.sensitivity.windows[9].check.status": [
+    "b0b3cc7d8d5e6a36",
+    "e62afe0e2ea53c71"
+   ],
+   ".setup_check.sensitivity.windows[9].check.value": [
+    "12d134e2c74a9b88",
+    "7ca671f7c5a8cabf"
+   ],
+   ".setup_check.sensitivity.windows[9].ending.class_id": [
+    "7da8064862cc8535",
+    "3c14f5fd794b04ef"
+   ],
+   ".setup_check.sensitivity.windows[9].ending.estimate": [
+    "74234e98afe7498f",
+    "2a85c24a9745972c"
+   ],
+   ".setup_check.sensitivity.windows[9].ending.plain_name": [
+    "ade34de1bce7d379",
+    "32d0dfb094d08706"
+   ],
+   ".setup_check.sensitivity.windows[9].ending_estimates (list)": [
+    "d883320dab929d2d",
+    "ba781f2e476869d2"
+   ],
+   ".setup_check.sensitivity.windows[9].linear_change": [
+    "8aed642bf5118b9d",
+    "b81fc457cb9c6e52"
+   ],
+   ".setup_check.sensitivity.windows[9].linear_change_fraction": [
+    "8aed642bf5118b9d",
+    "ae303d2b0e73ff80"
+   ],
+   ".setup_check.sensitivity.windows[9].sentence": [
+    "a96346c04278fd50",
+    "ccaa32fd5d6a7b39"
+   ],
+   ".setup_check.sensitivity.windows[9].window_status": [
+    "b0b3cc7d8d5e6a36",
+    "e62afe0e2ea53c71"
+   ],
+   ".setup_check.sensitivity.windows[13].beside": [
+    "61ff495c2ba7a1ff",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[23].beside": [
+    "505c776c7df32de1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.sensitivity.windows[27].beside": [
+    "a87796b2dbc0ac6c",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.status_counts.OUTSIDE_LIMIT": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".setup_check.status_counts.WITHIN_LIMIT": [
+    "c6f3ac57944a5314",
+    "670671cd97404156"
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   ".setup_check.passes[0].rows[3].margin": [
+    "70f94b6cbda67091",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction": [
+    "d05a20ef9e1e5a4f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[0].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "0f8a82476970ff04",
+    "c193bbcdd1ca6372"
+   ],
+   ".setup_check.passes[0].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[1].rows[3].margin": [
+    "205f301a24d1f026",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction": [
+    "6cb902d4e99dcf47",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[1].rows[3].risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "1585e88f6ec1367b",
+    "6cb2562e9a4fcec7"
+   ],
+   ".setup_check.passes[1].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].rows[3].margin": [
+    "a0e87c7a0bdd71bf",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction": [
+    "9e4f410de944fa50",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "93b7221a2e465d58",
+    "df947552e209d10c"
+   ],
+   ".setup_check.passes[2].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].weakest.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.passes[2].weakest.margin_fraction": [
+    "9e4f410de944fa50",
+    "2a1e500280b0b1f8"
+   ],
+   ".setup_check.passes[2].weakest.sentence": [
+    "daa09b8d9f1e67e9",
+    "6d245b35baec554e"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[0].row.margin": [
+    "531d78c4b4e0a96c",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[0].row.margin_fraction": [
+    "78518e01f3b31cc0",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[0].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[0].row.sentence": [
+    "f7fe28b24824add5",
+    "aa47e4ebfb72b7fa"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[0].row.status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[1].row.margin": [
+    "0d43603e817c323f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[1].row.margin_fraction": [
+    "b35b0fb19fb45852",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[1].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[1].row.sentence": [
+    "7a072e0b2f7fa415",
+    "6b89b1729f2c11d6"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.ends[1].row.status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[3].rows[16].margin": [
+    "531d78c4b4e0a96c",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction": [
+    "78518e01f3b31cc0",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_range": [
+    "9716077895297fb9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].margin_range": [
+    "a2f73ea0fa631a62",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].sentence": [
+    "9fa6871e242d8e08",
+    "6b89b1729f2c11d6"
+   ],
+   ".setup_check.passes[3].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[0].row.margin": [
+    "a082c1ec02977e21",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[0].row.margin_fraction": [
+    "b4fe69c75057fbb5",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[0].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[0].row.sentence": [
+    "fecd1e3f559387c3",
+    "78b4e8063604bbb5"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[0].row.status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[1].row.margin": [
+    "344bbe37e26eb62f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[1].row.margin_fraction": [
+    "6e01237651ba9314",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[1].row.margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[1].row.sentence": [
+    "5e0ce0bcdb96977f",
+    "349d6701975cced0"
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.ends[1].row.status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[16].margin": [
+    "a082c1ec02977e21",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction": [
+    "b4fe69c75057fbb5",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction_range": [
+    "4a56c1ed7c3d1a3d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].margin_range": [
+    "3060e0a5ecead05b",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].sentence": [
+    "ab89ff2f29e44813",
+    "349d6701975cced0"
+   ],
+   ".setup_check.passes[4].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.route_rows[1].engine_note": [
+    "bf32bb0ee65f5318",
+    "950a4f04d89f9fc0"
+   ],
+   ".setup_check.route_rows[1].margin": [
+    "6cbfd024ebb38eb6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction": [
+    "29ea598def84cce9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "c04c4d121d4234a3",
+    "b1f58dc646fec4d5"
+   ],
+   ".setup_check.route_rows[1].status": [
+    "2143ee678cbff6f5",
+    "44265da72604318f"
+   ],
+   ".setup_check.status_counts.OUTSIDE_LIMIT": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".setup_check.status_counts.WITHIN_LIMIT": [
+    "c6f3ac57944a5314",
+    "670671cd97404156"
+   ],
+   ".setup_check.passes[3].rows[16].friction_range.margin_words": [
+    "0cb686e2fb4eec99",
+    null
+   ],
+   ".setup_check.passes[4].rows[16].friction_range.margin_words": [
+    "e8e5ab1f52f36e8e",
+    null
+   ]
+  },
+  "along-coil-demo.result.json": {
+   ".setup_check.passes[0].rows[3].margin": [
+    "70f94b6cbda67091",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction": [
+    "d05a20ef9e1e5a4f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[0].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "0f8a82476970ff04",
+    "c193bbcdd1ca6372"
+   ],
+   ".setup_check.passes[0].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[1].rows[3].margin": [
+    "205f301a24d1f026",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction": [
+    "6cb902d4e99dcf47",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[1].rows[3].risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "1585e88f6ec1367b",
+    "6cb2562e9a4fcec7"
+   ],
+   ".setup_check.passes[1].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].rows[3].margin": [
+    "a0e87c7a0bdd71bf",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction": [
+    "9e4f410de944fa50",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "93b7221a2e465d58",
+    "df947552e209d10c"
+   ],
+   ".setup_check.passes[2].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].weakest.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.passes[2].weakest.margin_fraction": [
+    "9e4f410de944fa50",
+    "2a1e500280b0b1f8"
+   ],
+   ".setup_check.passes[2].weakest.sentence": [
+    "daa09b8d9f1e67e9",
+    "6d245b35baec554e"
+   ],
+   ".setup_check.passes[3].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[16].margin": [
+    "80ddf011631036e2",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction": [
+    "c063eb7bfd3e0f7e",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].sentence": [
+    "da966e46c7b2d3e7",
+    "23147965f8cf0735"
+   ],
+   ".setup_check.passes[3].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[16].margin": [
+    "3949e5037cd600b0",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction": [
+    "b89c86b84eb59fa6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].sentence": [
+    "92b70e1449fa5a95",
+    "669f0f424ae4c04b"
+   ],
+   ".setup_check.passes[4].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.route_rows[1].engine_note": [
+    "bf32bb0ee65f5318",
+    "950a4f04d89f9fc0"
+   ],
+   ".setup_check.route_rows[1].margin": [
+    "6cbfd024ebb38eb6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction": [
+    "29ea598def84cce9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "c04c4d121d4234a3",
+    "b1f58dc646fec4d5"
+   ],
+   ".setup_check.route_rows[1].status": [
+    "2143ee678cbff6f5",
+    "44265da72604318f"
+   ],
+   ".setup_check.status_counts.OUTSIDE_LIMIT": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".setup_check.status_counts.WITHIN_LIMIT": [
+    "c6f3ac57944a5314",
+    "670671cd97404156"
+   ]
+  },
+  "recipe-demo.result.json": {
+   ".setup_check.passes[0].rows[3].margin": [
+    "5868b4ca88c4cf8f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction": [
+    "285b7b7e1f2d2508",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[0].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "2994401f037f8ccc",
+    "194f1205768baf0f"
+   ],
+   ".setup_check.passes[0].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[0].weakest.class_id": [
+    "7da8064862cc8535",
+    "c6667ccaf2e1aca7"
+   ],
+   ".setup_check.passes[0].weakest.margin_fraction": [
+    "285b7b7e1f2d2508",
+    "0e61f4ce359780aa"
+   ],
+   ".setup_check.passes[0].weakest.sentence": [
+    "fa14d6a5b3333c02",
+    "3543fdc5a71a1941"
+   ],
+   ".setup_check.passes[1].rows[3].margin": [
+    "5868b4ca88c4cf8f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction": [
+    "285b7b7e1f2d2508",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[1].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "54e60a5cfac3f540",
+    "0828577b97957295"
+   ],
+   ".setup_check.passes[1].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[1].weakest.class_id": [
+    "7da8064862cc8535",
+    "c6667ccaf2e1aca7"
+   ],
+   ".setup_check.passes[1].weakest.margin_fraction": [
+    "285b7b7e1f2d2508",
+    "0e61f4ce359780aa"
+   ],
+   ".setup_check.passes[1].weakest.sentence": [
+    "b3e45d89e1fe0e96",
+    "8b55b4c3a14cc9e7"
+   ],
+   ".setup_check.passes[2].rows[3].margin": [
+    "6b762052874a0424",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction": [
+    "5917e87e0ef2381c",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "9eb761018841569f",
+    "5d6d076555facd19"
+   ],
+   ".setup_check.passes[2].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].rows[16].margin": [
+    "263b014ed60967e3",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[16].margin_fraction": [
+    "3d5d7053973faa2d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[16].sentence": [
+    "3454eb3e5f71f64f",
+    "c472fffda072d20b"
+   ],
+   ".setup_check.passes[2].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[2].weakest.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.passes[2].weakest.margin_fraction": [
+    "5917e87e0ef2381c",
+    "2642361b3de01627"
+   ],
+   ".setup_check.passes[2].weakest.sentence": [
+    "182c3e9cabb20655",
+    "f9f0b015b7f09e67"
+   ],
+   ".setup_check.passes[3].rows[3].margin": [
+    "b92a6adf13eb7f27",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction": [
+    "1fdc4aeead230450",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "1aed1025ca35c020",
+    "aa8322d5c1954586"
+   ],
+   ".setup_check.passes[3].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[16].margin": [
+    "74e042c457eff91f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction": [
+    "eb53b9c2759196f4",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].sentence": [
+    "39ee8802bce697b6",
+    "e0fd9698b931c0b0"
+   ],
+   ".setup_check.passes[3].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].check_status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].margin": [
+    "5868b4ca88c4cf8f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.recipe.passes[0].rows[14].reason": [
+    "573feb2586d18d25",
+    "9f849e332c20acad"
+   ],
+   ".setup_check.recipe.passes[0].rows[14].sentence": [
+    "ae7ed04ac99551f3",
+    "104e3b0cfd87ce1c"
+   ],
+   ".setup_check.recipe.passes[0].rows[14].value.class_id": [
+    "7da8064862cc8535",
+    "c6667ccaf2e1aca7"
+   ],
+   ".setup_check.recipe.passes[0].rows[14].value.margin_fraction": [
+    "285b7b7e1f2d2508",
+    "0e61f4ce359780aa"
+   ],
+   ".setup_check.recipe.passes[0].rows[14].value_words": [
+    "44dd9127b700b73d",
+    "933c8c48a5774843"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].check_status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].margin": [
+    "5868b4ca88c4cf8f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.recipe.passes[1].rows[14].reason": [
+    "0be60c377f960afb",
+    "d6ff24ddc8bb9bff"
+   ],
+   ".setup_check.recipe.passes[1].rows[14].sentence": [
+    "ea6b823671b9e06d",
+    "694985d18649c27c"
+   ],
+   ".setup_check.recipe.passes[1].rows[14].value.class_id": [
+    "7da8064862cc8535",
+    "c6667ccaf2e1aca7"
+   ],
+   ".setup_check.recipe.passes[1].rows[14].value.margin_fraction": [
+    "285b7b7e1f2d2508",
+    "0e61f4ce359780aa"
+   ],
+   ".setup_check.recipe.passes[1].rows[14].value_words": [
+    "44dd9127b700b73d",
+    "933c8c48a5774843"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].check_status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].margin": [
+    "6b762052874a0424",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.recipe.passes[2].rows[14].reason": [
+    "dea49c43dad284ee",
+    "bfa4aefa46640980"
+   ],
+   ".setup_check.recipe.passes[2].rows[14].sentence": [
+    "bb4dd53099f4c4ee",
+    "d566fd5d3572332c"
+   ],
+   ".setup_check.recipe.passes[2].rows[14].value.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.recipe.passes[2].rows[14].value.margin_fraction": [
+    "5917e87e0ef2381c",
+    "2642361b3de01627"
+   ],
+   ".setup_check.recipe.passes[2].rows[14].value_words": [
+    "44dd9127b700b73d",
+    "ee05783c9c469e9f"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].check_status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].margin": [
+    "b92a6adf13eb7f27",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.recipe.states.P4 35.1\u219218 \u00b5m (proposed).cells[55].check_status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.recipe.states.P4 35.1\u219218 \u00b5m (proposed).cells[55].margin": [
+    "b92a6adf13eb7f27",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].engine_note": [
+    "bf32bb0ee65f5318",
+    "950a4f04d89f9fc0"
+   ],
+   ".setup_check.route_rows[1].margin": [
+    "6cbfd024ebb38eb6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction": [
+    "29ea598def84cce9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "05a068c8e5567116",
+    "afefac3dada66f39"
+   ],
+   ".setup_check.route_rows[1].status": [
+    "2143ee678cbff6f5",
+    "44265da72604318f"
+   ],
+   ".setup_check.status_counts.WITHIN_LIMIT": [
+    "35135aaa6cc23891",
+    "5f9c4ab08cac7457"
+   ],
+   ".setup_check.status_counts.OUTSIDE_LIMIT": [
+    "4b227777d4dd1fc6",
+    null
+   ]
+  },
+  "machine-today-demo.result.json": {
+   ".setup_check.passes[0].rows[3].margin": [
+    "70f94b6cbda67091",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction": [
+    "d05a20ef9e1e5a4f",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[0].rows[3].risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "0f8a82476970ff04",
+    "c193bbcdd1ca6372"
+   ],
+   ".setup_check.passes[0].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[1].rows[3].margin": [
+    "205f301a24d1f026",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction": [
+    "6cb902d4e99dcf47",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[1].rows[3].risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "1585e88f6ec1367b",
+    "6cb2562e9a4fcec7"
+   ],
+   ".setup_check.passes[1].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].rows[3].margin": [
+    "a0e87c7a0bdd71bf",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction": [
+    "9e4f410de944fa50",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[2].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "93b7221a2e465d58",
+    "df947552e209d10c"
+   ],
+   ".setup_check.passes[2].rows[3].status": [
+    "2fbd855b8c44c54a",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[2].weakest.class_id": [
+    "7da8064862cc8535",
+    "7003137ae6a24e56"
+   ],
+   ".setup_check.passes[2].weakest.margin_fraction": [
+    "9e4f410de944fa50",
+    "2a1e500280b0b1f8"
+   ],
+   ".setup_check.passes[2].weakest.sentence": [
+    "daa09b8d9f1e67e9",
+    "6d245b35baec554e"
+   ],
+   ".setup_check.passes[3].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "b4db29588cb1ff82",
+    "ccb8e36eb1cd096f"
+   ],
+   ".setup_check.passes[3].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[3].rows[16].margin": [
+    "558b74dc7da31847",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction": [
+    "3dbf31fdf11c55db",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[3].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[3].rows[16].sentence": [
+    "da966e46c7b2d3e7",
+    "23147965f8cf0735"
+   ],
+   ".setup_check.passes[3].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.passes[4].rows[3].margin": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction": [
+    "8aed642bf5118b9d",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[3].risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "d346d963c7c06d18",
+    "bee8e5f8f6d70214"
+   ],
+   ".setup_check.passes[4].rows[3].status": [
+    "2143ee678cbff6f5",
+    "4f4c22df4969dfef"
+   ],
+   ".setup_check.passes[4].rows[16].margin": [
+    "6bd0ef91014dc2a2",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction": [
+    "e11628696dff7b3b",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.passes[4].rows[16].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.passes[4].rows[16].sentence": [
+    "92b70e1449fa5a95",
+    "669f0f424ae4c04b"
+   ],
+   ".setup_check.passes[4].rows[16].status": [
+    "2143ee678cbff6f5",
+    "5da1452f749b9a06"
+   ],
+   ".setup_check.route_rows[1].engine_note": [
+    "bf32bb0ee65f5318",
+    "950a4f04d89f9fc0"
+   ],
+   ".setup_check.route_rows[1].margin": [
+    "6cbfd024ebb38eb6",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction": [
+    "29ea598def84cce9",
+    "74234e98afe7498f"
+   ],
+   ".setup_check.route_rows[1].margin_fraction_status": [
+    "a214f181fe700922",
+    "67dff7bc61169840"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "c04c4d121d4234a3",
+    "b1f58dc646fec4d5"
+   ],
+   ".setup_check.route_rows[1].status": [
+    "2143ee678cbff6f5",
+    "44265da72604318f"
+   ],
+   ".setup_check.status_counts.OUTSIDE_LIMIT": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".setup_check.status_counts.WITHIN_LIMIT": [
+    "c6f3ac57944a5314",
+    "670671cd97404156"
+   ]
+  }
+ }
+}

@@ -236,7 +236,7 @@ class StoredContract(BrowserCase):
         rank 2: revision 10, so revisions 1 to 10 open (a stored run of an older revision still
         opens) and a revision 11 shows the plain message (the test keeps its name; it checked 1
         to 4 against 5 before revision 5)."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 10)
+        self.assertEqual(bpl.SCHEMA_REVISION, 11)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:

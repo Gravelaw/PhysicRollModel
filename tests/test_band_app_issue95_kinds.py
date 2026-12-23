@@ -348,7 +348,7 @@ class Summary(unittest.TestCase):
     def test_holes(self):
         s = self.summary(fault_kind='holes', particle_at_hole=True, holes_larger=False,
                          changed_before=['oil_filter_changed'])
-        self.assertEqual(s['schema_revision'], 10)
+        self.assertEqual(s['schema_revision'], 11)
         self.assertEqual(s['fault_kind'], 'holes')
         self.assertEqual(s['fault_kind_words'], 'Holes (light shows through)')
         self.assertEqual(s['headline']['text'],
@@ -380,7 +380,7 @@ class Summary(unittest.TestCase):
         self.assertEqual({r['standing'] for r in s['fault_view']['rows']}, {'open'})
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 10)
+        self.assertEqual(schema['x-schema-revision'], 11)
         self.assertIn('Revision 10 (issue 95, rank 2)', schema['description'])
         for k in ('fault_kind', 'fault_kind_words', 'fault_view'):
             self.assertIn(k, schema['properties'])
@@ -535,7 +535,7 @@ class Questions(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_page_parts(self):
         js = assets.APP_JS
-        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 10};", js)
+        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 11};", js)
         for x in ('function kindLine()', 'function stepSeeKind(k)', 'function faultKind()',
                   'function renderFaultResult(st)', "if (sum.fault_kind) { renderFaultResult(st)"):
             self.assertIn(x, js)

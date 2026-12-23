@@ -129,6 +129,15 @@ def has_distinct_exit_speeds(speeds_m_s):
 MARGINAL_FORWARD_SLIP = 0.005
 HERRINGBONE_ELEVATED_REDUCTION = 0.40
 HERRINGBONE_HIGH_REDUCTION = 0.45
+# the alloys the herringbone band is published for, "hard Al-Mg": wrought alloys whose nominal
+# magnesium is at or above MG_SUSCEPTIBLE_WT_PCT. 5754 is the alloy of Szucs et al. 2020; 5182 by
+# alloy class [derived, product-requirements-strip.md]. The magnesium limits of all seventeen are
+# those of EN 573-3:2019, Table 5 (identical with the registration record, the "Teal Sheets"),
+# checked on 2026-12-23 in excerpts and a secondary table; each lower limit is 2.2 % or more.
+# Left out on purpose: 5251 (1.7 to 2.4 %) and 5049 (1.6 to 2.5 %), whose range spans the 2 %.
+# An alloy that is not listed counts once its magnesium content is entered.
+HARD_AL_MG_ALLOYS = ('5042', '5052', '5056', '5082', '5083', '5086', '5154', '5182', '5252',
+                     '5254', '5352', '5356', '5383', '5454', '5456', '5554', '5754')
 LUDERS_SUPPRESSING_REDUCTION = 0.02
 COLD_WORK_SUPPRESSION_FRACTION = 0.01
 FINE_GRAIN_LIMIT_M = 40e-6
@@ -887,6 +896,26 @@ def yield_point_bending_window(thickness_m, diameter_m, yield_stress_pa, youngs_
 def _alloy_series(alloy):
     m = re.search(r'(?<!\d)([1-8])\d{3}(?!\d)', alloy)
     return int(m.group(1)) if m else None
+
+
+def hard_al_mg(alloy, magnesium_wt_pct=None):
+    """Whether the herringbone band is published for this alloy: 'yes', 'no' or 'not_known'.
+
+    A 5xxx designation (any prefix or brackets around it): the magnesium entered decides (at or
+    above ``MG_SUSCEPTIBLE_WT_PCT``), else the list ``HARD_AL_MG_ALLOYS``; a 5xxx alloy that is
+    not listed is not known. Another four-digit designation: no, whatever its magnesium. Without
+    a designation: a chemical name ("AlMg3"), else the magnesium entered, else not known."""
+    text = str(alloy or '')
+    m = re.search(r'(?<!\d)([1-8]\d{3})(?!\d)', text)
+    mg = magnesium_wt_pct
+    if m is None and mg is None:
+        c = re.match(r'\s*Al\s?Mg\s?(\d+(?:[.,]\d+)?)', text, re.I)
+        mg = float(c.group(1).replace(',', '.')) if c else None
+    if m is not None and m.group(1)[0] != '5':
+        return 'no'
+    if mg is not None:
+        return 'yes' if mg >= MG_SUSCEPTIBLE_WT_PCT else 'no'
+    return 'yes' if m is not None and m.group(1) in HARD_AL_MG_ALLOYS else 'not_known'
 
 
 def luders_susceptibility(alloy, temper, magnesium_wt_pct=None, grain_size_m=None, *,

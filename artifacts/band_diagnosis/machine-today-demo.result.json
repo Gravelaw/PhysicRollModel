@@ -21297,6 +21297,7 @@
       "Mill-limit rows copy the margins of the mill-limit check; where a class has several checks (power against the speed curve and the roll power, the reel tension minimum and maximum, roll and strip speed) the row shows the check with the smallest margin fraction.",
       "Chatter: the operating exit speed against the critical exit speed with and without the roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, a scan unstable already at 0.05 m/s as outside (each scan carries its status).",
       "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
+      "Compared only where the limit applies: the herringbone band for a hard Al-Mg alloy (a 5xxx alloy with 2 % magnesium or more); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
@@ -24332,6 +24333,10 @@
             "judged_by": "not_stated",
             "label": "S1 0.260->0.135 mm (assumed stock route)",
             "limit": 0.4,
+            "limit_band": [
+              0.4,
+              0.45
+            ],
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
@@ -24341,19 +24346,19 @@
               "standard": "the published onset band of 0.40 to 0.45 reduction"
             },
             "limit_unit": "fraction",
-            "margin": -0.0807692307692307,
-            "margin_fraction": -0.20192307692307676,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "plain_name": "Herringbone (pass reduction against the published bands)",
             "reason": "",
-            "risk_level": "HIGH",
+            "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S1, 0.26 \u2192 0.135 mm: 48.1 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. Outside the limit by 8.08 percentage points, 20.2 % of the limit.",
-            "status": "OUTSIDE_LIMIT",
+            "sentence": "Herringbone (pass reduction against the published bands) on S1, 0.26 \u2192 0.135 mm: 48.1 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4807692307692307,
             "value_unit": "fraction"
@@ -25714,6 +25719,10 @@
             "judged_by": "not_stated",
             "label": "S2 0.135->0.085 mm (assumed stock route)",
             "limit": 0.4,
+            "limit_band": [
+              0.4,
+              0.45
+            ],
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
@@ -25723,19 +25732,19 @@
               "standard": "the published onset band of 0.40 to 0.45 reduction"
             },
             "limit_unit": "fraction",
-            "margin": 0.029629629629629672,
-            "margin_fraction": 0.07407407407407418,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
             "plain_name": "Herringbone (pass reduction against the published bands)",
             "reason": "",
-            "risk_level": "LOW",
+            "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S2, 0.135 \u2192 0.085 mm: 37 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. Room to the limit: 2.96 percentage points, 7.41 % of the limit.",
-            "status": "WITHIN_LIMIT",
+            "sentence": "Herringbone (pass reduction against the published bands) on S2, 0.135 \u2192 0.085 mm: 37 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.37037037037037035,
             "value_unit": "fraction"
@@ -27098,6 +27107,10 @@
             "judged_by": "not_stated",
             "label": "S3 0.085->0.050 mm (assumed stock route)",
             "limit": 0.4,
+            "limit_band": [
+              0.4,
+              0.45
+            ],
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
@@ -27107,19 +27120,19 @@
               "standard": "the published onset band of 0.40 to 0.45 reduction"
             },
             "limit_unit": "fraction",
-            "margin": -0.011764705882352955,
-            "margin_fraction": -0.029411764705882387,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "plain_name": "Herringbone (pass reduction against the published bands)",
             "reason": "",
-            "risk_level": "ELEVATED",
+            "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. Outside the limit by 1.18 percentage points, 2.94 % of the limit.",
-            "status": "OUTSIDE_LIMIT",
+            "sentence": "Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.411764705882353,
             "value_unit": "fraction"
@@ -28178,10 +28191,10 @@
           }
         ],
         "weakest": {
-          "class_id": "herringbone",
+          "class_id": "reel_tension_exit",
           "label": "S3 0.085->0.050 mm (assumed stock route)",
-          "margin_fraction": -0.029411764705882387,
-          "sentence": "Closest to an entered or published limit: Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. Outside the limit by 1.18 percentage points, 2.94 % of the limit. It is named to read first, not a verdict on the pass.",
+          "margin_fraction": 0.05835010060362173,
+          "sentence": "Closest to an entered or published limit: Rewind reel tension against its range on S3, 85 \u2192 50 \u00b5m: 2.34 kN; limit at most 2.48 kN, from the data sheet you entered. Room to the limit: 0.145 kN, 5.84 % of the limit. It is named to read first, not a verdict on the pass.",
           "status": "NAMED"
         }
       },
@@ -28449,6 +28462,10 @@
             "judged_by": "not_stated",
             "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
             "limit": 0.4,
+            "limit_band": [
+              0.4,
+              0.45
+            ],
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
@@ -28458,19 +28475,19 @@
               "standard": "the published onset band of 0.40 to 0.45 reduction"
             },
             "limit_unit": "fraction",
-            "margin": 0.0,
-            "margin_fraction": 0.0,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Herringbone (pass reduction against the published bands)",
             "reason": "",
-            "risk_level": "ELEVATED",
+            "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. At the limit, which counts as within it.",
-            "status": "WITHIN_LIMIT",
+            "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,
             "value_unit": "fraction"
@@ -29292,18 +29309,18 @@
               "standard": "the forward-slip threshold of the screen"
             },
             "limit_unit": "fraction",
-            "margin": 0.18466470836211235,
-            "margin_fraction": 36.93294167242247,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Skidding",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
             "plain_name": "Skidding (forward slip against the screen's threshold)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Skidding (forward slip against the screen's threshold) on F1, 50 \u2192 30 \u00b5m: 19 %; limit at least 0.5 %, a threshold the tool sets, not published or checked. Room to the limit: 18.5 percentage points.",
-            "status": "WITHIN_LIMIT",
+            "sentence": "Skidding (forward slip against the screen's threshold) on F1, 50 \u2192 30 \u00b5m: not assessed: the foil roll-gap model gives a forward slip of 19 %, larger than mill trials found, so it is not used. The threshold is at least 0.5 %, a threshold the tool sets, not published or checked.",
+            "status": "FORWARD_SLIP_NOT_USED",
             "treatment": "EXIST_EVERY",
             "value": 0.18966470836211236,
             "value_unit": "fraction"
@@ -29840,6 +29857,10 @@
             "judged_by": "not_stated",
             "label": "F2 0.030->0.018 mm (plant pass 2, final)",
             "limit": 0.4,
+            "limit_band": [
+              0.4,
+              0.45
+            ],
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
@@ -29849,19 +29870,19 @@
               "standard": "the published onset band of 0.40 to 0.45 reduction"
             },
             "limit_unit": "fraction",
-            "margin": 0.0,
-            "margin_fraction": 0.0,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Herringbone (pass reduction against the published bands)",
             "reason": "",
-            "risk_level": "ELEVATED",
+            "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; limit at most 40 %, published: the published onset band of 0.40 to 0.45 reduction. At the limit, which counts as within it.",
-            "status": "WITHIN_LIMIT",
+            "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,
             "value_unit": "fraction"
@@ -30710,18 +30731,18 @@
               "standard": "the forward-slip threshold of the screen"
             },
             "limit_unit": "fraction",
-            "margin": 0.30288351838985694,
-            "margin_fraction": 60.57670367797139,
+            "margin": null,
+            "margin_fraction": null,
             "margin_fraction_range": null,
-            "margin_fraction_status": "COMPUTED",
+            "margin_fraction_status": "NO_MARGIN",
             "margin_range": null,
             "name": "Skidding",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
             "plain_name": "Skidding (forward slip against the screen's threshold)",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Skidding (forward slip against the screen's threshold) on F2, 30 \u2192 18 \u00b5m: 30.8 %; limit at least 0.5 %, a threshold the tool sets, not published or checked. Room to the limit: 30.3 percentage points.",
-            "status": "WITHIN_LIMIT",
+            "sentence": "Skidding (forward slip against the screen's threshold) on F2, 30 \u2192 18 \u00b5m: not assessed: the foil roll-gap model gives a forward slip of 30.8 %, larger than mill trials found, so it is not used. The threshold is at least 0.5 %, a threshold the tool sets, not published or checked.",
+            "status": "FORWARD_SLIP_NOT_USED",
             "treatment": "EXIST_EVERY",
             "value": 0.30788351838985695,
             "value_unit": "fraction"
@@ -31269,7 +31290,7 @@
           "rolling"
         ],
         "class_id": "strength_elongation",
-        "engine_note": "a check of the entered value, not a computed strength",
+        "engine_note": "the flow stress is not a tensile strength",
         "engine_path": [
           "material_selection.comparison.final_pass.mean_flow_stress_pa",
           "material_selection.comparison.final_pass.standard_min_pa"
@@ -31292,10 +31313,10 @@
           "standard": "the standard minimum tensile strength of the >15\u201320 \u00b5m band"
         },
         "limit_unit": "Pa",
-        "margin": 5000000.0,
-        "margin_fraction": 0.02857142857142857,
+        "margin": null,
+        "margin_fraction": null,
         "margin_fraction_range": null,
-        "margin_fraction_status": "COMPUTED",
+        "margin_fraction_status": "NO_MARGIN",
         "margin_range": null,
         "name": "Strength and elongation",
         "pass_name": "F2, 30 \u2192 18 \u00b5m",
@@ -31303,8 +31324,8 @@
         "quantity": "entered mean flow stress of the last checked pass",
         "reason": "",
         "scope": "final_pass",
-        "sentence": "Strength and elongation on F2, 30 \u2192 18 \u00b5m: 180 MPa; limit at least 175 MPa, published: the standard minimum tensile strength of the >15\u201320 \u00b5m band. Room to the limit: 5 MPa, 2.86 % of the limit. A check of the entered value, not a computed strength.",
-        "status": "WITHIN_LIMIT",
+        "sentence": "Strength and elongation on F2, 30 \u2192 18 \u00b5m: no comparison: enter the tensile strength. For information, the flow stress of the pass is 180 MPa; the minimum is 175 MPa, published: the standard minimum tensile strength of the >15\u201320 \u00b5m band. The flow stress is not a tensile strength.",
+        "status": "NO_COMPARISON_NEEDS_TENSILE_STRENGTH",
         "treatment": "EXIST_EVERY",
         "value": 180000000.0,
         "value_unit": "Pa"
@@ -31584,18 +31605,21 @@
     ],
     "status": "SET_UP_CHECK_SCREENING_NOT_A_VERDICT",
     "status_counts": {
+      "FORWARD_SLIP_NOT_USED": 2,
       "LIMIT_IN_ANOTHER_UNIT_NOT_COMPARED": 1,
       "LIMIT_NOT_ENTERED": 10,
       "LIMIT_ONLY_NO_MODEL": 1,
       "NOT_ASSESSABLE": 22,
       "NOT_ASSESSED_NEEDS_YOUR_VALUE": 5,
+      "NO_COMPARISON_NEEDS_TENSILE_STRENGTH": 1,
+      "NO_COMPARISON_OTHER_ALLOY": 5,
       "NO_MODEL": 6,
       "NO_PUBLISHED_LIMIT": 18,
       "OUTSIDE_FOR_EVERY_ESTIMATE": 5,
-      "OUTSIDE_LIMIT": 8,
+      "OUTSIDE_LIMIT": 6,
       "SET_BEFORE_OR_AFTER_ROLLING": 1,
       "WITHIN_FOR_EVERY_ESTIMATE": 9,
-      "WITHIN_LIMIT": 33
+      "WITHIN_LIMIT": 27
     },
     "surface_for_coating": {
       "basis": [

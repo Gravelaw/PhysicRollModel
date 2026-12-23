@@ -1385,7 +1385,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
         flags.append('SHEAR_CAP_ACTIVE')
     if pr.strip_modulus < RIGID_STRIP_MODULUS_PA:
         flags.append('STRIP_THICKNESS_SPRING_NOT_IN_PUBLISHED_MODEL')
-    if hn - 1.0 > 0.15:
+    if hn - 1.0 > foil_bite.LARGE_SLIP:
         flags.append(LARGE_SLIP_FLAG)
     if draft / h0 < 0.10:
         flags.append('LIGHT_REDUCTION_ELASTIC_STRIP_ZONES_NOT_MODELLED')
