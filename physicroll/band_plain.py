@@ -61,7 +61,7 @@ Trust level (``trust`` in a summary) — a RULE, not a statistic:
 
 NOT done here: any physics, any re-scoring, any plant validation. The engine owns all of it.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import copy
 from datetime import datetime
 import decimal
@@ -3557,10 +3557,29 @@ def canonical_nozzles(case):
     return case
 
 
+# Issue 88, family 11: the form of a refusal: what is wrong, with the value and the limit in the
+# unit the field asks, then what to do, verb first; two sentences at most, 30 words at most in one
+def _entry_name(q, n=None, f=None, label=None):
+    """How a refusal names an answer: the question's words, the entry of a list (a pass by its
+    label) and the entry's field."""
+    name = _plain_name(q)
+    if n is not None or label:
+        name += f', pass "{label}"' if q.key == 'schedule' and label else f', entry {n}'
+    return name + (f', {f.label[:1].lower()}{f.label[1:]}' if f is not None else '')
+
+
+def _not_a(name, what, do):
+    return f'{name}: this is not {what}. {do}.'
+
+
+NOT_LISTED = 'this answer is not in the list. Choose one of the listed answers.'
+
+
 def _num_si(q, label, value, unit, origin):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         lab = unit_label(unit)
-        raise AnswerError(f'"{label}" must be a number' + (f' in {lab}.' if lab else '.'), q.id)
+        raise AnswerError(_not_a(label, 'a number', 'Enter a number' + (f' in {lab}' if lab
+                                                                         else '')), q.id)
     if unit == 'pos_mm':
         return value / 1e3 + origin
     return to_si(value, unit)
@@ -3572,8 +3591,8 @@ def _num_display(value, unit, origin):
     return from_si(value, unit)
 
 
-def _field_si(q, f, value, origin):
-    label = f'{q.wording}: {f.label}'
+def _field_si(q, f, value, origin, n=None, item=None):
+    label = _entry_name(q, n, f, (item or {}).get('label') if isinstance(item, dict) else None)
     if value is None and f.optional:        # SPEC29 package 19: an optional field of any kind
         return None
     if f.kind == 'number':
@@ -3582,20 +3601,21 @@ def _field_si(q, f, value, origin):
         return _num_si(q, label, value, f.unit, origin)
     if f.kind == 'numbers':
         if not isinstance(value, list):
-            raise AnswerError(f'"{label}" must be a list of numbers.', q.id)
+            raise AnswerError(_not_a(label, 'a list of numbers',
+                                     'Enter numbers separated by commas'), q.id)
         return [_num_si(q, label, v, f.unit, origin) for v in value]
     if f.kind == 'text':
         if value is None:
             return None
         if not isinstance(value, str):
-            raise AnswerError(f'"{label}" must be text.', q.id)
+            raise AnswerError(_not_a(label, 'text', 'Enter text or leave it empty'), q.id)
         return value.strip() or None
     if f.kind == 'yesno':
         if value is not None and not isinstance(value, bool):
-            raise AnswerError(f'"{label}" must be yes, no or unknown.', q.id)
+            raise AnswerError(f'{label}: {NOT_LISTED}', q.id)
         return value
     if value not in [c[0] for c in f.choices]:
-        raise AnswerError(f'"{label}": choose one of the listed answers.', q.id)
+        raise AnswerError(f'{label}: {NOT_LISTED}', q.id)
     return value
 
 
@@ -3613,28 +3633,58 @@ def _field_display(f, value, origin):
 TINY_LOWER_LIMIT_SI = 1e-8
 
 
-def _outside_words(q):
-    """Second audit of issue 73: an answer outside the question's own range, said with that
-    range in the question's unit (a limit rounded into the range)."""
-    hi = _si_number(q, q.hi_si, toward=-1) if q.hi_si is not None else None
-    if q.lo_si is not None and 0 < q.lo_si <= TINY_LOWER_LIMIT_SI:
-        low = 'more than 0'                      # a guard against 0, said as such
-    elif q.lo_si == 0:
-        low = 'from 0' if hi is not None else 'not negative'
-    elif q.lo_si is not None:
-        lo = _si_number(q, q.lo_si, unit=hi is None, toward=1)
-        low = None if lo is None else f'from {lo}' if hi is not None else f'at least {lo}'
+def _outside_words(q, value=None):
+    """An answer outside the question's own range (a limit rounded into the range): the value,
+    then the range to enter, in the question's unit."""
+    lo = q.lo_si
+    guard = lo is not None and 0 < lo <= TINY_LOWER_LIMIT_SI        # only a guard against 0
+    return _range_words(q, _plain_name(q), value, 0.0 if guard else lo, q.hi_si, lo_open=guard)
+
+
+def _range_words(src, name, value, lo_si=None, hi_si=None, lo_open=False, hi_open=False,
+                 whole=False):
+    """'Exit speed: 9000 m/min is too high. Enter 1 to 5000 m/min.': the refusal of a number
+    outside its range. ``src``: the question or the field of a list (its unit); ``value`` in that
+    unit, or None when it is not known here. None when a limit has no words in that unit."""
+    lab = unit_label(src.unit)
+    lo = None if lo_si is None else _si_number(src, lo_si, unit=False, toward=1)
+    hi = None if hi_si is None else _si_number(src, hi_si, unit=False, toward=-1)
+    if (lo is None and hi is None) or (lo_si is not None and lo is None) or \
+            (hi_si is not None and hi is None):
+        return None
+    unit = f' {lab}' if lab else ''
+    kind = 'a whole number ' if whole else ''
+    if lo is not None and hi is not None:
+        if lo_open or hi_open:
+            do = (f'{"more than" if lo_open else "at least"} {lo} and '
+                  f'{"below" if hi_open else "at most"} {hi}')
+        else:
+            do = (f'from {lo} to {hi}' if whole or lo.startswith('-') else f'{lo} to {hi}')
+    elif lo is not None:
+        do = (f'more than {lo}' if lo_open else f'{lo}{unit} or more')
+        unit = unit if lo_open else ''
     else:
-        low = ''
-    if low is None or (q.hi_si is not None and hi is None):
-        return f'{_head(q)} is outside the range the tool accepts.'
-    if not low:
-        return f'{_head(q)} must be at most {hi}.'
-    if hi is None:
-        return f'{_head(q)} must ' + ('not be negative.' if low == 'not negative'
-                                       else f'be {low}.')
-    join = ' to ' if low.startswith('from') else ' and at most '
-    return f'{_head(q)} must be {low}{join}{hi}.'
+        do = f'{"less than" if hi_open else "at most"} {hi}'
+    return f'{name}: {_wrong_words(value, lo, hi, unit_label(src.unit), whole)}. Enter ' \
+           f'{kind}{do}{unit}.'
+
+
+def _wrong_words(value, lo, hi, lab, whole=False):
+    if not _isnum(value):
+        return 'the value is outside the range'
+    # as many digits as keep the value apart from the limit it passed (2000.001 against 2000)
+    for n in (6, 8, 10, 12):
+        near = float(f'{value:.{n}g}')
+        if near not in [float(x) for x in (lo, hi) if x is not None] or near == value:
+            break
+    shown = _digits(near) + (f' {lab}' if lab else '')
+    if whole and not float(value).is_integer():
+        return f'{shown} is not a whole number'
+    if lo is not None and value <= float(lo):
+        return f'{shown} is too low'
+    if hi is not None and value >= float(hi):
+        return f'{shown} is too high'
+    return f'{shown} is outside the range'
 
 
 def _digits(x):
@@ -3657,7 +3707,146 @@ def _implausible_words(name, key, si, value, unit):
         return text + (f'Did you mean {_digits(value)} {got[0]} '
                        f'({_digits(float(f"{from_si(got[1], unit):.6g}"))} {lab})?')
     lo, hi = (_digits(float(f'{from_si(x, unit):.4g}')) for x in (bound.lo_si, bound.hi_si))
-    return text + f'Check the number and its unit: {lo} to {hi} {lab} is accepted.'
+    return text + f'Check the unit, then enter {lo} to {hi} {lab}.'
+
+
+# A case file holds SI values, so its refusal states the file's own number and unit, and says
+# what the file must hold; the question is still named by the form's words.
+FILE_UNITS = {
+    **dict.fromkeys(('um', 'mm', 'mm_dia', 'm', 'pos_mm', 'um_radius', 'mm_from_centre',
+                     'n_m_pa'), 'm'),
+    **dict.fromkeys(('m_min', 'mm_s', 'm_s'), 'm/s'),
+    **dict.fromkeys(('mpa', 'gpa', 'kpa'), 'Pa'), **dict.fromkeys(('degc', 'kelvin'), 'K'),
+    **dict.fromkeys(('s', 'ms', 'h', 'min', 'days'), 's'),
+    **dict.fromkeys(('hz', 'r_min'), 'Hz'), **dict.fromkeys(('kn', 'n'), 'N'),
+    **dict.fromkeys(('knm', 'nm'), 'N·m'), **dict.fromkeys(('kn_mm', 'kn_per_m'), 'N/m'),
+    **dict.fromkeys(('per_k', 'um_per_mk', 'percent_per_k'), '1/K'),
+    **dict.fromkeys(('percent', 'pct_of_gauge', 'ratio', 'count', 'nozzle_no'), ''),
+    'deg': 'rad', 'mpa_s': 'Pa·s', 'per_gpa': '1/Pa', 'kn_per_chock': 'N per chock', 'kw': 'W',
+    'kw_m': 'W/m', 'knm_rad': 'N·m/rad', 'nm_per_rpm': 'N·m per rad/s', 'rpm_rad': 'rad/s',
+    'mm_per_m': 'm/m', 'l_min': 'm³/s'}
+
+
+def file_unit(unit):
+    """The SI unit a case file holds a value of the form's ``unit`` in ('' for a share)."""
+    return FILE_UNITS[unit] if unit in FILE_UNITS else unit_label(unit)
+
+
+def _file_number(x):
+    """A number of a case file, exact: every digit it holds."""
+    if isinstance(x, int):
+        return str(x)
+    text = _digits(x)
+    return text if len(text) <= 24 else repr(x)
+
+
+def _file_limit(x, toward):
+    """A limit in SI, to 6 digits, rounded into the range (``_si_number``)."""
+    g = float(f'{x:.6g}')
+    if g != x and (g > x) != (toward > 0):
+        g = float(f'{g + toward * 10.0 ** (math.floor(math.log10(abs(x))) - 5):.6g}')
+    return _digits(g)
+
+
+def _file_holds(src, raw):
+    """'the file holds -1 m/s': what the file has for a number, in its own unit."""
+    if raw is None:
+        return 'the file holds no value'
+    if isinstance(raw, bool):
+        return 'the file holds a yes or no'
+    if not _isnum(raw):
+        return 'the file holds ' + ('text' if isinstance(raw, str) else 'no single number')
+    lab = file_unit(src.unit)
+    note = ' (the radius)' if src.unit == 'mm_dia' else ''
+    return f'the file holds {_file_number(raw)}' + (f' {lab}' if lab else '') + note
+
+
+def _file_must(src, lo=None, hi=None, lo_open=False, hi_open=False, whole=False):
+    """'The file must hold 0.00166667 to 83.3333 m/s': the limits as the file holds them."""
+    lab = file_unit(src.unit)
+    unit = f' {lab}' if lab else ''
+    a = None if lo is None else _file_limit(lo, 1)
+    b = None if hi is None else _file_limit(hi, -1)
+    if a is not None and b is not None:
+        do = (f'{"more than" if lo_open else "at least"} {a} and {"below" if hi_open else "at most"} '
+              f'{b}' if lo_open or hi_open else f'{a} to {b}') + unit
+    elif a is not None:
+        do = f'more than {a}{unit}' if lo_open else f'{a}{unit} or more'
+    elif b is not None:
+        do = f'{"less than" if hi_open else "at most"} {b}{unit}'
+    else:
+        do = f'a number (in {lab})' if lab else 'a number'
+        return f'The file must hold {do}'
+    kind = 'a whole number ' if whole else 'a radius of ' if src.unit == 'mm_dia' else ''
+    first = '; the first nozzle is 0' if src.unit == 'nozzle_no' else ''
+    return f'The file must hold {kind}{do}{first}'
+
+
+def _file_range_words(src, name, raw, lo_si=None, hi_si=None, lo_open=False, hi_open=False,
+                      whole=False):
+    """``_range_words`` for a case file: 'Exit speed: the file holds -1 m/s, which is too low.
+    The file must hold more than 0 m/s.'"""
+    whole = whole or src.unit in INTEGER_UNITS
+    if isinstance(raw, list):                       # the first of the numbers that is refused
+        raw = next((v for v in raw if not _isnum(v)
+                    or (lo_si is not None and (v < lo_si or (lo_open and v == lo_si)))
+                    or (hi_si is not None and (v > hi_si or (hi_open and v == hi_si)))
+                    or (whole and not float(v).is_integer())), raw)
+    if not _isnum(raw):
+        why = '' if raw is None else ', not a number' if isinstance(raw, (str, bool)) else ''
+    elif whole and not float(raw).is_integer():
+        why = ', which is not a whole number'
+    elif lo_si is not None and raw <= lo_si:
+        why = ', which is too low'
+    elif hi_si is not None and raw >= hi_si:
+        why = ', which is too high'
+    else:
+        why = ', which is outside the range'
+    return (f'{name}: {_file_holds(src, raw)}{why}. '
+            f'{_file_must(src, lo_si, hi_si, lo_open, hi_open, whole)}.')
+
+
+def _file_implausible_words(name, key, si, unit):
+    """``_implausible_words`` for a case file; the value also as the form shows it where the
+    file's number alone is hard to recognise as the unit slip it is."""
+    bound = plausible.bound_of(key)
+    side = plausible.outside(bound, si) if bound is not None else 0
+    if not side:
+        return ''
+    src = Field('value', 'value', unit=unit)
+    shown = from_si(si, unit)
+    also = (f' ({_digits(float(f"{shown:.6g}"))} {unit_label(unit)}'
+            f'{" across" if unit == "mm_dia" else ""})' if 1e-3 <= abs(shown) < 1e7 else '')
+    return (f'{name}: {_file_holds(src, si)}{also}, {bound.low if side < 0 else bound.high}. '
+            f'{_file_must(src, bound.lo_si, bound.hi_si)}.')
+
+
+# the advice of a refusal that states no number, said for a file
+_FILE_ADVICE = (
+    (re.compile(r'^To use (.+), also answer: (.+)\.$'), r'To use \1, the file must also hold: \2.'),
+    (re.compile(r'^Choose the product: .*$'),
+     'the product is missing, and the limits come from it. Add the product to the file.'),
+    (re.compile(r'Choose one of the listed answers\.'),
+     'The file must hold one of the answers of the form.'),
+    (re.compile(r'Choose one of the classes shown\.'),
+     'The file must hold one of the classes of the product.'),
+    (re.compile(r'the value in your starting point\. Enter that value, or leave it empty\.'),
+     'another value in the file. The file must hold the same value, or only one.'),
+    (re.compile(r'Enter the same value in both, or leave one empty\.'),
+     'The file must hold the same value in both, or only one.'),
+    (re.compile(r'Enter it, or press "[^"]*" in the route\.'), 'Add it to the file.'),
+    (re.compile(r'Enter ((?:\d+ to \d+ )?)numbers separated by commas'),
+     r'The file must hold a list of \1numbers'),
+    (re.compile(r'Enter ((?:\d+ to \d+ )?)entries'), r'The file must hold a list of \1entries'),
+    (re.compile(r', or leave it empty\.'), ', or leave it out.'),
+    (re.compile(r'\bEnter '), 'The file must hold '))
+
+
+def _file_words(text):
+    """A refusal's words for an opened case file: nothing is entered in the form there."""
+    for pattern, new in _FILE_ADVICE:
+        text = pattern.sub(new, text)
+    return text
 
 
 def _plain_name(q):
@@ -3688,9 +3877,9 @@ def check_plausible(q, value, way_in=None):
                 raise AnswerError(way_words(words, way_in), q.id)
 
 
-def check_plausible_case(case, way_in=None):
+def check_plausible_case(case, way_in=None, file=False):
     """The same bounds on a whole case (built by the app, or an opened case file): a value the
-    form does not show is refused as one typed there."""
+    form does not show is refused as one typed there; ``file``: in the words of a case file."""
     for key in plausible.BY_KEY:
         root, _, name = key.partition('[]')
         q = QUESTION_BY_KEY.get(root) or next(
@@ -3708,7 +3897,8 @@ def check_plausible_case(case, way_in=None):
             for si in plausible.values_at(item, name.lstrip('.') if f else key):
                 if si <= 0:
                     continue
-                words = _implausible_words(label, key, si, from_si(si, unit), unit)
+                words = (_file_implausible_words(label, key, si, unit) if file else
+                         _implausible_words(label, key, si, from_si(si, unit), unit))
                 if words:
                     raise AnswerError(way_words(words, way_in), q.id if q else None)
 
@@ -3725,39 +3915,41 @@ def answer_to_si(q, value, origin_m=0.0):
     if value is None:
         return None
     if q.kind == 'number':
-        out = _num_si(q, q.wording, value, q.unit, origin_m)
+        out = _num_si(q, _plain_name(q), value, q.unit, origin_m)
         if q.lo_si is not None and out < q.lo_si or q.hi_si is not None and out > q.hi_si:
-            raise AnswerError(_outside_words(q), q.id)
+            raise AnswerError(_outside_words(q, value), q.id)
         check_plausible(q, value)                # issue 100: a slip of the unit
         return out
     if q.kind in ('positions', 'numbers', 'nozzles'):
         if not isinstance(value, list):
-            raise AnswerError(f'{_head(q)} must be a list of numbers.', q.id)
-        out = [_num_si(q, q.wording, v, q.unit, origin_m) for v in value]
+            raise AnswerError(_not_a(_plain_name(q), 'a list of numbers',
+                                     'Enter numbers separated by commas'), q.id)
+        out = [_num_si(q, _plain_name(q), v, q.unit, origin_m) for v in value]
         check_plausible(q, value)
         return out
     if q.kind == 'yesno':
         if not isinstance(value, bool):
-            raise AnswerError(f'{_head(q)} must be yes, no or unknown.', q.id)
+            raise AnswerError(f'{_plain_name(q)}: {NOT_LISTED}', q.id)
         return value
     if q.kind == 'text':
         if not isinstance(value, str):
-            raise AnswerError(f'{_head(q)} must be text.', q.id)
+            raise AnswerError(_not_a(_plain_name(q), 'text', 'Enter text or leave it empty'), q.id)
         return value.strip() or None
     if q.kind == 'choice':
         if value not in [c[0] for c in q.choices]:
-            raise AnswerError(f'"{q.wording}": choose one of the listed answers.', q.id)
+            raise AnswerError(f'{_plain_name(q)}: {NOT_LISTED}', q.id)
         return value
     if q.kind == 'ticks':                       # issue 95: several answers, in listed order
         ok = [c[0] for c in q.choices]
         if not isinstance(value, list) or any(v not in ok for v in value):
-            raise AnswerError(f'"{q.wording}": tick the listed answers only.', q.id)
+            raise AnswerError(f'{_plain_name(q)}: {NOT_LISTED}', q.id)
         if bhist.NOTHING in value and len(set(value)) > 1:
             raise AnswerError(bhist.NOTHING_ALONE, q.id)
         return [v for v in ok if v in value] or None
     # list of records
     if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
-        raise AnswerError(f'{_head(q)} must be a list of entries.', q.id)
+        raise AnswerError(_not_a(_plain_name(q), 'a list of entries',
+                                 'Add an entry or leave it empty'), q.id)
     if q.id == 'idle_rolls':                    # SPEC30 package 11
         return _idle_rolls_to_case(q, value)
     if q.id == 'bp_waits':                      # SPEC30 package 11
@@ -3767,8 +3959,8 @@ def answer_to_si(q, value, origin_m=0.0):
             return None
         check_plausible(q, value)
         arrays, defaults = PARALLEL_LISTS[q.key]
-        rows = [{f.name: _field_si(q, f, item.get(f.name), origin_m) for f in q.fields}
-                for item in value]
+        rows = [{f.name: _field_si(q, f, item.get(f.name), origin_m, n) for f in q.fields}
+                for n, item in enumerate(value, 1)]
         return dict(defaults, **{arr: [r[name] for r in rows] for name, arr in arrays.items()})
     if (q.key in NULL_WHEN_EMPTY_LISTS or q.key in ('measurement.pass_records',
                                                     'mill_limits.main_drive_power_curve',
@@ -3780,7 +3972,7 @@ def answer_to_si(q, value, origin_m=0.0):
     for item in value:
         rec = {}
         for f in q.fields:
-            rec[f.name] = _field_si(q, f, item.get(f.name), origin_m)
+            rec[f.name] = _field_si(q, f, item.get(f.name), origin_m, len(out) + 1, item)
         check_plausible(q, [{}] * len(out) + [item])           # issue 100: names this entry
         if q.key == 'schedule' and not rec.get('label'):
             rec['label'] = f'pass {len(out) + 1}'
@@ -3861,35 +4053,40 @@ def _idle_rolls_to_case(q, value):
     roll that is not a tube is not used (the page hides it). Refused in plain words otherwise."""
     if not value:
         return None
-    rolls = []
+    rolls, f_of = [], {f.name: f for f in q.fields}
     for i, item in enumerate(value, 1):
-        rec = {f.name: _field_si(q, f, item.get(f.name), 0.0) for f in q.fields}
-        who = f'"{q.wording}", roll {i}'
+        rec = {f.name: _field_si(q, f, item.get(f.name), 0.0, i) for f in q.fields}
+        who = f'{_plain_name(q)}, roll {i}'
         if rec.get('form') != 'tube':
             rec['wall_m'] = None
         d = rec['diameter_m']
         if not 0 < d <= ccourse.IDLE_ROLL_MAX_DIAMETER_M:
-            raise AnswerError(f'{who}: the diameter must be more than 0 and at most '
-                              f'{ccourse.IDLE_ROLL_MAX_DIAMETER_M * 1000:.0f} mm.', q.id)
+            raise AnswerError(_range_words(f_of['diameter_m'], f'{who}, diameter',
+                                           item.get('diameter_m'), 0.0,
+                                           ccourse.IDLE_ROLL_MAX_DIAMETER_M, lo_open=True), q.id)
         has_j = rec['inertia_kg_m2'] is not None
         has_m = rec['mass_kg'] is not None or rec['form'] is not None
         if has_j and has_m:
-            raise AnswerError(f'{who}: give the inertia, or the mass with its construction, '
-                              'not both.', q.id)
+            raise AnswerError(f'{who}: both the inertia and the mass are given. Keep the '
+                              'inertia, or the mass with its construction.', q.id)
         if not has_j and not has_m:
-            raise AnswerError(f'{who}: give its inertia, or its mass and construction.', q.id)
+            raise AnswerError(f'{who}: its inertia is missing. Enter it, or the mass and the '
+                              'construction.', q.id)
         if has_m and (rec['mass_kg'] is None or rec['form'] is None):
-            raise AnswerError(f'{who}: give the mass and the construction together.', q.id)
+            raise AnswerError(f'{who}: the mass or the construction is missing. Enter both.', q.id)
         if rec['form'] == 'tube' and rec['wall_m'] is None:
-            raise AnswerError(f'{who}: a tube needs its wall thickness.', q.id)
+            raise AnswerError(f'{who}: the wall of this tube is missing. Enter its wall '
+                              'thickness.', q.id)
         if rec['wall_m'] is not None and not 0 < rec['wall_m'] < d / 2:
-            raise AnswerError(f'{who}: the wall must be more than 0 and below half the '
-                              'diameter.', q.id)
+            raise AnswerError(_range_words(f_of['wall_m'], f'{who}, wall', item.get('wall_m'), 0.0,
+                                           d / 2, lo_open=True, hi_open=True), q.id)
         for k, what in (('mass_kg', 'mass'), ('inertia_kg_m2', 'inertia')):
             if rec[k] is not None and not rec[k] > 0:
-                raise AnswerError(f'{who}: the {what} must be more than 0.', q.id)
+                raise AnswerError(_range_words(f_of[k], f'{who}, {what}', item.get(k), 0.0,
+                                               lo_open=True), q.id)
         if rec['drag_torque_n_m'] is not None and rec['drag_torque_n_m'] < 0:
-            raise AnswerError(f'{who}: the drag torque must not be negative.', q.id)
+            raise AnswerError(_range_words(f_of['drag_torque_n_m'], f'{who}, drag torque',
+                                           item.get('drag_torque_n_m'), 0.0), q.id)
         roll = {'name': rec.get('name') or f'roll {i}', 'side': rec['side'], 'diameter_m': d}
         roll.update({k: rec[k] for k in ccourse.IDLE_ROLL_KEYS[3:] if rec.get(k) is not None})
         rolls.append(roll)
@@ -3907,11 +4104,11 @@ def _waits_to_case(q, value):
             continue
         lab = item.get('pass')
         if not isinstance(lab, str) or not lab.strip():
-            raise AnswerError(f'"{q.wording}": a wait needs its pass.', q.id)
+            raise AnswerError(f'{_plain_name(q)}: a wait has no pass. Enter the pass it comes before.', q.id)
         sec = _field_si(q, f, h, 0.0)
         if not 0 <= sec <= bpw.MAX_WAIT_S:
-            raise AnswerError(f'"{q.wording}": the wait before {_short(lab)} must be from 0 to '
-                              f'{BP_MAX_WAIT_H} h.', q.id)
+            raise AnswerError(_range_words(f, f'The wait before {_short(lab)}', h, 0.0,
+                                           BP_MAX_WAIT_H * 3600.0), q.id)
         waits[lab] = sec
     return {'wait_before_s': waits, 'provenance': APP_PROV['provenance']} if waits else None
 
@@ -3959,7 +4156,7 @@ def _route_row_extras(q, rec, item):
         for k in ('measured_forward_slip_fraction', 'measured_torque_per_work_roll_n_m'):
             v = item.get(k)
             if v is not None:
-                rec[k] = _num_si(q, f'{q.wording}: {ROUTE_EXTRA_WORDS[k]}', v, 'ratio', 0.0)
+                rec[k] = _num_si(q, f'{_plain_name(q)}, {ROUTE_EXTRA_WORDS[k]}', v, 'ratio', 0.0)
     if item.get(bproc.ESTIMATE_MARKER) is True and rec.get('mean_flow_stress_pa') is not None:
         rec[bproc.ESTIMATE_MARKER] = True
 
@@ -3980,8 +4177,8 @@ def _min_spacing_words():
 
 
 def _block_spacing_words(i):
-    return ('Rows of the spray header: the spacing of a block must be at least '
-            f'{_min_spacing_words()} (block {i + 1}).')
+    return (f'Rows of the spray header: the nozzles of block {i + 1} are too close. Enter a spacing '
+            f'of {_min_spacing_words()} or more.')
 
 
 def _equal_nozzle_count(length, pitch, first=None):
@@ -4011,13 +4208,16 @@ def _header_nozzle_count(d, length, pitch):
     return _equal_nozzle_count(length, pitch, first if _isnum(first) else None)
 
 
-def spray_bounds_problem(case):
+def spray_bounds_problem(case, file=False):
     """(text, question id) of the first spacing or nozzle count of the case's spray headers
-    outside the check's bounds, or None."""
+    outside the check's bounds, or None; ``file``: in the words of an opened case file."""
     q = QUESTION_BY_ID['nozzle_pitch']
 
     def small(v):
         return _isnum(v) and v < MIN_NOZZLE_SPACING_M
+
+    def too_close(name, raw, words):
+        return _file_range_words(q, name, raw, MIN_NOZZLE_SPACING_M) if file else words
 
     def section(d, k):
         v = d.get(k) if isinstance(d, dict) else None
@@ -4027,21 +4227,29 @@ def spray_bounds_problem(case):
     rows = [r for r in (sr or {}).get('rows') or [] if isinstance(r, dict)] \
         if isinstance((sr or {}).get('rows'), list) else []
     if hs is not None and not bsr.has_layout(hs) and small(hs.get('nozzle_pitch_m')):
-        return _outside_words(q), q.id
+        return too_close(_plain_name(q), hs['nozzle_pitch_m'], _outside_words(
+            q, answer_from_si(q, hs['nozzle_pitch_m']))), q.id
     if c is not None and small(c.get('nozzle_pitch_m')):
-        return _outside_words(q), q.id
+        return too_close(_plain_name(q), c['nozzle_pitch_m'], _outside_words(
+            q, answer_from_si(q, c['nozzle_pitch_m']))), q.id
     for d in ([hs] if hs is not None else []) + rows:
         bl = d.get('blocks')
         for i, b in enumerate(bl if isinstance(bl, list) else []):
             if isinstance(b, dict) and small(b.get('spacing_m')):
                 if d is hs:                            # the header's own blocks (a case file)
-                    return (f'{_head(q)}: the spacing of a block must be at least '
-                            f'{_min_spacing_words()} (block {i + 1}).', q.id)
-                return _block_spacing_words(i), 'spray_rows'
+                    return too_close(
+                        f'{_plain_name(q)}, block {i + 1}', b['spacing_m'],
+                        f'{_plain_name(q)}: the nozzles of block {i + 1} are too close. Enter '
+                        f'a spacing of {_min_spacing_words()} or more.'), q.id
+                return too_close(f'Rows of the spray header, block {i + 1}, spacing',
+                                 b['spacing_m'], _block_spacing_words(i)), 'spray_rows'
     for k, r in enumerate(rows):
         if small(r.get('nozzle_pitch_m')):
-            return ('Rows of the spray header: the distance between nozzles of a row must be at '
-                    f'least {_min_spacing_words()} (row {k + 1}).', 'spray_rows')
+            return too_close(
+                f'Rows of the spray header, row {k + 1}, distance between nozzles',
+                r['nozzle_pitch_m'],
+                f'Rows of the spray header: the nozzles of row {k + 1} are too close. Enter a '
+                f'distance of {_min_spacing_words()} or more.'), 'spray_rows'
     most = MAX_NOZZLE_COUNT
     length = (roll or {}).get('barrel_length_m')
     pitch = (hs or {}).get('nozzle_pitch_m')
@@ -4049,9 +4257,9 @@ def spray_bounds_problem(case):
         counts = [_header_nozzle_count(r, length, r.get('nozzle_pitch_m', pitch)) for r in rows]
         if None not in counts and sum(counts) > most:
             return (f'Rows of the spray header: the rows would have {sum(counts)} nozzles '
-                    f'together; the tool takes at most {most}. Check the distance between '
-                    'nozzles and the blocks of each row.', 'spray_rows')
-    header_words = ('The spray header would have {} nozzles; the tool takes at most '
+                    f'together, more than {most}. Check the distance between nozzles and '
+                    'the blocks of each row.', 'spray_rows')
+    header_words = ('The spray header would have {} nozzles, more than '
                     f'{most}. Check the distance between nozzles and the barrel length.')
     if hs is not None and not rows:
         n = _header_nozzle_count(hs, length, pitch)
@@ -4064,9 +4272,9 @@ def spray_bounds_problem(case):
     return None
 
 
-def check_spray_bounds(case):
+def check_spray_bounds(case, file=False):
     """``spray_bounds_problem`` raised as the plain answer error."""
-    got = spray_bounds_problem(case)
+    got = spray_bounds_problem(case, file)
     if got is not None:
         raise AnswerError(*got)
 
@@ -4075,14 +4283,14 @@ def _route_flow_stress_bounds(case, way_in=None):
     """Issue 93: a flow stress of a route row is refused where the engine's pass check
     (``band_products.check_pass``) refuses it: more than 0, at most ``MAX_FLOW_STRESS_PA``."""
     q = QUESTION_BY_ID['flow_stress']
-    top = _si_number(q, bprod.MAX_FLOW_STRESS_PA, toward=-1)
     for r in case.get('schedule') or []:
         v = r.get('mean_flow_stress_pa') if isinstance(r, dict) else None
         if _isnum(v) and not 0 < v <= bprod.MAX_FLOW_STRESS_PA:
             head = (SETUP_WORDS['route_wording'] if way_in == 'setup'
                     else QUESTION_BY_ID['route'].wording)
-            raise AnswerError(f'{head}, pass "{r.get("label") or "unnamed"}": the flow stress '
-                              f'must be more than 0 and at most {top}.', 'route')
+            name = f'{head}, pass "{r.get("label") or "unnamed"}", flow stress'
+            raise AnswerError(_range_words(q, name, answer_from_si(q, v), 0.0,
+                                           bprod.MAX_FLOW_STRESS_PA, lo_open=True), 'route')
 
 
 def _row_layout(rec):
@@ -4093,29 +4301,30 @@ def _row_layout(rec):
     qid = 'spray_rows'
     if counts or spacings:
         if len(counts) != len(spacings):
-            raise AnswerError(f'Rows of the spray header: give one spacing for each block '
-                              f'({len(counts)} blocks of nozzles, {len(spacings)} spacings).', qid)
+            raise AnswerError(f'Rows of the spray header: {len(counts)} nozzle counts and '
+                              f'{len(spacings)} spacings. Enter one spacing for each block.', qid)
         if widths and len(widths) != len(counts):
-            raise AnswerError(f'Rows of the spray header: give one pattern width for each block '
-                              f'({len(counts)} blocks), or leave it blank.', qid)
+            raise AnswerError(f'Rows of the spray header: {len(counts)} blocks and '
+                              f'{len(widths)} of the pattern widths. Enter one width for each '
+                              'block, or leave them empty.', qid)
         blocks = []
         for i, (c, sp) in enumerate(zip(counts, spacings)):
             if not (isinstance(c, (int, float)) and float(c).is_integer() and c >= 1):
-                raise AnswerError('Rows of the spray header: the nozzles of a block are a whole '
-                                  f'number of 1 or more (block {i + 1}).', qid)
+                raise AnswerError(f'Rows of the spray header: the nozzles of block {i + 1} are not a '
+                                  'whole number. Enter 1 or more.', qid)
             if not sp >= MIN_NOZZLE_SPACING_M:           # issue 93
                 raise AnswerError(_block_spacing_words(i), qid)
             b = {'count': int(c), 'spacing_m': sp}
             if widths:
                 if not widths[i] > 0:
-                    raise AnswerError('Rows of the spray header: a pattern width must be more than '
-                                      f'0 (block {i + 1}).', qid)
+                    raise AnswerError('Rows of the spray header: the pattern width of block '
+                                      f'{i + 1} is too low. Enter more than 0 mm.', qid)
                 b['footprint_width_m'] = widths[i]
             blocks.append(b)
         rec['blocks'] = blocks
     elif widths:
-        raise AnswerError('Rows of the spray header: a pattern width per block needs the blocks '
-                          '(their nozzles and spacings).', qid)
+        raise AnswerError('Rows of the spray header: pattern widths are given without blocks. Enter '
+                          'the nozzles and the spacing of each block.', qid)
     if rec.get('first_nozzle_position_m') is None:
         rec.pop('first_nozzle_position_m', None)
     side = rec.pop('side', None)
@@ -4236,8 +4445,8 @@ def file_preset(case):
     headers within the check's bounds first, so that a spacing of 0 or a fraction of a
     millimetre is refused in plain words before the engine lays out the nozzles)."""
     if isinstance(case, dict):
-        check_spray_bounds(case)
-        check_plausible_case(case)
+        check_spray_bounds(case, file=True)
+        check_plausible_case(case, file=True)
     return {'id': 'case_file', 'label': f'Case file: {case.get("name", "unnamed")}',
             'description': 'Opened from a case file.', 'kind': 'file',
             'generated_by_model': False, 'case': as_v2(case)}
@@ -4466,18 +4675,15 @@ def case_from_answers(answers, preset):
             (example_obs if same and pre.get('generated_by_model') else person_obs).append(q.id)
     if missing:
         names = sorted({SECTION_NAMES.get(m.split('.')[0], m) for m in missing})
-        raise AnswerError('Your starting point has no ' + ' or '.join(names) + ', so some '
-                          'answers cannot be used. Start from the typical foil mill or sheet '
-                          'mill to enter them.', missing_q[0] if missing_q else None)
+        raise AnswerError('Your starting point has no ' + ' or '.join(names) + ', which some '
+                          'answers need. Choose the typical foil mill or sheet mill instead.', missing_q[0] if missing_q else None)
     for path in sorted(created):
         label, required, _ = SECTIONS[path]
         sec = _get(case, path)
         lack = [r for r in required if sec.get(r) is None]
         if lack:
             qs = _required_questions(path, lack)
-            raise AnswerError(f'To use {label}, also answer: ' + '; '.join(
-                dict.fromkeys(q.wording.rstrip('?') for q in qs)) + '.',
-                (qs[0] if qs else QUESTIONS[0]).id)
+            raise AnswerError(_also_answer(label, qs), (qs[0] if qs else QUESTIONS[0]).id)
     _roll_set_tidy(case, base, values)           # SPEC30 package 10
     _phase2_to_case(case, flat_target)
     _tidy_optional(case, values)
@@ -4498,8 +4704,8 @@ def case_from_answers(answers, preset):
     if case.get('hardening') is not None:
         law = case['hardening'].get('law')
         if law not in bproc.HARDENING_LAW_KEYS:
-            raise AnswerError('Choose the work-hardening law (power or Voce) or leave all '
-                              'hardening answers unknown.', 'hardening_law')
+            raise AnswerError('The work-hardening law is missing. Choose power or Voce, or set '
+                              'every hardening answer to "Don\'t know".', 'hardening_law')
         other = [k for lw, ks in bproc.HARDENING_LAW_KEYS.items() if lw != law for k in ks
                  if k not in bproc.HARDENING_LAW_KEYS[law]]      # stage_iv_slope_pa is shared
         for k in other:
@@ -4714,11 +4920,9 @@ def _pass_force_rule(case, base, origin_by_key, way_in=None):
                 p[k] = copy.deepcopy(bp_[k])
     if p.get('friction_coefficient') is None and p.get('measured_roll_force_n') is None:
         who = 'the pass under study' if way_in == 'setup' else 'the pass where the bands show'
-        raise AnswerError(f'Friction coefficient in the roll gap: {who} takes its '
-                          'friction from the roll force logged for its route pass, and no route '
-                          'pass with a logged force and no friction has its gauges, flow stress '
-                          'and tensions now. Enter a friction, or use "Study this pass" on that '
-                          'route pass.', 'friction')
+        raise AnswerError(f'Friction coefficient in the roll gap: {who} no longer matches a route '
+                          'pass with a logged roll force. Enter a friction, or press "Study this '
+                          'pass" on that route pass.', 'friction')
 
 
 SETUP_SECTION_DEFAULTS = {'product': None, 'route_labels': None, 'targets': None,
@@ -4805,9 +5009,7 @@ def _setup_tidy(case, values):
         fl = t.get('flatness_limit')
         if isinstance(fl, dict) and fl.get('value_i_units') is None:
             if fl.get('measured_as') is not None and not _empty(values.get('flatness_measured_as')):
-                raise AnswerError('To use the flatness limit on the order, also answer: '
-                                  + QUESTION_BY_ID['flatness_limit'].wording + '.',
-                                  'flatness_limit')
+                _need('flatness_limit', 'the flatness limit on the order')
             t['flatness_limit'] = None
     rc = case.get('recipe_checks')
     if isinstance(rc, dict) and (rc.get('pinhole_standard') or rc.get('pinhole_grade')):
@@ -4958,23 +5160,24 @@ def _recipe_tidy(case, base, values, origins):
     tr = [] if not tv else answer_to_si(RECIPE_QUESTION_BY_ID['recipe_transfer'], tv)
     stock, final = g['recipe_stock'], g['recipe_product_gauge']
     if stock is None and not has_route:
-        raise AnswerError('"Propose passes for me" needs the stock gauge, or your passes (the '
-                          'tool then starts from the entry gauge of the first).', 'recipe_stock')
+        raise AnswerError('"Propose passes for me" needs the stock gauge. Enter it, or enter your '
+                          'passes.', 'recipe_stock')
     if final is not None:
         fl = recipe_floor(case, final)
         if fl['refused']:
             raise AnswerError(fl['words'], 'recipe_product_gauge')
     if stock is not None and final is not None and not final < stock:
-        raise AnswerError(f'The product gauge ({_um_words(final * 1e6)} µm) must be below the '
-                          f'stock gauge ({_um_words(stock * 1e6)} µm).', 'recipe_product_gauge')
+        raise AnswerError(f'The product gauge ({_um_words(final * 1e6)} µm) is not below the '
+                          f'stock gauge ({_um_words(stock * 1e6)} µm). Check both.', 'recipe_product_gauge')
     if len(tr) > MAX_TRANSFERS_ASKED:
-        raise AnswerError(f'Enter at most {MAX_TRANSFERS_ASKED} transfer gauges.',
+        raise AnswerError(f'{len(tr)} transfer gauges are too many. Enter at most '
+                          f'{MAX_TRANSFERS_ASKED}.',
                           'recipe_transfer')
     lo, hi = final, stock
     for x in tr:
         if not x > 0 or (lo is not None and not x > lo) or (hi is not None and not x < hi):
-            raise AnswerError(f'Each transfer gauge must lie between the stock and the product '
-                              f'gauge ({_um_words(x * 1e6)} µm does not).', 'recipe_transfer')
+            raise AnswerError(f'The transfer gauge {_um_words(x * 1e6)} µm is not between the stock '
+                              'and the product gauge. Enter one that is.', 'recipe_transfer')
     rc.update(stock_thickness_m=stock, final_thickness_m=final, transfer_thickness_m=tr)
     for qid, key in RECIPE_CHOOSE_KEYS:
         v = values.get(qid)
@@ -5012,27 +5215,28 @@ def _recipe_doubled_check(case):
         passes, _, _ = scheck.route(case, case['setup_check'])
     if not passes:
         if rc.get('final_thickness_m') is None:
-            raise AnswerError(DOUBLED_ROUTE_TEXT, 'recipe_product_gauge')
+            raise AnswerError(DOUBLED_ROUTE_REFUSAL, 'recipe_product_gauge')
         return
     h1 = passes[-1]['src']['exit_thickness_m']
     fin = rc.get('final_thickness_m')
     if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
-        raise AnswerError(f'The last pass of this product is rolled doubled: the product gauge is '
-                          f'the exit gauge of your doubled last pass, {_um_words(h1 * 1e6)} µm '
-                          f'(you entered {_um_words(fin * 1e6)} µm). Set it to that gauge or '
-                          'leave it to be filled in.', 'recipe_product_gauge')
+        raise AnswerError(f'The product gauge ({_um_words(fin * 1e6)} µm) is not the exit gauge of '
+                          f'your doubled last pass ({_um_words(h1 * 1e6)} µm). Enter that gauge, or '
+                          'leave it empty.', 'recipe_product_gauge')
 
 
+# the refusal of the same (issue 88); the text below stands under the product gauge
+DOUBLED_ROUTE_REFUSAL = ('This product is rolled doubled in its last pass. Enter the product gauge '
+                         'per sheet, or your passes, ending with the doubled pass.')
 DOUBLED_ROUTE_TEXT = ('The last pass of this product is rolled doubled (two sheets in one roll '
                       'gap). The tool does not model that pass, so it proposes the passes up to '
                       'the gauge before doubling: enter the product gauge per sheet (the gauge '
                       'before doubling is then taken at the tool\'s rule of 50 % reduction for '
                       'the doubled pass), or your passes under "' + RECIPE_ROUTE_WORDING + '", '
                       'ending with the doubled pass.')
-RECIPE_FLOOR_KIND_FIRST = ('Answer whether the thinnest pass is rolled doubled first (What are you '
-                           'rolling?, More details, Material): below 8 µm the lowest gauge the '
-                           'tool accepts depends on it (single sheet from 6 µm, doubled from 4 µm '
-                           'per sheet).')
+RECIPE_FLOOR_KIND_FIRST = ('Below 8 µm the lowest product gauge depends on doubling. Under "Material", '
+                           'first answer "Is the thinnest pass rolled doubled (two sheets in one '
+                           'roll gap)?".')
 RECIPE_FLOOR_KIND_WORDS = {'single_sheet': 'single sheet', 'doubled': 'per sheet, rolled doubled'}
 
 
@@ -5063,9 +5267,10 @@ def recipe_floor(case, gauge_m):
     elif level == 'refuse':
         lowest = tg.floor_m(kind if kind in tg.KINDS else 'doubled', 'cover_marked')
         kw = RECIPE_FLOOR_KIND_WORDS.get(kind, 'for any kind of last pass')
-        out.update(refused=True, words=(f'The product gauge of {g} is below the lowest gauge the '
-                                        f'tool accepts ({_um_words(lowest * 1e6)} µm {kw}). '
-                                        + clean(sentence)))
+        # a thinner single sheet is rolled doubled: the one other thing the person can do
+        other = ', or answer that the last pass is rolled doubled' if kind == 'single_sheet' else ''
+        out.update(refused=True, words=(f'The product gauge {g} is too low. Enter '
+                                        f'{_um_words(lowest * 1e6)} µm or more ({kw}){other}.'))
     elif level == 'cover_marked':
         reach = (' The tool does not propose passes to it: its roll gap reaches a strip of 8 µm '
                  'today.' if kind == 'single_sheet' else '')
@@ -5200,8 +5405,7 @@ def _speed_law_tidy(case):
     lack = [QUESTION_BY_KEY[f'{SPEED_LAW_PATH}.{k}']
             for k in bproc.SPEED_LAW_REQUIRED.get(law.get('form'), ()) if law.get(k) is None]
     if lack:
-        raise AnswerError('To use the law of friction against speed, also answer: '
-                          + '; '.join(q.wording for q in lack) + '.', lack[0].id)
+        raise AnswerError(_also_answer('the law of friction against speed', lack), lack[0].id)
 
 
 def sensitivity_asked(case):
@@ -5333,8 +5537,7 @@ def _phase2_tidy(case):
         lack = [k for k in need if law.get(k) is None]
         if lack:
             qid = QUESTION_BY_KEY[f'width_model.coil_winding.radial_law.{lack[0]}'].id
-            raise AnswerError('To use the stack stiffness, also answer: '
-                              + QUESTION_BY_ID[qid].wording + '.', qid)
+            _need(qid, 'the stack stiffness')
         for k in list(law):
             if k != 'kind' and k not in need:
                 del law[k]
@@ -5388,8 +5591,23 @@ CHOICE_NEED_LABELS = {'gap_mill_stiffness': 'the gauge control with a mill stiff
                       'reel_regulator_bandwidth': 'a tension regulator on the entry reel'}
 
 
+ALSO_WORDS = 28                      # the most words of "To use ..., also answer: ..."
+
+
+def _also_answer(label, qs, lead='To use {}'):
+    """'To use the shapemeter, also answer: ...': the questions a group still needs, as many as
+    the sentence holds; the check names the others once these are answered."""
+    names = list(dict.fromkeys(q.wording.rstrip('?') for q in qs))
+    lead, n = lead.format(label) + ', also answer: ', len(names)
+    while n > 1 and len((lead + '; '.join(names[:n])).split()) + (3 if n < len(names) else 0) \
+            > ALSO_WORDS:
+        n -= 1
+    return lead + '; '.join(names[:n]) + (f'; and {len(names) - n} more' if n < len(names)
+                                          else '') + '.'
+
+
 def _need(qid, label):
-    raise AnswerError(f'To use {label}, also answer: {QUESTION_BY_ID[qid].wording}.', qid)
+    raise AnswerError(_also_answer(label, [QUESTION_BY_ID[qid]]), qid)
 
 
 def needed_with_choice():
@@ -5428,14 +5646,13 @@ def _gauge_response_tidy(fgc, gauge):
     own = fgc.get('gauge_time_constant_s')
     q, qg = QUESTION_BY_ID['gauge_response'], QUESTION_BY_ID['gauge_time_constant']
     if own is None and not isinstance(gauge, dict):
-        raise AnswerError(f'To use the gauge control, also answer: {q.wording}. Or describe the '
-                          f'thickness gauge under "{GROUP_TITLES["thickness_gauge"]}": the '
-                          'control then uses its response time.', q.id)
+        raise AnswerError(_also_answer('the gauge control', [q]) + ' Or describe the thickness '
+                          f'gauge under "{GROUP_TITLES["thickness_gauge"]}".', q.id)
     theirs = gauge.get('time_constant_s') if isinstance(gauge, dict) else None
     if _isnum(own) and _isnum(theirs) and own != theirs:
         a, b = _short_value(q, answer_from_si(q, own)), _short_value(qg, answer_from_si(qg, theirs))
-        raise AnswerError(f'"{q.wording}" ({a}) differs from "{qg.wording}" ({b}). Give one of '
-                          'them: with the thickness gauge described, leave the first empty.', q.id)
+        raise AnswerError(f'"{q.wording}" ({a}) differs from "{qg.wording}" ({b}). Leave the first '
+                          'empty.', q.id)
 
 
 def _phase3a_tidy(case):
@@ -5465,9 +5682,8 @@ def _phase3a_tidy(case):
                 case.get('mill_limits') or {}).get('bending_force_range_n_per_chock') is None
             else [])
         if lack:
-            raise AnswerError('The bender in the flatness loop needs ' + ' and '.join(
-                f'"{x}"' for x in lack) + ': the bending effect comes from the roll model, and '
-                'the loop must know the bending range.', 'bending_in_loop')
+            raise AnswerError('The bender in the flatness loop needs more. Fill in ' + ' and '.join(
+                f'"{x}"' for x in lack) + '.', 'bending_in_loop')
     sr = w.get('spray_rows')
     if isinstance(sr, dict) and sr.get('rows'):
         marks = [x for x, used in (
@@ -5478,20 +5694,17 @@ def _phase3a_tidy(case):
             ('the nozzles one valve switches', bool((w.get('flatness_control') or {}).get(
                 'control_zone_nozzles')))) if used]
         if len(sr['rows']) > 1 and marks:
-            raise AnswerError('With more than one row of the spray bar, ' + _join_names(marks)
-                              + ' would have to be given row by row, which the app does not '
-                              'ask. Set them back to "Don\'t know", enter one row, or give the '
-                              'rows in a case file.', 'spray_rows')
+            raise AnswerError('More than one spray row cannot be used with ' + _join_names(marks)
+                              + '. Set these to "Don\'t know", or enter one row.', 'spray_rows')
         total = math.fsum(r['flow_share'] for r in sr['rows'])
         if abs(total - 1.0) > rt.SPRAY_ROWS_SHARE_TOL:
-            raise AnswerError('The shares of the flow of the rows must add up to 100 % (they add '
-                              f'up to {_f3(total * 100)} %).', 'spray_rows')
+            raise AnswerError('Rows of the spray header: the flow shares add up to '
+                              f'{_f3(total * 100)} %. Change them to add up to 100 %.', 'spray_rows')
     ml = case.get('mill_limits')
     for q in ADDON_QUESTIONS['mill_data_sheet']:
         v = _get(case, QUESTION_BY_ID[q].key) if isinstance(ml, dict) else None
         if q.endswith('_range') and v is not None and len(v) != 2:
-            raise AnswerError(f'"{QUESTION_BY_ID[q].wording}": enter two numbers, the lowest '
-                              'and the highest, separated by a comma.', q)
+            raise AnswerError(_pair_words(QUESTION_BY_ID[q]), q)
     re_ = w.get('roll_ends')
     if isinstance(re_, dict):
         if re_.get('heaters') is None:
@@ -5522,14 +5735,13 @@ def _roll_set_tidy(case, base, values):
         _need('bur_diameter', 'the other backup roll')
     radius = (case.get('pass') or {}).get('work_roll_radius_m')
     for d in (top, other):
+        which = QUESTION_BY_ID['bur_diameter_other' if d is other else 'bur_diameter']
         if not 0.02 < d <= 10.0:
-            raise AnswerError('A backup-roll diameter must be more than 20 mm and at most '
-                              '10000 mm.',
-                              'bur_diameter_other' if d is other else 'bur_diameter')
+            raise AnswerError(_range_words(which, _plain_name(which), answer_from_si(which, d),
+                                           0.02, 10.0, lo_open=True), which.id)
         if isinstance(radius, (int, float)) and d < 2 * radius:
-            raise AnswerError(f'Each backup roll must be at least as large as the work roll '
-                              f'({_f3(2 * radius * 1e3)} mm).',
-                              'bur_diameter_other' if d is other else 'bur_diameter')
+            raise AnswerError(f'{_plain_name(which)}: {_f3(d * 1e3)} mm is smaller than the work '
+                              f'roll. Enter {_f3(2 * radius * 1e3)} mm or more.', which.id)
     mean = (top + other) / 2
     if old is not None and list(old.get('backup_roll_diameters_m') or []) == [top, other]:
         rs = copy.deepcopy(old)                      # an opened case's record, unchanged
@@ -5544,10 +5756,9 @@ def _roll_set_tidy(case, base, values):
     stack = (case.get('width_model') or {}).get('roll_stack')
     if isinstance(stack, dict) and stack.get('backup_roll_diameter_m') is not None:
         if abs(stack['backup_roll_diameter_m'] - mean) > 1e-9 * mean:
-            raise AnswerError(f'{ROLL_SET_ONE_PLACE}: with the other backup roll entered, '
-                              f'"{QUESTION_BY_ID["rs_backup_diameter"].wording}" must be '
-                              f'"Don\'t know" or the mean of the two, {_f3(mean * 1e3)} mm.',
-                              'rs_backup_diameter')
+            raise AnswerError(f'"{QUESTION_BY_ID["rs_backup_diameter"].wording}" is not the mean of '
+                              f'your two backup rolls, {_f3(mean * 1e3)} mm. Set it to "Don\'t '
+                              'know".', 'rs_backup_diameter')
         stack['backup_roll_diameter_m'] = mean
 
 
@@ -5577,12 +5788,12 @@ def _spec30_tidy(case, base, values):
             first = _route_first(case)
             for lab in bp['wait_before_s']:
                 if lab == first:
-                    raise AnswerError(f'The first pass of the route ({_short(lab)}) enters at '
-                                      'the strip temperature you entered: it has no wait.',
+                    raise AnswerError(f'The first pass of the route ({_short(lab)}) has no pass '
+                                      'before it. Leave its wait empty.',
                                       'bp_waits')
                 if lab not in route:
-                    raise AnswerError(f'The wait before {_short(lab)} cannot be used: that '
-                                      'pass is not in the route now.', 'bp_waits')
+                    raise AnswerError(f'The wait before {_short(lab)} has no pass in the route '
+                                      'now. Leave it empty, or enter the pass.', 'bp_waits')
     ac = sc_.get('along_coil')
     if not isinstance(ac, dict):
         return
@@ -5598,8 +5809,8 @@ def _spec30_tidy(case, base, values):
         lack = [i for i in STANDSTILL_IDS if ac.get(QUESTION_BY_ID[i].key.rsplit('.', 1)[1])
                 is None]
         if lack:
-            raise AnswerError('To start after a stop, also answer: ' + '; '.join(
-                QUESTION_BY_ID[i].wording.rstrip('?') for i in lack) + '.', lack[0])
+            raise AnswerError(_also_answer('', [QUESTION_BY_ID[i] for i in lack],
+                                           'To start after a stop'), lack[0])
     else:
         for i in STANDSTILL_IDS:
             ac.pop(QUESTION_BY_ID[i].key.rsplit('.', 1)[1], None)    # hidden on the page
@@ -5622,27 +5833,27 @@ def _packing_tidy(case, ac, bac, mass, values):
     lack = [i for i, k in (('ac_entry_coil', 'entry_coil_radius_m'),
                            ('ac_entry_core', 'entry_core_radius_m')) if ac.get(k) is None]
     if lack:
-        raise AnswerError('To use the coil weight, also answer: ' + '; '.join(
-            QUESTION_BY_ID[i].wording for i in lack) + '.', lack[0])
+        raise AnswerError(_also_answer('the coil weight', [QUESTION_BY_ID[i] for i in lack]),
+                          lack[0])
     wc = {'mass_kg': mass, 'outer_diameter_m': 2 * ac['entry_coil_radius_m'],
           'inner_diameter_m': 2 * ac['entry_core_radius_m']}
     if not wc['outer_diameter_m'] > wc['inner_diameter_m']:
         return                                   # the coil run's own check refuses the radii
     phi = ccourse.weighed_factor(wc, case['pass']['width_m'])
     if phi > 1.0:
-        raise AnswerError('The coil weighs more than a solid coil of these diameters and this '
-                          f'strip width would ({_f3(mass / phi)} kg): check the weight, the '
-                          'diameters and the strip width.', 'ac_coil_mass')
+        raise AnswerError(f'The coil weight, {_f3(mass)} kg, is more than a solid coil of this size '
+                          f'weighs ({_f3(mass / phi)} kg). Check the weight, the diameters and the '
+                          'strip width.', 'ac_coil_mass')
     if not phi > ccourse.PACKING_FACTOR_RANGE[0]:
-        raise AnswerError(f'This weight makes the coil only {phi * 100:.0f} % metal, not '
-                          'credible: check the weight, the diameters and the strip width.',
+        raise AnswerError(f'This weight makes the coil only {phi * 100:.0f} % metal, which is '
+                          'too low. Check the weight, the diameters and the strip width.',
                           'ac_coil_mass')
     ac['packing'] = {'weighed_coil': wc, 'provenance': APP_PROV['provenance']}
 
 
 FEED_IDS = ('spray_feed_end', 'spray_feed_fall')
-FEED_FLOWS_GIVEN = ('Your case file already gives the flow of each nozzle, and the tool takes '
-                    'the flow from one place only: leave the feed at "Don\'t know".')
+FEED_FLOWS_GIVEN = ('Your case file already gives the flow of each nozzle. Leave the feed at '
+                    '"Don\'t know".')
 
 
 def _feed_hidden(values):
@@ -5675,8 +5886,9 @@ def _feed_tidy(case, base):
         raise AnswerError('To use the header feed, also answer: '
                           f'{QUESTION_BY_ID[qid].wording.rstrip("?")}.', qid)
     if _isnum(dp) and not 0 < dp <= bsr.FEED_FALL_MAX:
-        raise AnswerError(f'The pressure drop must be more than 0 % and at most '
-                          f'{bsr.FEED_FALL_MAX * 100:.0f} %.', 'spray_feed_fall')
+        q = QUESTION_BY_ID['spray_feed_fall']
+        raise AnswerError(_range_words(q, 'The pressure drop', answer_from_si(q, dp), 0.0,
+                                       bsr.FEED_FALL_MAX, lo_open=True), q.id)
     if sh.get('flow_factors') is not None or any(
             isinstance(b, dict) and b.get('flow_factor') is not None
             for b in (sh.get('blocks') or [])):
@@ -5779,8 +5991,7 @@ def _tidy_optional(case, values):
         lack = [r for r in required if _empty(sec.get(r))]
         if lack:
             qs = _required_questions(path, lack)
-            names = list(dict.fromkeys(q.wording.rstrip('?') for q in qs))
-            raise AnswerError(f'To use {label}, also answer: ' + '; '.join(names) + '.', qs[0].id)
+            raise AnswerError(_also_answer(label, qs), qs[0].id)
         for k, d in defaults.items():
             if sec.get(k) is None and d is not None:
                 sec[k] = d
@@ -5887,11 +6098,17 @@ class AnswerError(ValueError):
 _KEY_RE = re.compile(r'([a-z_]+(?:\[\d+\])?(?:(?:\.|: )[a-z_0-9]+(?:\[\d+\])?)+)')
 
 
+# parts of a case file the form does not ask: a key named in such a message is another answer's
+NOT_ASKED_KEYS = ('setup_check.recipe.plant', 'pass: missing keys', 'observation: missing keys')
+
+
 def question_for_error(message):
     """The question id an engine ``ValueError`` concerns (or None), from the dotted key in it."""
     if isinstance(message, AnswerError):
         return message.question
     text = str(message)
+    if text.startswith(NOT_ASKED_KEYS):
+        return None
     for m in _KEY_RE.finditer(text):
         key = re.sub(r'\[\d+\]', '', m.group(1)).replace(': ', '.')
         while key:
@@ -5920,115 +6137,77 @@ def engine_message_words(text):
     return words(_KEY_RE.sub(key, str(text)))
 
 
-def plain_error(message, way_in=None, values=None):
-    """A validation message in plain words: what happened and what to do, and the question
-    it concerns where that can be found (in the words of the way in, ``way_words``).
-    ``values`` ({question id: answer in the form's units}, optional) lets a comparison with
-    another answer name that answer's value ("below the entry gauge (50 µm)")."""
-    out = _plain_error(message, values)
+def plain_error(message, way_in=None, values=None, case=None, file=False):
+    """A refusal in plain words (issue 88, family 11): what is wrong, with the value and the limit
+    in the unit the form asks, then what to do; the question it concerns where that can be found
+    (in the words of the way in, ``way_words``). ``values`` ({question id: answer in the form's
+    units}) or ``case`` (a case, SI) says the value; ``file``: a case file is being opened. A message that no rule below
+    puts into words gets the short general form, and ``engine`` holds its own text for the log."""
+    out = _plain_error(message, values, case, file)
     return dict(out, text=way_words(out['text'], way_in))
 
 
-# Interface review package 4 (D1): an engine check of one value said in one short sentence that
-# names the field once: "<field> must not be negative", "... must be below the entry gauge
-# (50 µm)"; the threshold in the field's own unit. Other engine messages keep the longer form.
-_CHECK_RE = re.compile(r'^\s*(?P<key>[a-z_]+(?:\[\d+\])?(?:(?:\.|: )[a-z_0-9]+(?:\[\d+\])?)+) '
-                       r'must be (?:(?P<op>>=|<=|>|<) (?P<num>-?[0-9.eE+-]+)'
-                       r'|below (?P<other>[a-z_]+(?:\.[a-z_0-9]+)+))\s*$')
+# Interface review package 4 (D1): an engine check of one value said in short sentences that
+# name the field once; the limit in the field's own unit
 # the other answer of a comparison, as the sentence names it
 _SHORT_NAMES = {'entry_gauge': 'the entry gauge', 'exit_gauge': 'the exit gauge'}
-
-
-def _question_of_key(key):
-    k = re.sub(r'\[\d+\]', '', key).replace(': ', '.')
-    while k:
-        if k in QUESTION_BY_KEY:
-            return QUESTION_BY_KEY[k]
-        k = k.rpartition('.')[0]
-    return None
 
 
 def _short_value(q, v):
     if not _isnum(v) or isinstance(v, bool):
         return None
     unit = unit_label(q.unit)
-    return f'{v:.4g}' + (f' {unit}' if unit else '')
+    return _digits(float(f'{v:.4g}')) + (f' {unit}' if unit else '')
 
 
-def _check_sentence(q, text, values):
-    """The short sentence for an engine check of the question ``q`` (None: not a check of
-    that form)."""
-    m = _CHECK_RE.match(text)
-    if m is None or _question_of_key(m.group('key')) is not q:
-        return None
-    head = _head(q)
-    if m.group('other'):
-        q2 = _question_of_key(m.group('other'))
-        if q2 is None:
-            return None
-        name = _SHORT_NAMES.get(q2.id) or f'"{q2.wording.rstrip("?")}"'
-        val = _short_value(q2, (values or {}).get(q2.id))
-        return f'{head} must be below {name}' + (f' ({val})' if val else '') + '.'
-    try:
-        x = float(m.group('num'))
-    except ValueError:
-        return None
-    if x == 0:
-        rule = {'>=': 'must not be negative', '>': 'must be more than 0',
-                '<=': 'must not be more than 0', '<': 'must be below 0'}[m.group('op')]
-        return f'{head} {rule}.'
-    if q.kind != 'number' or not q.unit:
-        return None
-    shown = _si_number(q, x, toward=1 if m.group('op') in ('>=', '>') else -1)
-    if shown is None:
-        return None
-    rule = {'>=': 'must be at least', '>': 'must be more than', '<=': 'must be at most',
-            '<': 'must be below'}[m.group('op')]
-    return f'{head} {rule} {shown}.'
-
-
-# Issue 73: engine checks that reached the page half translated (a case key, a bracket range in
-# SI units, a Python word), each said in the question's words and its own unit. The key must be
-# the question's own (a field of a list keeps the longer form). Other messages keep it.
+# Issue 73, issue 88 family 11: engine checks reach the page in the question's words and its own
+# unit, never with a case key, a bracket range in SI units or a Python word
 _E_NUM = r'-?[0-9.]+(?:[eE][-+]?[0-9]+)?'
-_E_KEY = r'[a-z_]+(?:(?:\.|: )[a-z_0-9]+)+'
-_LEAD_KEY_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?=[ \[])')
-_RANGE_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?:\[\d+\])? must be (?:null or |None or )?'
-                       rf'(?:a number |an int |finite )?in (?P<lb>[\[(])(?P<lo>{_E_NUM}), '
-                       rf'(?P<hi>{_E_NUM}|2\*pi|[a-z_]+)(?P<rb>[\])])(?: [^ ]+)?(?: or null)?\s*$')
-_PAIR_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be \[min, max\] with (?P<rule>0 < min < max|'
-                      r'0 <= min < max|min < max)\s*$')
-_INDEX_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})\[\d+\] must be an int >= 0\s*$')
-_CLASS_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must name a tolerance class of the product '
-                       r'\(words of one of: \[(?P<names>.*)\]\)\s*$')
-_EXCEED_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must not exceed (?P<other>[a-z_0-9]+)\s*$')
-_NOT_BELOW_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be at least (?P<other>[a-z_0-9]+)\s*$')
+_E_KEY = r'[a-z_]+(?:\[\d+\])?(?:(?:\.|: )[a-z_0-9]+(?:\[\d+\])?)+'
+_LEAD_KEY_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?=[ ,:]|$)')
+# "[x] must be ... in [lo, hi] unit", "... above lo and at most hi", ">= lo", "positive", ...
+_IN_RE = re.compile(rf'\bin (?P<lb>[\[(])(?P<lo>{_E_NUM}), ?(?P<hi>{_E_NUM}|2\*pi|[a-z_]+)(?P<rb>[\])])')
+_ABOVE_RE = re.compile(rf'\babove (?P<lo>{_E_NUM})(?: and at most (?P<hi>{_E_NUM}))?')
+_FROM_RE = re.compile(rf'\b(?:seconds|a number|an? [a-z ]+?) from (?P<lo>{_E_NUM}) to (?P<hi>{_E_NUM})')
+_OR_MORE_RE = re.compile(rf'\bof (?P<lo>{_E_NUM})\b.*? or more\b')
+_OP_RE = re.compile(rf'(?P<op>>=|<=|>|<) (?P<num>{_E_NUM})(?:.*? and <= (?P<hi>{_E_NUM}))?')
+_WHOLE_RE = re.compile(r'\ban? int(?:eger)?\b')
+_NUMBER_RE = re.compile(r'^ must be (?:a |an )?(?:finite )?(?:SI )?(?:number|finite)\b(?! in | [<>]| from)')
+_LISTED_RE = re.compile(r'^ must be (?:(?:null|None) or )?(?:one of \W|"[a-z_]+" or|\'[a-z_]+\''
+                        r'|true or false|true, false|1 or 2)')
+_TEXT_RE = re.compile(r'^ must be (?:given \()?(?:a |an )?non-?empty (?:string|text)\b')
+_LIST_RE = re.compile(r'^ must be (?:a (?:non-empty )?list|null or a list)\b')
+_EMPTY_RE = re.compile(r'^ must not be empty\b')
+_EXCEED_RE = re.compile(r'^ must (?:not exceed|exceed|be at least|be >=) (?P<other>[a-z][a-z_0-9]+)\b')
+_BELOW_RE = re.compile(rf'^ must be below (?P<other>{_E_KEY})\s*$')
+_PAIR_RE = re.compile(r'^ must be \[min, max\]')
+_BARREL_LENGTH_RE = re.compile(rf'^ must be (?P<op>>=?) the (?P<which>backup|work) barrel length '
+                               rf'\((?P<x>{_E_NUM}) m\)')
+_WEDGE_RE = re.compile(rf'^ must be within \+/- (?P<k>{_E_NUM}) x the entry gauge '
+                       rf'\(\+/- (?P<x>{_E_NUM}) m')
+_ORDER_RE = re.compile(r'strictly increasing positions|positions? strictly increasing')
+_CLASS_RE = re.compile(r'^ must name a tolerance class of the product ')
 _BARREL_RE = re.compile(rf'work_barrel_length_m / backup_barrel_length_m: the strip '
                         rf'\((?P<w>{_E_NUM}) m\) is wider than a roll barrel')
-_ALIGN_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) is the roller (?:misalignment in m per m|radius '
-                       rf'difference across the strip width): (?P<lo>{_E_NUM}) to '
-                       rf'(?P<hi>{_E_NUM})\b')
+_ALIGN_RE = re.compile(rf'^ is the roller (?:misalignment in m per m|radius difference across the '
+                       rf'strip width): (?P<lo>{_E_NUM}) to (?P<hi>{_E_NUM})\b')
 _NEEDS_RE = re.compile(rf'^\s*(?P<key>{_E_KEY})(?: "(?P<choice>[a-z_]+)")? needs '
                        rf'(?P<other>{_E_KEY})(?::.*)?\s*$')
 _NOZZLE_RE = re.compile(r'^\s*(?P<key>[a-z_.]+?):? nozzle index \d+ out of range \(header has '
                         r'(?P<n>\d+) nozzles\)\s*$')
+_LEVELS_RE = re.compile(r'nozzle_levels needs one level per nozzle \((?P<n>\d+)\)')
 _CENTRE_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}): a strip edge leaves the roll barrel for the roll '
                         rf'stack \(.*; the shorter barrel from (?P<lo>{_E_NUM}) to '
                         rf'(?P<hi>{_E_NUM}) m\)\s*$')
 _DIFFER_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) and (?P<other>{_E_KEY}) differ; enter one\b')
-_EDGE_COUNT_RE = re.compile(rf'^\s*(?P<key>{_E_KEY}) must be an int >= 0 with 2\*count <= '
-                            r'(?P<count>[a-z_]+); 0 when (?P<width>[a-z_]+) is null')
-# what the check says when a case key reached it unchanged (the generic fallback): code words
-_CODE_WORDS = ((r'\bmust be a (?:finite )?number >= 0\b', 'must not be negative'),
-               (r'\bmust be (?:a )?(?:finite )?number (?=[<>]=? )', 'must be '),
-               (r'\bmust be a nonempty string\b', 'must not be empty'),
-               (r'\bmust be positive\b', 'must be more than 0'),
-               (r'\bmust be above\b', 'must be more than'), (r'\+/-\s*', '±'),
-               (r'(?<=\d) x (?=the\b)', ' times '),
-               (r'\s+or null\b', ''), (r'\b(?:null|None) or\s+', ''), (r'>=', 'at least'),
-               (r'<=', 'at most'), (r'(?<=\s)>(?=\s)', 'more than'),
-               (r'(?<=\s)<(?=\s)', 'below'), (r'\bnonempty string\b', 'text'),
-               (r'\ba list of\s+', ''), (r'\bfinite number\b', 'number'))
+_EDGE_COUNT_RE = re.compile(r'^ must be an int >= 0 with 2\*count <= (?P<count>[a-z_]+); 0 when '
+                            r'(?P<width>[a-z_]+) is null')
+_MISSING_RE = re.compile(r"^(?P<where>[a-z_.0-9\[\]]*?):? ?missing keys \[(?P<names>[^\]]*)\], unknown "
+                         r'keys \[(?P<unknown>[^\]]*)\]')
+# what an engine text holds that a page never shows: a case key, a bracket, an operator, a word
+# of the program
+CODE_RE = re.compile(r'\b[A-Za-z]+[0-9]*_[A-Za-z_0-9]+|\b[a-z]{2,}\.[a-z_]{2,}|[\[\]{}<>]|\b(?:null|None|'
+                     r'NaN|int|dict|bool|string|true|false|JSON|SI)\b|\d[eE][-+]?\d|\*')
 
 
 def _own_question(key):
@@ -6054,15 +6233,6 @@ def _sibling(q, name):
     return QUESTION_BY_KEY.get(q.key.rpartition('.')[0] + '.' + name)
 
 
-def _head(q):
-    """How a sentence "X must ..." names the question: its words; in quotes when they hold a
-    comma (the sentence would run on); "The answer to ..." for a question."""
-    w = q.wording
-    if w.endswith('?'):
-        return f'The answer to "{w}"'
-    return f'"{w}"' if ',' in w else w
-
-
 def _si_number(q, x, unit=True, toward=0):
     """An SI number of ``q``'s key in the question's own unit ("1000 ms"), or None. Kept to 6
     digits; a limit is rounded into its range (``toward`` +1 up for a lower limit, -1 down for
@@ -6083,50 +6253,268 @@ def _si_number(q, x, unit=True, toward=0):
     return num + (f' {lab}' if lab else '')
 
 
-def _range_words(q, lb, lo, hi, rb, whole=False):
-    a = _si_number(q, lo, unit=False, toward=1)
-    b = (f'"{hi.wording.rstrip("?")}"' if isinstance(hi, Question)
-         else _si_number(q, hi, toward=-1))
-    if a is None or b is None:
+@dataclass(frozen=True)
+class _Spot:
+    """The answer an engine message is about: its question, or one field of one entry of a list."""
+    q: object
+    f: object = None
+    n: object = None                                     # the entry, from 1
+    label: object = None                                 # the pass's own label
+    value: object = None                                 # in the form's unit, where known
+    raw: object = None                                   # as the case holds it, where known
+    others: object = None                                # the other answers, for a comparison
+    file: bool = False                                   # a case file is being opened
+
+    @property
+    def src(self):
+        return self.f or self.q
+
+    @property
+    def name(self):
+        return _entry_name(self.q, self.n, self.f, self.label)
+
+
+def _case_at(case, key):
+    here = case
+    for part in re.findall(r'[a-z_0-9]+', key):
+        if isinstance(here, list) and part.isdigit():
+            here = here[int(part)] if int(part) < len(here) else None
+        else:
+            here = here.get(part) if isinstance(here, dict) else None
+    return here
+
+
+def _spot(key, values=None, case=None):
+    """The ``_Spot`` of an engine key ("schedule[1].exit_speed_m_s", "tribology: mu_b"), or None
+    when the form does not ask it."""
+    path = key.replace(': ', '.')
+    raw = _case_at(case, path) if case is not None else None
+    m = re.match(r'(?P<list>[a-z_0-9.]+?)\[(?P<i>\d+)\](?:\.(?P<f>[a-z_0-9]+))?$', path)
+    q = _own_question(path)
+    if raw is None and q is not None and case is not None:     # a key the engine shortens
+        raw = _case_at(case, q.key)
+    if m is None and q is None and '.' in path:          # one array of a list of rows
+        head, _, name = path.rpartition('.')
+        lq = QUESTION_BY_KEY.get(head)
+        arrays = PARALLEL_LISTS.get(head, ({},))[0]
+        f = next((f for f in (lq.fields or ()) if name in (f.name, arrays.get(f.name))),
+                 None) if lq is not None else None
+        return _Spot(lq, f, None, None, None, raw) if f is not None else None
+    if m is not None and QUESTION_BY_KEY.get(m.group('list')) is not None:
+        q, i = QUESTION_BY_KEY[m.group('list')], int(m.group('i'))
+        if q.kind != 'list':
+            v = (values or {}).get(q.id)
+            v = v[i] if isinstance(v, list) and i < len(v) else None
+            return _Spot(q, value=v if v is not None else _shown_raw(q, raw), raw=raw)
+        f = next((x for x in q.fields if x.name == m.group('f')), None)
+        if m.group('f') and f is None:
+            return None
+        rows = (values or {}).get(q.id)
+        row = rows[i] if isinstance(rows, list) and i < len(rows) else None
+        if row is None and case is not None:
+            row = _case_at(case, f'{m.group("list")}[{i}]')
+            v = _shown_raw(f, raw) if f is not None else None
+        else:
+            v = row.get(f.name) if isinstance(row, dict) and f is not None else None
+        label = row.get('label') if isinstance(row, dict) and q.key == 'schedule' else None
+        return _Spot(q, f, i + 1, label if isinstance(label, str) else None, v, raw)
+    if q is None:
         return None
-    kind = 'a whole number ' if whole else ''
-    if lb == '[' and rb == ']' and not isinstance(hi, Question):
-        return f'{_head(q)} must be {kind}from {a} to {b}.'
-    low = 'at least' if lb == '[' else 'more than'
-    high = 'at most' if rb == ']' else 'below'
-    return f'{_head(q)} must be {kind}{low} {a} and {high} {b}.'
+    v = (values or {}).get(q.id)
+    return _Spot(q, value=v if v is not None else _shown_raw(q, raw), raw=raw)
 
 
-def _engine_sentence(text, values):
-    """(question id, plain sentence) for the engine checks of issue 73, or None."""
+def _shown_raw(src, raw):
+    """A case value (SI) in the unit of its question or field, or None."""
+    if not _isnum(raw) or src.kind not in ('number', 'numbers', 'positions'):
+        return None
+    try:
+        return _num_display(raw, src.unit, 0.0)
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return None
+
+
+def _engine_range(rest, spot):
+    """The refusal of a number outside the range of an engine rule (``rest``: the message after
+    its key), or None."""
+    def words(**kw):
+        if spot.file:
+            return _file_range_words(spot.src, spot.name, spot.raw, whole=whole, **kw)
+        return _range_words(spot.src, spot.name, spot.value, whole=whole, **kw)
+    if spot.src.kind not in ('number', 'numbers', 'positions', 'nozzles'):
+        return None
+    whole = bool(_WHOLE_RE.search(rest))
+    head = re.split(r'[:;]|\((?=[a-z])', re.sub(r'^ \([^()]*\)(?= must\b)', '', rest))[0]
+    m = _IN_RE.search(head)
+    if m:
+        hi = m.group('hi')
+        if re.fullmatch('[a-z_]+', hi):
+            other = _sibling(spot.q, hi)
+            if other is None:
+                return None
+            lo = _si_number(spot.src, float(m.group('lo')), unit=False, toward=1)
+            if spot.file:
+                must = _file_must(spot.src, float(m.group('lo')), lo_open=m.group('lb') == '(')
+                return (f'{spot.name}: {_file_holds(spot.src, spot.raw)}, which is outside the '
+                        f'range. {must.replace(" or more", "")} and at most '
+                        f'"{other.wording.rstrip("?")}".')
+            return (f'{spot.name}: {_wrong_words(spot.value, None, None, unit_label(spot.src.unit))}. '
+                    f'Enter {"more than" if m.group("lb") == "(" else "at least"} {lo} and at most '
+                    f'"{other.wording.rstrip("?")}".')
+        return words(lo_si=float(m.group('lo')), hi_si=2 * math.pi if hi == '2*pi' else float(hi),
+                     lo_open=m.group('lb') == '(', hi_open=m.group('rb') == ')')
+    m = _ALIGN_RE.match(rest)
+    if m:
+        return words(lo_si=float(m.group('lo')), hi_si=float(m.group('hi')))
+    if not head.startswith(' must be '):
+        return None
+    empty = f' or leave {"the value out" if spot.file else "it empty"}.' if 'empty if it is not known' in rest else ''
+    out = None
+    if re.match(r' must be positive\b', head):
+        out = words(lo_si=0.0, lo_open=True)
+    elif re.match(r' must be nonnegative\b', head):
+        out = words(lo_si=0.0)
+    else:
+        m = _OP_RE.search(head)
+        if m and not re.search(r'\bpositions\b|\bpoints\b|\bvalues\b', head):
+            op, x = m.group('op'), float(m.group('num'))
+            if op in ('>', '>='):
+                hi = float(m.group('hi')) if m.group('hi') else None
+                out = words(lo_si=x, lo_open=op == '>', hi_si=hi)
+            else:
+                out = words(hi_si=x, hi_open=op == '<')
+        else:
+            m = _ABOVE_RE.search(head) or _FROM_RE.search(head) or _OR_MORE_RE.search(head)
+            if m:
+                hi = m.groupdict().get('hi')
+                out = words(lo_si=float(m.group('lo')), lo_open=' above ' in head,
+                            hi_si=float(hi) if hi else None)
+    return out[:-1] + ',' + empty if out and empty else out
+
+
+def _engine_rule(rest, spot):
+    """The refusal of one answer from an engine message after its key, or None."""
+    name, q = spot.name, spot.q
+    lab = unit_label(spot.src.unit)
+    number = spot.src.kind in ('number', 'numbers', 'positions', 'nozzles')
+    if number and spot.file and (_NUMBER_RE.match(rest) and not _isnum(spot.raw)):
+        return _file_range_words(spot.src, name, spot.raw)
+    if number and _NUMBER_RE.match(rest) and not _isnum(spot.value):
+        return _not_a(name, 'a number', 'Enter a number' + (f' in {lab}' if lab else ''))
+    m = _BELOW_RE.match(rest)
+    if m:
+        other = _own_question(m.group('other'))
+        if other is None:
+            return None
+        theirs = _SHORT_NAMES.get(other.id) or f'"{other.wording.rstrip("?")}"'
+        val = _short_value(other, spot.others.get(other.id))
+        if spot.file:
+            their = spot.others.get(other.id)
+            lab = file_unit(other.unit)
+            return (f'{name}: {_file_holds(spot.src, spot.raw)}, which is not below {theirs}'
+                    + (f' ({_file_number(their)} {lab})' if _isnum(their) else '')
+                    + '. Correct one of them in the file.')
+        mine = _short_value(spot.src, spot.value)
+        return (f'{name}: {mine or "the value"} is not below {theirs}' + (f' ({val})' if val else '')
+                + '. Check both.')
+    m = _EDGE_COUNT_RE.match(rest)
+    if m:
+        count, width = _sibling(q, m.group('count')), _sibling(q, m.group('width'))
+        if count is not None and width is not None:
+            return (f'{name}: this number does not fit. Enter at most half of '
+                    f'"{count.wording.rstrip("?")}", or 0 without a width.')
+    m = _EXCEED_RE.match(rest)
+    if m:
+        other = _sibling(q, m.group('other')) if spot.f is None else next(
+            (x for x in q.fields if x.name == m.group('other')), None)
+        if other is not None:
+            low = 'must not' not in rest
+            theirs = (f'"{other.wording.rstrip("?")}"' if spot.f is None
+                      else f'"{other.label}"')
+            if spot.file:
+                return (f'{name}: {_file_holds(spot.src, spot.raw)}, which is too '
+                        f'{"low" if low else "high"}. The file must hold '
+                        f'{"more than" if " exceed" in rest and low else "at least" if low else "at most"}'
+                        f' {theirs}.')
+            return (f'{name}: {_short_value(spot.src, spot.value) or "the value"} is too '
+                    f'{"low" if low else "high"}. Enter {"more than" if " exceed" in rest and low else "at least" if low else "at most"} '
+                    f'{theirs}.')
+    m = _BARREL_LENGTH_RE.match(rest)
+    if m:
+        least = _si_number(spot.src, float(m.group('x')))
+        roll = 'backup-roll' if m.group('which') == 'backup' else 'work-roll'
+        if spot.file:
+            return (f'{name}: {_file_holds(spot.src, spot.raw)}, which is too low. The file must '
+                    f'hold {"more than" if m.group("op") == ">" else "at least"} the {roll} barrel '
+                    f'length ({_digits(float(m.group("x")))} m).')
+        return (f'{name}: {_short_value(spot.src, spot.value) or "the value"} is too low. Enter '
+                f'{"more than" if m.group("op") == ">" else "at least"} the {roll} barrel length '
+                f'({least}).')
+    m = _WEDGE_RE.match(rest)
+    if m:
+        x = float(m.group('x'))
+        got = (_file_range_words(spot.src, name, spot.raw, -x, x) if spot.file else
+               _range_words(spot.src, name, spot.value, -x, x))
+        return got and got[:-1] + f' ({float(m.group("k")):g} times the entry gauge).'
+    if _PAIR_RE.match(rest):
+        return _pair_words(q, ', both more than 0' if '0 < min' in rest else
+                           ', none below 0' if '0 <= min' in rest else '')
+    if _CLASS_RE.match(rest):
+        return f'{name}: this is not a class of the product. Choose one of the classes shown.'
+    got = _engine_range(rest, spot)
+    if got:
+        return got
+    if _ORDER_RE.search(rest):
+        return f'{name}: the positions do not fit. Enter them from low to high, all on the barrel.'
+    if 'points with increasing film ratio' in rest or 'points with increasing temp' in rest:
+        what = 'film ratio' if 'film ratio' in rest else 'temperature'
+        tail = ', with a viscosity that never rises' if what == 'temperature' else ''
+        return (f'{name}: the points do not fit. Enter 2 or more, from the lowest {what} to the '
+                f'highest{tail}.')
+    if _LISTED_RE.match(rest) and spot.src.kind in ('choice', 'yesno'):
+        return f'{name}: {NOT_LISTED}'
+    if _TEXT_RE.match(rest) and spot.src.kind == 'text':
+        return f'{name}: this answer is empty. Enter text.'
+    if _EMPTY_RE.match(rest):
+        return f'{name}: this answer is empty. Enter at least one value.'
+    if _LIST_RE.match(rest) and spot.src.kind in ('list', 'numbers', 'positions', 'nozzles'):
+        n = re.search(r'\bof (\d+) to (\d+)\b', rest)
+        many = f'{n.group(1)} to {n.group(2)} ' if n else ''
+        what = f'{many}entries' if spot.src.kind == 'list' else f'{many}numbers separated by commas'
+        return f'{name}: these values do not fit. Enter {what}, or leave it empty.'
+    m = re.search(r'exceeds one revolution', rest)
+    if m:
+        return f'{name}: the arc passes the roll gap again. Enter a shorter arc or an earlier start.'
+    m = re.match(rf' must lie on the barrel: end_m .*?end at (?P<x>{_E_NUM}) m', rest)
+    if m:
+        f = next((x for x in q.fields if x.name == 'end_m'), None)
+        if f and spot.file:
+            return (f'{name}: the end is beyond the roll barrel. The file must hold at most '
+                    f'{_digits(float(m.group("x")))} m.')
+        return f and (f'{name}: the end is beyond the roll barrel. Enter at most '
+                      f'{_si_number(f, float(m.group("x")))}.')
+    return None
+
+
+def _pair_words(q, more=''):
+    return (f'{_plain_name(q)}: these are not a lowest and a highest value. Enter two, the lowest '
+            f'first{more}.')
+
+
+def _engine_sentence(text, values, case=None, file=False):
+    """(question id, plain sentences) for an engine message, or None."""
     m = _LEAD_KEY_RE.match(text)
-    q = _own_question(m.group('key')) if m else None
-    if q is not None and m.group('key') != q.key:
-        # a shortened key ("tribology: mu_b"): the check read with the question's own key
-        short = _check_sentence(q, q.key + text[m.end():], values)
-        if short:
-            return q.id, short
-    m = _RANGE_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        h = m.group('hi')
-        hi = (2 * math.pi if h == '2*pi' else _sibling(q, h) if re.fullmatch('[a-z_]+', h)
-              else float(h))
-        s = _range_words(q, m.group('lb'), float(m.group('lo')), hi, m.group('rb'),
-                         whole=' an int in ' in text) if hi is not None else None
-        return (q.id, s) if s else None
-    m = _EXCEED_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        other = _sibling(q, m.group('other'))
-        if other is not None:
-            return q.id, f'{_head(q)} must not be more than "{other.wording.rstrip("?")}".'
-    m = _NOT_BELOW_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        other = _sibling(q, m.group('other'))
-        if other is not None:
-            return q.id, f'{_head(q)} must be at least "{other.wording.rstrip("?")}".'
+    spot = _spot(m.group('key'), values, case) if m else None
+    if spot is not None:
+        others = dict(values or {})
+        if case is not None:
+            for qid in ('entry_gauge', 'exit_gauge'):
+                raw = _case_at(case, QUESTION_BY_ID[qid].key)
+                others.setdefault(qid, raw if file else _shown_raw(QUESTION_BY_ID[qid], raw))
+        spot = replace(spot, others=others, file=file)
+        got = _engine_rule(text[m.end():], spot)
+        if got:
+            return spot.q.id, got
     m = _NEEDS_RE.match(text)
     if m and _own_question(m.group('key')) is not None and \
             _own_question(m.group('other')) is not None:
@@ -6137,7 +6525,7 @@ def _engine_sentence(text, values):
             # a choice whose words quote another title is not quoted again
             what = (lab[0].lower() + lab[1:] if '"' in lab and lab.startswith('The ')
                     else f'"{lab}"')
-        return other.id, f'To use {what}, also answer: {other.wording.rstrip("?")}.'
+        return other.id, _also_answer(what, [other])
     m = _NOZZLE_RE.match(text)
     if m:
         n = int(m.group('n'))
@@ -6147,130 +6535,149 @@ def _engine_sentence(text, values):
                       if any(_isnum(x) and not 1 <= x <= n
                              for x in ((values or {}).get(i) or []))),
                      QUESTION_BY_ID['nozzle_levels'])
-        return q.id, f'"{q.wording}": the nozzles are numbered from 1 to {n}.'
+        if file:
+            return q.id, (f'{_plain_name(q)}: this header has no such nozzle. The file must hold '
+                          f'numbers from 0 to {n - 1}; the first nozzle is 0.')
+        return q.id, (f'{_plain_name(q)}: this header has no such nozzle. Enter nozzle numbers '
+                      f'from 1 to {n}.')
+    m = _LEVELS_RE.search(text)
+    if m:
+        return 'nozzle_levels', (f'{_plain_name(QUESTION_BY_ID["nozzle_levels"])}: the number of flow '
+                                 f'levels does not fit. Enter one for each of the {m.group("n")} '
+                                 'nozzles.')
     m = _CENTRE_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q = _own_question(m.group('key'))
-        length = _si_number(q, float(m.group('hi')) - float(m.group('lo')))
-        return q.id, (f'"{q.wording}": both strip edges must stay on the shorter roll barrel '
-                      f'({length} long).')
+        length = float(m.group('hi')) - float(m.group('lo'))
+        length = f'{_digits(float(f"{length:.6g}"))} m' if file else _si_number(q, length)
+        if file:
+            raw = _case_at(case, q.key)
+            return q.id, (f'{_plain_name(q)}: the file holds {_file_number(raw)} m, so a strip '
+                          f'edge is off the roll barrel ({length} long). The file must keep both '
+                          'edges on it.')
+        return q.id, (f'{_plain_name(q)}: a strip edge is off the shorter roll barrel ({length} '
+                      'long). Enter a centre that keeps both edges on it.')
     m = _DIFFER_RE.match(text)
     if m and _own_question(m.group('key')) is not None:
         q, other = _own_question(m.group('key')), _own_question(m.group('other'))
         if other is not None:
             return q.id, (f'"{q.wording.rstrip("?")}" and "{other.wording.rstrip("?")}" differ. '
-                          'Give the same value in both, or leave one empty.')
-        return q.id, (f'"{q.wording.rstrip("?")}" differs from the value your starting point '
-                      'gives for it elsewhere. Give that value, or leave it empty.')
-    m = _ALIGN_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        s = _range_words(q, '[', float(m.group('lo')), float(m.group('hi')), ']')
-        return (q.id, s) if s else None
-    m = _PAIR_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        rule = {'0 < min < max': ', both more than 0', '0 <= min < max': ', neither negative',
-                'min < max': ''}[m.group('rule')]
-        return q.id, f'"{q.wording}": enter two different numbers, the lowest first{rule}.'
-    m = _INDEX_RE.match(text)
-    if m and _own_question(m.group('key')) is not None and \
-            _own_question(m.group('key')).kind in ('numbers', 'nozzles'):
-        q = _own_question(m.group('key'))
-        return q.id, f'"{q.wording}": nozzle numbers are whole numbers from 1.'
-    m = _EDGE_COUNT_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        count, width = _sibling(q, m.group('count')), _sibling(q, m.group('width'))
-        if count is not None and width is not None:
-            return q.id, (f'{_head(q)} must be a whole number, at most half of '
-                          f'"{count.wording.rstrip("?")}"; 0 without "{width.wording}", at least 1 '
-                          'with it.')
-    m = _CLASS_RE.match(text)
-    if m and _own_question(m.group('key')) is not None:
-        q = _own_question(m.group('key'))
-        names = re.findall(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", m.group('names'))
-        names = [a or b for a, b in names]
-        return q.id, (f'"{q.wording}": write the words of one class of the product: '
-                      + '; '.join(f'"{n}"' for n in names) + '.')
+                          'Enter the same value in both, or leave one empty.')
+        return q.id, (f'"{q.wording.rstrip("?")}" differs from the value in your starting point. '
+                      'Enter that value, or leave it empty.')
     m = _BARREL_RE.search(text)
     if m:
         w = float(m.group('w'))
+        if file:
+            backup, need = _case_at(case, QUESTION_BY_ID['rs_backup_barrel'].key), _digits(w)
+            qid = 'rs_backup_barrel' if _isnum(backup) and backup < w else 'barrel_length'
+            q = QUESTION_BY_ID[qid]
+            return qid, (f'{_plain_name(q)}: {_file_holds(q, _case_at(case, q.key))}, less than '
+                         f'the strip width ({need} m). The file must hold {need} m or more.')
         q = QUESTION_BY_ID['rs_backup_barrel']
         mine = (values or {}).get('rs_backup_barrel')
         qid = 'rs_backup_barrel' if _isnum(mine) and mine < w * 1e3 else 'barrel_length'
-        return qid, (f'The strip ({_si_number(q, w)}) is wider than a roll barrel. '
-                     f'"{QUESTION_BY_ID["barrel_length"].wording}" and "{q.wording}" must be at '
-                     'least the strip width.')
+        return qid, (f'{_plain_name(QUESTION_BY_ID[qid])}: the strip ({_si_number(q, w)}) is wider '
+                     f'than this barrel. Enter {_si_number(q, w)} or more.')
     if 'gauge_time_constant_s is needed' in text or \
             'interlayer_gap_m is required unless' in text:
         q = QUESTION_BY_ID['gauge_response' if 'gauge_time' in text else 'coil_gap']
         what = 'the gauge control' if q.id == 'gauge_response' else 'the coil cooling'
-        return q.id, f'To use {what}, also answer: {q.wording}.'
+        return q.id, _also_answer(what, [q])
+    if 'contact_friction is required for' in text:
+        return 'closure_contact_friction', _also_answer(
+            'your contact friction model', [QUESTION_BY_ID['closure_contact_friction']])
+    m = re.match(r'^\s*width_model\.strip_temperature.*needs one value in \[(?P<lo>[\d.]+), '
+                 r'(?P<hi>[\d.]+)\] K per position', text)
+    if m:
+        q = QUESTION_BY_ID['strip_temperature_scan']
+        f = next(x for x in q.fields if x.name == 'temperature')
+        lo, hi = float(m.group('lo')), float(m.group('hi'))
+        if file:
+            raw = _case_at(case, 'width_model.strip_temperature.temperature_k')
+            return q.id, _file_range_words(f, _entry_name(q, f=f), raw, lo, hi)
+        return q.id, _range_words(f, _entry_name(q, f=f), None, lo, hi)
+    if 'needs mean_flow_stress_pa, or a hardening law' in text:
+        return 'route', (f'{_plain_name(QUESTION_BY_ID["route"])}: a pass has no flow stress. Enter it, '
+                         f'or press "{ESTIMATE_ACTION}" in the route.')
+    if 'needs friction_coefficient or measured_roll_force_n' in text:
+        qid = 'route' if text.startswith('schedule') else 'friction'
+        return qid, (f'{_plain_name(QUESTION_BY_ID[qid])}: the friction is missing. Enter a friction or '
+                     'the measured roll force.')
     if re.match(r'^\s*setup_check needs a product\b', text):
-        return 'product', 'Choose the product: the limits come from it.'
+        return 'product', PRODUCT_REQUIRED_TEXT
     return None
 
 
-def _code_free(text):
-    for a, b in _CODE_WORDS:
-        text = re.sub(a, b, text)
-    return text
+def _missing_sentence(text):
+    """(question id, sentences) for a case file without keys the engine needs, or None."""
+    m = _MISSING_RE.match(text)
+    if m is None:
+        return None
+    names = re.findall(r"'([^']*)'", m.group('names'))
+    qs = [q for q in (_own_question(f'{m.group("where")}.{n}') for n in names) if q is not None]
+    if not qs:
+        return None
+    more = len(names) - 1
+    return qs[0].id, (f'"{qs[0].wording}" is missing' + (f', and {more} more' if more else '')
+                      + '. Add what is missing, or open a file this app saved.')
 
 
-_LEAD_FIELD_RE = re.compile(r'^\s*(?P<list>[a-z_]+(?:\.[a-z_0-9]+)+)\[\d+\]\.(?P<f>[a-z_0-9]+)\b')
-_FALLBACK_TAIL = ' Check the value and its unit, or set it back to "Don\'t know".'
+# what an engine message without words of its own becomes; its own text goes to the log
+USED_TOGETHER_TEXT = 'The tool cannot use these answers together. Check the values you changed last.'
 
 
-def _fallback_sentence(q, text):
-    """Second audit of issue 73: an engine message of the question ``q`` that no shorter form
-    covers. When it starts with the field (a field of a list by its own name), the field is
-    named once: "<field> <the engine's rule>."; the tail says what to do unless the rule does.
-    Otherwise the longer form names the question first."""
-    m = _LEAD_FIELD_RE.match(text)
-    lq = QUESTION_BY_KEY.get(m.group('list')) if m else None
-    f = next((x for x in (lq.fields or ()) if x.name == m.group('f')), None) if lq else None
-    if f is not None and lq is q:
-        name = f'{q.wording.rstrip("?")}: {f.label}'
-        head, text = f'"{name}"', f'"{name}"' + text[m.end():]
+# the same while a case file is opened
+FILE_UNUSED_TEXT = 'the file holds something the tool cannot use. Choose a file this app saved.'
+
+
+def _general_sentence(q, file=False, raw=None):
+    if file:
+        do = 'Correct it in the file'
+        if _isnum(raw) and q.kind in ('number', 'numbers', 'positions', 'nozzles'):
+            return f'{_plain_name(q)}: {_file_holds(q, raw)}, which the tool cannot use. {do}.'
     else:
-        name, head = q.wording.rstrip('?'), _head(q)
-    said = _code_free(engine_message_words(text))
-    if not said.startswith(f'"{name}" '):
-        return (f'The answer to "{q.wording}" is not accepted: {said}.{_FALLBACK_TAIL}')
-    # the engine's own gloss of the key, after the field's name, is not said twice
-    rest = re.sub(r'^ \([^()]*\)(?= must\b)', '', said[len(name) + 2:].rstrip('.'))
-    tail = '' if re.search(r'\b(?:must|enter|leave|supply)\b', rest) else _FALLBACK_TAIL
-    if not rest.startswith(' must '):
-        head = f'"{name}"'                  # "<field> must ..." only; otherwise it stays quoted
-    return f'{head}{rest}.{tail}'
+        do = ('Check it and its unit' if q.unknown == 'preset' else
+              'Check it, or set it to "Don\'t know"')
+    return f'{_plain_name(q)}: the tool cannot use this answer. {do}.'
 
 
 # Issue 93: an arithmetic error of the engine's validation (a division by zero, an overflow)
-ARITHMETIC_TEXT = ('The inputs are not accepted: a value is too small or too large for the tool '
-                   'to compute with. Check the values you changed last.')
+ARITHMETIC_TEXT = ('A value is too small or too large for the tool to compute with. Check the '
+                   'values you changed last.')
 
 
-def _plain_error(message, values=None):
+FILE_ARITHMETIC_TEXT = ('a value in the file is too small or too large for the tool. Correct it in '
+                        'the file.')
+
+
+_FILE_EXPONENT_RE = re.compile(r'(\bfile holds -?[\d.]+)e[-+]?\d+')
+
+
+def _plain_error(message, values=None, case=None, file=False):
     if isinstance(message, ArithmeticError):
-        return {'question': None, 'step': None, 'text': ARITHMETIC_TEXT}
+        return {'question': None, 'step': None,
+                'text': FILE_ARITHMETIC_TEXT if file else ARITHMETIC_TEXT}
+    text = str(message)
+
+    def said(qid, words, **kw):
+        q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
+        return {'question': qid, 'step': q.step if q else None, 'text': words, **kw}
+    if isinstance(message, AnswerError):
+        return said(message.question, _file_words(text) if file else text)
+    got = _missing_sentence(text) or _engine_sentence(text, values, case, file)
+    if got is not None and file:
+        got = got[0], _file_words(got[1])
+    # a very large or small number of a file is said with its exponent, as the file has it
+    if got is not None and CODE_RE.search(_FILE_EXPONENT_RE.sub(r'\1', got[1])) is None:
+        return said(*got)
     qid = question_for_error(message)
     q = QUESTION_BY_ID.get(qid) or RECIPE_QUESTION_BY_ID.get(qid)
-    text = str(message)
-    if isinstance(message, AnswerError):
-        return {'question': qid, 'step': q.step if q else None, 'text': text}
-    short = _check_sentence(q, text, values) if q is not None else None
-    if short:
-        return {'question': qid, 'step': q.step, 'text': short}
-    eng = _engine_sentence(text, values)
-    if eng is not None:
-        q = QUESTION_BY_ID.get(eng[0]) or RECIPE_QUESTION_BY_ID.get(eng[0])
-        return {'question': eng[0], 'step': q.step if q else None, 'text': eng[1]}
-    if q is not None:
-        return {'question': qid, 'step': q.step, 'text': _fallback_sentence(q, text)}
-    return {'question': None, 'step': None,
-            'text': f'The inputs are not accepted: {_code_free(engine_message_words(text))}. '
-                    'Check the values you changed last.'}
+    if q is None:
+        return said(None, FILE_UNUSED_TEXT if file else USED_TOGETHER_TEXT, engine=text)
+    lead = _LEAD_KEY_RE.match(text) if file and case is not None else None
+    raw = _case_at(case, q.key) if lead and _own_question(lead.group('key')) is q else None
+    return said(qid, _general_sentence(q, file, raw), engine=text)
 
 
 # ============================================================================= dependent answers
@@ -6350,6 +6757,9 @@ def _fold_marks(vals, n, same, notices):
 NOZZLE_EDITS = ('cycle', 'set_level', 'set_blocked', 'all_healthy', 'clear')
 
 
+NOZZLE_EDIT_TEXT = 'This nozzle change is not known. Mark the nozzles on the drawing again.'
+
+
 def apply_nozzle_edit(answers, preset, edit):
     """New answers after one nozzle edit from the page (the rule lives here, not in the page).
 
@@ -6361,12 +6771,13 @@ def apply_nozzle_edit(answers, preset, edit):
     ``nozzle_levels`` (blocked numbers and, for the same header, the coverage numbers are views
     of it). "Don't know" stays "Don't know" until a nozzle is marked."""
     if not isinstance(edit, dict) or edit.get('op') not in NOZZLE_EDITS:
-        raise AnswerError('Unknown nozzle change.', 'nozzle_levels')
+        raise AnswerError(NOZZLE_EDIT_TEXT,
+                          'nozzle_levels')
     case = case_from_answers(answers, preset)
     n = len(nozzle_layout(case))
     if not n:
-        raise AnswerError('This starting point has no spray header model, so nozzles cannot be '
-                          'marked here.', 'nozzle_levels')
+        raise AnswerError('This starting point has no spray header to mark. Choose the typical foil '
+                          'mill or sheet mill.', 'nozzle_levels')
     cur = case['width_model']['nozzle_levels']
     cur = list(cur) if cur is not None else None
     op = edit['op']
@@ -6378,22 +6789,23 @@ def apply_nozzle_edit(answers, preset, edit):
         i = edit.get('index')
         if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < n:
             raise AnswerError(f'There is no nozzle {i if not isinstance(i, int) else i + 1} on '
-                              f'this header (it has {n}).', 'nozzle_levels')
+                              f'this header. Choose 1 to {n}.', 'nozzle_levels')
         new = cur or [1.0] * n
         if op == 'cycle':
             new[i] = WEAK_NOZZLE_LEVEL if new[i] >= 1 else 0.0 if new[i] > 0 else 1.0
         else:
             x = edit.get('level')
             if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1:
-                raise AnswerError('A nozzle flow level is a number from 0 (blocked) to 1 (full '
-                                  'flow).', 'nozzle_levels')
+                raise AnswerError('This nozzle flow level is outside the range. Enter 0 (blocked) '
+                                  'to 1 (full flow).', 'nozzle_levels')
             new[i] = float(x)
     else:
         nums = edit.get('numbers')
         nums = [] if nums is None else nums
         idx = _nozzle_numbers(nums, n)
         if idx is None:
-            raise AnswerError(f'Blocked nozzles are whole nozzle numbers from 1 to {n}.',
+            raise AnswerError('These are not all nozzle numbers of this header. Enter whole '
+                              f'numbers from 1 to {n}.',
                               'blocked_nozzles')
         if not idx and cur is None:
             new = None
@@ -7759,27 +8171,27 @@ MILL_STAGES = {
             'Roll gap and stand vibration: the force in the roll gap and how the stand answers '
             'it.'),
     'width': (('sprays', 'work_rolls', 'strip'),
-              'Roll temperature and flatness: how the sprays cool the rolls, and how flat the '
+              'Roll temperature and strip flatness: how the sprays cool the rolls, and how flat the '
               'strip comes out.'),
     'scores': ((MILL_PLACE_OFF,),
-               'Scoring: what you saw is compared with what each cause would show.'),
+               'Scoring the twenty causes: what you saw is compared with what each cause would show.'),
     'report': ((MILL_PLACE_OFF,),
                'Writing the report: the result is put into words and saved.'),
     'recipe': (_PASS_PLACES,
-               'Proposing the passes: the thicknesses between them are searched for the '
+               'The passes the tool proposes: the thicknesses between them are searched for the '
                'fewest passes within the limits.'),
     'pass': (_PASS_PLACES,
              'The pass under study: its force, roll bending, temperature and flatness.'),
     'passes': (_PASS_PLACES,
                'The other passes of the route: the same for each, on its own.'),
     'limits': (('gauge', 'strip', 'stand', 'drive'),
-               'Against the limits: each pass is compared with what the product and the mill '
+               'Each pass against its limits: it is compared with what the product and the mill '
                'allow.'),
     'settings': (('gap', 'unwind', 'rewind', 'work_rolls'),
-                 'One setting at a time is moved a little, such as speed or tension, and the '
-                 'pass worked out again.'),
+                 'What moves it: one setting at a time, such as speed, is moved a little and '
+                 'the pass redone.'),
     'windows': (('gap', 'unwind', 'rewind', 'work_rolls'),
-                'Checking how far each setting may move: the pass is worked out once more '
+                'How far each setting can go: the pass is worked out once more '
                 'there.'),
     'coil': (('unwind', 'rewind', 'drive'),
              'Along the coil: threading, speeding up, steady running and slowing down, as the '
@@ -15374,11 +15786,9 @@ SETUP_WORDS = {
     'run_label': 'Check the set-up',
 }
 SETUP_STAGES = ('Checking the inputs', 'The pass under study',
-                'Every other pass of the route, each as its own case',
-                'Each pass against the limits of the product and the mill')
+                'The other passes of the route', 'Each pass against its limits')
 SENSITIVITY_STAGES = SETUP_STAGES + (
-    'The pass re-solved with each setting moved, two steps each way',
-    'Each window checked by one more re-solved state')
+    'What moves it, one setting at a time', 'How far each setting can go')
 # what the engine calls them (``run_stage.reached``), in the same order; the page shows the names
 SETUP_STAGE_IDS = ('inputs', 'pass', 'passes', 'limits')
 SENSITIVITY_STAGE_IDS = SETUP_STAGE_IDS + ('settings', 'windows')
@@ -19192,14 +19602,13 @@ def wait_estimate(seconds=None, basis=None):
         base, added = seconds
         if _isnum(base) and base > 0:
             return {'full_s': float(base) + float(added), 'basis': 'recipe',
-                    'text': f'About {_seconds(base + added)}: the last set-up check of this kind '
+                    'text': f'About {_seconds(base + added)}: the last run of this kind '
                             f'took {_seconds(base)}, and proposing the passes adds about '
-                            f'{_seconds(added)} (measured once on the worked example).',
+                            f'{_seconds(added)}.',
                     'late': 'Taking longer than estimated.'}
         return {'full_s': None, 'basis': 'recipe',
-                'text': f'Proposing the passes adds about {_seconds(added)} to a set-up check '
-                        '(measured once on the worked example); no set-up check of this kind '
-                        'has run here yet.', 'late': None}
+                'text': f'First run of this kind: no estimate yet. Proposing the passes adds '
+                        f'about {_seconds(added)}.', 'late': None}
     return {'full_s': None, 'basis': None, 'text': 'First run of this kind: no estimate yet.',
             'late': None}
 
@@ -19520,6 +19929,20 @@ def setup_screen_headline(final, rv, head):
               f'{final["short"]}: {c["words"]}.']
     short = next(t for t in cands if word_count(t) <= SCREEN_HEADLINE_WORDS)
     return {'short': short, 'conditions': (rv or {}).get('condition') or ''}
+
+
+def run_result_words(view):
+    """The result of a set-up check in the few words "Previous runs" has room for: "Closest
+    limit on F2: thickness, outside". '' when the view could not be made."""
+    final = next((p for p in (view or {}).get('passes') or [] if p.get('is_last')), None)
+    if final is None:
+        return ''
+    if not final.get('closest'):
+        return (f'{final["short"]} not checked' if final.get('not_checked') else
+                f'{final["short"]}: no limit to compare with')
+    # a pass named by its gauges ("35 → 18 µm") is said in words here: the line has no chart
+    return (f'Closest limit on {final["short"].replace(" → ", " to ")}: '
+            f'{_row_short_name(final["closest"]["name"])}, {final["closest"]["words"]}')
 
 
 MARKS_LINE = ('Each mark compares that pass with its closest limit; it does not say how likely a '

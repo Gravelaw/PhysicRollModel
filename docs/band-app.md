@@ -559,15 +559,20 @@ questions (31 before).
 - Under "More details": every other mill input the engine takes (stand masses and stiffnesses,
   spans, bearings and gears, rolling oil, gauge control, drive, coil, grinder, model settings).
 
-If an answer is not accepted, the question is marked in red with one short sentence that names
-the field once, for example "Exit gauge of the pass where the bands show must be below the entry
-gauge (50 µm)." or "Entry tension (stress) must not be negative." (a limit is given in the field's
-own unit), and pressing Run takes you there. A range is said the same way, in the field's own unit:
-"Oil flow of one spray nozzle must be more than 0 and at most 6000 l/min." A value that another
-answer makes necessary is named by its question: with the gauge control described and no thickness
+If an answer is not accepted, the question is marked in red with at most
+two short sentences: what is wrong, then what to do. For example "Exit gauge of the pass where the
+bands show: 80 µm is not below the entry gauge (50 µm). Check both." or "Oil flow of one spray
+nozzle: -1 l/min is too low. Enter more than 0 and at most 6000 l/min." The value and the limit
+are in the field's own unit, and pressing Run takes you there. When the app has no words of its
+own for a reason, it says "the tool cannot use this answer" and writes the engine's own words to
+its log (the installed app) or to the window it was started from. A case file that cannot be used
+is refused after the words "Not opened:". A case file holds SI values, so the refusal gives the
+file's own number and unit and says what the file must hold: "Highest roll surface speed: the
+file holds -1 m/s, which is too low. The file must hold more than 0 m/s, or leave the value
+out." Where the form asks a
+diameter and the file holds the radius, the refusal says so. A value that another answer makes necessary is named by its question: with the gauge control described and no thickness
 gauge, an empty response time gives "To use the gauge control, also answer: Response time of the
-gauge signal used by the control. Or describe the thickness gauge under "A thickness gauge": the
-control then uses its response time."
+gauge signal used by the control. Or describe the thickness gauge under "A thickness gauge"."
 
 **What the drawings show.** Every drawing and every statement about the case on the input pages
 (the strip and band drawing with its ruler, the band list, the spray header with its nozzle
@@ -835,7 +840,8 @@ finished run of the same way in, the same step, the same depth and, on the set-u
 without "Along the coil"); "First run of this kind: no estimate yet." when there is none; for
 the second step of a set-up check with no earlier one, the range its offer formed from the time
 the table took. A bar fills with the time gone against that figure; it never fills before the run
-ends: past the estimate it holds short of full and the line adds "Taking longer than last time."
+ends: past the estimate it holds short of full and the line adds "Taking longer than last time. Keep
+waiting, or go back to the answers."
 The engine does not report which part it is in, so the page shows no list of steps. What a quick
 run leaves out of this case is one line, "A quick run leaves out 5 parts of this case: what they
 are" on the battery-foil example with the mill's data sheet (the server works the list out when
@@ -1150,12 +1156,15 @@ in.". The heading's
    with its drawings, in black and white with patterns and words instead of colour. A run made by
    an earlier version has a report without this page: the button then prints the whole page.
 
-**Previous runs** (top right) lists every run with its time in your computer's local time ("today
-08:05", "yesterday 17:40", "28 Nov 09:12"), product, gauge, best-fitting causes and trust level;
-updates and what-ifs are listed under the run they came from, each said as what it is ("The same
-inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
-name you left as the example's, with one or two numbers changed, shows them after its name
-("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
+**Previous runs** (top right) lists every run by its name, with one short line: what was run, its
+time in your computer's local time ("today 08:05", "yesterday 17:40", "28 Nov 09:12") and its
+result, for example "Cause of bands · today 08:05 · fits best: Blocked or weak coolant nozzle" or
+"Set-up check · today 21:29 · closest limit on F2: thickness, outside". Hold the pointer on a run
+to see its product, gauge and trust level. A set-up check of an earlier version reads "done".
+Updates and what-ifs are listed under the run they came from, each said as what it is ("The same
+inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose name you left
+as the example's, with one or two numbers changed, shows them after its name ("Worked example:
+battery foil (exit speed 700 m/min)"); the stored case keeps its name.
 "Previous runs" opens over the page as a dialog (on a phone it fills the screen): the first run
 in it takes the keyboard focus, Tab and Shift-Tab stay inside it, and Escape or "Close" closes it
 and puts the focus back on the "Previous runs" button.
@@ -2381,10 +2390,12 @@ inside what the tool is built to; 6 to below 8 µm single sheet and 4.0 to below
 doubled are accepted with a mark under the field ("covered with a mark, not built to", with the
 floors' sentence; a 6 to 8 µm single sheet adds that the tool does not propose passes to it, since
 its roll gap reaches a strip of 8 µm today); below 6 µm single sheet or 4.0 µm doubled the value is
-refused with the floors' sentence ("No single-sheet aluminium foil below 6 µm is reported, as
-product or as trial; ... such gauges are rolled doubled"). Below 8 µm, when the kind of last pass
-is neither answered nor given by the catalogue, the field asks: "Answer whether the thinnest pass
-is rolled doubled first". The app refused every gauge of 8 µm and below before.
+refused ("The product gauge 5.5 µm is too low. Enter 6 µm or more (single sheet), or answer that
+the last pass is rolled doubled."). The reason: no single-sheet aluminium foil below 6 µm is
+reported, as product or as trial; such gauges are rolled doubled, and foil below 4 µm is not
+reported as a product of a foil mill. Below 8 µm, when the kind of last pass is neither answered
+nor given by the catalogue, the field asks you to first answer "Is the thinnest pass rolled
+doubled (two sheets in one roll gap)?". The app refused every gauge of 8 µm and below before.
 
 **On the set-up result**, the row "Roll-gap model inside its range" of a pass carries, where it
 changes what a reader concludes (a strip below 12 µm, a gauge covered with a mark, a roll gap from

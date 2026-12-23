@@ -122,7 +122,7 @@ class AnswersCaseTest(unittest.TestCase):
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers({'values': {'barrel_length': 1700.0}},
                                   preset('example_bearing_order'))
-        self.assertIn('Start from the typical foil mill', str(cm.exception))
+        self.assertIn('Choose the typical foil mill', str(cm.exception))
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers({'values': {'agc_gain': 5.0}}, p)
         err = bpl.plain_error(cm.exception)

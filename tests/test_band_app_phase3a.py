@@ -186,7 +186,7 @@ class AnswersTest(unittest.TestCase):
              'coolant_temperature_k': None}]
         with self.assertRaises(ValueError) as cm:
             bpl.case_from_answers(a, p)
-        self.assertIn('row by row', str(cm.exception))
+        self.assertIn('More than one spray row cannot be used with', str(cm.exception))
 
 
 class StatusAndDrawingTest(unittest.TestCase):

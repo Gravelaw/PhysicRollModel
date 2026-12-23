@@ -55,7 +55,7 @@
   function openSheetGet(btn) {
     var gs = sheetGroups();
     var h = '<h2 id="sg-t">Get a data sheet</h2>' + forLine() +
-      '<p class="small soft">It lists every value the app asks for these choices, with what it means, its unit and what the tool uses if it is left empty. Change the choices in the form first if they are not the ones you will collect for.</p>' +
+      '<p class="small soft">It lists every value the app asks for these choices, with its meaning, unit and default. For other choices, change the form first.</p>' +
       '<fieldset class="sg-forms"><legend>Form</legend>' + SHEET_FORMS.map(function (f, i) {
         return '<label class="chk"><input type="radio" name="sg-form" value="' + f[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(f[1]) + ' <span class="small soft">' + esc(f[2]) + '</span></label>';
       }).join('') + '</fieldset>' +
@@ -99,8 +99,8 @@
       return r.json().then(function (d) {
         if (timer) { clearTimeout(timer); }
         if (r.status === 403 && d && d.error && d.error.code === 'token') { return tokenRefused(); }
-        return {text: (d.error || {}).text || 'The data sheet could not be made.'};
-      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made.'}; });
+        return {text: (d.error || {}).text || 'The data sheet could not be made. Try again.'};
+      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made. Try again.'}; });
     }, function () { if (timer) { clearTimeout(timer); } connLost(); return {text: NO_ANSWER_TEXT}; });
   }
   function pickSheetFile() { var f = document.getElementById('sheetfile'); if (f) { f.click(); } }
@@ -115,7 +115,7 @@
       var req = ++S.openReq, rev = S.rev;
       api('POST', '/api/sheet/read', b).then(function (r) {
         if (req !== S.openReq) { return; }                 // a later file was chosen
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read. Choose the file again.'); return; }
         if (rev !== S.rev) { alertBox('The answers changed while the data sheet was being read. Choose the file again.'); return; }
         sheetReview(r.data);
       }).catch(pageFailed);
@@ -148,7 +148,7 @@
     var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
       '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
       (rv.note ? '<p class="small soft sd-note" role="note">' + esc(rv.note) + '</p>' : '') +
-      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
+      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read for the current one; switch first if you want the other.</p>' : '') +
       '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
       (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +
       (rv.case_name ? '<p class="small">Name of this case: <strong>' + esc(rv.case_name) + '</strong></p>' : '') +

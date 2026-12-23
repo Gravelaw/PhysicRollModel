@@ -110,9 +110,9 @@ class BlocksTest(unittest.TestCase):
     def test_refusals_point_to_the_rows(self):
         for row, word in ((dict(OWNER_ROW, block_spacings_m=[26.0]), 'one spacing for each block'),
                           (dict(OWNER_ROW, block_counts=[0, 22]), 'whole number'),
-                          (dict(OWNER_ROW, block_widths_m=[40.0]), 'one pattern width'),
+                          (dict(OWNER_ROW, block_widths_m=[40.0]), 'one width for each block'),
                           (dict(OWNER_ROW, block_counts=None, block_spacings_m=None,
-                                block_widths_m=[40.0]), 'needs the blocks')):
+                                block_widths_m=[40.0]), 'without blocks')):
             with self.subTest(row=row):
                 with self.assertRaises(ValueError) as cm:
                     build([row])

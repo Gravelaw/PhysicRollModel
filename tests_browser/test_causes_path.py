@@ -238,7 +238,8 @@ class CausesPath(BrowserCase):
                 page.wait_for_selector('#f-in-oil_flow_per_nozzle')
                 page.fill('#f-in-oil_flow_per_nozzle', '-1')
                 page.locator('#f-in-oil_flow_per_nozzle').blur()
-                want = 'Oil flow of one spray nozzle must be more than 0 and at most 6000 l/min.'
+                want = ('Oil flow of one spray nozzle: -1 l/min is too low. Enter more than 0 and '
+                        'at most 6000 l/min.')
                 self.expect_js(page, "() => { const e = document.querySelector('" + q + " .err');"
                                " return !!e && e.textContent.indexOf(" + json.dumps(want)
                                + ") >= 0; }", 20_000, 'the range in l/min under the question')
@@ -277,7 +278,7 @@ class CausesPath(BrowserCase):
                 page.wait_for_selector(inp)
                 page.fill(inp, '0')
                 page.locator(inp).blur()
-                want = 'Distance between nozzles must be at least 5 mm.'
+                want = 'Distance between nozzles: 0 mm is too low. Enter 5 mm or more.'
                 self.expect_js(page, "() => { const e = document.querySelector('" + q + " .err');"
                                " return !!e && e.textContent.indexOf(" + json.dumps(want)
                                + ") >= 0; }", 20_000, 'the plain message under the spacing')

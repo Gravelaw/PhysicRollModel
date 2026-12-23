@@ -149,34 +149,40 @@ RUN_FILES = {'answers.json': 'application/json', 'case.json': 'application/json'
              'result.json': 'application/json', 'report.html': 'text/html'}
 STATUSES = ('queued', 'running', 'done', 'failed', 'cancelled', 'interrupted')
 SCENARIOS_DIR = Path(__file__).resolve().parent.parent / 'scenarios'
-RUN_UNREADABLE_TEXT = ('The earlier run this one was built on can no longer be read (its '
-                       'folder is missing or damaged). Choose another starting point.')
-INTERNAL_ERROR_TEXT = ('The screening stopped with an internal error. Your answers are kept; '
-                       'try the quick profile, or check the values you changed last. The '
-                       'details are in the window where the app was started.')
-SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be built. The '
-                      'engine result and the full engineering report are saved: open the report '
-                      'or download the result below. The details are in the window where the '
-                      'app was started.')
+ENGINE_LOG_MAX = 500                     # engine texts of refusals written per start of the app
+# a refusal while a case file is opened says so before what is wrong in it
+FILE_REFUSED = 'Not opened: '
+RUN_UNREADABLE_TEXT = ('The earlier run this one was built on can no longer be read. Choose '
+                       'another starting point.')
+INTERNAL_ERROR_TEXT = ('The run stopped with an internal error; your answers are kept. Try the '
+                       'quick run, or check the values you changed last. The details are in '
+                       'the window where the app was started.')
+SUMMARY_ERROR_TEXT = ('The screening ran, but the visual summary could not be built. Open the report or '
+                      'download the result below. The details are in the window where the app '
+                      'was started.')
 # SPEC28 7.9 (FS-I10): the installed program has no window it was started from; its texts end
 # with the log instead (error_text). The two constants above stay developer mode's texts
 DEVELOPER_DETAILS_TEXT = 'The details are in the window where the app was started.'
 DESKTOP_DETAILS_TEXT = 'The details are in the app\'s log: use "Open the log folder".'
 SENSITIVITY_CHANGE = 'what moves it, and how far each setting can go'
-TOKEN_TEXT = 'Request refused: missing or wrong session token. Reload the page.'
-DELETE_BUSY_TEXT = ('This run is still waiting or running. It can be deleted once it has '
-                    'finished; a waiting run can be cancelled first.')
-DELETE_IN_USE_TEXT = ('The folder of this run could not be removed: a file in it is in use. '
-                      'Close the file and try again.')
-REQUEST_ID_TEXT = 'The run could not be started: the request was not in the expected form.'
-LIMIT_TEXT = 'The list limit must be a whole number from 1 to 1000.'
+NO_RUN_TEXT = 'This run is no longer in the list. Choose another run.'
+TOKEN_TEXT = 'The app was started again since this page was opened. Reload the page.'
+DELETE_BUSY_TEXT = ('This run is still waiting or running. Delete it once it has finished, or '
+                    'cancel it first if it is waiting.')
+DELETE_IN_USE_TEXT = ('This run could not be deleted: a file in its folder is open. Close the '
+                      'file and try again.')
+REQUEST_ID_TEXT = 'The run could not be started. Reload the page and try again.'
+# a request the app cannot read (its own page never sends one)
+REQUEST_TEXT = 'The app could not read this request. Reload the page and try again.'
+ADDRESS_TEXT = 'The app answers only its own page. Open the address the app shows.'
+LIMIT_TEXT = 'The number of runs to list is out of range. Enter a whole number from 1 to 1000.'
 DESKTOP_META_KEYS = ('version', 'build', 'data_folder_name', 'window')
 # SPEC28 7.8: the folders the page may ask the installed program to open, by a fixed word
 OPEN_FOLDERS = ('runs', 'logs')
 OPEN_FOLDER_FORM_TEXT = 'Name the folder to open: "runs" or "logs".'
 OPEN_FOLDER_FAILED_TEXT = 'The folder could not be opened. It is here: {folder}'
 STAGES = ('Checking the inputs', 'Roll gap and stand vibration (chatter)',
-          'Roll temperature across the width and strip flatness', 'Scoring the twenty causes',
+          'Roll temperature and strip flatness', 'Scoring the twenty causes',
           'Writing the report')
 STAGE_IDS = ('inputs', 'gap', 'width', 'scores', 'report')     # what ``run_stage`` calls them
 # SPEC28 5.1: a script error of the page. Only these keys, each of this type and length; the
@@ -191,7 +197,7 @@ CLIENT_ERRORS_MAX = 200                   # analyst choice: written per start of
 CLIENT_ERROR_TOO_LARGE_TEXT = 'A page error report is at most 4 KiB.'
 CLIENT_ERROR_FORM_TEXT = 'The page error report was not in the expected form.'
 # SPEC28 package 7b: the data sheet
-SHEET_FORM_TEXT = 'Choose the form of the data sheet: an Excel workbook, a JSON file or a page.'
+SHEET_FORM_TEXT = 'Choose the form of the data sheet: Excel, JSON file or printable page.'
 SHEET_FILE_TEXT = ('The file could not be read. Choose the Excel workbook or the JSON file you '
                    'got with "Get a data sheet".')
 SHEET_GROUPS_MAX = 40
@@ -200,8 +206,8 @@ VIEW_TEXT = ('Choose how the set-up result is shown: pass by pass, the whole rou
 VIEW_NOT_SETUP_TEXT = 'Only a set-up check has these views.'
 # SPEC28 package 9 (T8): two runs of the cause-finding path compared (band_plain.compare_summaries)
 COMPARE_FORM_TEXT = 'Choose two different runs to compare.'
-COMPARE_KIND_TEXT = ('Only two finished runs of the cause-finding path can be compared, and only '
-                     'when this version of the app can read their results.')
+COMPARE_KIND_TEXT = ('These two runs cannot be compared. Choose two finished runs of "Find the '
+                     'cause of a defect" from this version of the app.')
 
 
 class ClientErrorLimit:
@@ -349,11 +355,13 @@ def load_worked_examples(directory=SCENARIOS_DIR):
 class RequestError(Exception):
     """An error with an HTTP status and a plain message for the page."""
 
-    def __init__(self, status, text, question=None, step=None, extra=None, code=None):
+    def __init__(self, status, text, question=None, step=None, extra=None, code=None,
+                 engine=None):
         super().__init__(text)
         self.status, self.text, self.question, self.step = status, text, question, step
         self.extra = extra or {}
         self.code = code                # SPEC28 4.2: 'token' for a refused session token
+        self.engine = engine            # the engine's own words behind the general sentence
 
     def body(self):
         error = {'text': self.text, 'question': self.question, 'step': self.step}
@@ -374,6 +382,7 @@ class RunStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
         self.runs = {}
+        self.engine_logged = set()       # engine texts already written to the log
         self.stage_of = {}               # run id -> index of the stage the engine is in
         self.skipped = 0
         # SPEC28 4.3: the last start request ids with the run each started; one start at a time
@@ -391,10 +400,10 @@ class RunStore:
     # ------------------------------------------------------------------ disk
     def _folder(self, run_id):
         if not isinstance(run_id, str) or RUN_ID.fullmatch(run_id) is None:
-            raise RequestError(404, 'There is no run with this id.')
+            raise RequestError(404, NO_RUN_TEXT)
         folder = self.root / run_id
         if folder.parent != self.root:
-            raise RequestError(404, 'There is no run with this id.')
+            raise RequestError(404, NO_RUN_TEXT)
         return folder
 
     def _load(self):
@@ -427,8 +436,8 @@ class RunStore:
                     meta['recipe'] = False
             if meta.get('status') in ('queued', 'running'):
                 meta['status'] = 'interrupted'
-                meta['error'] = {'text': 'This run was interrupted: the app was closed before '
-                                         'it finished. Start it again.', 'question': None,
+                meta['error'] = {'text': 'The app was closed before this run finished. '
+                                         'Start it again.', 'question': None,
                                  'step': None}
                 try:
                     _save_complete(item / 'meta.json', _dump(meta))
@@ -441,6 +450,19 @@ class RunStore:
             traceback.print_exc(file=sys.stderr)
         if self.logger is not None:     # a program without a console has no stderr to print to
             self.logger.exception('band app: internal error')
+
+    def log_engine(self, exc):
+        """The engine's own words behind a refusal that says them in a general sentence only
+        (issue 88, family 11), each once per start of the app."""
+        text = getattr(exc, 'engine', None)
+        if not text or text in self.engine_logged or len(self.engine_logged) >= ENGINE_LOG_MAX:
+            return
+        self.engine_logged.add(text)
+        line = f'band app: refused answer, in the words of the engine: {text}'
+        if self.logger is not None:
+            self.logger.info('%s', line)
+        elif not self.quiet:
+            print(line, file=sys.stderr)
 
     def _write(self, run_id, name, content):
         # On Windows a file being read at that moment (or held by a virus scanner) can make the
@@ -492,12 +514,12 @@ class RunStore:
             try:
                 return bpl.file_preset(case)
             except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
-                err = bpl.plain_error(exc)
-                raise RequestError(400, 'The case file is not accepted: ' + err['text'],
-                                   err['question'], err['step'])
+                err = bpl.plain_error(exc, case=case, file=True)
+                raise RequestError(400, FILE_REFUSED + err['text'], err['question'],
+                                   err['step'], engine=err.get('engine'))
         if pid not in self.presets:
-            raise RequestError(400, 'Choose a starting point (a typical mill, a worked example '
-                                    'or a case file).', 'preset', 'mill')
+            raise RequestError(400, 'Choose a starting point: a typical mill, a worked example '
+                                    'or a case file.', 'preset', 'mill')
         return self.presets[pid]
 
     @staticmethod
@@ -523,8 +545,9 @@ class RunStore:
                 new = bpl.apply_nozzle_edit(fixed, preset, edit)
             except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
                 way = (answers if isinstance(answers, dict) else {}).get('way_in')
-                err = bpl.plain_error(exc, way)
-                raise RequestError(400, err['text'], err['question'], err['step'])
+                err = bpl.plain_error(exc, way, _form_values(fixed, preset))
+                raise RequestError(400, err['text'], err['question'], err['step'],
+                                   engine=err.get('engine'))
         case, notices, patch = cls.build_case(new, preset)
         model, key = _drawing(case, preset)
         return {'ok': True, 'case': case, 'origins': bpl.value_origins(case), 'model': model,
@@ -538,8 +561,8 @@ class RunStore:
         fixed, notices, patch = cls.reconcile(answers, preset)
         if for_run and any(n['kind'] == 'reset' for n in notices):
             first = next(n for n in notices if n['kind'] == 'reset')
-            raise RequestError(409, first['text'] + ' Check the redrawn spray header, then '
-                                    'run again.', first['question'],
+            raise RequestError(409, first['text'] + ' Check the spray header, then run '
+                                    'again.', first['question'],
                                bpl.QUESTION_BY_ID[first['question']].step,
                                extra={'reconciled': notices, 'answers_patch': patch})
         which = bpl.HIDDEN_ALL if for_run else (bpl.HIDDEN_SEE, bpl.HIDDEN_PRODUCT)
@@ -552,7 +575,8 @@ class RunStore:
                                   if isinstance(answers, dict) else None,
                                   _form_values(fixed, preset))
             raise RequestError(400, err['text'], err['question'], err['step'],
-                               extra={'reconciled': notices, 'answers_patch': patch})
+                               extra={'reconciled': notices, 'answers_patch': patch},
+                               engine=err.get('engine'))
 
     # ------------------------------------------------------------------ runs
     def submit(self, case, answers, preset, profile, base_run_id=None, changes=None,
@@ -616,7 +640,7 @@ class RunStore:
         with self.lock:
             meta = self.runs.get(run_id)
             if meta is None:
-                raise RequestError(404, 'There is no run with this id.')
+                raise RequestError(404, NO_RUN_TEXT)
             if meta['status'] != 'queued':
                 raise RequestError(409, 'Only a run that is still waiting can be cancelled.')
             meta['status'] = 'cancelled'
@@ -645,14 +669,14 @@ class RunStore:
         with self.lock:
             meta = self.runs.get(run_id)
             if meta is None:
-                raise RequestError(404, 'There is no run with this id.')
+                raise RequestError(404, NO_RUN_TEXT)
             return self._view(meta, time.monotonic())
 
     def read_json(self, run_id, name):
         try:
             return json.loads((self._folder(run_id) / name).read_text(encoding='utf-8'))
         except (OSError, ValueError):
-            raise RequestError(404, 'This file is not available for this run.')
+            raise RequestError(404, 'This run has no such file.')
 
     def _newest(self):
         """The records themselves, newest first (call with the lock held; never changed)."""
@@ -715,7 +739,7 @@ class RunStore:
         with self.lock:
             meta = self.runs.get(run_id)
             if meta is None:
-                raise RequestError(404, 'There is no run with this id.')
+                raise RequestError(404, NO_RUN_TEXT)
             if meta.get('way_in') != 'setup':
                 raise RequestError(409, VIEW_NOT_SETUP_TEXT)
             meta['view_pref'] = setup_view
@@ -752,7 +776,7 @@ class RunStore:
         with self.lock:
             meta = self.runs.get(run_id)
             if meta is None:
-                raise RequestError(404, 'There is no run with this id.')
+                raise RequestError(404, NO_RUN_TEXT)
             if meta.get('status') in ('queued', 'running'):
                 raise RequestError(409, DELETE_BUSY_TEXT)
             trash = self.root / f'{TRASH_PREFIX}{run_id}-{uuid4().hex[:8]}'
@@ -908,9 +932,8 @@ class RunStore:
             engine_s = time.monotonic() - t_engine
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             self.log_exception()
-            err = bpl.plain_error(exc, 'setup' if setup else None)
-            self._fail(run_id, {'text': 'The screening could not be run on these inputs. '
-                                        + err['text'], 'question': err['question'],
+            err = bpl.plain_error(exc, 'setup' if setup else None, case=case)
+            self._fail(run_id, {'text': err['text'], 'question': err['question'],
                                 'step': err['step']})
             return
         self._reached(run_id, 'report')
@@ -963,7 +986,9 @@ class RunStore:
             meta['summary_error'] = summary_error
             meta['report_available'] = report_ok
             if summary is not None and setup:
-                meta['headline'] = summary['headline']['text']
+                # issue 88 (family 11): the few words "Previous runs" shows as its result
+                meta['headline'] = (bpl.run_result_words(summary['setup_view'])
+                                    or summary['headline']['text'])
             elif summary is not None and summary.get('fault_kind'):
                 # issue 95 (rank 2): the one cause that fits best, if any
                 best = summary['fault_view']['best_id']
@@ -1284,6 +1309,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             self._send(status, json.dumps(obj, allow_nan=False), 'application/json')
 
         def _error(self, exc):
+            store.log_engine(exc)
             self._json(exc.status, exc.body())
 
         def _read_body(self):
@@ -1295,7 +1321,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             (the socket timeout bounds the wait)."""
             if self.headers.get('Transfer-Encoding'):
                 self.close_connection = True
-                return None, RequestError(411, 'Send the request with a length.')
+                return None, RequestError(411, REQUEST_TEXT)
             text = self.headers.get('Content-Length')
             if text is None:
                 return b'', None                      # no body (a GET-like POST)
@@ -1303,13 +1329,12 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 length = int(text)
             except ValueError:
                 self.close_connection = True
-                return None, RequestError(411, 'Send the request with a length.')
+                return None, RequestError(411, REQUEST_TEXT)
             if length < 0:
                 self.close_connection = True
-                return None, RequestError(411, 'Send the request with a length.')
-            too_large = RequestError(413, 'The request is too large (more than 1 MiB). A case '
-                                          'file is normally far smaller: check that you chose '
-                                          'a band case file.')
+                return None, RequestError(411, REQUEST_TEXT)
+            too_large = RequestError(413, 'This file is larger than 1 MB, too large for a case file. '
+                                          'Choose a case file this app saved.')
             if length > MAX_BODY_BYTES:
                 self.close_connection = True
                 if length <= DRAIN_LIMIT_BYTES:
@@ -1327,22 +1352,22 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 raw = self.rfile.read(length)
             except OSError:
                 self.close_connection = True
-                return None, RequestError(400, 'The request arrived incomplete. Try again.')
+                return None, RequestError(400, REQUEST_TEXT)
             if len(raw) < length:
                 self.close_connection = True
-                return None, RequestError(400, 'The request arrived incomplete. Try again.')
+                return None, RequestError(400, REQUEST_TEXT)
             return raw, None
 
         def _body(self, raw):
             ctype = self.headers.get('Content-Type', '').split(';', 1)[0].strip().lower()
             if ctype != 'application/json':
-                raise RequestError(415, 'The app only accepts JSON.')
+                raise RequestError(415, REQUEST_TEXT)
             try:
                 data = json.loads(raw.decode('utf-8'))
             except (UnicodeDecodeError, ValueError):
-                raise RequestError(400, 'The request is not valid JSON.')
+                raise RequestError(400, REQUEST_TEXT)
             if not isinstance(data, dict):
-                raise RequestError(400, 'The request must be a JSON object.')
+                raise RequestError(400, REQUEST_TEXT)
             return data
 
         def _route(self):
@@ -1352,7 +1377,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
         # -------------------------------------------------------------- GET
         def do_GET(self):
             if not self._authority_ok():
-                self._json(403, {'error': {'text': 'Request refused: wrong host or origin.'}})
+                self._json(403, {'error': {'text': ADDRESS_TEXT}})
                 return
             parts = self._route()
             try:
@@ -1397,8 +1422,8 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                     try:
                         data = (folder / parts[3]).read_bytes()
                     except OSError:
-                        raise RequestError(404, 'This file is not available for this run '
-                                                '(it may still be running).')
+                        raise RequestError(404, 'This run has no such file yet. Wait for it to '
+                                                'finish.')
                     ctype = RUN_FILES[parts[3]]
                     if ctype == 'text/html':
                         self._send(200, data, 'text/html; charset=utf-8', csp=REPORT_CSP)
@@ -1440,7 +1465,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
         def do_POST(self):
             raw, early = self._read_body()            # first, so no refusal races the client
             if not self._authority_ok():
-                self._json(403, {'error': {'text': 'Request refused: wrong host or origin.'}})
+                self._json(403, {'error': {'text': ADDRESS_TEXT}})
                 return
             parts = self._route()
             try:
@@ -1461,7 +1486,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 elif parts == ['api', 'case', 'edit']:
                     edit = body.get('edit')
                     if not isinstance(edit, dict):
-                        raise RequestError(400, 'Unknown nozzle change.', 'nozzle_levels',
+                        raise RequestError(400, bpl.NOZZLE_EDIT_TEXT, 'nozzle_levels',
                                            'mill')
                     self._json(200, store.check(body.get('answers'), store.preset(body), edit))
                 elif parts == ['api', 'case', 'open']:
@@ -1541,7 +1566,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             if answers is None:
                 answers = {}
             if not isinstance(answers, dict) or not isinstance(answers.get('values', {}), dict):
-                raise RequestError(400, 'answers must be a JSON object.')
+                raise RequestError(400, REQUEST_TEXT)
             return answers, way_in_of(answers)
 
         def _sheet_make(self, body):
@@ -1609,14 +1634,15 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
                 v = body.get(k)
                 if v is not None:
                     if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
-                        raise RequestError(400, 'The gauge must be a positive number.', qid,
+                        raise RequestError(400, 'This gauge is not a number above 0. Enter it in µm.', qid,
                                            'rolling')
                     gauges[k] = float(v)
             try:
                 return bpl.product_defaults(pid, **gauges)
             except (ValueError, TypeError, KeyError) as exc:
-                raise RequestError(400, 'No literature values for this product and gauge: '
-                                        + bpl.words(str(exc)), 'exit_gauge', 'rolling')
+                raise RequestError(400, 'There are no published values for this product at this '
+                                        'gauge. Check the gauge, or enter the values yourself.',
+                                   'exit_gauge', 'rolling', engine=str(exc))
 
         def _reopen(self, run_id):
             """What "Change the answers" needs for run R: R's own starting point (a named one
@@ -1669,11 +1695,11 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             meta = store.get(run_id)
             view = self._display(body or {}, meta)
             if meta.get('way_in') != 'setup' or meta['status'] != 'done':
-                raise RequestError(409, 'This step follows a finished set-up check.')
+                raise RequestError(409, 'This step needs a finished set-up check. Wait for the check to finish.')
             summary = store.read_json(run_id, 'summary.json')
             offer = summary.get('sensitivity_offer')
             if not offer:
-                raise RequestError(409, 'There is nothing more to compute for this set-up check.')
+                raise RequestError(409, 'This set-up check has nothing more to compute.')
             preset = store.run_preset(run_id)
             case = bpl.with_sensitivity(preset['case'])
             stored = store.read_json(run_id, 'answers.json')
@@ -1689,10 +1715,10 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             meta = store.get(base_id)
             view = self._display(body, meta)
             if meta['status'] != 'done':
-                raise RequestError(409, 'The base run has not finished yet.')
+                raise RequestError(409, 'The run you start from has not finished yet. Wait for it to finish.')
             changes = body.get('changes')
             if not isinstance(changes, dict) or not changes:
-                raise RequestError(400, 'Change at least one answer for the what-if.')
+                raise RequestError(400, 'Nothing is changed. Change at least one answer.')
             origins = body.get('origins') or {}
             base_preset = store.run_preset(base_id)
             base_case = base_preset['case']
@@ -1700,7 +1726,7 @@ def make_server(runs_dir, port=0, worked_examples=None, engine=None, quiet=False
             answers['values'].update(changes)
             answers['way_in'] = meta.get('way_in', 'causes')
             if not isinstance(origins, dict):
-                raise RequestError(400, 'origins must be a JSON object.')
+                raise RequestError(400, REQUEST_TEXT)
             for qid in changes:
                 q = bpl.QUESTION_BY_ID.get(qid)
                 if q is not None and q.origin_tracked:

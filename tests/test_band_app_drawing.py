@@ -389,7 +389,7 @@ class EditRuleTest(ServerCase):
         self.assertFalse(out['model']['coverage']['same_header'])
         st, out = api.edit(op='cycle', index=0)
         self.assertEqual(st, 400)
-        self.assertIn('no spray header model', out['error']['text'])
+        self.assertIn('no spray header to mark', out['error']['text'])
 
     def test_coverage_numbers_of_an_opened_case_that_disagree_are_shown_not_dropped(self):
         st, meta = self.client.json('GET', '/api/meta')

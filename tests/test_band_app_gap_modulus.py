@@ -114,7 +114,8 @@ class CaseTest(unittest.TestCase):
             bpl.case_from_answers(answers(p, gap_mode='supplied_modulus', **{QID: -1.0}), p)
         self.assertEqual(cm.exception.question, QID)
         self.assertEqual(str(cm.exception),
-                         'Mill stiffness for the gauge control must be from 0 to 1000000 kN/mm.')
+                         'Mill stiffness for the gauge control: -1 kN/mm is too low. Enter 0 to '
+                         '1000000 kN/mm.')
 
 
 class SheetTest(unittest.TestCase):

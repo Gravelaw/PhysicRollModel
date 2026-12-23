@@ -122,9 +122,10 @@ class StoredResults(BrowserCase):
                         self.screenshot(page, f'b4-{demo}-{vp}-folds-open')
 
     def test_b6_failed_and_interrupted_runs(self):
-        cases = (('failed', 'The screening could not be run', fixtures.FAILED_TEXT),
+        cases = (('failed', 'The screening could not be run',
+                  bpl.USED_TOGETHER_TEXT),         # the engine's own text goes to the log
                  ('interrupted', 'This run was interrupted',
-                  'the app was closed before it finished'))
+                  'The app was closed before this run finished'))
         for key, title, words in cases:
             for vp in VIEWPORTS:
                 with self.subTest(run=key, viewport=vp):

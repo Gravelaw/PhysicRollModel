@@ -3783,7 +3783,7 @@ APP_JS = r''''use strict';
     var queued = run.status === 'queued';
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
-    var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
+    var what = sens ? '' : setup ? 'Each pass is worked out on its own, up to four at a time.' : '';
     app.innerHTML = '<div class="wrap"><section class="card running' + m3dwClass(st) + '">' + m3dwOpen(st) + '<div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
@@ -3793,7 +3793,7 @@ APP_JS = r''''use strict';
       (!setup ? leftOutLine(run, prof, setup) : '') +
       (what ? '<p class="small soft">' + what + '</p>' : '') +
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
-      '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
+      '<p class="small soft">You can leave this page: "Previous runs" shows when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
       (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div>' + m3dwClose(st) + '</section></div>';
@@ -3816,7 +3816,7 @@ APP_JS = r''''use strict';
       fill.style.width = (f * 100).toFixed(1) + '%';
       bar.classList.toggle('late', late);
     }
-    var text = (est.text || '') + (late && est.late ? ' ' + est.late : '');
+    var text = (est.text || '') + (late && est.late ? ' ' + est.late + ' Keep waiting, or go back to the answers.' : '');
     if (tx.textContent !== text) { tx.textContent = text; }
     var live = document.getElementById('wb-live'), say = queued ? 'Waiting to start.' : late ? (est.late || '') : 'Running.';
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
@@ -3841,9 +3841,9 @@ APP_JS = r''''use strict';
     return M.desktop && /"Open the log folder"/.test(text || '') ? '<button type="button" class="btn" data-open-folder="logs">Open the log folder</button> ' : '';
   }
   function renderFailed(st) {
-    var run = st.run, e = run.error || {text: 'The run did not finish.'};
+    var run = st.run, e = run.error || {text: 'The run did not finish. Run the same inputs again.'};
     var q = e.question && Q[e.question];
-    var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : 'The screening could not be run';
+    var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : run.way_in === 'setup' ? 'The set-up could not be checked' : 'The screening could not be run';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
       (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
@@ -4427,6 +4427,25 @@ APP_JS = r''''use strict';
   // SPEC28 5.3: a modal dialog (showModal) named by its heading: the page behind it cannot be
   // reached; Tab and Shift-Tab stay inside it; Escape and "Close" give the focus back to the
   // "Previous runs" button (closeDrawer, in 07_events.js). On a phone it fills the screen.
+  // issue 88 (family 11): a run in one line of at most 18 words: which way in, when, and its result
+  // in a few words (the cause that fits best, or the closest limit), or its state while it has none
+  function runLine(r, when, words) {
+    var lead = (r.leaders || []).map(function (x) { return x.name; });
+    var way = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'Set-up check, what moves it' : 'Set-up check') :
+      r.fault_kind ? 'Cause of ' + (FAULT_SHORT[r.fault_kind] || 'a fault') : 'Cause of bands';     // issue 95 (rank 2)
+    // a set-up run of an earlier version keeps its long sentence for the result page
+    var said = r.way_in === 'setup' && r.headline && r.headline.split(' ').length <= 12 ? r.headline : '';
+    var got = r.status !== 'done' ? words[r.status] || 'not known' :
+      lead.length ? 'fits best: ' + lead[0].replace(/ \(.*\)$/, '') + (lead.length > 1 ? ' and ' + (lead.length - 1) + ' more' : '') :
+      said ? said.charAt(0).toLowerCase() + said.slice(1) : r.way_in === 'setup' ? 'done' : 'no single best fit';
+    return way + ' · ' + when + ' · ' + got;
+  }
+  // what the line has no room for, under the pointer (the result page says all of it)
+  function runMore(r) {
+    var p = (M.profiles[r.profile] || {}).label;
+    return [p ? p + ' run' : '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '', r.product ? productName(r.product) : '',
+      r.trust ? 'trust ' + r.trust.toLowerCase() : ''].filter(function (x) { return x; }).join(' · ');
+  }
   function renderDrawer() {
     var d = document.getElementById('drawer');
     if (!S.drawer) {
@@ -4460,16 +4479,11 @@ APP_JS = r''''use strict';
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
       var when = whenWords(r.created);
-      var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') :
-        r.fault_kind ? (FAULT_SHORT[r.fault_kind] || r.fault_kind) + ' · ' : '';     // issue 95 (rank 2)
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
       var pick = rs.cmp && rs.st.comparing && rs.pickable(r), on = rs.st.picked.indexOf(r.id) >= 0;
-      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
-        esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
-        (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
+      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '" title="' + esc(runMore(r)) + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(runLine(r, when, stW)) +
         drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
         (going ? '' : '<button type="button" class="btn rundel" data-del-ask="' + r.id + '" aria-label="Delete the run ' + esc(r.name) + '">Delete</button>') + '</div>' + delAskHtml(r.id);
     }
@@ -4500,7 +4514,7 @@ APP_JS = r''''use strict';
       act: function (a, v, el) {
         var st = rs.st;
         if (a === 'way') { st.filter.way = v || null; } else if (a === 'rstatus') { st.filter.status = v || null; }
-        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs of the cause-finding path.' : 'Comparing closed.'); }
+        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs that look for a cause.' : 'Comparing closed.'); }
         else if (a === 'compare') { runsCompare(runsState(), el); return true; }
         else if (a === 'clear') { st.filter = {}; st.q = ''; }
         else { return false; }
@@ -5853,7 +5867,7 @@ APP_JS = r''''use strict';
   function openSheetGet(btn) {
     var gs = sheetGroups();
     var h = '<h2 id="sg-t">Get a data sheet</h2>' + forLine() +
-      '<p class="small soft">It lists every value the app asks for these choices, with what it means, its unit and what the tool uses if it is left empty. Change the choices in the form first if they are not the ones you will collect for.</p>' +
+      '<p class="small soft">It lists every value the app asks for these choices, with its meaning, unit and default. For other choices, change the form first.</p>' +
       '<fieldset class="sg-forms"><legend>Form</legend>' + SHEET_FORMS.map(function (f, i) {
         return '<label class="chk"><input type="radio" name="sg-form" value="' + f[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(f[1]) + ' <span class="small soft">' + esc(f[2]) + '</span></label>';
       }).join('') + '</fieldset>' +
@@ -5897,8 +5911,8 @@ APP_JS = r''''use strict';
       return r.json().then(function (d) {
         if (timer) { clearTimeout(timer); }
         if (r.status === 403 && d && d.error && d.error.code === 'token') { return tokenRefused(); }
-        return {text: (d.error || {}).text || 'The data sheet could not be made.'};
-      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made.'}; });
+        return {text: (d.error || {}).text || 'The data sheet could not be made. Try again.'};
+      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made. Try again.'}; });
     }, function () { if (timer) { clearTimeout(timer); } connLost(); return {text: NO_ANSWER_TEXT}; });
   }
   function pickSheetFile() { var f = document.getElementById('sheetfile'); if (f) { f.click(); } }
@@ -5913,7 +5927,7 @@ APP_JS = r''''use strict';
       var req = ++S.openReq, rev = S.rev;
       api('POST', '/api/sheet/read', b).then(function (r) {
         if (req !== S.openReq) { return; }                 // a later file was chosen
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read. Choose the file again.'); return; }
         if (rev !== S.rev) { alertBox('The answers changed while the data sheet was being read. Choose the file again.'); return; }
         sheetReview(r.data);
       }).catch(pageFailed);
@@ -5946,7 +5960,7 @@ APP_JS = r''''use strict';
     var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
       '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
       (rv.note ? '<p class="small soft sd-note" role="note">' + esc(rv.note) + '</p>' : '') +
-      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
+      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read for the current one; switch first if you want the other.</p>' : '') +
       '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
       (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +
       (rv.case_name ? '<p class="small">Name of this case: <strong>' + esc(rv.case_name) + '</strong></p>' : '') +
@@ -6869,7 +6883,7 @@ APP_JS = r''''use strict';
     if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-runs">Search name, product or gauge</label><input type="search" id="ts-runs" data-tsearch="runs" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
     if (ctrlOn(key, 'filter_status') && s.ways.length > 1) { g.push(tgroup('Way in', tchip(key, 'way', '', !s.fw, 'All') + s.ways.map(function (w) { return tchip(key, 'way', w, s.fw === w, esc(WAY_WORDS[w] || w)); }).join(''))); }
     if (ctrlOn(key, 'filter_status') && s.stats.length > 1) { g.push(tgroup('Status', tchip(key, 'rstatus', '', !s.fs, 'All') + s.stats.map(function (x) { return tchip(key, 'rstatus', x, s.fs === x, esc(STATUS_RUN_WORDS[x] || x)); }).join(''))); }
-    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Select two cause-finding runs to compare'))); }
+    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Compare two runs'))); }
     return toolsHtml(key, g);
   }
   function runsBodyTop(s) {
@@ -6878,7 +6892,7 @@ APP_JS = r''''use strict';
     var h = activeLine(s.key, bits);
     if (s.cmp && s.st.comparing) {
       var two = s.st.picked.length === 2;
-      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs of the cause-finding path (' + s.st.picked.length + ' of 2).') +
+      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs that look for a cause (' + s.st.picked.length + ' of 2).') +
         ' <button type="button" class="btn small primary" data-tc="runs" data-act="compare" data-v=""' + (two ? '' : ' disabled') + '>Compare the two</button></p>';
     }
     return h;
@@ -6901,11 +6915,11 @@ APP_JS = r''''use strict';
     dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
       (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
       (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
-        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ' → <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
-          'score ' + esc(x.score_before) + ' → ' + esc(x.score_after) + ', place ' + esc(x.rank_before) + ' → ' + esc(x.rank_after) + '</li>';
+        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ', now <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
+          'score from ' + esc(x.score_before) + ' to ' + esc(x.score_after) + ', place from ' + esc(x.rank_before) + ' to ' + esc(x.rank_after) + '</li>';
       }).join('') + '</ul>' : '<p>No cause changed its standing, place or score.</p>') +
       (c.trust ? '<p>' + esc(c.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      '<p class="small soft">A comparison of two screening results, not a finding. The answers of the two runs may differ in more than one place.</p>' +
+      '<p class="small soft">This compares two screening results; it is not a finding. The two runs may differ in more than one answer.</p>' +
       '<div class="askbtns"><button type="button" class="btn" data-open-run="' + esc(d.runs[0]) + '">Open the older</button><button type="button" class="btn" data-open-run="' + esc(d.runs[1]) + '">Open the newer</button><button type="button" class="btn primary" data-cmp-close="1">Close</button></div>';
     document.body.appendChild(dlg);
     function close() { if (dlg.open) { dlg.close(); } dlg.remove(); if (back && back.isConnected) { back.focus({preventScroll: true}); } }
@@ -11484,7 +11498,7 @@ APP_JS = r''''use strict';
   function renderGone(here) {
     stopPoll(); S.run = null; S.summary = null; S.compare = null;
     app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2 tabindex="-1" id="gone-h">' + (here ? 'The run was deleted' : 'This run is no longer here') + '</h2>' +
-      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window: its folder is no longer in the runs folder.') + '</p>' +
+      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window.') + '</p>' +
       '<div class="takeaway"><button type="button" class="btn primary" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button></div></section></div>';
     var h = document.getElementById('gone-h'); if (h && here && !S.drawer) { h.focus({preventScroll: true}); }
   }
@@ -12217,7 +12231,7 @@ APP_JS = r''''use strict';
       api('POST', '/api/case/open', {case_file: c}).then(function (r) {
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file could not be opened. Choose a file this app saved.'); return; }
         var n = givenCount('file');
         (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
           if (!ok || rev !== S.rev) { return; }
@@ -12370,7 +12384,7 @@ APP_JS = r''''use strict';
       if (S.delAsk !== a) { return; }
       a.busy = false;
       if (r.status !== 200 && r.status !== 404) {
-        a.error = r.status === 0 ? 'The app does not answer, so the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted.';
+        a.error = r.status === 0 ? 'The app does not answer; the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted. Try again.';
         paintDelAsk();
         var y = document.querySelector('.delask [data-del-yes]'); if (y) { y.focus({preventScroll: true}); }
         return;
