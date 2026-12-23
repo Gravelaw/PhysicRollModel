@@ -390,7 +390,9 @@ class Report(unittest.TestCase):
         self.assertIn(bh.RULE_BY_ID['oil_filter_changed'].check, h1)
         self.assertEqual(h1.count(bh.RULE_BY_ID['oil_filter_changed'].check), 2)  # list, block
         h2 = brep.render_band_report(with_history(r, {'changes_before_start': [bh.NOTHING]}))
-        self.assertEqual(h2, h0)
+        # issue 88: "nothing changed" is an answer, listed with what was entered; no block
+        self.assertNotIn('<h2>What changed before it started</h2>', h2)
+        self.assertIn('What changed before it started: <strong>', h2)
 
 
 class Sheet(unittest.TestCase):

@@ -7845,7 +7845,7 @@ FLAGS = {
         'This kind of fault is answered from published rules; no model decides which cause fits '
         'and nothing was compared with plant data.', ''),
     'SYNTHETIC_INPUTS': (
-        'The inputs are synthetic or typical values, not your mill\'s measured values.',
+        'The mill values are typical or example values, or are not marked as your own mill\'s.',
         'Replace the mill values with your own and mark them as measured or estimated.'),
     'USER_SUPPLIED_INPUTS_NOT_VERIFIED': (
         'The values were entered by a person and have not been checked by the tool.',
@@ -9609,7 +9609,13 @@ def _trust(result, causes, origins, own_mill, asked, answered):
     def cap(level, reason):
         caps.append((level, reason))
     if 'SYNTHETIC_INPUTS' in flags:
-        cap('LOW', 'The inputs are synthetic or typical values, not measured on your mill.')
+        # issue 88: a run whose values a person entered is not called synthetic; what the app
+        # knows is that they are not marked as the mill's own
+        notes = (result.get('inputs') or {}).get('notes') or []
+        built = any(isinstance(n, str) and n.startswith(vorigin.ORIGIN_NOTE) for n in notes)
+        cap('LOW', 'The mill values are not marked as your own mill\'s.' if built and
+            vorigin.whose(result['inputs']) != 'the worked example\'s' else
+            'The inputs are synthetic or typical values, not measured on your mill.')
     # SPEC26 3.2 and A3 (d): a friction backed out of a logged force counts as neither measured
     # nor left at the typical value; an estimated flow stress behind it is not the mill's own
     case_rows = [r for r in ((result.get('process') or {}).get('route_friction') or {}).get(
@@ -13908,7 +13914,8 @@ def proposed_pass_names(result):
     search = rc.get('search') or {}
     by_pass = {p.get('pass'): p for p in search.get('passes') or []}
     names, codes = {}, {}
-    for i, p in enumerate([p for p in rc.get('passes') or [] if p.get('proposed')], start=1):
+    rows = rc.get('passes') if isinstance(rc.get('passes'), list) else []    # else: its failure
+    for i, p in enumerate([p for p in rows if p.get('proposed')], start=1):
         lab = p.get('label')
         sp = by_pass.get(i) or {}
         g = gauge_words(sp.get('entry_thickness_m'), sp.get('exit_thickness_m'))
@@ -15220,7 +15227,8 @@ def _sc_pass_gauges(result, p):
     """(entry, exit) gauge of a checked pass: a proposed pass by the search's own gauges, a
     route pass by its row of the case (``row_index`` 0: the pass under study)."""
     rc = _rc_block(result) or {}
-    prop = [x.get('label') for x in rc.get('passes') or [] if x.get('proposed')]
+    rows = rc.get('passes') if isinstance(rc.get('passes'), list) else []    # else: its failure
+    prop = [x.get('label') for x in rows if x.get('proposed')]
     if p.get('label') in prop:
         i = prop.index(p['label']) + 1
         sp = next((x for x in (rc.get('search') or {}).get('passes') or []
@@ -17528,7 +17536,8 @@ def recipe_chart(result):
     search = rc.get('search') or {}
     by_pass = {p.get('pass'): p for p in search.get('passes') or []}
     prop = []
-    for i, p in enumerate([p for p in rc.get('passes') or [] if p.get('proposed')], start=1):
+    rows = rc.get('passes') if isinstance(rc.get('passes'), list) else []    # else: its failure
+    for i, p in enumerate([p for p in rows if p.get('proposed')], start=1):
         g = _rc_gauges_of(p.get('rows') or [])
         if g is None:
             continue

@@ -482,8 +482,18 @@ def _table(headers, rows, cls='', widths=None):
             f'<tbody>{body}</tbody></table></div>')
 
 
+# issue 88: plain names for the codes of the result file that label a row of the report (the
+# standings in the words of the page, ``band_plain.STANDING_WORDS``; a test holds them equal)
+STANDING_LABELS = {'CONSISTENT_LEADING': 'fits best', 'CONSISTENT': 'fits',
+                   'WEAKENED': 'weakened', 'NOT_ASSESSABLE': 'cannot tell',
+                   'CONTRADICTED': 'does not fit'}
+VERDICT_LABELS = {'SUPPORTS': 'speaks for it', 'CONTRADICTS': 'speaks against it',
+                  'NEUTRAL': 'neutral', 'NOT_OBSERVED': 'not observed'}
+
+
 def _standing_badge(standing):
-    return f'<span class="badge {_e(standing.lower())}">{_e(standing)}</span>'
+    return (f'<span class="badge {_e(standing.lower())}">'
+            f'{_e(STANDING_LABELS.get(standing, _txt(standing)))}</span>')
 
 
 def _reason(h):
@@ -553,7 +563,8 @@ def _hypothesis_rows(result, family=None):
         hyps = sorted(hyps, key=lambda h: (h.get('family') != family, h['rank']))
     for h in hyps:
         ev_rows = [[_e(e['criterion']), _e(e['observed']) + _slip_range_p(e), _e(e['expected']),
-                    f'<span class="v-{_e(e["verdict"].lower())}">{_e(e["verdict"])}</span>',
+                    f'<span class="v-{_e(e["verdict"].lower())}">'
+                    f'{_e(VERDICT_LABELS.get(e["verdict"], _txt(e["verdict"])))}</span>',
                     _e(e['weight'] or '-'), _e(e['basis'])] for e in h['evidence']]
         t = h['tallies']
         details = (
@@ -561,28 +572,29 @@ def _hypothesis_rows(result, family=None):
             f'{t["contradicts"]} contradicts, {t["neutral"]} neutral, {t["not_observed"]} not '
             'observed)</summary>'
             f'<p><strong>Mechanism.</strong> {_e(h["mechanism"])}</p>'
-            + _table(('criterion', 'observed', 'expected', 'verdict', 'weight', 'basis'),
+            + _table(('what is compared', 'observed', 'expected', 'reading', 'weight', 'basis'),
                      ev_rows, 'evidence fixed', ('16%', '31%', '26%', '11%', '8%', '8%'))
             + f'<p><strong>Model prediction.</strong> {_e(_val(_mp_shown(h)))}</p>'
             + (_candidate_pitch_table(h) if family is not None else '')
             + _loose_target_p(result, h)
             + f'<p><strong>Confirming test.</strong> {_e(h["confirming_test"])}</p>'
-            f'<p><strong>Levers if this is the cause.</strong> {_e("; ".join(h["levers"]))}</p>'
-            + (f'<p><strong>Computed lever directions.</strong> '
+            f'<p><strong>What to change if this is the cause.</strong> {_e("; ".join(h["levers"]))}</p>'
+            + (f'<p><strong>Which way to change it, as computed.</strong> '
                f'{_e("; ".join(h["computed_lever_directions"]))}</p>'
                if h.get('computed_lever_directions') else '')
             + '</details>')
-        row = [str(h['rank']), f'<code>{_e(h["id"])}</code>{_tie_break_p(h)}{details}',
+        row = [str(h['rank']), f'<strong>{_e(h["title"])}</strong> (<code>{_e(h["id"])}</code>)'
+               f'{_tie_break_p(h)}{details}',
                _standing_badge(h['standing']), str(h['score']),
                f'{t["support_points"]} / {t["contradiction_points"]}']
         if family is not None:
             row.insert(2, _e(h.get('family') or 'n/a'))
         out.append(row)
     if family is not None:
-        return _table(('rank', 'hypothesis (click for evidence)', 'family', 'standing', 'score',
+        return _table(('rank', 'cause, with its evidence', 'family', 'standing', 'score',
                        'points + / -'), out, 'hyp fixed', ('3.2rem', 'auto', '6.6rem', '11.5rem',
                                                            '3.8rem', '5.5rem'))
-    return _table(('rank', 'hypothesis (click for evidence)', 'standing', 'score',
+    return _table(('rank', 'cause, with its evidence', 'standing', 'score',
                    'points + / -'), out, 'hyp fixed', ('3.2rem', 'auto', '11.5rem', '3.8rem',
                                                        '5.5rem'))
 
@@ -2297,7 +2309,7 @@ def _roll_profile_block(r, w):
         return ''
     head = '<h3>Measured roll profile</h3>'
     if rp.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(rp.get('error')))
+        return head + _state_p('Failed: ' + str(rp.get('error')))
     if rp.get('not_supplied'):
         return (head + '<p>No measured roll profile (width_model.roll_ground_profile): a '
                 'grinder report of one roll can be put through the same transfer as a thermal '
@@ -2409,7 +2421,7 @@ def _friction_stripe_block(w):
         return ''
     head = '<h3>A friction or oil-film stripe as a band source</h3>'
     if fs.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(fs.get('error')))
+        return head + _state_p('Failed: ' + str(fs.get('error')))
     if fs.get('not_supplied'):
         return (head + '<p>No friction-stripe screen requested '
                 '(width_model.friction_stripe_screen): a local friction or oil-film difference '
@@ -2661,7 +2673,7 @@ def _strip_temperature_block(r, w):
         return ''
     head = '<h3>Strip temperature and flatness</h3>'
     if s.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(s.get('error')))
+        return head + _state_p('Failed: ' + str(s.get('error')))
     if s.get('not_supplied'):
         from .strip_shape import ALUMINIUM_EXPANSION_PER_K
         return (head + '<p>No strip temperature scan: a 1 K hotter fibre reads about '
@@ -4235,7 +4247,7 @@ def _material_block(r):
     if not isinstance(ms, dict):
         return ''
     if ms.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(ms.get('error'))) + '</section>'
+        return head + _state_p('Failed: ' + str(ms.get('error'))) + '</section>'
     if ms.get('not_supplied'):
         return (head + _state_p('not supplied: ' + str(ms.get('reason')) + '. '
                                 + str(ms.get('hint') or '')) + '</section>')
@@ -5113,21 +5125,58 @@ def _has_key(obj, key):
     return False
 
 
+SETUP_ROWS_TITLE = 'Set-up check: every check, pass by pass'
+
+
+def _sc_last_pass(sc, r):
+    """Issue 88: the last checked pass in short, for the pages before the appendices: the rows
+    with a margin, without their details (every row with its details is in the appendix)."""
+    passes = sc.get('passes') or []
+    if not passes:
+        return ''
+    last = ((sc.get('route') or {}).get('checked_labels') or [passes[-1]['label']])[-1]
+    p = next((x for x in passes if x['label'] == last), passes[-1])
+    rows = [x for x in p.get('rows') or [] if x.get('status') in SC_MARGIN_STATUSES]
+    if not rows:
+        return ''
+    head = ''.join(f'<th scope="col">{_e(h)}</th>' for h in SC_COLUMNS)
+    body = ''.join(
+        f'<tr><td>{_e(x.get("plain_name") or x.get("name") or "")}</td>'
+        f'<td>{_sc_value_text(x)}</td><td>{_sc_limit_text(x)}</td>'
+        f'<td>{_e(_sc_margin_text(x))}</td><td>{_sc_chip(*sc_status_words(x))}</td></tr>'
+        for x in rows)
+    more = len(p.get('rows') or []) - len(rows)
+    return (f'<h3>{_e(p.get("pass_name") or p["label"])}: the checks with a limit</h3>'
+            f'<div class="scroll"><table class="sct2"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{body}</tbody></table></div><p class="note">'
+            + (f'{more} more checks of this pass have no comparison. ' if more else '')
+            + 'Every check of every pass, with its conditions and sources, is under '
+            f'“{_e(SETUP_ROWS_TITLE)}”.</p>')
+
+
 def _setup_check_block(r):
+    """The set-up part whole: what stands before the appendices and what stands in them."""
+    return ''.join(_setup_check_parts(r))
+
+
+def _setup_check_parts(r):
     """SPEC24 packages 4 to 9: the part "Set-up check: what the product is rejected on"
     (nothing when the case has no setup_check). First screen: product and scope, route, per
     checked pass the margin closest to an entered or published limit, the statement that it is
     not a verdict; then one table per checked pass (the last open), the route rows, the classes
-    without a model collapsed, and Part B when the sensitivity run is in the result."""
+    without a model collapsed, and Part B when the sensitivity run is in the result.
+
+    Issue 88: in two parts, (before the appendices, in the appendices)."""
     sc = r.get('setup_check')
     if not isinstance(sc, dict) or sc.get('not_supplied'):
-        return ''
+        return '', ''
     head = '<section class="sc"><h2>Set-up check: what the product is rejected on</h2>'
     if _bad(sc):
-        return head + _state_p(_bad(sc)) + _along_coil_block(sc.get('along_coil')) + '</section>'
+        return (head + _state_p(_bad(sc)) + _along_coil_block(sc.get('along_coil'))
+                + '</section>'), ''
     pr = sc.get('product') or {}
     scope = sc.get('product_scope') or {}
-    out = [head, _recipe_part(sc), '<div class="top">']
+    out = [head, '<div class="top">']
     out.append(f'<p class="prod">Product: <strong>{_e(pr.get("name") or "")}</strong>.</p>')
     if scope.get('sentence'):
         out.append(f'<p class="warn">{_e(scope["sentence"])}</p>')
@@ -5136,6 +5185,14 @@ def _setup_check_block(r):
     out.append(f'<p class="stmt">{_e(SC_STATEMENT)}</p>')
     out.append(_sc_legend(sc))
     out.append('</div>')
+    names = _sc_names(sc, (sc.get('route') or {}).get('case_pass_label'), r)
+    first = out + [_drawn('The last checked pass', lambda: _sc_last_pass(sc, r)),
+                   # each part on its own: one that cannot be drawn says so (issue 100)
+                   _drawn('Strip break indicators',                     # issue 95 rank 5
+                          lambda: _break_part(sc.get('break_indicators'), names)),
+                   _drawn('Output and drive energy',                    # issue 95 rank 7
+                          lambda: _output_part(sc.get('output_energy'), names)), '</section>']
+    out = [f'<section class="sc"><h2>{_e(SETUP_ROWS_TITLE)}</h2>', _recipe_part(sc)]
     out.append(_sc_how_to_read(sc, r))
     out.append(_sc_computed(sc, r))
     passes = sc.get('passes') or []
@@ -5173,11 +5230,6 @@ def _setup_check_block(r):
                + '.</p>' + _ul([_e(sc_plain(t, names)) for t in sc.get('limitations') or []])
                + (f'<p class="prov">Inputs from: {_e(sc_plain(sc["provenance"], names))}.</p>'
                   if sc.get('provenance') else '') + '</details>')
-    # each part on its own: one that cannot be drawn says so in its place (issue 100)
-    out.append(_drawn('Strip break indicators',                     # issue 95 rank 5
-                      lambda: _break_part(sc.get('break_indicators'), names)))
-    out.append(_drawn('Output and drive energy',                    # issue 95 rank 7
-                      lambda: _output_part(sc.get('output_energy'), names)))
     out.append(_drawn('Surface for coating',                        # issue 95 rank 9
                       lambda: _coating_part(sc.get('surface_for_coating'))))
     out.append(_drawn('After the mill: final anneal',
@@ -5189,7 +5241,7 @@ def _setup_check_block(r):
     out.append(_drawn('What moves it', lambda: _sensitivity_block(sc.get('sensitivity'), sc, r)))
     out.append(_drawn('Along the coil', lambda: _along_coil_block(sc.get('along_coil'))))
     out.append(_drawn('The doubled last pass', lambda: _doubled_pass_part(sc.get('doubled_pass'))))
-    return ''.join(out) + '</section>' + _drawn(
+    return ''.join(first), ''.join(out) + '</section>' + _drawn(
         'The strip outside the tolerance', lambda: _off_gauge_part(sc.get('off_gauge_length')))
 
 
@@ -6946,8 +6998,10 @@ _RC_NUM_UNIT = re.compile(r'(\d) (?=[^\s,;:]*[^\s\d,;:])')
 
 
 def _rc_nb(html):
-    """A number kept with its unit on one line in a narrow table cell."""
-    return _RC_NUM_UNIT.sub('\\1\u00a0', html)
+    """A number kept with its unit on one line in a narrow table cell; the text only (inside a
+    tag it broke the ``viewBox`` of a mark, which was then not drawn)."""
+    return ''.join(x if x.startswith('<') else _RC_NUM_UNIT.sub('\\1\u00a0', x)
+                   for x in re.split(r'(<[^>]*>)', html))
 
 
 def _rc_cap(t):
@@ -8124,7 +8178,7 @@ def _thermal_block(r):
     if not isinstance(tc, dict):
         return ''
     if tc.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(tc.get('error'))) + '</section>'
+        return head + _state_p('Failed: ' + str(tc.get('error'))) + '</section>'
     if tc.get('not_supplied'):
         return head + _state_p('not supplied: ' + str(tc.get('reason'))) + '</section>'
     cols = ['item', 'value', 'published', 'verdict', 'sources', 'read status', 'note']
@@ -8681,7 +8735,7 @@ def _measurement_section(r):
         return ''
     head = '<section><h2>What a shapemeter would show</h2>'
     if m.get('status') == 'FAILED':
-        return head + _state_p('FAILED: ' + str(m.get('error'))) + '</section>'
+        return head + _state_p('Failed: ' + str(m.get('error'))) + '</section>'
     sm = m.get('shapemeter') if not m.get('not_supplied') else None
     if not isinstance(sm, dict) or sm.get('not_supplied'):
         from .band_sensors import dilution
@@ -8769,7 +8823,7 @@ def _gauge_html(m):
     if not isinstance(tg, dict) or tg.get('not_supplied'):
         return ''
     if tg.get('status') == 'FAILED':
-        return _state_p('Thickness gauge: FAILED: ' + str(tg.get('error')))
+        return _state_p('Thickness gauge: failed: ' + str(tg.get('error')))
     rows = [[_e(x['source']), _mm2(x['pitch_m'], 4), _f(x['exit_speed_m_s'], 1, 4),
              _f(x['frequency_hz'], 1, 4), _f(x['spot_gain'], 1, 3),
              _f(x['time_constant_gain'], 1, 3), _f(x['combined_gain'], 1, 3),
@@ -8818,7 +8872,7 @@ def _family_block(r):
         if obs.get(k) is not None:
             seen.append(f'{label}: {"yes" if obs[k] else "no"}')
     cnt = ', '.join(f'{_e(k)} {_f(v)}' for k, v in sorted(counts.items()))
-    return ('<div class="family"><h2 style="margin-top:.2rem">Which family of causes</h2>'
+    return ('<div class="family"><h2 style="margin-top:.2rem">Along or across the strip</h2>'
             f'<p>{_e(fs.get("text") or "No family summary in the result.")}</p>'
             f'<p>Observed family: <strong>{_txt(fs.get("observed_family"))}</strong>; '
             f'family of the leading hypothesis: <strong>{_txt(fs.get("leading_family"))}'
@@ -8842,17 +8896,58 @@ def _runners_up(r, family):
 NAME_LINE = (f'<p class="small-p"><strong>{_e(APP_NAME)}</strong> · {_e(APP_SUBTITLE)}</p>')
 
 
-def _head_blocks(r):
-    synthetic = r['synthetic']
-    s = [f'<h1>Band / chatter-mark root-cause screening</h1>'
-         f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>']
-    origin = 'synthetic' if synthetic else 'user-supplied (not verified)'
-    s.append(f'<div class="warn"><strong>{_e(r["status"])}.</strong> This is an unvalidated '
-             f'screening result on <strong>{_e(origin)}</strong> inputs. It ranks candidate '
-             'mechanisms by an ordinal evidence tally; it does not certify a cause. '
-             f'{_e(r["score_note"])}</div>')
-    s.append(f'<p class="small-p">Provenance: {_e(r["provenance"])}</p>')
-    return s
+ABOUT_TITLE = 'About this report'
+
+
+def _about(r, *lines):
+    """Issue 88: the appendix that says what the result is in full: its status, the case, where
+    the values come from, and the notes the result carries (plain sentences, then their codes)."""
+    from . import band_plain as bpl
+    from .report_front import entered_by_a_person, inputs_line
+    # a run whose values a person entered is not labelled synthetic: the sentence above says what
+    # the app knows of its values
+    flags = [f for f in r.get('flags') or []
+             if f != 'SYNTHETIC_INPUTS' or not entered_by_a_person(r)]
+    notes = [n['text'] + (' ' + n['what_to_do'] if n['what_to_do'] else '')
+             for n in bpl._flags_plain(r) if n['described']]
+    provenance = r.get('provenance') or (r.get('inputs') or {}).get('provenance') or ''
+    if entered_by_a_person(r):
+        provenance = provenance.replace(': the case is synthetic.', '.')
+    return (f'<section class="about"><h2>{ABOUT_TITLE}</h2>'
+            f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>'
+            f'<p><strong>Not compared with plant data.</strong> '
+            + ' '.join(lines) + f' Inputs: {_e(inputs_line(r))}</p>'
+            f'<p class="small-p">Provenance: {_e(provenance)}</p>'
+            + (f'<h3>Notes on this result ({len(notes)})</h3>' + _ul([_e(n) for n in notes])
+               if notes else '')
+            + f'<p class="note">Status in the result file: {_e(r["status"])}. Flags: '
+            f'{_e(", ".join(flags) or "none")}</p></section>')
+
+
+def _drawn_pair(r):
+    """The set-up part: before the appendices, and in them."""
+    x = _drawn('Set-up check', lambda: _setup_check_parts(r))
+    return x if isinstance(x, tuple) else (x or '', '')
+
+
+def _page(r, run, css, head_title, main, appendices):
+    """The report: the first page that stands alone, what the page of the app shows first, then
+    the appendices. The key at the end lists the source codes of all of it."""
+    from . import report_front as front
+    body, extra = ''.join(x for x in main if x), ''.join(x for x in appendices if x)
+    extra = _drawn(front.ENTERED_TITLE, lambda: front.entered_appendix(r)) + extra
+    codes = front.source_codes(body + extra)
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{_e(head_title)}</title><style>{css}{front.PRINT_CSS}</style>'
+            f'<style id="front-css">{front.CSS}</style></head><body>'
+            + NAME_LINE + vparts.part(
+                'The first page', lambda: front.first_page(r, codes, run),
+                f'<h1>{_e(front.title(r))}</h1><p class="warn">'
+                + _e(vparts.failed_text('The first page')) + '</p>')
+            + f'<div class="report-body">{body}</div>'
+            + f'<div class="appendices"><p class="small-p"><strong>Appendices</strong></p>{extra}'
+            + front.sources_appendix(codes) + '</div></body></html>\n')
 
 
 def _lead_block(r, extra=''):
@@ -8860,9 +8955,9 @@ def _lead_block(r, extra=''):
     if lead:
         items = ''.join(f'<li><strong>{_e(h["title"])}</strong> (<code>{_e(h["id"])}</code>): '
                         f'{_e(_reason(h))}{_tie_break_p(h)}</li>' for h in lead)
-        return (f'<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'
+        return (f'<div class="lead"><h2 style="margin-top:.2rem">The causes that fit best</h2>'
                 f'<ul>{items}</ul>{extra}</div>')
-    return ('<div class="lead"><h2 style="margin-top:.2rem">Leading hypotheses</h2>'
+    return ('<div class="lead"><h2 style="margin-top:.2rem">The causes that fit best</h2>'
             '<p>None: no hypothesis reaches a score of 3 without a strong contradiction. '
             f'Take the measurements below.</p>{extra}</div>')
 
@@ -8886,8 +8981,7 @@ def _next_blocks(r):
                         r['recommended_next_measurements'])
     nm = ''.join(f'<li>{_e(x)}{_read_as(x)}</li>'
                  for x in list(r['recommended_next_measurements']) + more)
-    return [f'<h2>Next measurements</h2><ol>{nm}</ol>',
-            f'<p>Flags: {_e(", ".join(r["flags"]) or "none")}</p>']
+    return [f'<h2>What to check next</h2><ol>{nm}</ol>']
 
 
 def _history_block(r):
@@ -8936,27 +9030,27 @@ def _key_numbers(r):
                (b.get('flags') or []) else 'reduced_half_space'
                if 'BITE_FROM_REDUCED_HALF_SPACE_MODEL' in (b.get('flags') or [])
                else b['source'])
-        rows += [['bite source', _e(src)],
+        rows += [['roll-gap model used', _txt(src)],
                  ['separating force', _n(b['separating_force_n'], unit='N')],
                  ['contact radius ratio R\'/R', _n(b['contact_radius_ratio'])],
                  ['forward slip', _n(b['forward_slip_fraction'])],
                  ['strip modulus Q_s', _n(b['strip_modulus_n_m'], unit='N/m')]]
     else:
-        rows.append(['bite', f'NOT_ASSESSABLE: {_e(r["bite_error"])}'])
+        rows.append(['roll gap', f'Not assessed: {_e(r["bite_error"])}'])
     sm = r['stand_modes']
     rows += [['mill modulus K_mill', _n(sm['mill_modulus_n_m'], unit='N/m')],
              ['Q_s / K_mill', _n(sm['strip_to_mill_modulus_ratio'])]]
     for m in sm['structural_modes_for_catalogue']:
         rows.append([f'mode {_e(m["name"])} ({_e(m["family"])})',
                      _n(m['frequency_hz'], unit='Hz')])
-    return '<h3>Key model numbers</h3>' + _table(('quantity', 'value'), rows)
+    return '<h3>Main numbers of the roll-gap model</h3>' + _table(('quantity', 'value'), rows)
 
 
 def _strip_section(r):
     sm2 = r['strip_map']
     if sm2.get('status') == 'FAILED':
         return ('<section><h2>What the model predicts on the strip</h2>'
-                + _state_p('FAILED: ' + str(sm2.get('error'))) + '</section>')
+                + _state_p('Failed: ' + str(sm2.get('error'))) + '</section>')
     ranged = bsig.strip_map_range(r)
     if ranged:
         return ('<section><h2>What the model predicts on the strip</h2>'
@@ -8973,24 +9067,24 @@ def _strip_section(r):
 def _chatter_section(r):
     ch = r['chatter']
     if ch.get('status') == 'NOT_ASSESSABLE':
-        return (f'<section><h2>Chatter stability</h2><p>NOT_ASSESSABLE: '
+        return (f'<section><h2>Chatter: the speed where vibration starts to grow</h2><p>Not assessed: '
                 f'{_e(ch["reason"])}</p></section>')
     wb, nb = ch['with_bite_damping'], ch['without_bite_damping']
     rows = []
     for label, d in ((f'beta = {_n(wb["bite_damping_transit_fraction"])}', wb),
                      ('beta = 0', nb)):
         rows.append([label, _n(d['critical_exit_speed_m_s'], unit='m/s'),
-                     _e(d['critical_status']), _n(d['speed_ratio'], 3),
+                     _txt(d['critical_status']), _n(d['speed_ratio'], 3),
                      _n(d['onset_frequency_hz'], unit='Hz'), _mm(d['onset_strip_pitch_m']),
                      _n(d['max_growth_rate_per_s'], unit='1/s'),
                      _n(d['stable_at_operating_speed'])])
-    return ('<section><h2>Chatter stability</h2>'
+    return ('<section><h2>Chatter: the speed where vibration starts to grow</h2>'
             '<p>Largest real part of the eigenvalues of the linear third-octave model versus '
             'exit speed. Positive = growing vibration. The bite-damping closure (fraction '
             'beta of the transit time) is a declared heuristic, so the beta = 0 curve is '
             'shown as the cautious bound.</p>'
             + (f'<p class="warn">{_e(ch["operating_speed_outside_scanned_range"]["note"])}. '
-               'Here "STABLE_OVER_SCANNED_RANGE" does not mean stable at the operating speed: '
+               'Here "stable over scanned range" does not mean stable at the operating speed: '
                'read the last column.</p>'
                if ch.get('operating_speed_outside_scanned_range') else '')
             + _growth_chart(r)
@@ -9002,7 +9096,7 @@ def _chatter_section(r):
 def _schedule_section(r):
     sw = r['schedule_sweep']
     if not sw:
-        return '<section><h2>Pass-schedule sweep</h2><p>No schedule supplied.</p></section>'
+        return '<section><h2>The chatter check for every pass of the route</h2><p>No schedule supplied.</p></section>'
     rows = []
     for x in sw['rows']:
         if 'rejected' in x:
@@ -9031,14 +9125,14 @@ def _schedule_section(r):
                       else f'<em>rejected: {_e(same["rejected"])}</em>',
                       _n(same.get('critical_exit_speed_without_bite_damping_m_s'), 4),
                       _n(x.get('bending_strain_smallest_deflector'), 3)])
-    return ('<section><h2>Pass-schedule sweep</h2>'
+    return ('<section><h2>The chatter check for every pass of the route</h2>'
             f'<p>{_e(sw["note"])}</p>' + _schedule_chart(sw)
             + _table(('pass', 'entry', 'exit', 'speed [m/s]', 'friction', "R'/R",
                       'Q_s/K_mill', 'u_crit beta [m/s]', 'u_crit 0 [m/s]',
                       'operating / u_crit', 'onset [Hz]', 'pitch at speed',
                       'rel. ripple per um run-out (WR 2x)',
                       'thermal gap closure (upper bound)'), rows, 'num')
-            + '<h3>Same passes at the case friction (gauge effect alone)</h3>'
+            + '<h3>Every pass at one friction (the effect of gauge alone)</h3>'
             + _table(('pass', 'schedule friction', 'case friction', 'u_crit beta [m/s]',
                       'u_crit 0 [m/s]', 'bending strain t/D, smallest deflector'), rows2,
                      'num') + '</section>')
@@ -9064,7 +9158,7 @@ def _freq_section(r):
             res_rows.append([_e(name), _n(rs['mode_frequency_hz'], unit='Hz'), _e(c['id']),
                              _n(c['resonant_exit_speed_m_s'], unit='m/s'),
                              _mm(c['strip_pitch_m'])])
-    return ('<section><h2>Frequency-speed map</h2>'
+    return ('<section><h2>Vibration sources against speed</h2>'
             '<p>Order-locked sources (roll orders, gear meshes, bearing defects, deflectors) '
             'are straight lines through the origin; stand modes are horizontal. Observed '
             f'points are (exit speed, u/p). {law}</p>' + _freq_speed_chart(r)
@@ -9077,7 +9171,7 @@ def _freq_section(r):
                      [[_e(e['id']), _e(e['kind']), _n(e['order_of_work_roll_rotation']),
                        _n(e['frequency_hz'], unit='Hz'), _mm(e['strip_pitch_m']),
                        _e(e['pitch_speed_law'])] for e in sig['catalogue']]) + '</details>'
-            + ('<h3>Resonant crossings (order-locked source meets a stand mode, up to '
+            + ('<h3>Speeds where a source meets a natural frequency of the stand (up to '
                f'{_n(_speed_envelope(r))} m/s)</h3>' + _table(('mode', 'mode frequency', 'source',
                                                          'resonant exit speed', 'pitch'),
                                                         res_rows)
@@ -9088,7 +9182,7 @@ def _freq_section(r):
 def _forced_section(r):
     fr = r['forced_response']
     if fr.get('status') == 'NOT_ASSESSABLE':
-        return (f'<section><h2>Forced response and time trace</h2><p>NOT_ASSESSABLE: '
+        return (f'<section><h2>How much roll run-out shows on the strip</h2><p>Not assessed: '
                 f'{_e(fr["reason"])}</p></section>')
     rows = []
     for dist, label in (('work_backup_runout', 'per 1 um work/backup run-out'),
@@ -9104,9 +9198,9 @@ def _forced_section(r):
     sim = r['time_simulation']
     trace = ''
     if isinstance(sim, dict) and _bad(sim):
-        trace = '<h3>Simulated exit thickness trace</h3>' + _state_p(_bad(sim))
+        trace = '<h3>Computed exit thickness over time</h3>' + _state_p(_bad(sim))
     elif sim:
-        trace = ('<h3>Simulated exit thickness trace</h3>'
+        trace = ('<h3>Computed exit thickness over time</h3>'
                  '<p>Initial gap perturbation '
                  f'{_n(sim["initial_gap_perturbation_m"] * 1e6)} um; '
                  f'measured from the trace: {_n(sim["dominant_frequency_hz"])} Hz, growth '
@@ -9115,7 +9209,7 @@ def _forced_section(r):
                  f'{_n(sim["eigen_max_growth_rate_per_s"])} 1/s); predicted strip pitch '
                  f'{_mm(sim["predicted_strip_pitch_from_trace_m"])}; linear range exceeded: '
                  f'{_n(sim["linear_range_exceeded"])}.</p>' + _trace_chart(sim))
-    return ('<section><h2>Forced response and time trace</h2>' + warn
+    return ('<section><h2>How much roll run-out shows on the strip</h2>' + warn
             + '<p>Exit-thickness response per unit roll run-out (eccentricity, '
             'out-of-round, backup-roll marks) and per unit incoming thickness ripple.</p>'
             + _spectrum_chart(fr)
@@ -9127,7 +9221,7 @@ def _levers_blocks(r):
     s = []
     lv = r['levers']
     if lv.get('status') == 'NOT_ASSESSABLE':
-        s.append(f'<section><h2>Levers</h2><p>NOT_ASSESSABLE: {_e(lv["reason"])}</p>')
+        s.append(f'<section><h2>What moves the chatter speed, and other checks</h2><p>Not assessed: {_e(lv["reason"])}</p>')
     else:
         rows = []
         for x in lv['rows']:
@@ -9138,7 +9232,7 @@ def _levers_blocks(r):
                              _n(x['critical_exit_speed_without_bite_damping_m_s'], unit='m/s'),
                              _n(x['ratio_to_baseline'], 3)])
         dirs = ''.join(f'<li>{_e(d["direction"])}</li>' for d in lv['directions'])
-        s.append('<section><h2>Levers</h2>'
+        s.append('<section><h2>What moves the chatter speed, and other checks</h2>'
                  + (f'<p class="warn">{_e(lv["foil_regime_note"])}</p>'
                     if lv.get('foil_regime_note') else '')
                  + f'<p>Baseline critical exit speed {_n(lv["baseline_critical_exit_speed_m_s"])} '
@@ -9156,7 +9250,7 @@ def _levers_blocks(r):
         cov = scr['spray_coverage']
         th = scr['thermal']
         s.append('<h3>Coolant spray coverage</h3>'
-                 f'<p>Status {_e(cov["status"])}: {_n(cov["active_nozzle_count"])} of '
+                 f'<p>Status {_txt(cov["status"])}: {_n(cov["active_nozzle_count"])} of '
                  f'{_n(cov["nozzle_count"])} nozzles active, overlap fraction '
                  f'{_n(cov["overlap_fraction"], 3)}. {_e(scr["band_risk_rule"])} '
                  'Free thermal growth upper bound '
@@ -9167,15 +9261,15 @@ def _levers_blocks(r):
     else:
         s.append('<p>No coolant data supplied: spray coverage not screened.</p>')
     s.append('</section>')
-    rows = [['Lueders susceptibility', _e(scr['luders_susceptibility']['status'])],
-            ['pass reduction vs Lueders', _e(scr['pass_reduction_vs_luders']['status'])],
-            ['herringbone', _e(scr['herringbone']['status']) + ', contact length '
+    rows = [['yield-point (Lüders) marks: is the metal prone', _txt(scr['luders_susceptibility']['status'])],
+            ['yield-point (Lüders) marks: does the pass suppress them', _txt(scr['pass_reduction_vs_luders']['status'])],
+            ['herringbone', _txt(scr['herringbone']['status']) + ', contact length '
              + _mm(scr['herringbone']['contact_length_m'])],
-            ['forward slip', _e(scr['forward_slip']['status']) if scr['forward_slip']
-             else 'NOT_ASSESSABLE']]
+            ['forward slip', _txt(scr['forward_slip']['status']) if scr['forward_slip']
+             else 'not assessed']]
     for w in scr['bending_windows']:
         rows.append([f'bending window {_e(w["location"])} (D = {_n(w["diameter_m"])} m)',
-                     _e(w['status']) + (f', strain {_n(w["bending_surface_strain"], 3)}'
+                     _txt(w['status']) + (f', strain {_n(w["bending_surface_strain"], 3)}'
                                         if 'bending_surface_strain' in w else '')])
     if scr['film']:
         rows.append(['inlet film (formula quoted from memory)',
@@ -9183,8 +9277,8 @@ def _levers_blocks(r):
                      f'{_n(scr["film_regime"]["film_ratio"], 3)} '
                      f'({_e(scr["film_regime"]["regime"])})'])
     if scr.get('status') == 'FAILED':
-        rows.insert(0, ['screens section', 'FAILED: ' + _e(scr.get('error', ''))])
-    s.append('<h3>Other screens</h3>' + _table(('screen', 'result'), rows))
+        rows.insert(0, ['these checks', 'Failed: ' + _e(scr.get('error', ''))])
+    s.append('<h3>Other checks</h3>' + _table(('check', 'result'), rows))
     return s
 
 
@@ -9199,10 +9293,10 @@ def _hyp_section(r, family=None):
     if family is not None:
         extra = (' Grouped by family, the observed family'
                  + (f' ({_e(family)})' if family else '') + ' first; rank is the overall rank.')
-    return ('<section><h2>Hypotheses</h2>'
-            f'<p>{_e(r["score_note"])} Standing CONTRADICTED = at least one strong '
-            'contradiction; CONSISTENT_LEADING = highest non-contradicted score, at least 3; '
-            f'NOT_ASSESSABLE = no supporting or contradicting evidence.{extra}</p>'
+    return ('<section><h2>Every cause, with its evidence</h2>'
+            f'<p>{_e(r["score_note"])} Does not fit: at least one strong '
+            'contradiction. Fits best: the highest score without one, at least 3. '
+            f'Cannot tell: no evidence for or against.{extra}</p>'
             + _hypothesis_rows(r, family) + '</section>')
 
 
@@ -9223,48 +9317,52 @@ def _notes_block(r):
 
 
 # ------------------------------------------------------------------------------ entry point
-def render_band_report(result):
+def render_band_report(result, run=None):
     """Render the screening result as one self-contained HTML string (deterministic).
 
     A ``physicroll.band_case.v1`` result renders exactly the phase-1 page. Any other schema
     also gets the family statement, the lengthwise sections, the process / dynamics sections
     and a family column; when the observed or leading family is ``lengthwise`` the page leads
     with those and moves the transverse (chatter) sections to a supporting-detail block.
+
+    ``run`` (issue 88): the run's own record, ``date`` (an ISO time) and ``version``, shown on the
+    first page; without it (a report made from a saved result, every committed one) the page says
+    that they are not recorded.
     """
     r = result
     if r.get('path') in SETUP_PATHS:              # SPEC24 package 10: a set-up-path result
-        return _setup_path_report(r)
+        return _setup_path_report(r, run)
     if r.get('fault_kind'):                       # issue 95 (ranks 2, 6): not bands
-        return _fault_report(r)
+        return _fault_report(r, run)
     v1 = r.get('case_schema', V1_SCHEMA) == V1_SCHEMA
     css = CSS
-    s = _head_blocks(r)
     foil = _foil_block(r) + _product_block(r) + _material_block(r)
     if foil:
         css += CSS3
-        s.insert(len(s) - 1, foil)       # before the (long) provenance paragraph
+    about = _about(r, 'This is an unvalidated screening result. It ranks candidate mechanisms by '
+                   'an ordinal evidence tally; it does not certify a cause. '
+                   + _e(r['score_note']))
+    # issue 88: the order of the page: the causes, what to check next, what changed before; the
+    # engineering detail behind them as appendices
     if v1:
-        s.append(_lead_block(r))
-        s += _next_blocks(r)
-        s.append(_key_numbers(r))
-        s += [_strip_section(r), _chatter_section(r), _schedule_section(r), _freq_section(r),
-              _forced_section(r)]
+        main = [_lead_block(r)] + _next_blocks(r)
+        s = [_hyp_section(r), _key_numbers(r), _strip_section(r), _chatter_section(r),
+             _schedule_section(r), _freq_section(r), _forced_section(r)]
         s += _levers_blocks(r)
-        s.append(_hyp_section(r))
+        s.insert(1, foil)
     else:
         css = css + CSS2
         fs = r.get('family_summary') or {}
         lengthwise = 'lengthwise' in (fs.get('observed_family'), fs.get('leading_family'))
         fam = fs.get('observed_family') or fs.get('leading_family')
-        s.append(_drawn('Case notes', lambda: _notes_block(r)))
-        s.append(_drawn('The family of the marks', lambda: _family_block(r)))
-        s.append(_drawn('The leading cause',
-                        lambda: _lead_block(r, _runners_up(r, fam) if fam else '')))
-        s += _next_blocks(r)
+        main = [_drawn('The leading cause',
+                       lambda: _lead_block(r, _runners_up(r, fam) if fam else ''))]
+        main += _next_blocks(r)
         # issue 95: only when something was named
-        hist = _drawn('What changed before it started', lambda: _history_block(r))
-        if hist:
-            s.append(hist)
+        main.append(_drawn('What changed before it started', lambda: _history_block(r)))
+        first, rows = _drawn_pair(r)
+        main.append(first)
+        s = [rows, _drawn('The family of the marks', lambda: _family_block(r))]
         transverse = [_drawn('Key numbers', lambda: _key_numbers(r)),
                       _drawn('The strip', lambda: _strip_section(r)),
                       _drawn('Chatter', lambda: _chatter_section(r)),
@@ -9279,12 +9377,12 @@ def render_band_report(result):
         tail = [_drawn('The process', lambda: _process_section(r)),
                 _drawn('Temperature', lambda: _thermal_block(r)),
                 _drawn('Recipe checks', lambda: _recipe_block(r)),
-                _drawn('Set-up check', lambda: _setup_check_block(r)),
                 _drawn('Mill dynamics', lambda: _dynamics_section(r))]
+        s.append(_hyp_section(r, fam or ''))
         if lengthwise:
             s += new
-            s.append(_hyp_section(r, fam or ''))
-            s.append('<section class="divider"><h2>Transverse-band (chatter) screening: '
+            s.append(foil)
+            s.append('<section class="divider"><h2>Marks across the strip (chatter): '
                      'supporting detail for this case</h2><p>The sections below test the '
                      'transverse family (marks across the strip, repeating along its length). '
                      'The evidence for this case points to the lengthwise family, so they are '
@@ -9293,36 +9391,32 @@ def render_band_report(result):
             s += tail
         else:
             s += transverse
+            s.append(foil)
             s += new + tail
-            s.append(_hyp_section(r, fam or ''))
+    if not v1:
+        s.append(_drawn('Case notes', lambda: _notes_block(r)))
     s.append(_drawn('Limitations and sources', lambda: _lim_section(r)))
-    if any(x.startswith('<section class="sc">') for x in s):
+    s.append(about)
+    s = [x for x in s if x]
+    if any(x.startswith('<section class="sc">') for x in main + s):
         css += CSS4                      # SPEC24 package 9: only with the set-up part
     if any('<div class="acp">' in x for x in s):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
     if any('<div class="rcp">' in x for x in s):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'{APP_NAME}: {r["case_name"]}'
-    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + NAME_LINE + ''.join(s) + '</body></html>\n')
+    return _page(r, run, css, f'{APP_NAME}: {r["case_name"]}', main, s)
 
 
 # Issue 95 (ranks 2 and 6): the report of another kind of fault than bands (``band_faults``): published rules, no
 # model. The rows with their mechanism, the answers for and against, the separating check, what
 # is computed, and the sources by id with how each was read; the history block; the limitations.
-def _fault_report(r):
+def _fault_report(r, run=None):
     v = r['fault_view']
     known = bprod.sources()
-    origin = 'synthetic' if r.get('synthetic') else 'user-supplied (not verified)'
-    s = [f'<h1>{_e(v["kind_words"])}: causes from published rules</h1>',
-         f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>',
-         f'<div class="warn"><strong>{_e(r["status"])}.</strong> {_e(v["statement"])} Inputs: '
-         f'<strong>{_e(origin)}</strong>. Trust level: Low ({_e(bfault.trust_reason(v["kind"]))}) The band '
-         'screening (roll gap, scores) was not run for this kind of fault.</div>',
-         f'<p class="small-p">Provenance: {_e(r["inputs"].get("provenance", ""))}</p>',
-         f'<div class="lead"><p><strong>{_e(bfault.headline(v))}</strong></p></div>']
+    about = _about(r, _e(v['statement']) + ' Trust level: Low '
+                   f'({_e(bfault.trust_reason(v["kind"]))}) The band '
+                   'screening (roll gap, scores) was not run for this kind of fault.')
+    s = [f'<div class="lead"><p><strong>{_e(bfault.headline(v))}</strong></p></div>']
     rows = []
     for x in v['rows']:
         comp = x.get('computed')
@@ -9361,13 +9455,10 @@ def _fault_report(r):
                   f'(read: {_e(known[i].read_status.replace("_", " "))}'
                   + (f'; {_e(known[i].note)}' if known[i].note else '') + ')</li>'
                   for i in ids if i in known)
-    s.append(f'<section><h2>Limitations and sources</h2><ul>{lim}</ul><h3>Sources</h3>'
-             f'<ol>{src}</ol></section>')
-    title = f'{APP_NAME}: {v["kind_words"]}: {r["case_name"]}'
-    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{_e(title)}</title><style>{CSS}{CSS2}</style></head><body>'
-            + NAME_LINE + ''.join(s) + '</body></html>\n')
+    limits = (f'<section><h2>Limitations and sources</h2><ul>{lim}</ul><h3>Sources</h3>'
+              f'<ol>{src}</ol></section>')
+    return _page(r, run, CSS + CSS2, f'{APP_NAME}: {v["kind_words"]}: {r["case_name"]}', s,
+                 [limits, about])
 
 
 # SPEC24 package 10: the report of a result of the set-up path (``diagnose(path='setup')``, as
@@ -9382,15 +9473,12 @@ SETUP_PATH_LEFT_OUT = (
     'the event and gauge-trend sections.')
 
 
-def _setup_path_report(r):
-    s = ['<h1>Set-up check</h1>', f'<p>Case: <strong>{_e(r["case_name"])}</strong></p>']
-    origin = 'synthetic' if r.get('synthetic') else 'user-supplied (not verified)'
-    s.append(f'<div class="warn"><strong>A screening result on {_e(origin)} inputs.</strong> '
-             f'{_e(SC_STATEMENT)} Nothing here has been compared with plant data.</div>')
-    s.append(f'<p class="note">{_e(SETUP_PATH_LEFT_OUT)}</p>')
-    s.append(_drawn('Set-up check', lambda: _setup_check_block(r)))
-    s += [_drawn('Foil', lambda: _foil_block(r)),
-          _drawn('The product', lambda: _product_block(r)),
+def _setup_path_report(r, run=None):
+    about = _about(r, f'A screening result. {_e(SC_STATEMENT)}')
+    first, rows = _drawn_pair(r)
+    main = [f'<p class="small-p">{_e(SETUP_PATH_LEFT_OUT)}</p>', first]
+    s = [rows, _drawn('Foil', lambda: _foil_block(r)),
+         _drawn('The product', lambda: _product_block(r)),
           _drawn('The material', lambda: _material_block(r)),
           _drawn('Case notes', lambda: _notes_block(r)),
           _drawn('Key numbers', lambda: _key_numbers(r)),
@@ -9403,17 +9491,13 @@ def _setup_path_report(r):
           _drawn('Recipe checks', lambda: _recipe_block(r)),
           _drawn('Mill dynamics', lambda: _dynamics_section(r)),
           _drawn('Limitations and sources', lambda: _lim_section(r))]
-    s.append(f'<p class="small-p">Provenance: {_e(r.get("provenance") or "")}</p>')
+    s.append(about)
     css = CSS + CSS2 + CSS3 + CSS4
-    if any('<div class="acp">' in x for x in s if x):
+    if any('<div class="acp">' in x for x in main + s if x):
         css += CSS5                      # SPEC25 package 8: only with the along-coil part
-    if any('<div class="rcp">' in x for x in s if x):
+    if any('<div class="rcp">' in x for x in main + s if x):
         css += CSS6                      # SPEC27 package 6: only with the recipe part
-    title = f'{APP_NAME}: Set-up check: {r["case_name"]}'
-    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{_e(title)}</title><style>{css}</style></head><body>'
-            + NAME_LINE + ''.join(x for x in s if x) + '</body></html>\n')
+    return _page(r, run, css, f'{APP_NAME}: Set-up check: {r["case_name"]}', main, s)
 
 
 def _speed_envelope(result):

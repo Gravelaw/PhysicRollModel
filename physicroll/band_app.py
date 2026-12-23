@@ -919,7 +919,10 @@ class RunStore:
         report_ok = True
         try:
             with vparts.guarded(self.log_exception):      # issue 100: part by part
-                report = render_band_report(result)
+                report = render_band_report(result, {
+                    # issue 88: the run's own record, so a report says when it ran and with what
+                    'date': meta.get('created'),
+                    'version': (meta.get('engine') or {}).get('package')})
             self._write(run_id, 'report.html', report)
         except Exception:                             # keep the result; say so on the page
             self.log_exception()

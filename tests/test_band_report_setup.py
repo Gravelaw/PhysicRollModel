@@ -38,8 +38,9 @@ def demo():
 
 
 def part(html):
-    a = html.index('<section class="sc">')
-    return html[a:html.index('</section>', a)]
+    """The set-up part whole: what stands before the appendices, then what stands in them
+    (issue 88)."""
+    return ''.join(re.findall(r'<section class="sc">.*?</section>', html, re.S))
 
 
 class _Text(HTMLParser):
@@ -387,7 +388,7 @@ class SetupPathReportTest(unittest.TestCase):
         html = brep.render_band_report(r)
         self.assertIn(brep.SETUP_PATH_LEFT_OUT, html)
         self.assertLess(html.index(brep.SETUP_PATH_LEFT_OUT), html.index('<section class="sc">'))
-        for left_out in ('Leading hypotheses', 'Next measurements', 'Forced response'):
+        for left_out in ('The causes that fit best', 'What to check next', 'How much roll run-out'):
             self.assertNotIn(left_out, html)
         top = html[:html.index('<section class="sc">')]
         txt = texts(top[top.index('<body>'):])[0] + ' ' + texts(part(html))[0]

@@ -115,7 +115,7 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertAlmostEqual(iv['dforce_dflow_stress_m2'],
                                (force(y + dy) - force(y - dy)) / (2 * dy), places=12)
         # the report names the bite model (foil_bite marks its bites source 'supplied')
-        self.assertIn('<td>bite source</td><td>experimental_mattress</td>',
+        self.assertIn('<td>roll-gap model used</td><td>experimental mattress</td>',
                       render_band_report(r))
         shift = r['gauge_control']['speed_change_gauge_shift']
         self.assertNotIn('rejected', shift)

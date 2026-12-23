@@ -1,0 +1,341 @@
+"""Issue 88, family 8: the report's first page, its plain headings and what it keeps.
+
+``fixtures/report_text/before-bbda191.json.gz`` holds every sentence of the reports as they were at
+commit bbda191 (before the first page): the eleven worked examples, the five set-up examples as the
+app reports them, and one run per rule-based kind. Each must still be in the report, on the first
+page or in an appendix; a label that was given a plain name is in ``RENAMED``. Made from an untouched
+checkout of the commit, this file copied into its ``tests``:
+``BAND_REPORT_TEXT_WRITE=<file> python -m unittest tests.test_band_app_issue88_report``."""
+import copy
+import gzip
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path
+import re
+import unittest
+
+from physicroll import band_app
+from physicroll import band_diagnosis as bd
+from physicroll import band_plain as bpl
+from physicroll import band_products as bprod
+from physicroll import band_report as brep
+from physicroll import report_front as front
+from tests_browser import fixtures
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / 'tests' / 'fixtures' / 'report_text' / 'before-bbda191.json.gz'
+WRITE = os.environ.get('BAND_REPORT_TEXT_WRITE')
+INLINE = {'a', 'b', 'strong', 'em', 'i', 'code', 'span', 'sub', 'sup', 'tspan', 'small'}
+VOID = {'br', 'col', 'path', 'rect', 'circle', 'img', 'input', 'meta', 'line', 'polyline',
+        'polygon', 'ellipse', 'use', 'hr'}
+
+
+class _Blocks(HTMLParser):
+    """The text of each block of a page, in order."""
+
+    def __init__(self):
+        super().__init__()
+        self.out, self.now, self.skip = [], '', 0
+
+    def _end(self):
+        t = re.sub(r'\s+', ' ', self.now).strip()
+        if t:
+            self.out.append(t)
+        self.now = ''
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'style':
+            self.skip += 1
+        if tag not in INLINE:
+            self._end()
+
+    def handle_endtag(self, tag):
+        if tag == 'style':
+            self.skip -= 1
+        if tag not in INLINE and tag not in VOID:
+            self._end()
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.now += data
+
+
+def blocks(html):
+    p = _Blocks()
+    p.feed(html)
+    p._end()
+    return p.out
+
+
+def sentences(html):
+    out = {}
+    for b in blocks(html):
+        for s in re.split(r'(?<=[.!?:;]) ', b):
+            if re.search(r'[A-Za-z0-9]', s):
+                out[s] = True
+    return list(out)
+
+
+def fault_results():
+    presets = {p['id']: p for p in bpl.presets(fixtures.worked_examples())}
+    return {f'fault-{k}': bd.diagnose(fixtures.fault_case(k, presets)[1])
+            for k in fixtures.FAULT_LOOKS}
+
+
+def results():
+    """{name: result} of every report compared."""
+    out = {}
+    for name, (_, way) in fixtures.DEMOS.items():
+        out[name] = json.loads((fixtures.ARTIFACTS / f'{name}.result.json').read_text('utf-8'))
+        if way == 'setup':
+            out[name + '--app'] = fixtures.committed(name)
+    out.update(fault_results())
+    return out
+
+
+# old label: the plain name it has now
+RENAMED = {
+    'Leading hypotheses': 'The causes that fit best',
+    'Next measurements': 'What to check next',
+    'Key model numbers': 'Main numbers of the roll-gap model',
+    'Chatter stability': 'Chatter: the speed where vibration starts to grow',
+    'Pass-schedule sweep': 'The chatter check for every pass of the route',
+    'Same passes at the case friction (gauge effect alone)':
+        'Every pass at one friction (the effect of gauge alone)',
+    'Frequency-speed map': 'Vibration sources against speed',
+    'Resonant crossings (order-locked source meets a stand mode, ':
+        'Speeds where a source meets a natural frequency of the stand (',
+    'Forced response and time trace': 'How much roll run-out shows on the strip',
+    'Simulated exit thickness trace': 'Computed exit thickness over time',
+    'Other screens': 'Other checks',
+    'Which family of causes': 'Along or across the strip',
+    'Transverse-band (chatter) screening': 'Marks across the strip (chatter)',
+    'Levers if this is the cause.': 'What to change if this is the cause.',
+    'Computed lever directions.': 'Which way to change it, as computed.',
+    'hypothesis (click for evidence)': 'cause, with its evidence',
+    'Lueders susceptibility': 'yield-point (Lüders) marks: is the metal prone',
+    'pass reduction vs Lueders': 'yield-point (Lüders) marks: does the pass suppress them',
+    'bite source': 'roll-gap model used',
+    'Standing CONTRADICTED = at least one strong contradiction;':
+        'Does not fit: at least one strong contradiction.',
+    'CONSISTENT_LEADING = highest non-contradicted score, at least 3;':
+        'Fits best: the highest score without one, at least 3.',
+    'NOT_ASSESSABLE = no supporting or contradicting evidence.':
+        'Cannot tell: no evidence for or against.'}
+# a whole cell or heading
+RENAMED_WHOLE = {
+    'Levers': 'What moves the chatter speed, and other checks',
+    'Hypotheses': 'Every cause, with its evidence', 'screen': 'check',
+    'criterion': 'what is compared', 'verdict': 'reading',
+    'CONSISTENT_LEADING': 'fits best', 'CONSISTENT': 'fits', 'CONTRADICTED': 'does not fit',
+    'WEAKENED': 'weakened', 'NOT_ASSESSABLE': 'cannot tell',
+    'derived_slab_hitchcock': 'derived slab hitchcock', 'SUPPORTS': 'speaks for it',
+    'CONTRADICTS': 'speaks against it', 'NEUTRAL': 'neutral', 'NOT_OBSERVED': 'not observed'}
+# said by the first page or the appendix "About this report" in other words
+GONE = {
+    'Band / chatter-mark root-cause screening', 'A screening result on synthetic inputs.',
+    'This is an unvalidated screening result on synthetic inputs.',
+    'Nothing here has been compared with plant data.',
+    "Not marked as the person's own mill values:", 'the case is synthetic.', 'synthetic.'}
+
+
+CODE = re.compile(r'\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b')
+
+
+def renamed(s):
+    """The sentence with today's labels; a code of the result file in plain words."""
+    if s in RENAMED_WHOLE:
+        return RENAMED_WHOLE[s]
+    for a, b in RENAMED.items():
+        s = s.replace(a, b)
+    return CODE.sub(lambda m: brep._txt(m.group(0)), s)
+
+
+R = {}
+
+
+def every():
+    if not R:
+        R.update({n: (r, brep.render_band_report(r)) for n, r in results().items()})
+    return R
+
+
+class NothingLost(unittest.TestCase):
+    maxDiff = None
+
+    def test_every_sentence_is_still_in_the_report(self):
+        if WRITE:
+            got = {n: sentences(h) for n, (_, h) in every().items()}
+            pool = sorted({s for x in got.values() for s in x})
+            at = {s: i for i, s in enumerate(pool)}
+            text = json.dumps({'commit': 'bbda191', 'sentences': pool,
+                               'pages': {n: [at[s] for s in x] for n, x in got.items()}},
+                              ensure_ascii=False, separators=(',', ':'))
+            Path(WRITE).write_bytes(gzip.compress(text.encode('utf-8'), 9, mtime=0))
+            self.skipTest('the fixture was written, nothing compared')
+        old = json.loads(gzip.decompress(FIXTURE.read_bytes()))
+        self.assertEqual(sorted(old['pages']), sorted(every()))
+        lost = {}
+        for name, at in old['pages'].items():
+            here = set(sentences(every()[name][1]))
+            text = ' '.join(blocks(every()[name][1]))
+            for s in (old['sentences'][i] for i in at):
+                if name.startswith('fault-'):         # entered by a person: not "synthetic"
+                    s = s.replace('SYNTHETIC_INPUTS, ', '')
+                if s in here or s in text or s in GONE:
+                    continue
+                if renamed(s) not in text and renamed(s).rstrip(':') + '.' not in text:
+                    lost.setdefault(s, []).append(name)
+        self.assertEqual({k: v[:3] for k, v in list(lost.items())[:60]}, {}, len(lost))
+
+
+def first(html):
+    return html[html.index('<h1>'):html.index('<div class="report-body">')]
+
+
+def appendices(html):
+    return html[html.index('<div class="appendices">'):]
+
+
+def made(answers, preset='foil_mill'):
+    """The first page of a set-up or fault run a person entered, without a band run."""
+    p = next(x for x in bpl.presets(band_app.load_worked_examples()) if x['id'] == preset)
+    a = bpl.answers_from_case(p['case'])
+    a.update({k: v for k, v in answers.items() if k != 'values'})
+    a['values'].update(answers.get('values') or {})
+    case, _ = bpl.apply_profile(bpl.case_from_answers(a, p), 'quick')
+    return bd.diagnose(case)
+
+
+class FirstPage(unittest.TestCase):
+    HEADS = ('The result', 'What this is, and what it is not', 'What was entered',
+             'Key to the source codes')
+
+    def test_every_report_has_it_first_and_whole(self):
+        for name, (r, html) in every().items():
+            with self.subTest(name=name):
+                page = first(html)
+                self.assertTrue(html.index('<h1>') < html.index('<div class="repfront">')
+                                < html.index('<div class="report-body">')
+                                < html.index('<div class="appendices">'))
+                at = [page.index(f'<h2>{h}</h2>') for h in self.HEADS]
+                self.assertEqual(at, sorted(at))
+                for label in ('Case', 'Date of the run', 'Version', 'Inputs'):
+                    self.assertIn(f'<dt>{label}</dt>', page)
+                text = ' '.join(blocks(page))
+                self.assertEqual(text.count('compared with plant data'), 1)
+                self.assertNotIn('\u2014', text)
+                self.assertIsNone(re.search(r'\b(None|nan|null|verdict)\b', text))
+
+    def test_the_result_is_the_one_of_the_page(self):
+        for name, (r, html) in every().items():
+            with self.subTest(name=name):
+                s, page = bpl.plain_summary(r), first(html)
+                if r.get('path') == 'setup':
+                    v = s['setup_view']
+                    said = [v['headline'].get('short') or v['headline']['text'],
+                            v['closest_counts'], v['trust_line']]
+                    said += [p['closest']['margin'] for p in v['passes'][-front.MAX_ROWS:]
+                             if p['closest']]
+                else:
+                    said = [s['headline'].get('lead') or s['headline']['text'],
+                            s['headline']['screened'], s['trust'].get('short') or '']
+                for t in said:
+                    self.assertIn(brep._e(t), page)
+
+    def test_no_code_word_on_it(self):
+        for name, (_, html) in every().items():
+            text = ' '.join(blocks(first(html)))
+            text = text.replace(_name(html), '')
+            self.assertEqual(CODE.findall(text), [], name)
+            self.assertEqual(re.findall(r'\b[a-z]+_[a-z_]+\b', text), [], name)
+
+    def test_the_date_and_the_version_are_the_run_s(self):
+        r = every()['fault-holes'][0]
+        page = first(brep.render_band_report(
+            r, {'date': '2026-03-04T05:06:07+00:00', 'version': '9.8.7'}))
+        self.assertIn(front.run_date('2026-03-04T05:06:07+00:00'), page)
+        self.assertRegex(front.run_date('2026-03-04T05:06:07+00:00'),
+                         r'^2026-03-0[345] \d\d:\d\d \(UTC[+-]\d\d:\d\d\)$')
+        self.assertIn('PhysicRoll 9.8.7', page)
+        self.assertIn('from a source checkout, no version', first(brep.render_band_report(
+            r, {'version': 'source checkout'})))
+
+    def test_without_a_run_it_says_so_and_never_changes(self):
+        r, html = every()['bearing-order-demo']
+        self.assertIn(front.NO_DATE, first(html))
+        self.assertIn(front.NO_VERSION, first(html))
+        self.assertEqual(html, brep.render_band_report(copy.deepcopy(r)))
+
+
+def _name(html):
+    return re.search(r'<dt>Case</dt><dd><strong>(.*?)</strong>', html).group(1)
+
+
+class WhoseInputs(unittest.TestCase):
+    def test_a_run_a_person_entered_is_not_called_synthetic(self):
+        for name, (r, html) in every().items():
+            if name.startswith('fault-'):
+                with self.subTest(name=name):
+                    self.assertIn('Entered by the user: ', first(html))
+                    # the typical mill's oil has the word in its name
+                    self.assertNotIn('synthetic', html.lower().replace('oil (synthetic)', ''))
+
+    def test_a_worked_example_says_so(self):
+        for name, (_, html) in every().items():
+            if name.endswith('-demo'):
+                self.assertIn('A worked example or a test case: its file marks', first(html))
+
+    def test_own_values_are_the_user_s_word(self):
+        r = made({'own_mill': True, 'values': {'fault_kind': 'holes'}})
+        line = front.inputs_line(r)
+        self.assertIn('marked as the mill\'s own; the app has not checked them', line)
+
+    def test_a_case_file_given_as_real(self):
+        r = {'inputs': {'notes': []}, 'synthetic': False}
+        self.assertIn('given as real ones', front.inputs_line(r))
+
+
+class Appendices(unittest.TestCase):
+    def test_what_was_entered_is_there_in_full(self):
+        for name, (r, html) in every().items():
+            with self.subTest(name=name):
+                out = appendices(html)
+                self.assertIn(f'<h2>{front.ENTERED_TITLE}</h2>', out)
+                for _, words, value, _, _ in front._answers(r):
+                    self.assertIn(f'<td>{brep._e(words)}</td><td>{brep._e(value)}', out)
+
+    def test_every_source_code_is_in_the_key(self):
+        known = bprod.sources()
+        for name, (_, html) in every().items():
+            with self.subTest(name=name):
+                key = html[html.index(front.SOURCES_TITLE):] if front.SOURCES_TITLE in html else ''
+                text = re.sub(r'<style.*?</style>|<[^>]+>', ' ', html, flags=re.S)
+                for code in known:
+                    if re.search(rf'(?<![\w-]){re.escape(code)}(?![\w-])', text):
+                        self.assertIn(f'<code>{brep._e(code)}</code>', key)
+
+    def test_no_heading_is_a_code_word(self):
+        for name, (_, html) in every().items():
+            for h in re.findall(r'<h[1-4][^>]*>(.*?)</h[1-4]>', html):
+                self.assertIsNone(CODE.search(h), (name, h))
+                self.assertNotRegex(h, r'(?i)hypothes|lever|root-cause|verdict')
+
+    def test_the_standings_are_the_page_s_words(self):
+        for k, v in brep.STANDING_LABELS.items():
+            self.assertEqual(v.lower(), bpl.STANDING_WORDS[k].lower())
+
+
+class ThePrintedPage(unittest.TestCase):
+    def test_the_app_prints_the_first_page_of_the_report(self):
+        from physicroll.band_app_assets import APP_JS
+        self.assertIn("querySelector('.repfront')", APP_JS)
+        self.assertIn("getElementById('front-css')", APP_JS)
+        html = every()['fault-holes'][1]
+        self.assertIn('<style id="front-css">', html)
+        self.assertEqual(APP_JS.count('>Print a one-page summary</button>'), 3)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -45,6 +45,8 @@ KIND_RUNS = {
 }
 # what depends on the run and not on the result: its time and its place in the list
 RUN_DEPENDENT = re.compile(r'\(\d+ s\)|\b\d\d:\d\d\b|\b20\d\d-\d\d-\d\d\b')
+# a sentence that states a time worked out from how long the run took is compared without its figures
+RUN_TIME = re.compile(r'roughly \d+ to \d+ s\b')
 # {sentence no longer drawn: the text on the same page that still says it}
 REPEATS = {
     # the title of the marks, a heading now
@@ -62,6 +64,9 @@ REPEATS = {
     'That another pattern (head and tail, slow drift) speaks against it is our reading:':
         'That another pattern (head and tail, slow drift, irregular) speaks against it is our '
         'reading:',
+    # issue 88, family 8: a run whose values a person entered is not called synthetic
+    'The inputs are synthetic or typical values, not your mill\'s measured values.':
+        'The mill values are typical or example values, or are not marked as your own mill\'s.',
 }
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out
@@ -175,8 +180,9 @@ class NothingLost(BrowserCase):
         self.assertEqual(list(before['pages']), names)
         used = set()
         for name, blocks in pages:
-            now = '\n'.join(flat(b) for b in blocks)
-            had = [before['sentences'][i] for i in before['pages'][name]]
+            now = RUN_TIME.sub('roughly N to N s', '\n'.join(flat(b) for b in blocks))
+            had = [RUN_TIME.sub('roughly N to N s', before['sentences'][i])
+                   for i in before['pages'][name]]
             with self.subTest(result=name):
                 self.assertGreater(len(had), 50)
                 gone = [s for s in had if s not in now]

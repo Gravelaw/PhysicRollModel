@@ -1509,3 +1509,7 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 .m3dpair .faultrows .basis{display:inline-block}
 @media print{.faultrows .rowmore:not([open]){display:none}}
 @media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}
+/* issue 88: the one-page summary, the first page of the report printed alone */
+.onepage{display:none}
+@media print{body.print-one>:not(.onepage){display:none!important}body.print-one>.onepage{display:block}
+.onepage h1{font-size:14pt;margin:0 0 2pt}.onepage .repfront{break-after:auto}}

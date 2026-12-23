@@ -200,7 +200,7 @@ class CaseBiteCredibilityTests(unittest.TestCase):
         self.assertTrue(all(e['criterion'] in BITE_FREE_MODEL_CRITERIA for e in model))
         # the over-long time trace of this stiff bite fails soft (it crashed diagnose before)
         self.assertEqual(r['time_simulation']['status'], 'FAILED')
-        self.assertIn('Simulated exit thickness trace', render_band_report(r))
+        self.assertIn('Computed exit thickness over time', render_band_report(r))
         json.dumps(r, allow_nan=False)
 
     def test_credible_case_pass_has_no_mark(self):
@@ -304,7 +304,7 @@ class LargeForwardSlipTests(unittest.TestCase):
         self.assertNotIn('rejected', row)
         self.assertGreaterEqual(row['forward_slip_fraction'], 0.5)
         json.dumps(r, allow_nan=False)
-        self.assertIn('Simulated', render_band_report(r))
+        self.assertIn('Computed exit thickness', render_band_report(r))
 
 
 def _bump_levels(height, q=1e12):
