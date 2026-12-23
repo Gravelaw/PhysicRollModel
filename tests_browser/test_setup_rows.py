@@ -18,9 +18,11 @@ DEMOS = ('setup-check-demo', 'setup-check-forces-demo', 'along-coil-demo', 'reci
 # the widest font measured and the tallest for every example (``tests_browser/test_rows.py``).
 # The target of issue 88 for the whole page is 6 screens: no example keeps it, and the rows alone
 # cannot bring it there (the other cards make up 2 to 8 screens).
-TALLEST = {'setup-check-demo': (5.748, 13.957), 'setup-check-forces-demo': (5.938, 8.340),
-           'along-coil-demo': (5.799, 12.037), 'recipe-demo': (5.896, 13.311),
-           'machine-today-demo': (5.800, 12.939)}
+# The whole page is one row of buttons (0.055 screens) higher than the rows alone left it: "Take it
+# with you" gained "Print a one-page summary" (family 8).
+TALLEST = {'setup-check-demo': (5.748, 14.012), 'setup-check-forces-demo': (5.938, 8.396),
+           'along-coil-demo': (5.799, 12.092), 'recipe-demo': (5.896, 13.367),
+           'machine-today-demo': (5.800, 12.994)}
 ROW = '#passpanel .srow:has(details[data-more$=":{}"])'
 # no part of a row lies on another one
 OVERLAP_JS = r"""() => [...document.querySelectorAll('#setup-table .srow')].filter(li => {
