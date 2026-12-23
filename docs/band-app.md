@@ -146,7 +146,7 @@ adds its own statement. The browser tab says which way in is open ("Find causes 
 **What do you want to solve?** The first screen opens with one sentence on what the tool does and
 does not do, then asks one question, with two cards:
 
-- **Find causes of a fault on the strip or coil.** The ten kinds of fault stand on the card as
+- **Find causes of a fault on the strip or coil.** The eleven kinds of fault stand on the card as
   buttons, in the three groups of the first question of step 1 (on the surface; holes, shape and
   thickness; the coil and after). Choosing one opens step 1 (section 2.1) with that kind chosen and
   its questions shown. "Start" opens step 1 without a choice. The card draws the groups, their

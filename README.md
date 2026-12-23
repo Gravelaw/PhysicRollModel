@@ -68,7 +68,7 @@ test" in the workflow "Windows app" (GitHub, Actions; kept for 90 days for a bui
 refuses the upload (for example a full artifact store) the run shows a warning and has no
 installer to download.
 
-- The first screen asks "What do you want to solve?": find causes of a fault (its ten kinds stand
+- The first screen asks "What do you want to solve?": find causes of a fault (its eleven kinds stand
   there as buttons: choose one, or start without), or check
   a set-up (the product, the passes and the mill, pass by pass against the product's published
   limits, as margins from a screening model, not a verdict). On that path "Your mill" can also
