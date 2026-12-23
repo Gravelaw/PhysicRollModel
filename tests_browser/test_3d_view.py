@@ -1704,6 +1704,9 @@ class StepsAndFaults(BrowserCase):
             self.assertEqual(page.evaluate("""() => Array.from(document.querySelectorAll('#shortlist li[data-fault]')).filter(li =>
                 li.scrollWidth > li.clientWidth + 1).map(li => li.dataset.fault)"""), [], w)
             self.assertLessEqual(self.sideways_overflow(page), 0, w)
+            # a tag ("Our reading: ...") is not broken in two: it goes to the next line whole
+            self.assertEqual(page.evaluate("""() => Array.from(document.querySelectorAll('#shortlist .faultrows .basis')).filter(t =>
+                t.getClientRects().length !== 1 || t.getBoundingClientRect().height > 32).map(t => t.textContent)"""), [], w)
             page.close()
 
     def test_plain_words_before_the_models_name(self):

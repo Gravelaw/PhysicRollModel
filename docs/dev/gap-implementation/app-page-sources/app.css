@@ -1505,5 +1505,7 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 /* beside the 3D card the list has half the width: the row keeps two columns */
 @media screen and (min-width:1600px){.m3dpair .faultrows>li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 .m3dpair .faultrows .fdo{display:block}}
+/* there a tag ("Our reading: ...") that does not fit beside the name goes to the next line whole */
+.m3dpair .faultrows .basis{display:inline-block}
 @media print{.faultrows .rowmore:not([open]){display:none}}
 @media print{.headcard .screened,.headcard .also,.trustline{font-size:9pt;margin:2px 0}.trustwrap.trust-top{max-width:420px}.headline{display:block!important}}
