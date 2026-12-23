@@ -214,7 +214,8 @@ class ReviewerCaseTests(unittest.TestCase):
                                            ['state_sentence']))
         v = bp._roll_stack_view(self._result())
         texts = v['meaning'] + v['details'] + v['alt'] + [v['text']]
-        self.assertTrue(any('no tilt is needed to level it' in x for x in v['meaning']))
+        # its own sentence since issue 88, family 5 (a clause of a longer one before)
+        self.assertTrue(any('No tilt is needed to level it' in x for x in v['meaning']))
         for text in texts:
             self.assertIsNone(NOISE.search(text), text)
         html = _roll_stack_block({'roll_stack': self.sec})
