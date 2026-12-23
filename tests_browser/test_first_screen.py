@@ -58,6 +58,14 @@ class FirstScreen(BrowserCase):
         n = page.locator('.firstchecks ol > li').count()
         self.assertTrue(1 <= n <= 5)
 
+    def _resized(self, page, size):
+        """Resize the window and wait until the page has drawn the result again for it (it does so
+        once the size has been still for a moment): a card read during that redraw is one that is no
+        longer on the page, with no box and its top at 0."""
+        page.evaluate("document.querySelector('#checknext').dataset.old = '1'")
+        page.set_viewport_size(size)
+        page.wait_for_selector('#checknext:not([data-old])')
+
     def _chips(self, page):
         """Every chip puts its target under the bar and the focus on its heading."""
         bar = page.locator('.resbar')
@@ -134,11 +142,9 @@ class FirstScreen(BrowserCase):
                     self.assertIn(flat(c['text']), every)
                 if kind == KINDS[0]:
                     # a resize draws the result again: the opened list stays open
-                    page.evaluate("document.querySelector('#checknext').dataset.old = '1'")
-                    page.set_viewport_size(WIDE)
-                    page.wait_for_selector('#checknext:not([data-old])')
+                    self._resized(page, WIDE)
                     self.assertIsNotNone(page.get_attribute('#checknext details', 'open'))
-                    page.set_viewport_size(LAPTOP)
+                    self._resized(page, LAPTOP)
                     self.screenshot(page, 'first-screen-rules-checks', full_page=False)
                     self._chips(page)
                     page.set_viewport_size(WIDE)

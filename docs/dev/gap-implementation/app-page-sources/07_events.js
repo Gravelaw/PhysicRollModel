@@ -125,18 +125,36 @@
     var fold = sec.querySelector('details[data-jumpopen]');
     // issue 88: the full list of checks; kept open when the result is drawn again (a resize)
     if (fold) { fold.open = true; if (fold.dataset.more) { S.openMore = S.openMore || {}; S.openMore[fold.dataset.more] = true; } }
-    var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
-    if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
     sec.scrollIntoView({block: 'start'});
+    focusHead(headOf(sec));
+  }
+  function headOf(sec) { return sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec; }
+  function focusHead(hd) {
+    if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
     hd.focus({preventScroll: true});
+  }
+  // what has the focus and no id of its own: the heading a chip jumped to, or the title of a fold
+  // whose state is kept. Returns how to find it again once the result is drawn anew
+  function focusPlace() {
+    var a = document.activeElement;
+    if (!a || a === document.body || a.id || !app.contains(a)) { return null; }
+    var fold = a.tagName === 'SUMMARY' && a.parentNode.dataset.more, sec = a.closest('[id]');
+    if (fold) { return function () { return app.querySelector('details[data-more="' + fold + '"] > summary'); }; }
+    if (sec && sec !== app && headOf(sec) === a) { var id = sec.id; return function () { var s = document.getElementById(id); return s && headOf(s); }; }
+    return null;
   }
   function rerenderResult() {
     var y = window.scrollY, active = document.activeElement && document.activeElement.id;
     var key = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-cause');
+    var place = focusPlace(), at = place && document.activeElement.getBoundingClientRect().top;
     renderResult({run: S.run, summary: S.summary});
     if (active && document.getElementById(active)) { document.getElementById(active).focus({preventScroll: true}); }
     else if (key) { var b = app.querySelector('[data-cause="' + key + '"]'); if (b) { b.focus({preventScroll: true}); } }
     window.scrollTo(0, y);
+    // issue 88: a redraw (250 ms after a resize) must not take the focus from the heading a chip has
+    // just jumped to, nor move it on the screen
+    var hd = place && place();
+    if (hd) { focusHead(hd); window.scrollBy(0, hd.getBoundingClientRect().top - at); }
   }
 
   // SPEC28 4.3: one click starts one run: the button is off from the click (before the inputs
