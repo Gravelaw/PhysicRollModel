@@ -4124,7 +4124,7 @@ def _foil_block(r):
                      _f(x.get('separating_force_per_width_n_m'), 1e-6, 3, 'kN/mm')])
     sched = (_table(('pass', 'exit gauge', 'bite model', 'force per width'), rows)
              if rows else '')
-    return ('<div class="foil"><h2>Foil gauge: closed-gap rolling likely — not modelled</h2>'
+    return ('<div class="foil"><h2>Foil gauge: closed-gap rolling likely, not modelled</h2>'
             f'<p><strong>{_e(fr.get("case_position_text") or "")}</strong> Reported onsets of '
             f'closed-gap rolling (work rolls touching outside the strip) range from '
             f'{_um(lo)} to {_um(hi)}; the sources disagree:</p>' + _ul(srcs)
@@ -5170,7 +5170,7 @@ def _setup_check_block(r):
 
 
 def _setup_check_parts(r):
-    """SPEC24 packages 4 to 9: the part "Set-up check: what the product is rejected on"
+    """SPEC24 packages 4 to 9: the part "Set-up check: the closest limits"
     (nothing when the case has no setup_check). First screen: product and scope, route, per
     checked pass the margin closest to an entered or published limit, the statement that it is
     not a verdict; then one table per checked pass (the last open), the route rows, the classes
@@ -5180,7 +5180,7 @@ def _setup_check_parts(r):
     sc = r.get('setup_check')
     if not isinstance(sc, dict) or sc.get('not_supplied'):
         return '', ''
-    head = '<section class="sc"><h2>Set-up check: what the product is rejected on</h2>'
+    head = '<section class="sc"><h2>Set-up check: the closest limits</h2>'
     if _bad(sc):
         return (head + _state_p(_bad(sc)) + _along_coil_block(sc.get('along_coil'))
                 + '</section>'), ''

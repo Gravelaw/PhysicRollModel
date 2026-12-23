@@ -416,7 +416,7 @@ class SummaryAndReport(unittest.TestCase):
     def test_summary_schema_and_plain_words(self):
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 11)
+        self.assertEqual(schema['x-schema-revision'], 12)
         try:
             from jsonschema import Draft202012Validator
             v = Draft202012Validator(schema)
@@ -428,7 +428,7 @@ class SummaryAndReport(unittest.TestCase):
                 r = bd.diagnose(case_of(**given))
                 s = bpl.plain_summary(r)
                 self.assertEqual((s['schema_revision'], s['fault_kind'], s['fault_kind_words']),
-                                 (11, kind, bf.KIND_WORDS[kind]))
+                                 (12, kind, bf.KIND_WORDS[kind]))
                 self.assertEqual(s['trust']['level'], 'LOW')
                 self.assertEqual([x['text'] for x in s['trust']['reasons']],
                                  [bf.trust_reason(kind)])

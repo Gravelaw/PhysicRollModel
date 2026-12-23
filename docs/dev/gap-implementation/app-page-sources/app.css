@@ -43,6 +43,13 @@ text-decoration:underline}
 margin:0 0 16px}
 .card>h2{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
 .howto{color:var(--soft);font-size:.92rem;margin:-.2rem 0 .8rem}
+/* its fold opens from the end of the line, the list below it */
+.howbox{margin:-.2rem 0 .8rem;font-size:.92rem}
+.howbox>.howto,.howmore,.howmore>summary{display:inline}
+.howbox>.howto~.howmore>summary{font-weight:400}.howmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.howmore>summary::before{content:"\25B8\00A0"}.howmore[open]>summary::before{content:"\25BE\00A0"}
+.howmore>ul{margin:.3rem 0 0}
+@media (max-width:860px){.howmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .screening-note{font-size:.88rem;color:var(--soft);border-left:3px solid var(--orange);
 padding:.1rem .6rem;margin:.4rem 0 .8rem}
 /* progress */
@@ -308,7 +315,7 @@ svg .spray{opacity:.11}
 .evid .vw{font-weight:700}.evid .vw.ok{color:var(--green)}.evid .vw.no{color:var(--red)}
 .evsub{margin:.2rem 0 0;padding-left:1.1rem}.evsub li{border:0;padding:.05rem 0}
 @page{size:A4;margin:11mm}
-@media print{body{font-size:9.5pt;line-height:1.35}.pr-hide,.howto,.profile details,.trust .meter+p{display:none!important}
+@media print{body{font-size:9.5pt;line-height:1.35}.pr-hide,.howto,.howbox,.rowscav,.profile details,.trust .meter+p{display:none!important}
 .card{padding:6px 8px;margin-bottom:6px}.card h2{font-size:11pt;margin-bottom:2px}
 .headline .text{font-size:12pt}.statusline{padding:2px 6px;margin-top:4px}
 .bar{padding:1px 2px;grid-template-columns:30px minmax(0,13rem) minmax(0,1fr) 2.2rem}
@@ -1184,7 +1191,7 @@ border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;margin:.5rem 
 .appfoot{max-width:var(--col)}
 /* running text: a readable line, never the whole column */
 .wrap :is(p,ul:not([class]),ol:not([class]),dl):not(.banner,.wayline,.front-ex,.printonly,.legend2,.sheetline,.connline,.resbar *,.addon-index *,.trust details>ul),
-.acdet>summary .act,.evid,.flags{max-width:var(--measure)}
+.acdet>summary .act,.evid,.flags,.howbox{max-width:var(--measure)}
 .wrap :is(.card,details,section)>:is(p,ul,ol).small:not(.trust details>ul){max-width:var(--measure)}
 /* the input steps: a wider side panel; the drawing at most as wide as it is drawn */
 .inputgrid{grid-template-columns:minmax(0,1fr) clamp(300px,calc(300px + (100vw - 1366px) * .12),380px)}

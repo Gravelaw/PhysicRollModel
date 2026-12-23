@@ -119,6 +119,17 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function el(sel) { return app.querySelector(sel); }
+  // issue 88, family 4: how to read a card, a table or a chart: one short text and, where it has
+  // more to say, every point in the fold behind it. "key" keeps the fold open over a redraw,
+  // "about" says to a screen reader what it reads. A summary stored before revision 12 has no
+  // points: its one long text stands as it was.
+  function howTo(text, points, key, about) {
+    var p = '<p class="howto">' + esc(text) + '</p>';
+    if (!points || !points.length) { return p; }
+    key = 'how_' + key;
+    return '<div class="howbox">' + p + ' <details class="howmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>How to read this<span class="sr">: ' + esc(about) + '</span></summary><ul class="small">' +
+      points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details></div>';
+  }
 
   // SPEC28 package 3: the summaries this page reads: schema name -> the highest revision it was
   // written for (band_plain.SCHEMA and SCHEMA_REVISION; tests/test_band_app_schema.py keeps them
@@ -128,7 +139,7 @@
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 11};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 12};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }

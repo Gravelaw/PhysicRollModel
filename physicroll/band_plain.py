@@ -148,7 +148,10 @@ SCHEMA = 'physicroll.band_plain.v1'
 # Revision 11 (issue 88, family 3): in the set-up view ``short`` on a row (its first line in parts
 # and as one text), ``tag`` on its thin-gauge record and ``rows_caveat``; a row whose limit does
 # not apply is drawn in its group with a "no comparison" or "not assessed" status.
-SCHEMA_REVISION = 11
+# Revision 12 (issue 88, family 4): the lines of the fold under a "how to read" text:
+# ``how_to_read_points`` in the set-up view, on ``recipe_states`` and (per chart) in the along-coil
+# view, ``moves_how_to_read_points`` and ``windows_how_to_read_points`` in the sensitivity view.
+SCHEMA_REVISION = 12
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -7268,8 +7271,8 @@ MILL_VIEW_WORDS = {
     'values_missing': 'Not computed for this pass',
     'values_scale': 'Arrow length',
     'values_scale_note': 'Compare lengths only within one kind.',
-    'values_how': 'How to read this: each arrow or plate is a value the model computed for this '
-                  'pass, drawn where it acts. Select one in the picture or in the list.',
+    'values_how': 'Each arrow or plate is a value the model computed for this pass, drawn where it '
+                  'acts. Select one in the picture or the list.',
     'values_why': 'Why it is marked',
     'values_hint': 'A hint of this picture, not a limit.',
     'values_look': 'What to look for',
@@ -11950,8 +11953,8 @@ def roll_set_view(result):
 # one how-to-read line; the table of passes and how it is computed under folds. Every number is
 # the block's own (temperatures shown in °C, 3 figures, as the block's words write them).
 BP_TITLE = 'Between the passes'
-BP_HOW_TO_READ = ('Each pass rises from its entry dot to its exit dot; a dashed fall is a wait '
-                  'you entered, cooled by the tool\'s own coil model (not compared with a mill).')
+BP_HOW_TO_READ = ('A pass rises from entry to exit dot. A dashed fall is a wait you entered, '
+                  'cooled by a model not compared with a mill.')
 BP_HOW = ('A pass after a wait enters at the coil\'s mean temperature after that wait, from the '
           'tool\'s own coil cooling; the hottest point is in the table.',
           'Each pass then rises by its own strip temperature rise, computed at the entry '
@@ -14862,12 +14865,19 @@ CANNOT_SAY = (       # status -> the collapsed line's words, one check / several
      'which is not entered', 'depend on whether the last pass is doubled, which is not '
      'entered'),
 )
-SETUP_HOW_TO_READ = (
-    'Each line compares one model value of the pass with one limit. The bar is the margin as a '
-    'share of the limit: to the right of the middle line the room left, to the left how far the '
-    'value is past it (a "›" marks more than the whole limit). Two estimates are drawn together '
-    'as one bar from the one to the other. Hover, tap or tab to a bar for the value, the limit '
-    'and where it comes from.')
+# issue 88, family 4: "how to read" is at most ``HOW_WORDS`` words; where that does not hold every
+# mark, the fold under it lists them all ("..._POINTS", one fact per line)
+HOW_WORDS = 25
+SETUP_HOW_TO_READ = ('Each line compares one model value with one limit. The bar shows the room '
+                     'left (right of the middle) or how far past it (left).')
+SETUP_HOW_POINTS = (
+    'Each line compares one model value of the pass with one limit.',
+    'The bar is the margin as a share of the limit.',
+    'To the right of the middle line: the room left.',
+    'To the left: how far the value is past the limit.',
+    'A "‹" or "›" at the end of a bar marks more than the whole limit.',
+    'Two estimates are drawn together as one bar from the one to the other.',
+    'Hover, tap or tab to a bar for the value, the limit and where it comes from.')
 # the rows drawn in their group; every other status is one of the "cannot say" lines
 SETUP_DRAWN = breport.SC_MARGIN_STATUSES + breport.SC_SIDE_BY_SIDE
 SETUP_LEGEND_ORIGINS = ('entered', 'published', 'computed', 'tool_threshold')
@@ -16013,7 +16023,8 @@ def setup_view(result):
                    for k in SETUP_KIND_ORDER],
         'origins': [{'origin': o, 'words': breport.SC_ORIGIN_WORDS[o]}
                     for o in SETUP_LEGEND_ORIGINS],
-        'how_to_read': SETUP_HOW_TO_READ, 'rows_caveat': ROWS_CAVEAT,
+        'how_to_read': SETUP_HOW_TO_READ, 'how_to_read_points': list(SETUP_HOW_POINTS),
+        'rows_caveat': ROWS_CAVEAT,
         'estimates': [{'name': names_case.get(k, ''), 'what': breport.SC_LEVEL_WHAT[k]}
                       for k in breport.SC_LEVEL_INTERNAL],
         'notes': [clean(breport.sc_plain(t, names_case)) for t in sc_.get('sentences') or []],
@@ -16232,16 +16243,23 @@ def _estimate_note(sc_, passes):
 
 
 # ----------------------------------------------------------------------------- Part B
-MOVES_HOW_TO_READ = (
-    'For each margin at risk, the settings that move it most, each for the smaller step of the '
-    'run with the other settings held. The arrow and the bar say what raising the setting by '
-    'that step does: up and to the right more room to the limit, down and to the left less; '
-    'bars compare the settings of one margin.')
-WINDOWS_HOW_TO_READ = (
-    'One setting at a time, the others held. The grey track is the range searched, the black '
-    'tick the setting now. Solid to where a margin is used up (end mark), solid to the end of '
-    'the range when none is used up there, light where it is used up by an amount not known; '
-    'nothing is drawn where there is no window.')
+MOVES_HOW_TO_READ = ('What raising each setting by one step does. Up and right: more room to the '
+                     'limit. Down and left: less room.')
+MOVES_HOW_POINTS = (
+    'For each margin at risk: the settings that move it most.',
+    'Each setting is moved by the smaller step of the run, with the other settings held.',
+    'The arrow and the bar say what raising the setting by that step does.',
+    'Up and to the right: more room to the limit. Down and to the left: less.',
+    'Bars compare the settings of one margin.')
+WINDOWS_HOW_TO_READ = ('One setting at a time, the others held. Grey track: the range searched. '
+                       'Black tick: the setting now. Solid bar: how far it can go.')
+WINDOWS_HOW_POINTS = (
+    'One setting at a time is moved, the others held.',
+    'The grey track is the range searched, the black tick the setting now.',
+    'Solid up to an end mark: a margin is used up there.',
+    'Solid to the end of the range: no margin is used up there.',
+    'Light: a margin is used up by an amount not known.',
+    'Nothing is drawn where there is no window.')
 
 
 def _arrow(c):
@@ -16512,8 +16530,10 @@ def setup_sensitivity_view(result):
                       'one re-solved state.'),
             'statements': _statements_view(sv, sc_, result),
             'moves': _moves_view(sv, sc_, result), 'moves_how_to_read': MOVES_HOW_TO_READ,
+            'moves_how_to_read_points': list(MOVES_HOW_POINTS),
             'windows': _windows_view(sv, sc_, result),
             'windows_how_to_read': WINDOWS_HOW_TO_READ,
+            'windows_how_to_read_points': list(WINDOWS_HOW_POINTS),
             'window_legend': [{'mark': v[0], 'words': v[1], 'meaning': v[2]}
                               for v in breport.SC_WINDOW.values()],
             'end_words': dict(breport.SC_END_WORDS),
@@ -16530,18 +16550,31 @@ def setup_sensitivity_view(result):
 # are read from the result rows (a chart point is a row value, L17); a case key in a sentence
 # becomes the question that asks it ("needs" lines offer to go there). Nothing is recomputed.
 AC_CHART_HOW = {
-    'timeline': ('The exit strip speed against the time from the start of threading. Points are '
-                 'the phase boundaries of the table; between them the speed is a straight line '
-                 '(constant acceleration). Start and End show the start and the end magnified, '
-                 'each with its own time axis; on paper they are printed under the whole coil.'),
+    'timeline': ('The exit strip speed over time, from the start of threading. Points are the '
+                 'phase boundaries of the table.'),
+    'crown': ('The bending that keeps the strip flat over time, one line per estimate of the '
+              'roll model. Small panel: the roll crown.'),
+    'tail': ('The exit gauge change as the entry tension falls from its run value (right) to '
+             'zero (left), at a held screw position.'),
+}
+AC_CHART_POINTS = {
+    'timeline': ('The line is the exit strip speed against the time from the start of threading.',
+                 'Points are the phase boundaries of the table.',
+                 'Between them the speed is a straight line (constant acceleration).',
+                 'Start and End show the start and the end magnified, each with its own time '
+                 'axis.',
+                 'On paper they are printed under the whole coil.'),
     'crown': ('One line per estimate of the roll model: the bending that keeps the strip flat, at '
-              'each time the roll stack was re-solved. The dashed line is the end of the bender '
-              'range you entered, where it is in sight; the small panel below is the roll crown. '
-              'Each friction end has its own chart; an end that is not formed is named, not '
-              'drawn.'),
-    'tail': ('The exit gauge change at a held screw position as the entry tension falls from its '
-             'run value (right) to zero (left), one line per gauge response; dotted: the gauge '
-             'budget\'s linear estimate; the dashed line: the product\'s thickness tolerance.'),
+              'each time the roll stack was re-solved.',
+              'The dashed line is the end of the bender range you entered, where it is in sight.',
+              'The small panel below is the roll crown.',
+              'Each friction end has its own chart.',
+              'An end that is not formed is named, not drawn.'),
+    'tail': ('The line is the exit gauge change at a held screw position as the entry tension '
+             'falls from its run value (right) to zero (left).',
+             'One line per gauge response.',
+             'Dotted: the gauge budget\'s linear estimate.',
+             'Dashed: the product\'s thickness tolerance.'),
 }
 AC_CHART_TITLES = {'timeline': 'The coil: speed against time',
                    'crown': 'Bending for a flat strip and roll crown against time',
@@ -17199,7 +17232,7 @@ def ac_chart_descriptions(charts, k, pid):
             [_ser('speed', 'exit speed', {'id': 'speed', 'shape': 'circle', 'fill': 'solid',
                                           'dash': 'solid', 'colour': 'ac-line'}, None,
                   points_from=['points'])],
-            description=f'{tl["title"]}. {tl["how_to_read"]}',
+            description=' '.join((tl['title'] + '.',) + AC_CHART_POINTS['timeline']),
             text_alternative=text_alt('Exit speed at each phase boundary:'),
             zoom_presets=[{'id': w, 'from': a, 'to': b, 'label': f'{lab}, magnified: {ww}'}
                           for (a, b), w, lab, ww in zip(win, ('start', 'end'), ('Start', 'End'),
@@ -17248,7 +17281,7 @@ def ac_chart_descriptions(charts, k, pid):
                 hi=e['span_kn'][1]),
             series, refs,
             description=clean(f'{AC_CHART_TITLES["crown"]}, {e["end_words"]}. '
-                              f'{AC_CHART_HOW["crown"]}'),
+                              + ' '.join(AC_CHART_POINTS['crown'])),
             text_alternative=text_alt(f'{breport._cap(e["end_words"])}: the bending for a flat '
                                       'strip and the roll crown at each time:',
                                       e['range_stated']),
@@ -17287,7 +17320,7 @@ def ac_chart_descriptions(charts, k, pid):
             _ax('entry tension, % of its run value', '%', lo=0, hi=100),
             _ax('exit gauge change, % (thicker above 0)', '%'), series, refs,
             description=clean(f'{AC_CHART_TITLES["tail"]}, {e["end_words"]}. '
-                              f'{AC_CHART_HOW["tail"]}'),
+                              + ' '.join(AC_CHART_POINTS['tail'])),
             text_alternative=text_alt(f'{breport._cap(e["end_words"])}: the exit gauge change '
                                       'at each entry tension:'),
             key_notes=([{'id': 'linear', 'words': 'dotted: the gauge budget\'s linear estimate, '
@@ -17515,6 +17548,7 @@ def along_coil_view(result):
            'legend': [{'kind': k, 'words': breport.AC_KIND_LEGEND[k]}
                       for k in breport.AC_KIND_LEGEND if k in kinds],
            'chart_titles': dict(AC_CHART_TITLES), 'how_to_read': dict(AC_CHART_HOW),
+           'how_to_read_points': {k: list(x) for k, x in AC_CHART_POINTS.items()},
            'inputs': inputs, 'limitations': lims,
            'film': ac_plain(ac.get('bearing_film_sentence') or '')[0],
            'out_of_scope': [ac_plain(t)[0] for t in ac.get('out_of_scope') or []]}
@@ -17536,13 +17570,17 @@ RECIPE_CARD_TITLE = 'The proposed passes'
 RECIPE_STATES_TITLE = 'The recipe, state by state'
 RECIPE_HOW_TO_READ = ('Each step is one pass; the label says what ended it. Within the limits '
                       'the tool knows of, not a set-up for a mill.')
-RECIPE_STATES_HOW = ('Rows: the settings and values that recur from state to state; columns: '
-                     'the states of the coil, threading to the heel. A grey cell: the tool has no '
-                     'model of it (the reason is in its tooltip). "Not applicable": the setting '
-                     'does not belong to that state; a blank cell: the record gives no value of '
-                     'it there. Where you entered your recipe values, yours stand beside the '
-                     'tool\'s with a mark: inside or outside the window the tool computes, or '
-                     'set beside its value with no window. A comparison, not a verdict.')
+RECIPE_STATES_HOW = ('Rows are settings and values; columns are the states of the coil, from '
+                     'threading to the heel. Grey: the tool has no model.')
+RECIPE_STATES_POINTS = (
+    'Rows: the settings and values that recur from state to state.',
+    'Columns: the states of the coil, threading to the heel.',
+    'A grey cell: the tool has no model of it. The reason is in its tooltip.',
+    '"Not applicable": the setting does not belong to that state.',
+    'A blank cell: the record gives no value of it there.',
+    'Where you entered your recipe values, yours stand beside the tool\'s with a mark: inside or '
+    'outside the window the tool computes, or set beside its value with no window.',
+    'This is a comparison, not a judgement of your recipe.')
 RECIPE_TIER_WORDS = {'roll_gap': 'the roll-gap models give a state',
                      'entered_mill_limits': 'your mill\'s limits',
                      'published_product_limit': 'the product\'s published limits',
@@ -18211,6 +18249,7 @@ def recipe_states_view(result):
     out = {'available': True, 'title': RECIPE_STATES_TITLE, 'label': lab,
            'pass_id': pass_id(lab),
            'pass_name': st.get('pass_name') or lab, 'how_to_read': RECIPE_STATES_HOW,
+           'how_to_read_points': list(RECIPE_STATES_POINTS),
            'columns': cols, 'rows': rows, 'blocks': blocks, 'lists': lists, 'counts': counts,
            'ends_key': (f'Where a value rests on friction it is given per friction end: '
                         f'{ends_key}. Each end is one of the tool\'s assumptions, not a bound.'

@@ -97,6 +97,9 @@ def results():
 # old label: the plain name it has now
 RENAMED = {
     'Leading hypotheses': 'The causes that fit best',
+    # issue 88, family 4: no "rejected" and no dash in a heading
+    'what the product is rejected on': 'the closest limits',
+    'closed-gap rolling likely — not modelled': 'closed-gap rolling likely, not modelled',
     'Next measurements': 'What to check next',
     'Key model numbers': 'Main numbers of the roll-gap model',
     'Chatter stability': 'Chatter: the speed where vibration starts to grow',

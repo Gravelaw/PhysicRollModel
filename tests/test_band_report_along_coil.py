@@ -684,7 +684,7 @@ class WithoutTheBlockTests(unittest.TestCase):
         html = page()
         self.assertEqual(html.count('<div class="acp">'), 1)
         self.assertIn(brep.CSS5, html)
-        self.assertLess(html.index('Set-up check: what the product is rejected on'),
+        self.assertLess(html.index('Set-up check: the closest limits'),
                         html.index('<div class="acp">'))
 
     def test_failed_block_is_one_line(self):

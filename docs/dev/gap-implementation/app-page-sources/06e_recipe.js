@@ -87,7 +87,7 @@
     // SPEC28 package 10: the ECharts adapter draws it from its description (today's drawing for
     // a summary stored before package 8)
     var binds = '<ol class="rcbinds small">' + (v.chart.proposal || []).filter(function (q) { return q.pass > 0; }).map(function (q) { return '<li><b>' + esc(q.name || '') + '</b>: ' + esc(q.label || '') + '</li>'; }).join('') + '</ol>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>' + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
+    h += howTo(v.how_to_read) + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
     h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
     var d = v.details || {};
@@ -131,9 +131,11 @@
     if (!v || !v.available) { return ''; }
     var open = S.openMore && S.openMore.rc_states;
     var h = '<details class="more rcstates" id="recipe-states" data-more="rc_states"' + (open ? ' open' : '') + '><summary>' + esc(v.title) + ': ' + esc(v.pass_name) + '</summary>';
-    h += '<p class="howto">How to read this: ' + esc(v.how_to_read) + '</p>';
+    // the friction ends its values are named by, a point of the fold (issue 88, family 4)
+    var pts = v.how_to_read_points;
+    h += howTo(v.how_to_read, pts && pts.concat(v.ends_key || []), 'rc_states', v.title);
     h += '<p class="legend2">' + v.counts.map(function (c) { return chip(c.kind, c.words); }).join(' ') + '</p>';
-    if (v.ends_key) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
+    if (v.ends_key && !pts) { h += '<p class="small soft">' + esc(v.ends_key) + '</p>'; }
     if (v.waits_line) { h += '<p class="small soft">' + esc(v.waits_line) + '</p>'; }   // SPEC30 package 11
     h += rcStatesBlock(v);
     if (v.comparison && v.comparison.length) { h += '<p class="acbt">Your recipe values beside the tool\'s</p>' + rcList(v.comparison); }

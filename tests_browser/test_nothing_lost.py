@@ -229,6 +229,93 @@ NOT_COMPARED = {
         '180 MPa beside at least 175 MPa published',
 }
 REPEATS.update(NOT_COMPARED)
+# issue 88, family 4: a "how to read" paragraph is a short text now, its marks are the lines of the
+# fold under it
+HOW_TO_READ = {
+    'The bar is the margin as a share of the limit:':
+        'The bar is the margin as a share of the limit.',
+    'to the right of the middle line the room left, to the left how far the value is past it '
+    '(a "›" marks more than the whole limit).':
+        'A "‹" or "›" at the end of a bar marks more than the whole limit.',
+    'For each margin at risk, the settings that move it most, each for the smaller step of the run '
+    'with the other settings held.':
+        'Each setting is moved by the smaller step of the run, with the other settings held.',
+    'The arrow and the bar say what raising the setting by that step does:':
+        'The arrow and the bar say what raising the setting by that step does.',
+    'up and to the right more room to the limit, down and to the left less;':
+        'Up and to the right: more room to the limit. Down and to the left: less.',
+    'bars compare the settings of one margin.': 'Bars compare the settings of one margin.',
+    'Solid to where a margin is used up (end mark), solid to the end of the range when none is '
+    'used up there, light where it is used up by an amount not known;':
+        'Light: a margin is used up by an amount not known.',
+    'nothing is drawn where there is no window.': 'Nothing is drawn where there is no window.',
+    'The exit strip speed against the time from the start of threading.':
+        'The line is the exit strip speed against the time from the start of threading.',
+    'Points are the phase boundaries of the table;':
+        'Points are the phase boundaries of the table.',
+    'between them the speed is a straight line (constant acceleration).':
+        'Between them the speed is a straight line (constant acceleration).',
+    'Start and End show the start and the end magnified, each with its own time axis;':
+        'Start and End show the start and the end magnified, each with its own time axis.',
+    'on paper they are printed under the whole coil.':
+        'On paper they are printed under the whole coil.',
+    'The dashed line is the end of the bender range you entered, where it is in sight;':
+        'The dashed line is the end of the bender range you entered, where it is in sight.',
+    'the small panel below is the roll crown.': 'The small panel below is the roll crown.',
+    'Each friction end has its own chart;': 'Each friction end has its own chart.',
+    'an end that is not formed is named, not drawn.':
+        'An end that is not formed is named, not drawn.',
+    'The exit gauge change at a held screw position as the entry tension falls from its run value '
+    '(right) to zero (left), one line per gauge response;':
+        'The line is the exit gauge change at a held screw position as the entry tension falls '
+        'from its run value (right) to zero (left).',
+    "the gauge budget's linear estimate;": "Dotted: the gauge budget's linear estimate.",
+    'the dashed line:': "Dashed: the product's thickness tolerance.",
+    'the settings and values that recur from state to state;':
+        'the settings and values that recur from state to state.',
+    'columns:': 'Columns: the states of the coil, threading to the heel.',
+    'the tool has no model of it (the reason is in its tooltip).':
+        'the tool has no model of it. The reason is in its tooltip.',
+    'the setting does not belong to that state;': 'the setting does not belong to that state.',
+    'a blank cell:': 'A blank cell: the record gives no value of it there.',
+    'A comparison, not a verdict.': 'This is a comparison, not a judgement of your recipe.',
+    'Each pass rises from its entry dot to its exit dot;': 'A pass rises from entry to exit dot.',
+    "a dashed fall is a wait you entered, cooled by the tool's own coil model (not compared with "
+    'a mill).':
+        'A dashed fall is a wait you entered, cooled by a model not compared with a mill.',
+    'the strip seen from above with the spray header over it.':
+        'The strip is seen from above, with the spray header over it.',
+    'Solid bars are the bands you saw;': 'Solid bars are the bands you saw.',
+    'outlined boxes with a letter are where the model puts a candidate;':
+        'Outlined boxes with a letter are where the model puts a candidate.',
+    'the line above shows where the roll grows.': 'The line above shows where the roll grows.',
+    'each bar is one possible cause of stripes along the strip (lengthwise bands).':
+        'You described stripes along the strip (lengthwise bands).',
+    'each bar is one possible cause of marks across the strip (transverse marks).':
+        'You described marks across the strip (transverse marks).',
+    'bars left of zero do not fit.': 'bars left of zero do not.',
+    'Select a bar for the details.': 'Select one for the details.',
+    'one small chart per quantity, passes from thickest (left) to thinnest (right).':
+        'One small chart per quantity, passes from thickest (left) to thinnest (right).',
+    'Hatched passes are not credible or have no roll-gap result and are left out.':
+        'Hatched passes are left out: not credible, or no roll-gap result.',
+    'Change one or two values of this run and see what the model says would change.':
+        'Change one or two values of this run.',
+    'This is what the model says would change, not what will happen on the mill.':
+        'The result is what the model says would change, not what will happen on the mill.',
+    'an answer speaks for it and none against.': 'an answer for it, none against.',
+    'no answer speaks to it yet.': 'no answer yet.',
+    'an answer speaks against it.': 'one against.',
+}
+HOW_TO_READ.update({f'each row is a cause published for {k}.': f'Causes published for {k}.'
+                    for k in ('holes', 'edge faults', 'a badly wound coil', 'thickness that varies',
+                              'scratches or rub marks', 'spots, dirt or stains',
+                              'wrinkles or creases', 'the matt side of doubled foil',
+                              'faults after annealing')})
+REPEATS.update(HOW_TO_READ)
+# only in the runs of ``fixtures.fault_runs``
+REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
+                'Causes published for laps that stick before annealing.'}
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out
 BLOCKS_JS = r"""root => {
@@ -334,12 +421,13 @@ class NothingLost(BrowserCase):
     def test_every_sentence_of_the_rows_is_still_on_the_page(self):
         if WRITE:
             self._write('3f65a2d', self._row_pages())
-        self._compare(FIXTURE_ROWS, list(fixtures.fault_runs()), self._row_pages())
+        used = self._compare(FIXTURE_ROWS, list(fixtures.fault_runs()), self._row_pages())
+        self.assertEqual(set(REPEATS_ROWS) - used, set())
 
     def _compare(self, fixture, names, pages):
         before = json.loads(gzip.decompress(fixture.read_bytes()).decode('utf-8'))
         self.assertEqual(list(before['pages']), names)
-        used = set()
+        used, repeats = set(), {**REPEATS, **REPEATS_ROWS}
         for name, blocks in pages:
             now = '\n'.join(flat(b) for b in blocks)
             had = [s for s in (before['sentences'][i] for i in before['pages'][name])
@@ -347,9 +435,9 @@ class NothingLost(BrowserCase):
             with self.subTest(result=name):
                 self.assertGreater(len(had), 50)
                 gone = [s for s in had if s not in now]
-                used.update(s for s in gone if s in REPEATS)
-                self.assertEqual([s for s in gone if s not in REPEATS], [])
-                self.assertEqual([s for s in gone if s in REPEATS and REPEATS[s] not in now], [])
+                used.update(s for s in gone if s in repeats)
+                self.assertEqual([s for s in gone if s not in repeats], [])
+                self.assertEqual([s for s in gone if s in repeats and repeats[s] not in now], [])
         return used
 
 

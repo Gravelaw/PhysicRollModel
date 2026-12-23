@@ -864,7 +864,8 @@ level stays low.
 
 ## 4. The result, block by block
 
-Each block starts with a one-line "How to read this".
+Each block says how to read it in at most 25 words. Where it has more marks than that names, the
+fold "How to read this" behind the text lists every one of them, one fact per line (issue 88).
 
 **The kinds that are not bands** (issue 95, ranks 2, 6 and 8, and issue 101). For these kinds no screening model
 runs: the answers are read against published rules (six causes of holes, seven of edge
@@ -2314,7 +2315,7 @@ L-APP-15), and from then on the time the last run of its kind took.
 one chart of the gauge against the pass number, the proposal as a step line and your passes as
 a second, dashed step line, each named at its right end; on a wide screen each step of the
 proposal is labelled with what ended it, on a phone the same labels are a list under the chart;
-each point's tooltip gives the gauges, the reduction and what bound it. "How to read this: Each
+each point's tooltip gives the gauges, the reduction and what bound it. "Each
 step is one pass; the label says what ended it. Within the limits the tool knows of, not a set-up
 for a mill." Folded below: the fewest passes under each set of limits, what binds pass by pass,
 the speed window of each pass (one row per friction end), the friction levels, your passes
