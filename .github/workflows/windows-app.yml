@@ -2,9 +2,11 @@ name: Windows app
 
 # SPEC28 packages 1 and 7: the band app frozen with PyInstaller (folder build, Python 3.12),
 # wrapped in an Inno Setup per-user installer, installed, smoke-tested (S1 to S11: see
-# packaging/windows/smoke_installed.py) and uninstalled on the Windows runner. Those steps live in
-# the local composite action .github/actions/windows-installer, which all three jobs use. Exactly
-# one job runs for an event:
+# packaging/windows/smoke_installed.py) and uninstalled on the Windows runner, then installed over
+# the published 0.3.0rc1 (U1 to U7: see packaging/windows/smoke_upgrade.py; required in the two
+# release jobs; in frozen-app a failed download of the published installer is a warning). Those
+# steps live in the local composite action .github/actions/windows-installer, which all three jobs
+# use. Exactly one job runs for an event:
 #
 # - frozen-app (a pull request or a branch push): builds and smoke-tests the installer and tries
 #   to keep it as a workflow artifact (90 days for main, 14 days otherwise) with the diagnostics.
@@ -197,6 +199,9 @@ jobs:
       - name: Build and smoke-test the installer (as the job frozen-app does)
         id: installer
         uses: ./.github/actions/windows-installer
+        with:
+          # a release does not go out without the check of the update from 0.3.0rc1
+          upgrade-check: required
 
       - name: Build the wheel from a copy of the checkout
         env:
@@ -394,6 +399,9 @@ jobs:
       - name: Build and smoke-test the installer (as the job frozen-app does)
         id: installer
         uses: ./.github/actions/windows-installer
+        with:
+          # a release does not go out without the check of the update from 0.3.0rc1
+          upgrade-check: required
 
       - name: Build the wheel from a copy of the checkout
         env:

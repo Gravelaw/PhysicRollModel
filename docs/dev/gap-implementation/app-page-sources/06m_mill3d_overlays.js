@@ -10,10 +10,10 @@
     rolls: {az: -1.0, el: 0.3, parts: ['work_rolls']}};       // views only an overlay goes to
   var M3DV_GO = {heat: 'rolls', flat: 'exit', marks: 'whole', chatter: 'stand'};
   var M3DV_HIGH = 0.15, M3DV_WAVE = 0.24, M3DV_HZ = 1.5, M3DV_SHAKE = 0.07;  // metres of the drawing: the highest place, the length of a wave; the slowed shake a second, its opening
-  function m3dvIds(sum) { return sum.fault_kind ? Object.keys((sum.fault_view || {}).mill3d || {}) : m3dsResult(sum) ? ['values', 'flat', 'chatter'] : ['values', 'heat', 'flat', 'marks']; }
+  function m3dvIds(sum) { return sum.fault_kind ? ((sum.fault_view || {}).mill_values ? ['values'] : []).concat(Object.keys((sum.fault_view || {}).mill3d || {})) : m3dsResult(sum) ? ['values', 'flat', 'chatter'] : ['values', 'heat', 'flat', 'marks']; }
   function m3dvName(sum, id) { return m3dWords()[id === 'flat' && m3dsResult(sum) ? 'waves' : id]; }
   function m3dvData(sum, id) {
-    if (id === 'values') { return (m3dsResult(sum) ? m3dsPass() : sum.strip_view || {}).mill_values || {available: false, reason: m3dWords().show_old}; }
+    if (id === 'values') { return (m3dsResult(sum) ? m3dsPass() : (sum.fault_kind ? sum.fault_view : sum.strip_view) || {}).mill_values || {available: false, reason: m3dWords().show_old}; }
     var d = m3dsResult(sum) ? m3dsPass().mill3d : ((sum.fault_kind ? sum.fault_view : sum.strip_view) || {}).mill3d;
     return d && d[id] || {available: false, reason: m3dWords().show_old};
   }
@@ -106,10 +106,10 @@
         ['Tightest', m3dvSigned(least) + ' I-units at ' + m3dvEdge(sum, d.z_m[b])]]) + '<p class="small">Places are from the strip edge nearest nozzle 1.</p>';
     },
     marks: function (sum, d) {
-      return '<p>' + (d.shape === 'holes' ? 'Holes' : d.shape === 'none' ? 'Lines' : 'Marks') + ' repeat along the exit strip at the spacing that fits <strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
+      return '<p>' + (d.shape === 'holes' ? 'Holes' : d.shape === 'none' ? 'Lines' : 'Marks') + ' repeat along the exit strip' + (d.range_words ? ', drawn at the spacing you entered. It fits only in part: ' : ' at the spacing that fits ') + '<strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
         (d.source ? '<p class="small soft" data-m3dv-engine="1">' + esc(m3dWords().engine_name) + ': ' + esc(d.source) + '</p>' : '') + (d.shape === 'holes' ? '<p class="small">Drawn in the middle of the strip: their place across the width is not asked.</p>' : d.shape === 'none' ? '<p class="small">Each line stands for one repeat; the fault itself is not drawn.</p>' : '') + m3dvList([
-        ['Scale', m3dvMarksScale(d)], ['Model spacing', m3dvPitch(d.pitch_m)], ['You entered', m3dvPitch(d.observed_pitch_m) + (isNum(d.observed_at_exit_speed_m_s) ? ' at ' + sig(d.observed_at_exit_speed_m_s, 3) + ' m/s' : '')],
-        d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]);
+        ['Scale', m3dvMarksScale(d)], d.range_words ? ['Model range', '<span data-m3dv-range="1">' + esc(d.range_words) + '</span>'] : ['Model spacing', m3dvPitch(d.pitch_m)], ['You entered', m3dvPitch(d.observed_pitch_m) + (isNum(d.observed_at_exit_speed_m_s) ? ' at ' + sig(d.observed_at_exit_speed_m_s, 3) + ' m/s' : '')],
+        d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]) + (d.range_words ? '<p class="small">The range goes from no slip to the model\'s slip, which is not reliable at this thickness.</p>' : '');
     },
     waves: function (sum, d) {
       var w = m3dvWaves(d), e = w.est[0], o = w.est[1], r = d.row_i_units;
@@ -221,7 +221,7 @@
       var T = window.THREE, D = V3.dims, w = m3dvDrawnMarks(d), P = V3.path.slice(V3.pathGap), len = m3dLengths(P), n = Math.max(1, Math.floor(len.total / w.gap)), ink = m3dPal().band;
       var mesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({color: ink}), n);
       mesh.userData.place = 'strip'; mesh.frustumCulled = false; ov.group.add(mesh);
-      ov.dot = d.shape === 'holes' || d.shape === 'scratches';
+      ov.dot = d.shape === 'holes' || d.shape === 'scratches' || d.shape === 'dots';
       ov.marks = {dot: ov.dot, mesh: mesh, n: n, gap: w.gap, P: P, len: len, t: 0};
       // a roll's own marks: that many round it, turning with it
       var k = d.marks_per_turn, rolls = d.place === 'work_rolls' || d.place === 'backup_rolls' ? V3.parts[d.place].slice(0, 2) : [];
@@ -235,8 +235,8 @@
         ov.data = {round: k};
       }
       ov.place = d.place; ov.name = d.cause_name;
-      ov.data = Object.assign(ov.data || {}, {pitch: d.pitch_m, gap: w.gap, every: w.every, place: d.place});
-      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between ' + (d.shape === 'holes' ? 'holes' : d.shape === 'none' ? 'lines' : 'marks') + '</b><span>' + m3dvMarksScale(d) + '</span>';
+      ov.data = Object.assign(ov.data || {}, {pitch: d.pitch_m, gap: w.gap, every: w.every, place: d.place}, d.range_words ? {range: d.range_words} : {});
+      ov.key = '<b>' + m3dvPitch(d.pitch_m) + ' between ' + (d.shape === 'holes' ? 'holes' : d.shape === 'none' ? 'lines' : 'marks') + (d.range_words ? ', as you entered' : '') + '</b><span>' + (d.range_words ? 'the model gives ' + esc(d.range_words) + '; ' : '') + m3dvMarksScale(d) + '</span>';
       m3dvMarks(ov.marks, 0);
     },
     chatter: function (ov, sum, d) {
@@ -340,6 +340,8 @@
   function m3dvPick(id) {
     var sum = S.summary, d = id ? m3dvData(sum, id) : {available: true}, was = m3dvOn(sum);
     m3dvalStop(); if (id !== V3.show) { V3.val = ''; }
+    // a result by published rules has a few values only and none is drawn by itself: the first is selected
+    if (id === 'values' && sum.fault_kind && d.available && V3.show !== id) { V3.val = d.values[0].id; }
     if (d.available) { V3.show = id; V3.why = ''; } else { V3.why = V3.why === id ? '' : id; }
     if (V3.mode === 'setup') { if (!V3.playing) { V3.side = 'pass'; V3.sel = null; } m3dsPaint(); }
     else {
@@ -348,7 +350,7 @@
     var b = V3.slot.querySelector('[data-m3dv="' + id + '"]'), on = m3dvOn(sum);
     if (b) { b.focus({preventScroll: true}); }
     // the view that shows it best, unless the person has turned the model
-    if (on !== was && !V3.touched) { m3dView(on ? M3DV_GO[on] : 'whole', true); m3dDraw(); }
+    if (on !== was && !V3.touched) { m3dView(on === 'values' && V3.val ? m3dvalView(V3.val) : on ? M3DV_GO[on] : 'whole', true); m3dDraw(); }
     announce(d.available ? (id ? m3dvName(sum, id) + ' drawn on the mill.' : 'Nothing drawn on the mill.') : d.reason);
   }
   document.addEventListener('click', function (e) {

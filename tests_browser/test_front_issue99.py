@@ -17,6 +17,13 @@ CUT_JS = """() => Array.from(document.querySelectorAll('.topbar *, #app .front *
   .map(e => e.className || e.tagName)"""
 
 
+def with_plant_words(label, also):
+    """A kind's name with the plant's words for it joined to its hint (issue 101)."""
+    if not also:
+        return label
+    return f'{label[:-1]}, {also})' if label.endswith(')') else f'{label} ({also})'
+
+
 class FrontPage(BrowserCase):
 
     def front(self, size=(1366, 900), **kw):
@@ -41,7 +48,8 @@ class FrontPage(BrowserCase):
         words = dict(bf.KINDS)
         buttons = page.locator('[data-way-card="causes"] [data-way-kind]')
         self.assertEqual([' '.join(t.split()) for t in buttons.all_text_contents()],
-                         [words[k] for _, ks in bf.KIND_GROUPS for k in ks])
+                         [with_plant_words(words[k], bf.KIND_ALSO.get(k))
+                          for _, ks in bf.KIND_GROUPS for k in ks])
         self.assertEqual(page.locator('[data-way-card="causes"] h4').all_inner_texts(),
                          [t for t, _ in bf.KIND_GROUPS])
         self.assertEqual(page.locator('[data-way-card="setup"] .waycovers li').all_inner_texts(),
@@ -60,7 +68,8 @@ class FrontPage(BrowserCase):
                     self.assertEqual(page.locator('.picks').count(), 1)
                 else:
                     self.assertEqual(page.locator('.picks').count(), 0)
-                    first = bpl.FAULT_KIND_ORDER[kind][0]
+                    first = next(q for q in bpl.FAULT_KIND_ORDER[kind]
+                                 if not bpl.QUESTION_BY_ID[q].show_if)
                     self.assertEqual(page.locator(f'[data-q="{first}"]').count(), 1)
 
     def test_start_without_a_kind(self):

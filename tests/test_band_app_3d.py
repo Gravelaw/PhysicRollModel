@@ -32,6 +32,7 @@ from physicroll import band_width as bw
 from physicroll import reject_register
 from physicroll import run_stage
 from tests.test_band_app import Client, ServerCase, fake_engine
+from tests.test_band_app_issue101 import case_of
 
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / 'physicroll' / '_resources' / 'vendor'
@@ -146,7 +147,23 @@ class PlaceMappingTest(unittest.TestCase):
         for kind, (qid, shapes) in bpl.MILL_FAULT_SHAPES.items():
             q = bpl.QUESTION_BY_ID[qid]
             self.assertLessEqual(set(shapes), {c[0] for c in q.choices}, kind)
-            self.assertLessEqual(set(shapes.values()), {'line', 'along', 'across', 'angled'}, kind)
+            self.assertLessEqual(set(shapes.values()), set(bpl.MILL_FAULT_SHAPE_IDS), kind)
+        self.assertEqual({s for _, x in bpl.MILL_FAULT_SHAPES.values() for s in x.values()},
+                         set(bpl.MILL_FAULT_SHAPE_IDS))
+        # an answer that is drawn another way altogether: its own words, or the reason for nothing
+        self.assertLessEqual(set(bpl.MILL_FAULT_ANSWERS), kinds)
+        for kind, (qid, ways) in bpl.MILL_FAULT_ANSWERS.items():
+            self.assertLessEqual(set(ways), {c[0] for c in bpl.QUESTION_BY_ID[qid].choices}, kind)
+            shaped = bpl.MILL_FAULT_SHAPES.get(kind, ('', {}))
+            self.assertFalse(shaped[0] == qid and set(ways) & set(shaped[1]), kind)
+            for v, (draw, legend, note) in ways.items():
+                self.assertIn(draw, bpl.MILL_FAULT_DRAWINGS, v)
+                self.assertNotIn(draw, ('holes', 'edges'), v)          # those have words of their own
+                self.assertEqual(bool(legend), draw != 'none', v)
+                self.assertEqual(note.startswith('Nothing is drawn'), draw == 'none', v)
+                self.assertLessEqual(len(note), 80, v)
+                self.assertEqual([w for w in bpl.FORBIDDEN if w in note.lower()], [], v)
+            self.assertEqual(bpl.mill_places()['fault_kinds'][kind]['answers'][0], qid)
         self.assertEqual(set(bpl.MILL_FAULT_NOTES), kinds - {'holes', 'edge'})
         for kind, note in bpl.MILL_FAULT_NOTES.items():
             self.assertEqual(note.startswith('Nothing is drawn'),
@@ -157,6 +174,20 @@ class PlaceMappingTest(unittest.TestCase):
         part = (SOURCES / '06n_mill3d_steps.js').read_text(encoding='utf-8')
         for name in kinds - {'holes'} | {r.id for r in bfault.RULES}:
             self.assertNotIn(f"'{name}'", part)
+
+    def test_the_causes_of_issue_101(self):
+        # laps that stick: in the coil being wound, at the sprays or in the oil; a pack that stays
+        # shut is parted elsewhere. Made at the slitter, on the road or in the furnace: not on the mill
+        want = {'heavy_oil': 'oil', 'oil_starved': 'sprays', 'lap_slip_damage': 'rewind',
+                'wound_too_tight': 'rewind', 'pack_no_oil': bpl.MILL_PLACE_OFF,
+                'edge_lock': 'rewind', 'cooled_on_core': 'rewind'}
+        self.assertEqual(set(want), {r.id for r in bfault.rules_of('stuck_laps')})
+        want.update({k: bpl.MILL_PLACE_OFF for k in ('end_face_pattern', 'transit_fretting',
+                                                     'oil_blister')})
+        want.update(roll_scratch='work_rolls', backup_roll_line='backup_rolls',
+                    crosswise_streak='gap', bright_film_break='gap', bright_lap_contact='rewind')
+        for cid, place in want.items():
+            self.assertEqual(bpl.MILL_FAULT_CAUSE_PLACES[cid], place, cid)
 
     def test_every_target_question_has_a_place_in_step_2(self):
         # "What the product must meet" (with the stock, the coating and the anneal) is asked in step 2
@@ -527,6 +558,65 @@ class MillValuesTest(unittest.TestCase):
         self.assertEqual([(p['at'], p['radius_m'], p['pressure_pa']) for p in v['points']],
                          [('core', 0.1, 3e6), ('middle', 0.3, 1.5e6), ('outside', 0.5, 1e4)])
 
+    def _fault(self, gauge=(25.0, 15.0), **given):
+        res = bdiag.diagnose(case_of(gauge=gauge, **given))
+        return res, bpl.fault_summary(res)['fault_view'].get('mill_values')
+
+    def test_the_values_beside_the_published_causes(self):
+        # laps that stick, 15 um: the numbers of the computed line itself, read from its row
+        res, mv = self._fault(fault_kind='stuck_laps')
+        line = next(r['computed'] for r in res['fault_view']['rows'] if r['id'] == 'wound_too_tight')
+        v = self._value(mv, 'coil_pressure')
+        self.assertEqual([(p['at'], p['pressure_pa']) for p in v['points']],
+                         [('core', line['core_pressure_pa']), ('middle', line['body_pressure_pa'])])
+        self.assertEqual(v['value'], max(line['core_pressure_pa'], line['body_pressure_pa']))
+        self.assertIn('Not a limit', v['note'])
+        # bright spots: the same pressure; without the look none is worked out, and none offered
+        self.assertEqual(self._ids(self._fault(fault_kind='spots', spot_look='bright_spots')[1]),
+                         {'coil_pressure'})
+        self.assertIsNone(self._fault(fault_kind='spots')[1])
+        # 30 um: the published coil data does not cover it, which is said
+        thick = self._fault(gauge=None, fault_kind='stuck_laps')[1]
+        self.assertIn({'id': 'coil_pressure', 'reason': bpl.MILL_VALUE_MISSING['no_stack_law']},
+                      thick['missing'])
+        # the exit gauge: its answers as they stand, with no arrow; the friction law is said
+        res, mv = self._fault(fault_kind='thickness')
+        got = next(r['computed']['answers'] for r in res['fault_view']['rows']
+                   if (r.get('computed') or {}).get('answers'))
+        for qid, key in bpl.MILL_GAUGE_ANSWERS.items():
+            if got[key] is not None:
+                self.assertEqual(self._value(mv, qid)['value'], got[key])
+        self.assertIn('not the size', self._value(mv, 'exit_gauge_speed')['note'])
+        for kind in ('holes', 'edge', 'coil', 'scratch', 'wrinkle', 'matt_side', 'after_anneal'):
+            self.assertIsNone(self._fault(fault_kind=kind)[1], kind)
+
+    def test_the_air_between_the_laps(self):
+        def view(**film):
+            row = {'id': 'oil_starved', 'computed': dict({
+                'kind': 'lap_film', 'film_at_core_m': 1e-6, 'film_at_outer_radius_m': 2e-6,
+                'combined_roughness_m': 5e-7}, **film)}
+            return bpl._mill_fault_values({'kind': 'stuck_laps', 'rows': [row]})
+        v = self._value(view(air='nip_formula'), 'lap_air')
+        self.assertEqual(v['value'], 2e-6)
+        self.assertIn('0.5 µm', v['note'])
+        self.assertIn('ironing roll', v['derived'])
+        self.assertIn('it can be none', self._value(view(air='bounds'), 'lap_air')['derived'])
+        none = bpl._mill_fault_values({'kind': 'stuck_laps', 'rows': []})
+        self.assertFalse(none['available'])
+        self.assertTrue(none['reason'].endswith('.'))
+
+    def test_the_table_of_those_values(self):
+        self.assertEqual(set(bpl.MILL_FAULT_VALUES) & set(bpl.MILL_VALUES), set())
+        self.assertEqual(set(bpl.MILL_FAULT_VALUES), {'lap_air'} | set(bpl.MILL_GAUGE_ANSWERS))
+        for qid, q in bpl.MILL_FAULT_VALUES.items():
+            self.assertEqual((q['glyph'], q['kind'], q['shown']), ('label', '', False), qid)
+            self.assertIn(q['place'], ('rewind', 'gauge'), qid)
+            self.assertTrue(q['direction'].endswith('.') and q['look'].endswith('.'), qid)
+            self.assertLessEqual(len(q['look'].split()), 20, qid)
+            self.assertEqual([w for w in bpl.FORBIDDEN if w in json.dumps(q).lower()], [], qid)
+        self.assertEqual([v['id'] for v in bpl.mill_places()['fault_values']],
+                         list(bpl.MILL_FAULT_VALUES))
+
 
 class OverlayDataTest(unittest.TestCase):
     """Package 3: what the model computed, drawn on the mill: the numbers of the result, or why
@@ -595,6 +685,35 @@ class OverlayDataTest(unittest.TestCase):
         self.assertEqual((m['marks_per_turn'], m['place']), (2, 'work_rolls'))
         roll['hypotheses'][0]['model_prediction']['mark_count_worst_relative_mismatch'] = 0.04
         self.assertFalse(bpl._mill3d_marks(roll, {})['available'])
+
+    def test_a_spacing_on_a_range_is_never_one_predicted_spacing(self):
+        # issue 100: where the slip is not reliable the model gives a range; what is drawn is the
+        # spacing entered, and the range is said
+        cid = 'work_roll_borne_marks'
+        roll = {'strip_map': {'hypothesis_id': cid, 'predicted_pitch_m': 1.009,
+                              'observed_pitch_m': 0.93, 'strip_length_m': 5.0},
+                'hypotheses': [{'id': cid, 'model_prediction': {
+                    'mark_count_used': 1, 'mark_count_worst_relative_mismatch': 0.08},
+                    'evidence': [{'slip_range': {'fit': bsig.FIT_RANGE, 'pitch_zero_slip_m': 0.848,
+                                                 'pitch_model_slip_m': 1.009}}]}]}
+        m = bpl._mill3d_marks(roll, {})
+        self.assertEqual((m['available'], m['pitch_m'], m['range_m'], m['range_words'], m['place']),
+                         (True, 0.93, [0.848, 1.009], '848 mm to 1,009 mm', 'work_rolls'))
+        roll['hypotheses'][0]['evidence'][0]['slip_range']['fit'] = bsig.FIT_NONE
+        self.assertFalse(bpl._mill3d_marks(roll, {})['available'])
+
+    def test_a_part_that_fails_leaves_the_page(self):
+        # issue 100: an error in what the 3D view draws never takes the strip map or the list with it
+        from unittest import mock
+        from physicroll import view_parts
+        with mock.patch.object(bpl, '_mill3d_view', side_effect=KeyError('x')), \
+                view_parts.guarded(lambda: None) as failed:
+            sv = bpl.plain_summary(demo_result('battery-foil'))['strip_view']
+        self.assertEqual((failed, sv['available'], 'mill3d' in sv), ([bpl.MILL3D_PART], True, False))
+        with mock.patch.object(bpl, '_mill3d_fault', side_effect=KeyError('x')), \
+                view_parts.guarded(lambda: None) as failed:
+            fv = bpl.fault_summary(bdiag.diagnose(case_of(fault_kind='holes')))['fault_view']
+        self.assertEqual((failed, bool(fv['rows']), 'mill3d' in fv), ([bpl.MILL3D_PART], True, False))
 
     def test_flatness_of_the_pass_under_study(self):
         for name in ('setup-check', 'along-coil'):
@@ -1021,14 +1140,21 @@ class PlainMatch(unittest.TestCase):
 
     def test_the_spacing_of_the_later_kinds(self):
         for kind, cause, shape in (('thickness', 'roll_eccentricity', 'none'),
-                                   ('scratch', 'dirty_roll', 'scratches')):
+                                   ('scratch', 'dirty_roll', 'scratches'),
+                                   ('spots', 'bright_roll_print', 'dots')):
             rows = [{'id': r.id, 'name': r.name} for r in bfault.rules_of(kind)]
             rows[[r['id'] for r in rows].index(cause)]['computed'] = {'rows': [
                 {'pitch_m': 0.85, 'exit_speed_m_s': 10.0, 'matches': [
                     {'id': 'backup_roll_1x:top', 'description': 'x', 'circumference_m': 0.848}]}]}
             m = bpl._mill3d_fault({'kind': kind, 'rows': rows})['marks']
             self.assertEqual((m['cause'], m['place'], m['shape']), (cause, 'backup_rolls', shape))
-        for kind in ('coil', 'spots', 'wrinkle', 'matt_side', 'after_anneal'):
+        # spots: a spacing is asked, and so offered, for bright spots only
+        spots = {'kind': 'spots', 'rows': [{'id': r.id, 'name': r.name}
+                                           for r in bfault.rules_of('spots')]}
+        self.assertIn('marks', bpl._mill3d_fault(spots, {'spot_look': 'bright_spots'}))
+        for look in ('dark_film', None):
+            self.assertEqual(bpl._mill3d_fault(spots, {'spot_look': look}), {})
+        for kind in ('coil', 'wrinkle', 'matt_side', 'after_anneal', 'stuck_laps'):
             rows = [{'id': r.id, 'name': r.name} for r in bfault.rules_of(kind)]
             self.assertEqual(bpl._mill3d_fault({'kind': kind, 'rows': rows}), {}, kind)
 

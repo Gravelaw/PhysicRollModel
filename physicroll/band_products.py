@@ -122,7 +122,9 @@ BG_STATUS = 'LITERATURE_PROPOSAL_TO_CONFIRM_WITH_PLANT'
 _BAND_TOL = 1e-9
 SOURCE_PREFIXES = ('BF-', 'PK-', 'HX-', 'BG-', 'PT-', 'TM-', 'PQF-', 'PQS-', 'P4-', 'LG-', 'TF-',
                    'PG-', 'GP-', 'RG', 'WE-',    # issue 95: the history rows (band_history)
-                   'OD-', 'SS-')                 # issue 95: the kinds of fault (band_faults)
+                   'OD-', 'SS-',                 # issue 95: the kinds of fault (band_faults)
+                   'DG-', 'L2-',                 # issue 101: names and gaps (band_faults)
+                   'JA-', 'P3-')                 # issue 95: the two judgements of after_mill
 FLAGS = ('LITERATURE_SURVEY_NOT_VALIDATION', 'VENDOR_PAGES_LOW_CONFIDENCE',
          'REDUCTIONS_COMPUTED_FROM_PUBLISHED_GAUGES')
 
@@ -1094,7 +1096,8 @@ _SOURCE_LIST = (
     _S('BF-S11', 'CN112934979A', 'https://patents.google.com/patent/CN112934979A/en', _EX, 'EX'),
     _S('BF-S12', 'CN116237363A (Jiangsu Daya)',
        'https://patents.google.com/patent/CN116237363A/zh', _EX, 'EX'),
-    _S('BF-S13', 'CN111438187A', 'https://patents.google.com/patent/CN111438187A/zh', _EX, 'EX'),
+    _S('BF-S13', 'CN111438187A', 'https://patents.google.com/patent/CN111438187A/zh', _EX, 'EX',
+       'the same patent as RG6 of the roll-grinding report'),
     _S('BF-S14', 'CN113385536A (Shandong Deli)', 'https://eureka.patsnap.com/patent-CN113385536A',
        _EX, 'EX'),
     _S('BF-S15', 'CN102744255B (North China Aluminium)',
@@ -2033,19 +2036,86 @@ _SOURCE_LIST = (
        'https://en.cnki.com.cn/Article_en/CJFDTOTAL-QHJJ200010006.htm', _AB, 'AB'),
     _S('OD-US830', 'US 4,844,830, "Lubricant and method of cold-rolling aluminum" (patent)',
        'https://patents.google.com/patent/US4844830A/en', _EX, 'EX', 'a patent, not a study'),
-    _S('OD-ZHJ08', 'Zhang Jun (2008), "Effect of rolling oil on the surface quality of annealed '
-       'aluminum foils", Journal of University of Science and Technology Beijing',
-       'https://en.cnki.com.cn/Article_en/CJFDTOTAL-BJKD200802005.htm', _AB, 'AB'),
+    _S('OD-ZHJ08', 'Sun, Sun, Ma, Wang, Zhang (2008), "Effect of rolling oil on the surface quality '
+       'of annealed aluminum foils", Journal of University of Science and Technology Beijing '
+       '30(2):137-140',
+       'https://en.cnki.com.cn/Article_en/CJFDTOTAL-BJKD200802005.htm', _AB, 'AB',
+       'most of the body read later through a text copy'),
     _S('SS-S55', 'Walker, Cole, Zagar, Quass (2011), "Wrinkling of foils", International Conference '
        'on Web Handling', 'https://hdl.handle.net/11244/321981', _EX, 'EX',
        'copper and aluminium foil below 25 µm'),
     _S('SS-S74', 'US 4,325,753, degrease annealing (patent); and a TAPPI European PLACE paper '
        '(2007) on the adhesion of coatings to foil',
        'https://www.freepatentsonline.com/4325753.html '
-       'https://www.tappi.org/content/events/07europlace/papers/07europl33.pdf', _EX, 'EX'),
+       'https://www.tappi.org/content/events/07europlace/papers/07europl33.pdf', _EX, 'EX',
+       'the patent, later read in full, is GP-D3 of the second plant-gap note'),
     _S('GP-D2', 'JP H06-108209 A (1994), "Aluminium foil excellent in surface cleanliness and its '
        'production" (patent, in Japanese)', 'https://patents.google.com/patent/JPH06108209A/en',
-       _EX, 'EX', 'claims and examples through a machine translation; table values not read'),
+       _EX, 'EX', 'claims and examples through a machine translation; table values not read. Its Ra is '
+       'measured along the length of the foil'),
+    # ---- issue 101: the rule rows of the laps that stick before annealing, bright spots, line
+    # marks and further catalogue names, and their computed lines, from defect-names-and-gaps.md
+    # (DG-), with four earlier ids they cite (OD-WANG05, L2-OND20, SS-S58, P4-SLO). Its DG-MAK is
+    # PG-MAK above
+    _S('DG-SEM', 'Yi, Meng, Tian, "Analysis of the causes of aluminium foil strip breaks by '
+       'scanning electron microscopy" (in Chinese; a document copy, journal and year not shown)',
+       'https://www.renrendoc.com/paper/239106225.html', _EX, 'EX', 'one foil plant, 1235 foil '
+       'of 6 to 6.5 µm; figures not seen'),
+    _S('DG-CN699', 'CN 102151699 A (2011), "Rolling method for aluminium alloy strip" (patent)',
+       'https://patents.google.com/patent/CN102151699A/zh', _EX, 'EX', 'a patent, 3104 strip'),
+    _S('DG-CR', '"Defect analysis of aluminium alloy cold-rolled products" (in Chinese), a plant '
+       'document', 'https://www.renrendoc.com/paper/200584363.html', _VP, 'VP; EX',
+       'text preview; not a publication'),
+    _S('DG-GOOD05b', 'Good (2005), "Abilities and inabilities of wound roll models to predict '
+       'winding defects", International Conference on Web Handling',
+       'https://hdl.handle.net/20.500.14446/321908', _EX, 'EX', 'web handling, mostly film and '
+       'paper'),
+    _S('DG-LC01', 'Lei, Cole (2001), "Thermoelastic winding model with air entrainment", '
+       'International Conference on Web Handling',
+       'https://hdl.handle.net/20.500.14446/321819', _EX, 'EX', 'a model for film'),
+    _S('DG-CN194', 'CN 108655194 B (2020), "Doubling oil that prevents sticking in pack rolling '
+       'of aluminium foil" (patent)', 'https://patents.google.com/patent/CN108655194B/zh', _AB,
+       'AB', 'a patent'),
+    _S('DG-DAL11', '"Defects arising in aluminium foil production: analysis and remedies" (in '
+       'Chinese), trade site article (2011)',
+       'https://www.dalilvcai.com/teach/show-htm-itemid-758.html', _VP, 'VP; FT',
+       'unreferenced'),
+    _S('DG-CAT92', '"Aluminium foil processing defects and measures" (in Chinese), a plant '
+       'training compilation with a producer\'s defect catalogue of 1992',
+       'https://www.renrendoc.com/p-9918160.html', _VP, 'VP; EX', 'first part of 50 pages; not a '
+       'publication'),
+    _S('DG-SATO1', 'Sato, Shibata, Odaka (1999), surface features of rolled aluminium products, '
+       'part 1, Sekiyu Gakkaishi 42(2):120 (in Japanese)',
+       'https://doi.org/10.1627/jpi1958.42.120', _EX, 'EX', 'bright side of doubled foil; '
+       'figures not seen'),
+    _S('DG-SATO2', 'Sato, Shibata, Odaka (1999), surface features of rolled aluminium products, '
+       'part 2, Sekiyu Gakkaishi 42:170 (in Japanese)',
+       'https://doi.org/10.1627/jpi1958.42.170', _EX, 'EX', 'abstract and part of the body'),
+    _S('DG-REN05', 'Ren (2005), "Preliminary investigation on scratch and light strip on work '
+       'rolls of foil mill" (journal not seen)',
+       'https://exa.ai/library/publication/shxq35zbkt5', _AB, 'AB', 'index record'),
+    _S('DG-CA14', 'Cooper, Allwood (2014), "The influence of deformation conditions in '
+       'solid-state aluminium welding processes on the resulting weld strength", Journal of '
+       'Materials Processing Technology 214', 'https://doi.org/10.1016/j.jmatprotec.2014.04.018',
+       _EX, 'EX', 'abstract and passages'),
+    _S('DG-LI08', 'Li, Nagai, Yin (2008), "Progress in cold roll bonding of metals", Science and '
+       'Technology of Advanced Materials 9:023001',
+       'https://doi.org/10.1088/1468-6996/9/2/023001', _EX, 'EX', 'a review'),
+    _S('DG-EIZ09', '"Mechanism of warm and cold roll bonding of aluminum alloy strips" (2009), '
+       'Materials and Design 30',
+       'https://www.sciencedirect.com/science/article/abs/pii/S0261306909001848', _AB, 'AB'),
+    _S('OD-WANG05', 'Wang (2005), "Control of aluminium foil surface oil stain and sticking"',
+       'https://exa.ai/library/publication/th65gbmtzcc', _AB, 'AB', 'index record'),
+    _S('L2-OND20', 'Ondráček et al. (2020), "Measurements of effective elastic modulus in wound '
+       'rolls of thin aluminum foil", METAL 2020',
+       'https://doi.org/10.37904/metal.2020.3583', _FT, 'FT', '13 µm foil, 0.4 to 3.8 MPa'),
+    _S('SS-S58', 'Ducotey, Good (1999), Journal of Tribology; Rice, Gans (2003); Kothari (1996); '
+       'traction between a web and a roll with air', 'https://doi.org/10.1115/1.2834112 '
+       'https://hdl.handle.net/20.500.14446/321859 http://hdl.handle.net/11244/12549', _AB,
+       'AB; EX', 'plastic film and paper'),
+    _S('P4-SLO', 'Sloane, "The development of the theory of metal rolling and its application to '
+       'rolling mill control", thesis, Oregon State University',
+       'https://ir.library.oregonstate.edu/downloads/41687m00v', _EX, 'EX'),
     # ---- issue 95 (rank 9): the surface of battery foil and the final anneal in "Check a set-up"
     # (``after_mill``), as plant-gaps-equipment-automation-downstream.md read them; its GP-D1 and
     # GP-D3 are OD-TOY13 and SS-S74 above
@@ -2053,7 +2123,8 @@ _SOURCE_LIST = (
        'plant', 'https://www.renrendoc.com/paper/124683850.html', _VP, 'VP',
        'not a publication; unverified'),
     _S('GP-D6', 'CN114798771B, improving surface cleanliness and wetting of battery foil (patent)',
-       'https://patents.google.com/patent/CN114798771B/en', _EX, 'EX', 'through a summary'),
+       'https://patents.google.com/patent/CN114798771B/en', _EX, 'EX', 'through a summary; '
+       'later passages of the application\'s text'),
     _S('GP-D7', 'CN113385536B, battery foil with a higher surface dyne value (patent)',
        'https://patents.google.com/patent/CN113385536B/en', _EX, 'EX',
        'the granted form of BF-S14'),
@@ -2067,6 +2138,126 @@ _SOURCE_LIST = (
        '159:A1152; ECS abstracts of 2011 and 2015', 'https://doi.org/10.1149/2.018208jes '
        'https://doi.org/10.1149/ma2011-02/7/405 https://doi.org/10.1149/ma2015-01/2/552', _AB,
        'AB', 'laboratory; the figures used are the 2011 abstract\'s'),
+    # ---- issue 95 (rank 9), its two judgements: which tempers show the final anneal, and the roll
+    # roughness of the last pass (``after_mill``), as anneal-tempers-and-last-pass-roughness.md read
+    # them; then three earlier ids they cite
+    _S('JA-1', 'EN 515:2017, wrought aluminium temper designations (standard, a national body\'s '
+       'preview)',
+       'https://preview.sist.si/sist-preview/30410/3f4c2fd1d1e24d9daa4bafd715efaf82/SIST'
+       '-EN-515-2017.pdf',
+       _EX, 'EX', 'clauses 5.2, 5.3 and 7.1'),
+    _S('JA-2', '"Aluminum alloy nomenclature and temper designations", ASM Handbook volume 2A '
+       '(2018), sample pages',
+       'https://www.normsplash.com/Samples/ASM/142338749/ASM-Handbook-Volume-2A-2018-en.'
+       'pdf',
+       _EX, 'EX', 'restates ANSI H35.1, which was not opened'),
+    _S('JA-3', 'US 3,615,907 (1971), annealing and cleaning coiled metal foil (patent)',
+       'https://www.freepatentsonline.com/3615907.html',
+       _FT, 'FT'),
+    _S('JA-4', 'EP 2 267 171 B1, annealing of cold rolled aluminium strip (patent)',
+       'https://data.epo.org/publication-server/rest/v1.2/publication-dates/20150128/pat'
+       'ents/EP2267171NWB1/document.html',
+       _EX, 'EX', 'background paragraphs 2 to 5'),
+    _S('JA-5', 'CN application 201710192599, 8011 stock and foil for coated wrinkle-free '
+       'container foil (patent)',
+       'https://www.xjishu.com/zhuanli/24/201710192599.html',
+       _EX, 'EX', 'a long passage through a search tool'),
+    _S('JA-6', 'CN application 202311730057, clean-surface foil for containers (patent)',
+       'https://www.xjishu.com/zhuanli/24/202311730057.html',
+       _EX, 'EX', 'the summary of the invention through a search tool'),
+    _S('JA-7', 'CN application 202011056876, staged oil-removal anneal for 8011 tape foil '
+       '(patent)',
+       'https://www.xjishu.com/zhuanli/24/202011056876.html',
+       _EX, 'EX', 'through a search tool'),
+    _S('JA-8', 'CN101429634B, anneal of cast-rolled fin foil (patent)',
+       'https://exa.ai/library/legal/patent/7ktgzl6kc2b',
+       _AB, 'AB'),
+    _S('JA-9', 'Trade article on the anneal of 8011 air-conditioner foil (in Chinese)',
+       'https://www.smm.cn/mkds/71041',
+       _VP, 'VP'),
+    _S('JA-10', 'Trade page on oil sticking on air-conditioner foil (in Chinese, unsigned)',
+       'http://www.lzkongtiao.com/html/cjwt_1257_828.html',
+       _VP, 'VP'),
+    _S('JA-11', 'US 2009/0269609 A1, degreasing of aluminium hard foil (patent application)',
+       'https://patents.google.com/patent/US20090269609A1/en',
+       _FT, 'FT', 'claims, description, Tables 1 and 2'),
+    _S('JA-12', 'CN application 202011072731, raising the dyne value of battery foil (patent)',
+       'https://www.xjishu.com/zhuanli/23/202011072731.html',
+       _FT, 'FT'),
+    _S('JA-13', 'Morrison (2013), "The effect of stabilization heat treatment on AA5182", '
+       'dissertation',
+       'https://hdl.handle.net/11427/4961',
+       _EX, 'EX', 'sections 2.3.3 and 3.2 and the conclusions'),
+    _S('JA-14', 'Parsons (1967), "The partial annealing of aluminum-magnesium alloys", thesis',
+       'https://doi.org/10.82308/52377',
+       _AB, 'AB'),
+    _S('JA-15', 'US 4,530,230 (1985), foil rolling method and apparatus (patent)',
+       'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4530230',
+       _EX, 'EX', 'claims, background, embodiment'),
+    _S('JA-16', 'JP application published 2008, degreasing of battery foil at 100 to 200 °C for '
+       '5 to 15 minutes (patent)',
+       'https://www.zhangqiaokeyan.com/patent-detail/06130433713547.html',
+       _AB, 'AB'),
+    _S('JA-17', 'Larsson (2016), "Surface topography measurements of thin aluminium foil", '
+       'master\'s thesis',
+       'https://lup.lub.lu.se/student-papers/record/8883739',
+       _EX, 'EX', 'abstract, Table 2, section 5.1.4 and the printed values of Figures 21 to 36'),
+    _S('JA-18', 'Persson (2023), "On the use of surface roughness parameters", Tribology Letters',
+       'https://link.springer.com/article/10.1007/s11249-023-01700-z',
+       _EX, 'EX', 'sections 2 and 4'),
+    _S('JA-19', 'Vorburger et al., surface roughness and step height calibrations (a national '
+       'laboratory)',
+       'https://www.nist.gov/system/files/documents/pml/div683/grp02/nistsurfcalib.pdf',
+       _EX, 'EX'),
+    _S('JA-20', 'Mekicha et al. (2019), contact models for cold rolling, Journal of Materials '
+       'Processing Technology',
+       'https://doi.org/10.1016/j.jmatprotec.2019.116371',
+       _EX, 'EX', 'preview; steel'),
+    _S('JA-20b', 'Monteiro, Costa (2025), review of surface texturing, Lubricants 13(6):253',
+       'https://www.mdpi.com/2075-4442/13/6/253',
+       _EX, 'EX', 'two passages; steel'),
+    _S('JA-21', 'Tabenkin (2003), "Apples, oranges and surface finish parameters", trade magazine',
+       'https://www.qualitymag.com/articles/84224-apples-oranges-and-surface-finish-para'
+       'meters',
+       _VP, 'VP'),
+    _S('JA-22', 'A seller\'s data sheet for 15 and 16 µm battery foil',
+       'https://kinteksolution.com/products/high-purity-15-and-16-micron-aluminum-foil-f'
+       'or-battery-cathode-current-collector/pdf/high-purity-15-and-16-micron-aluminum-f'
+       'oil-for-battery-cathode-current-collector-fz16-kintek-solution-en.pdf',
+       _VP, 'VP', 'figures through a search tool'),
+    _S('JA-23', 'Ryan (2000), Microscopy and Microanalysis 6:137-144',
+       'https://academic.oup.com/mam/article-abstract/6/2/137/6905538',
+       _AB, 'AB'),
+    _S('JA-24', 'Sinagra, Bravaccino, Velotti (2016), "Aluminium foil: focus on the surfaces", '
+       'trade article',
+       'https://packmedia.net/node/6957',
+       _VP, 'VP', 'its table is an image'),
+    _S('JA-25', 'Yıldız (2011), the effect of surface grinding of rolls on the foil product '
+       'parameters, thesis (in Turkish)',
+       'https://hdl.handle.net/11527/9328',
+       _EX, 'EX', 'passages through a search tool'),
+    _S('JA-26', 'Two mill builders\' pages on foil mills',
+       'https://www.achenbach.de/en/machines-equipment/optimill-rolling-mills/optimill-f'
+       'oil-rolling-mills/ '
+       'https://www.danieli.com/en/products/products-processes-and-technologies/product-'
+       'lines/aluminium-foil-rolling-mills_26_177.htm',
+       _VP, 'VP'),
+    _S('JA-26b', 'A consultancy\'s article on surface roughness (2022)',
+       'https://www.innovaltec.com/the-importance-of-surface-roughness-blog/',
+       _VP, 'VP', 'passages'),
+    _S('JA-27', 'A furnace maker\'s brochure on aluminium thermal processes',
+       'https://tenova.com/sites/default/files/files/solutions/2023/Tenova%20LOI%20Therm'
+       'process_Casting%20Holding%20Furnace_Brochure_ENG_0.pdf',
+       _VP, 'VP', 'one passage'),
+    _S('RG1', 'Li, Yang, Huang (2019), "Study of the factors influencing the aluminium foil rolling '
+       'process" (in Chinese; a repost)', 'https://www.zzqklm.com/w/kjlw/24793.html', _FT, 'FT',
+       'an overview article, its numbers unreferenced'),
+    _S('P3-US0488', 'US 2004/0088840 A1, "Aluminium foil rolling method" (patent); family member '
+       'EP 1 365 868 B1', 'https://patents.google.com/patent/US20040088840A1/en '
+       'https://data.epo.org/publication-server/rest/v1.2/patents/EP1365868NWB1/document.html',
+       _EX, 'EX', 'background, embodiment, Trials 1 and 2 with Tables 4 to 6'),
+    _S('WE-CN197', 'CN110195197B, "Annealing and oil removing method for aluminum coil" (patent)',
+       'https://patents.google.com/patent/CN110195197B/en', _EX, 'EX'),
 )
 _SOURCES = {s.id: s for s in _SOURCE_LIST}
 
@@ -8876,9 +9067,9 @@ def render_reference_markdown():
          'literature report on set-up quantities, `LG-` and `TF-` the two thin-foil notes; '
          '`PG-` and `GP-` the two plant-gap notes of issue 95, with `RG` (roll grinding) and '
          '`WE-` (what else to simulate) that they cite, for the history rows of "Find causes" '
-         '(`band_history`), the strip break indicators (`break_indicators`), output and drive energy (`output_energy`), and the surface for coating and the final anneal (`after_mill`); `OD-` the note on other defects of issue 95, for the rules of holes, '
+         '(`band_history`), the strip break indicators (`break_indicators`), output and drive energy (`output_energy`), and the surface for coating and the final anneal (`after_mill`); `JA-` the note on two judgements of the last of these (tempers and roll roughness), with one `P3-` source (roll stack and closed gap) it cites; `OD-` the note on other defects of issue 95, for the rules of holes, '
          'edge faults, the coil, thickness, scratches, spots, wrinkles, the matt side and faults after '
-         'annealing (`band_faults`), with `SS-` the shape and winding sources it cites. A citation such as [PK-S20] shows the '
+         'annealing (`band_faults`), with `SS-` the shape and winding sources it cites; `DG-` the note on plant names and gaps of issue 101 (laps that stick before annealing, bright spots, line marks), with one `L2-` source it cites. A citation such as [PK-S20] shows the '
          'sources; a fact whose own read '
          'status is weaker than its sources shows it, e.g. [PK-S14; vendor_or_trade_page]. '
          'Read-status legend:', '',

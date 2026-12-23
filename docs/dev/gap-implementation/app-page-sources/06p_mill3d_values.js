@@ -10,14 +10,17 @@
   M3DV_VIEWS.values = {az: -0.17, el: 0.24, parts: ['work_rolls', 'backup_rolls', 'stand'], hold: true};
   M3DV_VIEWS.coil = {az: 0.35, el: 0.16, parts: ['rewind']};
   var M3DVAL_GO = {coil_pressure: 'coil', drive_power: 'whole'}, M3DVAL_LONG = {tension: 1.0, speed: 0.95}, M3DVAL_STEP = 2600;
-  function m3dvalRow(id) { return M.mill_places.values.filter(function (v) { return v.id === id; })[0]; }
+  // the table has one row more for each value beside the published causes (fault_values): a plate at its part
+  function m3dvalRow(id) { return M.mill_places.values.concat(M.mill_places.fault_values).filter(function (v) { return v.id === id; })[0]; }
   function m3dvalOf(d, id) { return d.values.filter(function (v) { return v.id === id; })[0] || null; }
   function m3dvalText(id, x) { var q = m3dvalRow(id); return (x * q.per + q.add < 0 ? '−' : '') + sig(Math.abs(x * q.per + q.add), q.digits) + ' ' + q.unit; }
   function m3dvalWords(v) { return m3dvalText(v.id, v.value) + (isNum(v.stress_pa) ? ' (' + m3dvSigned(v.stress_pa / 1e6).replace('+', '') + ' MPa)' : ''); }
+  // the view that shows a value: its own, else by the part it belongs to
+  function m3dvalView(id) { return M3DVAL_GO[id] || (S.summary.fault_kind && {rewind: 'coil', gauge: 'exit'}[m3dvalRow(id).place]) || 'values'; }
   function m3dvalHow() { return '<p class="howto m3dval-how">' + esc(m3dWords().values_how) + '</p>'; }
   // the longest arrow of each kind: {kind: {most, id, pass}}, over every pass of this result
   function m3dvalScale(sum) {
-    var out = {}, of = m3dsResult(sum) ? sum.setup_view.passes.map(function (p) { return {name: m3dsName(p), d: p.mill_values}; }) : [{name: '', d: sum.strip_view && sum.strip_view.mill_values}];
+    var out = {}, of = m3dsResult(sum) ? sum.setup_view.passes.map(function (p) { return {name: m3dsName(p), d: p.mill_values}; }) : [{name: '', d: ((sum.fault_kind ? sum.fault_view : sum.strip_view) || {}).mill_values}];
     of.forEach(function (p) {
       ((p.d || {}).values || []).forEach(function (v) {
         var k = m3dvalRow(v.id).kind, x = Math.abs(v.value);
@@ -31,6 +34,7 @@
   function m3dvalLegend(sum) {
     if (m3dvOn(sum) !== 'values') { return ''; }
     var d = m3dvData(sum, 'values'), sc = m3dvalScale(sum), w = m3dWords();
+    if (sum.fault_kind && !(V3.val && m3dvalRow(V3.val).kind)) { return ''; }       // no arrow is drawn
     return '<p class="m3dval-scale"><b>' + esc(w.values_scale) + ':</b> ' + M.mill_places.value_kinds.filter(function (k) { return sc[k.id] && d.values.some(function (v) { return m3dvalRow(v.id).kind === k.id && m3dvalDrawn(d, v.id); }); }).map(function (k) {
       var s = sc[k.id];
       return '<span data-m3dval-kind="' + k.id + '"><i style="background:var(' + k.token + ')" aria-hidden="true"></i>' + esc(k.label) + ', longest = ' + (s.pass ? esc(s.pass) + ', ' : '') + esc(m3dvalText(s.id, s.most)) + '</span>';
@@ -166,7 +170,7 @@
     if (on('coil_pressure')) {
       var C = V3.coils.rewind, vc = m3dvalOf(d, 'coil_pressure'), mp = ink('coil_pressure', tok.pressure), zc = D.zo + D.W / 2 + 0.04, room = (C.R - C.c) * 0.42;
       vc.points.forEach(function (p, k) {
-        var r = C.c + (C.R - C.c) * [0, 0.5, 1][k], l = Math.max(0, p.pressure_pa) / vc.value * room;
+        var r = C.c + (C.R - C.c) * {core: 0, middle: 0.5, outside: 1}[p.at], l = Math.max(0, p.pressure_pa) / vc.value * room;
         [0.5, 1.17, 1.83].forEach(function (f, j) {
           var u = vec(Math.cos(f * Math.PI + k * 0.35), Math.sin(f * Math.PI + k * 0.35), 0);
           if (l > 0) { arrow('coil_pressure', mp, vec(C.x + u.x * (r + l), C.y + u.y * (r + l), zc), u.clone().negate(), l, 0.8); }
@@ -174,6 +178,7 @@
         });
       });
     }
+    M.mill_places.fault_values.forEach(function (q) { if (on(q.id)) { tag(q.id, V3.anchors[q.place].clone(), val(q.id)); } });
     if (on('stand_vibration')) {
       var mv = ink('stand_vibration', '--m3-v-other'), xv = hx + post + 0.14;
       [1, -1].forEach(function (s) { arrow('stand_vibration', mv, vec(xv, yB, zw), vec(0, s, 0), 0.34, 1.1); });
@@ -220,7 +225,7 @@
     m3dvalStop();
     V3.val = V3.val === id ? '' : id;
     if (V3.mode === 'setup') { V3.side = 'pass'; V3.sel = null; m3dsPaint(); } else { m3dvCausePaint(sum); }
-    if (!V3.touched) { var go = V3.val && M3DVAL_GO[V3.val] || 'values'; if (V3.view !== go) { m3dView(go, true); m3dDraw(); } }
+    if (!V3.touched) { var go = V3.val ? m3dvalView(V3.val) : sum.fault_kind ? 'whole' : 'values'; if (V3.view !== go) { m3dView(go, true); m3dDraw(); } }
     var side = V3.slot.querySelector('#m3d-side'), li = V3.val && side.querySelector('.m3dval-list li.on');
     if (li) { var a = li.getBoundingClientRect(), b = side.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) { side.scrollTop += a.top - b.top - 8; } }
     announce(V3.val ? m3dvalRow(id).name + ': ' + m3dvalWords(v) + '.' : 'Nothing selected.');

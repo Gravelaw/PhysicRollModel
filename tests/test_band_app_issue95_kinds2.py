@@ -39,34 +39,51 @@ IDS = {
     'coil': ('air_wound_in', 'low_tension', 'alignment', 'ironing_roll', 'lap_slip_tower',
              'hoop_compression', 'collapse'),
     'thickness': ('roll_eccentricity', 'coil_locked', 'speed_effect', 'slow_drift', 'incoming',
-                  'stop_mark'),
+                  'stop_mark', 'gauge_or_control', 'pack_unequal'),
     'scratch': ('fixed_point', 'lap_slip', 'anneal_rub', 'earlier_step', 'dirty_roll',
-                'wrapped_roll_slip', 'coil_weave')}
+                'wrapped_roll_slip', 'coil_weave', 'roll_scratch', 'backup_roll_line',
+                'grit_scratches', 'edge_line', 'transit_fretting', 'crosswise_streak')}
 QUESTIONS = {
     'coil': ('coil_look', 'coil_when', 'ironing_roll', 'worse_at_higher_speed', 'followed_stop',
              'near_core'),
     'thickness': ('thickness_pattern', 'repeat_changes', 'pitch_observations', 'in_entry_trace',
                   'followed_stop'),
-    'scratch': ('scratch_look', 'first_seen', 'mirror_image', 'ladder_inside', 'near_core',
+    'scratch': ('line_felt', 'scratch_look', 'line_edge_fixed', 'gone_after_wr_change',
+                'first_seen', 'mirror_image', 'ladder_inside', 'near_core',
                 'pitch_observations')}
 NEW_IDS = ('coil_look', 'coil_when', 'followed_stop', 'near_core', 'thickness_pattern',
            'repeat_changes', 'in_entry_trace', 'scratch_look', 'mirror_image', 'ladder_inside')
+IRREGULAR, CROSSWISE = ('thickness_pattern', 'irregular'), ('scratch_look', 'crosswise')
+FELT, NOT_FELT = ('line_felt', True), ('line_felt', False)
+GONE = ('disappears_after_work_roll_change', True)
+LINE, ANGLED = ('scratch_look', 'continuous_line'), ('scratch_look', 'angled')
 # every answer that speaks against a cause, by hand; anything more needs a source
 AGAINST = {
     'lap_slip_tower': {('coil_look', 'steps')},
     'collapse': {('coil_look', 'steps'), ('coil_look', 'tower')},
     'roll_eccentricity': {('repeat_changes_through_coil', True),
-                          ('thickness_pattern', 'head_tail'), ('thickness_pattern', 'drift')},
+                          ('thickness_pattern', 'head_tail'), ('thickness_pattern', 'drift'),
+                          IRREGULAR},
     'coil_locked': {('repeat_changes_through_coil', False),
-                    ('thickness_pattern', 'head_tail'), ('thickness_pattern', 'drift')},
-    'speed_effect': {('thickness_pattern', 'regular'), ('thickness_pattern', 'drift')},
-    'slow_drift': {('thickness_pattern', 'regular'), ('thickness_pattern', 'head_tail')},
+                    ('thickness_pattern', 'head_tail'), ('thickness_pattern', 'drift'),
+                    IRREGULAR},
+    'speed_effect': {('thickness_pattern', 'regular'), ('thickness_pattern', 'drift'), IRREGULAR},
+    'slow_drift': {('thickness_pattern', 'regular'), ('thickness_pattern', 'head_tail'), IRREGULAR},
     'incoming': {('in_entry_gauge_trace', False)},
-    'fixed_point': {('scratch_look', 'angled')},
-    'lap_slip': {('scratch_look', 'continuous_line'), ('scratch_look', 'angled')},
+    'fixed_point': {ANGLED, CROSSWISE, NOT_FELT},
+    'lap_slip': {LINE, ANGLED, CROSSWISE},
     'anneal_rub': {('scratch_look', 'continuous_line')},
     'earlier_step': {('first_seen', 'after_bending_or_levelling')},
-    'coil_weave': {('scratch_look', 'continuous_line'), ('scratch_look', 'short_dashes')}}
+    'coil_weave': {LINE, ('scratch_look', 'short_dashes'), CROSSWISE},
+    # issue 101
+    'gauge_or_control': {('in_entry_gauge_trace', True)},
+    'pack_unequal': {(bf.DOUBLED, False)},
+    'roll_scratch': {FELT, ('first_seen', 'incoming_strip'), ('line_edge_fixed', True), ANGLED,
+                     CROSSWISE},
+    'backup_roll_line': {FELT, ('first_seen', 'incoming_strip'), ANGLED, CROSSWISE},
+    'grit_scratches': {('first_seen', 'incoming_strip'), LINE},
+    'edge_line': {GONE, ANGLED, CROSSWISE}, 'transit_fretting': {LINE},
+    'crosswise_streak': {FELT, LINE}}
 NIP = dict(ironing_roll_load=2.0, ironing_roll_traction=0.1, ironing_roll_diameter=200.0,
            ironing_roll_cover='steel')
 
@@ -82,7 +99,9 @@ class Rules(unittest.TestCase):
         self.assertEqual({r.id: r.computed for k in KINDS for r in bf.rules_of(k) if r.computed},
                          {'air_wound_in': 'coil_air', 'hoop_compression': 'coil_hoop',
                           'collapse': 'coil_hoop', 'roll_eccentricity': 'roll_pitch',
-                          'coil_locked': 'coil_pitch', 'dirty_roll': 'roll_pitch'})
+                          'coil_locked': 'coil_pitch', 'dirty_roll': 'roll_pitch',
+                          'speed_effect': 'gauge_speed', 'slow_drift': 'gauge_oil',     # issue 101
+                          'incoming': 'gauge_entry'})
 
     def test_every_contradiction_is_one_of_the_list(self):
         self.assertEqual({r.id: set(r.contradicts) for k in KINDS for r in bf.rules_of(k)
@@ -92,10 +111,13 @@ class Rules(unittest.TestCase):
         ids = {s for k in KINDS for r in bf.rules_of(k) for s, _ in r.sources}
         self.assertEqual(ids, {'OD-AA', 'OD-GB3', 'OD-GB4', 'OD-EAFA', 'OD-EP481', 'OD-US448',
                                'OD-ZHJY05', 'OD-ROI19', 'OD-GOOD05', 'OD-TOY13', 'OD-ABB',
-                               'OD-INN', 'OD-ZHF16', 'OD-JON01', 'OD-WAN21', 'PQF-TZZB1203'})
+                               'OD-INN', 'OD-ZHF16', 'OD-JON01', 'OD-WAN21', 'PQF-TZZB1203',
+                               'OD-GAG', 'DG-CAT92', 'DG-DAL11', 'DG-REN05'})     # issue 101
         self.assertLessEqual(ids, set(bprod.sources()))
         note = (ROOT / 'docs' / 'research' / 'band-screening-2026-11'
                 / 'other-defects-and-nip.md').read_text(encoding='utf-8')
+        note += (ROOT / 'docs' / 'research' / 'band-screening-2026-11'
+                 / 'defect-names-and-gaps.md').read_text(encoding='utf-8')
         for sid in ids - {'PQF-TZZB1203'}:
             self.assertIn(sid, note)
 
@@ -129,6 +151,7 @@ class Standings(unittest.TestCase):
         values.update({k: [None, True, False] for k in bf.REUSED})
         values['pitch_observations'] = [None, bf.GIVEN]
         values['first_seen'] = [None] + list(bd.FIRST_SEEN)
+        values[bf.DOUBLED] = [None, True, False]
         rank = {'fits': 0, 'open': 1, 'does_not_fit': 2}
         for kind in KINDS:
             rules = bf.rules_of(kind)
@@ -239,6 +262,7 @@ class Repeat(unittest.TestCase):
         c.pop('foil_gauge_control', None)
         ratio = c['pass']['entry_thickness_m'] / c['pass']['exit_thickness_m']
         c['observation']['pitch_observations'][0]['pitch_m'] = math.pi * ratio
+        c['notes'] = []                 # issue 100: an entered diameter, not the typical mill's
         self.assertIn('the unwind coil (entered as 1000 mm across)',
                       bf.coil_pitch(c)['lines'][0])
         c['kinematics']['entry_coil_diameter_m'] = None
@@ -482,11 +506,12 @@ class Sheet(unittest.TestCase):
 class Questions(unittest.TestCase):
     def test_questions_of_each_kind(self):
         see = [q.id for q in bpl.QUESTIONS if q.step == 'see']
-        # the thirteen of rank 8 follow them, then "Before it started"
-        self.assertEqual(see[-27:-17], list(NEW_IDS))
+        # the thirteen of rank 8 and the seven of issue 101 follow them, then "Before it started"
+        self.assertEqual(see[-34:-24], list(NEW_IDS))
         for kind in KINDS:
             self.assertEqual(bpl.FAULT_KIND_ORDER[kind], QUESTIONS[kind])
-            self.assertTrue(3 <= len(QUESTIONS[kind]) <= 6)
+            # issue 101: line marks bring three to the scratches, one of them only for a line
+            self.assertTrue(3 <= len(QUESTIONS[kind]) <= (9 if kind == 'scratch' else 6))
             for qid in QUESTIONS[kind]:
                 q = bpl.QUESTION_BY_ID[qid]
                 self.assertIn(kind, bpl.fault_kinds_of(q))
@@ -507,6 +532,7 @@ class Questions(unittest.TestCase):
         for kind in KINDS:
             keys = {bpl.QUESTION_BY_ID[q].key.split('.', 1)[1] for q in QUESTIONS[kind]}
             read = {c[0] for r in bf.rules_of(kind) for c in r.supports + r.contradicts}
+            keys |= {bpl.QUESTION_BY_ID[q].key for q in bpl.FAULT_KIND_BORROWS.get(kind, {})}
             # the repeat length of thickness is matched, not a standing (it fits rolls and coils)
             self.assertEqual(read, keys - ({'pitch_observations'} if kind == 'thickness'
                                            else set()))

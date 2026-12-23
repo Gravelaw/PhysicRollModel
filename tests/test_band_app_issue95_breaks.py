@@ -400,11 +400,11 @@ class Questions(unittest.TestCase):
     def test_four_questions_in_the_set_up_group_only(self):
         (_, title, _, qs), = bpl.SETUP_ADDON_GROUPS
         self.assertEqual(title, 'What the product must meet')
-        # issue 95 rank 7 added the handling time after them, rank 9 what follows after the mill
-        self.assertEqual(qs[-11:-5], ('disturbance_stock_gauge',) + STOCK_IDS
+        # issue 95 rank 7 added the handling time after them, rank 9 what follows after the mill (six)
+        self.assertEqual(qs[-12:-6], ('disturbance_stock_gauge',) + STOCK_IDS
                          + ('handling_time',))
-        self.assertEqual(len(qs), 23)          # 13 before issue 95 rank 5, 17 before 7, 18 before 9
-        self.assertEqual(len(bpl.SETUP_QUESTIONS), 21)         # 11 before, 15 before 7, 16 before 9
+        self.assertEqual(len(qs), 24)          # 13 before issue 95 rank 5, 17 before 7, 18 before 9
+        self.assertEqual(len(bpl.SETUP_QUESTIONS), 22)         # 11 before, 15 before 7, 16 before 9
         self.assertEqual([bpl.QUESTION_BY_ID[q].wording for q in STOCK_IDS],
                          ['Flatness of the stock', 'Crown or wedge of the stock',
                           'Edge trim per side', 'Thickness when the edge was last trimmed'])
@@ -422,7 +422,7 @@ class Questions(unittest.TestCase):
         # the cause-finding path: as before
         only = {q.id for q in bpl.SETUP_QUESTIONS + bpl.SETUP_MILL_QUESTIONS}
         self.assertEqual([sum(q.step == s and q.id not in only for q in bpl.QUESTIONS)
-                          for s in ('see', 'rolling', 'mill')], [66, 44, 232])
+                          for s in ('see', 'rolling', 'mill')], [73, 44, 232])
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
         self.assertEqual((len(bpl.ADDON_GROUPS), sum(len(g[3]) for g in bpl.ADDON_GROUPS)),
                          (14, 147))

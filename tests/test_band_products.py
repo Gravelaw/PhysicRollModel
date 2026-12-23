@@ -63,11 +63,13 @@ class IntegrityTests(unittest.TestCase):
             self.assertEqual(sid, s.id)
             # TM-: SPEC17; PQF-, PQS-, P4-, TM-LC: the product-requirements reports (SPEC24);
             # LG-, TF-: the two thin-foil notes (SPEC29 package 8); PG-, GP-R, RG, WE-: the
-            # history rows of issue 95 (band_history); OD-: its other kinds of fault
+            # history rows of issue 95 (band_history); OD-: its other kinds of fault; JA-: the note on
+            # its two judgements (after_mill), with one P3- source it cites; DG-, L2-: the note
+            # on plant names and gaps (issue 101)
             self.assertRegex(sid, r'^((BF|PK|HX)-S\d+b?|BG-G\d+|PT-T\d+|TM-L[BC]\d+|'
                                   r'PQ[FS]-[A-Z0-9]+|P4-[A-Z0-9]+|(LG|TF)-[A-Z0-9]+|'
                                   r'PG-[A-Z0-9]+|GP-[RD]\d+|SS-S\d+|RG\d+|WE-[A-Z0-9]+|'
-                                  r'OD-[A-Z0-9]+)$')
+                                  r'OD-[A-Z0-9]+|JA-\d+b?|P3-[A-Z0-9]+|DG-[A-Z0-9]+b?|L2-[A-Z0-9]+)$')
             self.assertTrue(s.urls)
             for u in s.urls:
                 self.assertRegex(u, r'^https?://\S+$')

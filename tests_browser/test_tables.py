@@ -702,7 +702,9 @@ class CauseTablesTest(TableCase):
                                  "\"copy\"]').getAttribute('data-done') || '') === 'Copied'",
                            5000, 'copied')
             text = page.evaluate('navigator.clipboard.readText()')
-            self.assertIn(f'1. {by[got[0]]["name"]}: {by[got[0]]["standing_words"]}', text)
+            top = by[got[0]]                  # issue 101: the plant's words stand after the name
+            also = f' (also called: {top["also_called"]})' if top.get('also_called') else ''
+            self.assertIn(f'1. {top["name"]}{also}: {top["standing_words"]}', text)
             self.no_overflow(page)
             page.locator('[data-tfold="shortlist"]').scroll_into_view_if_needed()
             shot(page, f'p9-T9-sort-filter-{vp}', at='#shortlist')

@@ -18,7 +18,7 @@
     if (qid) {
       var node = document.getElementById('f-q-' + qid);
       if (node) {
-        var det = node.closest('details'); if (det) { det.open = true; }
+        for (var det = node.closest('details'); det; det = det.parentElement && det.parentElement.closest('details')) { det.open = true; }
         node.scrollIntoView({block: 'center'}); node.classList.add('flash');
         var inp = node.querySelector('input,select,button'); if (inp) { inp.focus({preventScroll: true}); }
       }
@@ -119,7 +119,12 @@
   // takes the focus
   function jumpTo(id) {
     var sec = document.getElementById(id);
+    // issue 88: the computed blocks are not drawn while the table shows one kind of row only
+    if (!sec && (id === 'break-indicators' || id === 'output-energy')) { sec = document.getElementById('setup-table'); announce('Show every kind of row in the table to see this part.'); }
     if (!sec) { return; }
+    var fold = sec.querySelector('details[data-jumpopen]');
+    // issue 88: the full list of checks; kept open when the result is drawn again (a resize)
+    if (fold) { fold.open = true; if (fold.dataset.more) { S.openMore = S.openMore || {}; S.openMore[fold.dataset.more] = true; } }
     var hd = sec.matches('h2, summary') ? sec : sec.querySelector('h2, :scope > summary') || sec;
     if (hd.tagName !== 'SUMMARY' && !hd.hasAttribute('tabindex')) { hd.setAttribute('tabindex', '-1'); }
     sec.scrollIntoView({block: 'start'});
@@ -158,7 +163,7 @@
     runButton(false);
     startCall('/api/runs', b, nav, function (waiting) { runMsg(waiting ? CONN_LINE : ''); }).then(function (r) {
       // the run is what was pressed; it is opened unless the person went elsewhere meanwhile
-      if (r.status === 202) { if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
+      if (r.status === 202) { answersRan(rev); if (nav === S.nav) { openRun(r.data.id); } else { runButton(true); } return; }
       runButton(true);
       if (r.status === 0) { return; }                    // the person went elsewhere meanwhile
       if (!accept(rev)) { runCheck().catch(pageFailed); return; }          // refused for inputs no longer held
@@ -288,7 +293,7 @@
     else if (d.check) { S.openChecks[d.check] = !S.openChecks[d.check]; rerenderResult(); }
     else if (d.update) {
       var navU = S.nav, upId = S.run.id; t.disabled = true;
-      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
+      startCall('/api/runs/' + upId + '/variant', {changes: S.pending, profile: S.run.profile, kind: 'update', label: String(S.run.stored_name || S.run.name || '').replace(/ \((updated|what-if)\)$/, '') + ' (updated)'}, navU).then(function (r) {
         if (navU !== S.nav) { return; }
         t.disabled = false;
         if (r.status === 202) { S.afterUpdate = r.data.id; openRun(r.data.id); } else if (r.status === 404) { goneOr(upId, function () { alertBox((r.data.error || {}).text || 'The update could not be started.'); }); } else { alertBox((r.data.error || {}).text || 'The update could not be started.'); }
@@ -440,9 +445,10 @@
       S.model = null; S.modelKey = null; S.modelStale = false; S.notices = {};
       if (ro.profile) { S.profile = ro.profile; }
       if (ro.display && ['pass', 'route', 'both'].indexOf(ro.display.setup_view) >= 0) { S.setupView = ro.display.setup_view; }   // SPEC28 package 9
-      S.banner = 'These are the answers of the run "' + (a.name || '') + '". Change what you need and run again.';
+      S.banner = 'These are the answers of the run "' + (ro.name || a.name || '') + '". Change what you need and run again.';
       S.bannerBack = {id: runId, text: S.banner};      // finding 10: the notice leads back to that result (or run)
       scheduleCheck();
+      S.ranRev = S.rev;                 // issue 100: a run's own answers are not "not run yet"
       if (gotoQ) { goStep(stepOf(gotoQ), gotoQ); } else { goStep(stepIds()[0]); }
     }).catch(pageFailed);
   }
@@ -864,7 +870,7 @@
         qWord(Q[k]) + ' ' + fmtVal(Q[k], a[k]) + ' → ' + fmtVal(Q[k], ch[k]);
     });
     var before = S.summary, baseRun = S.run, nav = S.nav;
-    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
+    startCall('/api/runs/' + S.run.id + '/variant', {changes: ch, profile: S.run.profile, kind: 'what_if', label: (S.run.stored_name || S.run.name || '') + ' (what-if)'}, nav).then(function (r) {
       if (nav !== S.nav) { return; }                     // another run or view opened since
       if (r.status === 404) { goneOr(baseRun.id, function () { S.whatifError = (r.data.error || {}).text; rerenderResult(); }); return; }
       if (r.status !== 202) { S.whatifError = (r.data.error || {}).text; rerenderResult(); return; }
@@ -1239,7 +1245,7 @@
   // finding 10: after a reload the screen of the address, with the answers not yet run
   function restoreWords(info) {
     var t = [];
-    if (info.restored) { t.push('Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
+    if (info.restored) { t.push(info.ran ? 'Restored the answers of the run you started last.' : 'Restored ' + answersWord(info.restored) + ' you had not run yet.'); }
     if (info.dropped.length) { t.push('Left out, no longer accepted by this version of the app: ' + info.dropped.join(', ') + '.'); }
     if (info.lost_file) { t.push('The case file you had opened is not kept over a reload: open it again under "Start from".'); }
     if (info.lost_preset) { t.push('The starting point you had is no longer offered, so your answers were not put back.'); }
@@ -1247,6 +1253,8 @@
   }
   function startFromStore() {
     var st = stateFromUrl(), saved = ssGet();
+    // issue 100: the app's own address after a run is a fresh start
+    if (st.screen === 'front' && saved && saved.ran) { ssDel(); saved = null; }
     if (st.screen === 'front' && !saved) { return false; }
     restoreUnsent(saved).then(function (info) {
       if (info) { S.banner = restoreWords(info); }

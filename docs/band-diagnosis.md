@@ -1349,7 +1349,8 @@ bands or white streaks.
 
 **Logs worth taking** (added to `recommended_next_measurements` for foil gauge or a battery
 product): coil temperature before and after the final pass (<= 75 / <= 80 C), oil supply
-temperature against 38-45 C, dyne at 0 h and 24 h.
+temperature against 38-45 C (battery collector foil only, the product its sources are about;
+without a window for any other), dyne at 0 h and 24 h.
 
 **Softening of the coil (a recipe rule beside the coil limits, SPEC23 package 10).** With the
 optional case section `recipe_checks` (section 5.3) the result section
@@ -2073,24 +2074,35 @@ without an energy leaves the route's `NOT_ASSESSED`. On the set-up example the m
 the route, against published foil plant totals of 1000 to 2000 [PG-EAA18, PG-EAA25 FT; PG-GB21351
 EX]; F2 rolls 2.1 t/h.
 
-**Surface for coating** and **final anneal** (issue 95 rank 9; register L-SET-20 to L-SET-23;
-`after_mill.py`). Two blocks formed last, read by nothing else, each present only where it applies:
+**Surface for coating** and **final anneal** (issue 95 rank 9; register L-SET-20 to L-SET-24;
+`after_mill.py`; the two judgements in
+[anneal-tempers-and-last-pass-roughness.md](research/band-screening-2026-11/anneal-tempers-and-last-pass-roughness.md)).
+Two blocks formed last, read by nothing else, each present only where it applies:
 
 - `setup_check.surface_for_coating`, for the three battery collector foils. `wetting`: the
   requirement of the reject register, the published lines that move the wetting value (`movers[]`
   with `text`, `read`, `sources` and `applies`, which the inputs `corona_at_slitter` and
-  `time_to_coating_s` set), and no predicted value. `roughness`: `foil_roughness_m`, the roll
-  roughness entered (`tribology.surface_finish`, else `lubrication`), taken as about equal after one
-  pass [PK-S3, PK-S27], and its `relation` (`BELOW`, `INSIDE`, `ABOVE`) to the claim Ra 0.15 to 2.0 µm
-  [P4-US974 EX]; `NOT_ENTERED` without one or with a starting point's typical value.
-- `setup_check.final_anneal`, for an annealed product (`annealed_from`: `ENTERED_TEMPER` or
-  `CATALOGUE`). The rule 0.1 <= w / sqrt(Ra t) <= 0.6 [GP-D2 EX], w the width in m, Ra the mean of
+  `time_to_coating_s` set), and no predicted value. `roughness`: `foil_roughness_m`, the roughness
+  of the last pass's work roll (`status` `LAST_PASS_ROLL`: `last_pass_roll_roughness_rq_m`), else
+  the mill's (`MILL_ROLL`: `tribology.surface_finish`, else `lubrication`), taken as about equal
+  across the rolling direction after one pass [PK-S3, PK-S27], and its `relation` (`BELOW`,
+  `INSIDE`, `ABOVE`) to the claim Ra 0.15 to 2.0 µm [P4-US974 EX]. The claim is for both directions;
+  the relation is for the across direction only. `hint` is set when a mill value above 0.17 µm
+  stands in, `reference` gives the published finishing rolls and foils, `caveats[]` the notes;
+  `NOT_ENTERED` without a roll roughness or with a starting point's typical value.
+- `setup_check.final_anneal`, for a product annealed after the last pass. `annealed_from` is
+  `ENTERED_TEMPER` or `CATALOGUE` (`form` `FULL`, soft tempers) or `ENTERED_PARTIAL_TEMPER` or
+  `CATALOGUE_PARTIAL` (`form` `SHORT`: an H2 temper, or every temper of the catalogue O or H2).
+  Full form: the rule 0.1 <= w / sqrt(Ra t) <= 0.6 [GP-D2 EX], w the width in m, Ra the mean of
   both faces in µm, t in hours, read as `time_range.time_s` = [w² / (0.36 Ra), w² / (0.01 Ra)] hours
-  in seconds; Ra is the strip roughness entered, else the roll's (both Rq, read as Ra). For w = 1.2 m
-  and Ra = 0.2 µm: 20 to 720 h. `temperature.status` is `BELOW_THE_END_POINT`,
+  in seconds. `time_range.roughness_from` is, in this order, `STRIP_ROUGHNESS`, `LAST_PASS_ROLL` or
+  `ROLL_ROUGHNESS` (the mill's roll; all Rq, read as Ra); `doubled_sentence` is set when a roll's
+  figure stands for a last pass rolled doubled (`material.final_pass_doubled`, else the catalogue).
+  For w = 1.2 m and Ra = 0.2 µm: 20 to 720 h. `temperature.status` is `BELOW_THE_END_POINT`,
   `AT_OR_ABOVE_THE_END_POINT`, `MORE_THAN_100_K_ABOVE` or `ONE_NOT_ENTERED`; `time.status` is
   `SHORTER`, `INSIDE`, `LONGER` or `NO_RANGE`; `facts[]` are the published lines on sticking and
-  stains.
+  stains. Short form: `rule_sentence`, `rule_range`, `time_range` and `time` are null,
+  `time_range_sentence` says why, and `facts[]` adds what is published on partial anneals.
 
 ### 3.14.1 Along the coil
 
@@ -3101,7 +3113,7 @@ of reject classes per pass; nothing changes a score. Messages read "setup_check.
 | `between_passes` | null (absent from the validated case) or an object (SPEC30 package 6, section 3.14 "Between the passes"): `wait_before_s` (an object of route labels and seconds, 0 to 1e7; not the first pass of the route; at least one), `provenance` (required). The pass after a wait enters at the coil temperature of the tool's own coil cooling; needs `width_model.coil_thermal` with the gap between the laps and `width_model.coil` | s | the production log: the time from the end of one pass to the start of the next |
 | `stock` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Strip break indicators"): `flatness_i_units` [0, 10000], `crown_fraction` [0, 0.5] (the larger of crown and wedge as a share of the thickness), `trim_per_side_m` [0, 1], `trim_thickness_m` (0, 0.1] (the thickness at the last edge trim), each null unless entered, and `provenance` (required with a value). Read only by `setup_check.break_indicators` | I-units, shares, m | the stock's certificate; the trimming line's record |
 | `handling` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Output and drive energy"): `time_s` [0, 100000] (the time the mill stands between two coils, the same for every pass) and `provenance` (required with a value). Read only by `setup_check.output_energy` | s | the production log |
-| `after_mill` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Surface for coating and final anneal"): `corona_at_slitter` (true / false), `time_to_coating_s` [0, 1e9], `oil_distillation_end_point_k` [350, 800], `anneal_temperature_k` [300, 900], `anneal_time_s` (0, 1e8] and `provenance` (required with a value). The first two are read only by `setup_check.surface_for_coating`, the others only by `setup_check.final_anneal` | s, K | the slitter and furnace records; the rolling oil's data sheet |
+| `after_mill` | null (absent from the validated case, also when no value is given) or an object (issue 95, section 3.14 "Surface for coating and final anneal"): `corona_at_slitter` (true / false), `time_to_coating_s` [0, 1e9], `oil_distillation_end_point_k` [350, 800], `anneal_temperature_k` [300, 900], `anneal_time_s` (0, 1e8], `last_pass_roll_roughness_rq_m` (0, 1e-4] and `provenance` (required with a value). The first two are read only by `setup_check.surface_for_coating`, the next three only by `setup_check.final_anneal`, the roughness of the last pass's work roll by both and by nothing else | s, K, m | the slitter and furnace records; the rolling oil's data sheet; the roll shop's record |
 
 **(a3) The roll stack (`width_model.roll_stack`, optional, sections 3.2 and 7.16).** The rolls
 as drawn and the bender as built; the stack is computed for the case pass at both feedback
@@ -3589,6 +3601,39 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   speeds), one contact length (herringbone), the grinding feed pitch (one pitch; each gap may
   be a different multiple of it), the signatures' per-observation catalogue listing (a
   listing, not evidence) and band positions, each matched to its own nozzle or stripe.
+- **A forward slip that is not reliable (issue 100, register L-BITE-19).** When the operating
+  bite carries `FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL` (a foil model with a
+  slip above 0.15), the roll-mark and the gear / bearing / spindle rules accept, beside the
+  match at `pi*D*(1+f)/n` (S str, as before), a pitch anywhere from `pi*D/n` to `pi*D*(1+f)/n`,
+  widened by the rule's tolerance (3 %, 5 %) at both ends: S **weak** (`SLIP_RANGE_WEIGHT`).
+  Outside it the pitch contradicts as before. One function decides for every source whose pitch
+  carries the slip, `band_signatures.spacing_fit` (`SLIP_CARRYING_GROUPS`: work roll, backup
+  roll, gear mesh, bearing, grinder marks; not deflector, ironing and entry-side rolls or
+  coils). One mark count still has to explain every pitch, and the least favourable pitch
+  decides; a count that fits sharply is preferred, then one that fits in the range. A measured
+  vibration frequency is judged as the pitch it leaves at the operating speed. The
+  fifth-octave item "backup roll already marked" takes a range match (S weak instead of S mod)
+  only where the range is shorter than the step between two counts. The evidence item gains
+  `slip_range` (both pitches, the slip, how each observation lies), `per_roll` rows gain `fit`,
+  and `signatures.observations` lists `slip_range_matches`. A supplied bite and every bite
+  without the flag give the results of before, byte for byte. At a slip of 0.5 or more the
+  sharp match stays at zero slip (section below) and the range runs to the model's slip.
+  The strip map block keeps its one `predicted_pitch_m` (with the model's slip); where the cause
+  it draws fits only within the slip range, page and report draw ranges instead
+  (`band_signatures.strip_map_range`: mark k from `k*pi*D/n` to `k*pi*D*(1+f)/n`, up to the
+  first overlap), a view of the result that changes no number in it.
+- **Equal scores: fewer marks per turn first (issue 100, register L-BITE-19).** The order of the
+  hypotheses is: not contradicted first, the higher score first, then by id. Where the work-roll
+  and the backup-roll marks have an equal score and the spacing item of both supports, the one
+  with the smaller `mark_count_used` takes the first of the places the two hold
+  (`band_diagnosis._fewer_marks_first`); a hypothesis without a count keeps its place, and equal
+  counts keep the order by id. Order and `rank` only: no score, standing or weight changes. What
+  reads the order follows it (the leading list, the strip map, the next measurements). The
+  hypothesis placed first carries `order_tie_break` (its count, the other hypothesis and its
+  count); page and report turn it into one sentence. Reason: published backup-roll marks are one
+  damaged place (one per turn) or a chatter or grinding pattern (12 to 240 per turn, printing at
+  10 to 40 mm); a few evenly spaced marks per turn is neither, one per work-roll turn is the
+  standard fault. It is this tool's own choice and does not rule the backup roll out.
 - **Band-risk stripes of the v1 coolant screen.** Only `BLOCKED_NOZZLE` stripes and interior
   `UNCOVERED` zones count; the regular overlap alternation of a healthy header does not.
   Without a `width_model`, the lengthwise nozzle hypothesis uses these stripes **as
@@ -7543,6 +7588,12 @@ off on all four tests (rows above; fitted against roll speed, while `tribology.s
 the strip exit speed: the difference is the forward slip, a few per cent here). The cases are on steel, on a pilot mill: this shows the form of the law, not its size for aluminium foil, and
 they are not a check of the tool's speed results. `python -m physicroll.benchmarks --json` gives
 every row's values (`points`) and the law fits (`law_fit`); `tests/test_benchmarks_boe20.py`.
+
+Apart from these benchmarks, `python -m physicroll.published_check` runs a set of published cases
+as published: measured passes on other mills, and faults whose cause was confirmed. The outcomes,
+misses included, are in [Published cases](validation/published-cases.md); the data are in
+`physicroll/published_cases.py`, pinned by `tests/test_published_cases.py`. Nothing in the engine
+was set from them, and a hit there raises no trust level (L-DATA-17).
 
 `BT-V3-EQ29` evaluates the regime boundary `h_0c = 12*R*r^0.5*mu^1.24*(Y_s/E_R*)^0.76` (eq. 29
 [FT]): 36.24 um for the BT-V1 mill (entry 20 um below it; the project's regime is `foil`) and

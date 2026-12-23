@@ -1,0 +1,253 @@
+{
+ "about": "Strip maps with one predicted spacing, drawn by the code before the range of issue 100 (commit 9540df6): the parts of the result the map reads, the page's view and the report's section. tests/test_band_app_issue100_pitch.py draws them again and compares.",
+ "maps": {
+  "1009": {
+   "page": {
+    "available": true,
+    "hypothesis_id": "work_roll_borne_marks",
+    "hypothesis_name": "Mark on a work roll",
+    "observed": [
+     {
+      "exit_speed_m_s": 10.0,
+      "pitch_m": 1.009
+     },
+     {
+      "exit_speed_m_s": 12.333333333333334,
+      "pitch_m": 1.009
+     }
+    ],
+    "observed_at_exit_speed_m_s": 10.0,
+    "observed_pitch_m": 1.009,
+    "operating_speed_m_s": 10.0,
+    "predicted_basis": "pi*D*(1+f)/1",
+    "predicted_pitch_m": 1.0090959742111378,
+    "strip_length_m": 5.0
+   },
+   "report": "<section><h2>What the model predicts on the strip</h2><p>Bands drawn at the predicted pitch of the leading vibration-type hypothesis (<code>work_roll_borne_marks</code>); ticks below the strip at the observed pitch. Horizontal axis to scale.</p><svg viewBox=\"0 0 760 172\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\" class=\"chart\" aria-label=\"strip map\"><title>Predicted band positions along the strip</title><rect x=\"70\" y=\"54\" width=\"666\" height=\"62\" fill=\"#e9edf3\" stroke=\"#6b7280\"/><line x1=\"70.0\" y1=\"54\" x2=\"70.0\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"204.4\" y1=\"54\" x2=\"204.4\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"338.8\" y1=\"54\" x2=\"338.8\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"473.2\" y1=\"54\" x2=\"473.2\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"607.6\" y1=\"54\" x2=\"607.6\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"70.0\" y1=\"118\" x2=\"70.0\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"204.4\" y1=\"118\" x2=\"204.4\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"338.8\" y1=\"118\" x2=\"338.8\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"473.2\" y1=\"118\" x2=\"473.2\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"607.6\" y1=\"118\" x2=\"607.6\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><text x=\"70.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">0</text><text x=\"203.2\" y=\"146\" text-anchor=\"middle\" class=\"tick\">1</text><text x=\"336.4\" y=\"146\" text-anchor=\"middle\" class=\"tick\">2</text><text x=\"469.6\" y=\"146\" text-anchor=\"middle\" class=\"tick\">3</text><text x=\"602.8\" y=\"146\" text-anchor=\"middle\" class=\"tick\">4</text><text x=\"736.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">5</text><text x=\"403.0\" y=\"164\" text-anchor=\"middle\" class=\"axis\">position along the rolling direction [m] (to scale)</text><line x1=\"70\" y1=\"12\" x2=\"92\" y2=\"12\" stroke=\"#0b62a4\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"16\" class=\"key\">predicted bands, pitch 1009 mm (pi*D*(1+f)/1)</text><line x1=\"70\" y1=\"27\" x2=\"92\" y2=\"27\" stroke=\"#c2410c\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"31\" class=\"key\">observed pitch 1009 mm at 10 m/s (ticks below the strip)</text></svg></section>",
+   "result": {
+    "hypotheses": [
+     {
+      "evidence": [
+       {
+        "basis": "observation",
+        "criterion": "pitch = pi*D_w*(1+f)/n",
+        "expected": "within 3 % for one n in 1..8 or grinder marks [], the same n for every pitch",
+        "observed": "1009 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 0.01%); 1009 mm at 12.33 m/s (n = 1 (best single count for all pitches), mismatch 0.01%)",
+        "slip_range": {
+         "circumference_m": 0.8482300164692442,
+         "deviation": 0.0,
+         "fit": "sharp",
+         "marks_per_turn": 1,
+         "model_slip": 0.18964898036914302,
+         "observations": [
+          {
+           "exit_speed_m_s": 10.0,
+           "fit": "sharp",
+           "pitch_m": 1.009
+          },
+          {
+           "exit_speed_m_s": 12.333333333333334,
+           "fit": "sharp",
+           "pitch_m": 1.009
+          }
+         ],
+         "part": "work_roll",
+         "pitch_model_slip_m": 1.0090959742111378,
+         "pitch_zero_slip_m": 0.8482300164692442,
+         "tolerance_fraction": 0.03,
+         "used_slip": 0.18964898036914302,
+         "vibration_hz": null
+        },
+        "verdict": "SUPPORTS",
+        "weight": "strong"
+       }
+      ],
+      "id": "work_roll_borne_marks"
+     }
+    ],
+    "inputs": {
+     "observation": {
+      "pitch_observations": [
+       {
+        "exit_speed_m_s": 10.0,
+        "pitch_m": 1.009
+       },
+       {
+        "exit_speed_m_s": 12.333333333333334,
+        "pitch_m": 1.009
+       }
+      ]
+     },
+     "pass": {
+      "exit_speed_m_s": 10.0
+     }
+    },
+    "strip_map": {
+     "hypothesis_id": "work_roll_borne_marks",
+     "observed_at_exit_speed_m_s": 10.0,
+     "observed_pitch_m": 1.009,
+     "predicted_pitch_basis": "pi*D*(1+f)/1",
+     "predicted_pitch_m": 1.0090959742111378,
+     "strip_length_m": 5.0
+    }
+   }
+  },
+  "1100": {
+   "page": {
+    "available": true,
+    "hypothesis_id": "order_locked_drive_or_bearing_excitation",
+    "hypothesis_name": null,
+    "observed": [
+     {
+      "exit_speed_m_s": 10.0,
+      "pitch_m": 1.1
+     },
+     {
+      "exit_speed_m_s": 12.333333333333334,
+      "pitch_m": 1.1
+     }
+    ],
+    "observed_at_exit_speed_m_s": 10.0,
+    "observed_pitch_m": 1.1,
+    "operating_speed_m_s": 10.0,
+    "predicted_basis": "work_roll_2x",
+    "predicted_pitch_m": 0.5045479871055689,
+    "strip_length_m": 5.0
+   },
+   "report": "<section><h2>What the model predicts on the strip</h2><p>Bands drawn at the predicted pitch of the leading vibration-type hypothesis (<code>order_locked_drive_or_bearing_excitation</code>); ticks below the strip at the observed pitch. Horizontal axis to scale.</p><svg viewBox=\"0 0 760 172\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\" class=\"chart\" aria-label=\"strip map\"><title>Predicted band positions along the strip</title><rect x=\"70\" y=\"54\" width=\"666\" height=\"62\" fill=\"#e9edf3\" stroke=\"#6b7280\"/><line x1=\"70.0\" y1=\"54\" x2=\"70.0\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"137.2\" y1=\"54\" x2=\"137.2\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"204.4\" y1=\"54\" x2=\"204.4\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"271.6\" y1=\"54\" x2=\"271.6\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"338.8\" y1=\"54\" x2=\"338.8\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"406.0\" y1=\"54\" x2=\"406.0\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"473.2\" y1=\"54\" x2=\"473.2\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"540.4\" y1=\"54\" x2=\"540.4\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"607.6\" y1=\"54\" x2=\"607.6\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"674.9\" y1=\"54\" x2=\"674.9\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"70.0\" y1=\"118\" x2=\"70.0\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"216.5\" y1=\"118\" x2=\"216.5\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"363.0\" y1=\"118\" x2=\"363.0\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"509.6\" y1=\"118\" x2=\"509.6\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"656.1\" y1=\"118\" x2=\"656.1\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><text x=\"70.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">0</text><text x=\"203.2\" y=\"146\" text-anchor=\"middle\" class=\"tick\">1</text><text x=\"336.4\" y=\"146\" text-anchor=\"middle\" class=\"tick\">2</text><text x=\"469.6\" y=\"146\" text-anchor=\"middle\" class=\"tick\">3</text><text x=\"602.8\" y=\"146\" text-anchor=\"middle\" class=\"tick\">4</text><text x=\"736.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">5</text><text x=\"403.0\" y=\"164\" text-anchor=\"middle\" class=\"axis\">position along the rolling direction [m] (to scale)</text><line x1=\"70\" y1=\"12\" x2=\"92\" y2=\"12\" stroke=\"#0b62a4\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"16\" class=\"key\">predicted bands, pitch 504.5 mm (work_roll_2x)</text><line x1=\"70\" y1=\"27\" x2=\"92\" y2=\"27\" stroke=\"#c2410c\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"31\" class=\"key\">observed pitch 1100 mm at 10 m/s (ticks below the strip)</text></svg></section>",
+   "result": {
+    "hypotheses": [
+     {
+      "evidence": [
+       {
+        "basis": "observation",
+        "criterion": "best gear / bearing / spindle source match",
+        "expected": "match within 5 %",
+        "observed": "work_roll_2x (order 2, pitch 504.5 mm, 19.82 Hz at u_op), mismatch 54.13%",
+        "slip_range": {
+         "circumference_m": null,
+         "deviation": 0.5413200117222101,
+         "fit": "none",
+         "marks_per_turn": 1,
+         "model_slip": 0.18964898036914302,
+         "observations": [
+          {
+           "exit_speed_m_s": 10.0,
+           "fit": "none",
+           "pitch_m": 1.1
+          },
+          {
+           "exit_speed_m_s": 12.333333333333334,
+           "fit": "none",
+           "pitch_m": 1.1
+          }
+         ],
+         "part": "work_roll_2x",
+         "pitch_model_slip_m": 0.5045479871055689,
+         "pitch_zero_slip_m": 0.4241150082346221,
+         "tolerance_fraction": 0.05,
+         "used_slip": 0.18964898036914302,
+         "vibration_hz": null
+        },
+        "verdict": "CONTRADICTS",
+        "weight": "weak"
+       }
+      ],
+      "id": "order_locked_drive_or_bearing_excitation"
+     }
+    ],
+    "inputs": {
+     "observation": {
+      "pitch_observations": [
+       {
+        "exit_speed_m_s": 10.0,
+        "pitch_m": 1.1
+       },
+       {
+        "exit_speed_m_s": 12.333333333333334,
+        "pitch_m": 1.1
+       }
+      ]
+     },
+     "pass": {
+      "exit_speed_m_s": 10.0
+     }
+    },
+    "strip_map": {
+     "hypothesis_id": "order_locked_drive_or_bearing_excitation",
+     "observed_at_exit_speed_m_s": 10.0,
+     "observed_pitch_m": 1.1,
+     "predicted_pitch_basis": "work_roll_2x",
+     "predicted_pitch_m": 0.5045479871055689,
+     "strip_length_m": 5.0
+    }
+   }
+  },
+  "848 at 0.01": {
+   "page": {
+    "available": true,
+    "hypothesis_id": "work_roll_borne_marks",
+    "hypothesis_name": "Mark on a work roll",
+    "observed": [
+     {
+      "exit_speed_m_s": 10.0,
+      "pitch_m": 0.848
+     },
+     {
+      "exit_speed_m_s": 12.333333333333334,
+      "pitch_m": 0.848
+     }
+    ],
+    "observed_at_exit_speed_m_s": 10.0,
+    "observed_pitch_m": 0.848,
+    "operating_speed_m_s": 10.0,
+    "predicted_basis": "pi*D*(1+f)/1",
+    "predicted_pitch_m": 0.8705136304868757,
+    "strip_length_m": 4.0
+   },
+   "report": "<section><h2>What the model predicts on the strip</h2><p>Bands drawn at the predicted pitch of the leading vibration-type hypothesis (<code>work_roll_borne_marks</code>); ticks below the strip at the observed pitch. Horizontal axis to scale.</p><svg viewBox=\"0 0 760 172\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\" class=\"chart\" aria-label=\"strip map\"><title>Predicted band positions along the strip</title><rect x=\"70\" y=\"54\" width=\"666\" height=\"62\" fill=\"#e9edf3\" stroke=\"#6b7280\"/><line x1=\"70.0\" y1=\"54\" x2=\"70.0\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"214.9\" y1=\"54\" x2=\"214.9\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"359.9\" y1=\"54\" x2=\"359.9\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"504.8\" y1=\"54\" x2=\"504.8\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"649.8\" y1=\"54\" x2=\"649.8\" y2=\"116\" stroke=\"#0b62a4\" stroke-width=\"2\"/><line x1=\"70.0\" y1=\"118\" x2=\"70.0\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"211.2\" y1=\"118\" x2=\"211.2\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"352.4\" y1=\"118\" x2=\"352.4\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"493.6\" y1=\"118\" x2=\"493.6\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><line x1=\"634.8\" y1=\"118\" x2=\"634.8\" y2=\"130\" stroke=\"#c2410c\" stroke-width=\"2\"/><text x=\"70.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">0</text><text x=\"236.5\" y=\"146\" text-anchor=\"middle\" class=\"tick\">1</text><text x=\"403.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">2</text><text x=\"569.5\" y=\"146\" text-anchor=\"middle\" class=\"tick\">3</text><text x=\"736.0\" y=\"146\" text-anchor=\"middle\" class=\"tick\">4</text><text x=\"403.0\" y=\"164\" text-anchor=\"middle\" class=\"axis\">position along the rolling direction [m] (to scale)</text><line x1=\"70\" y1=\"12\" x2=\"92\" y2=\"12\" stroke=\"#0b62a4\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"16\" class=\"key\">predicted bands, pitch 870.5 mm (pi*D*(1+f)/1)</text><line x1=\"70\" y1=\"27\" x2=\"92\" y2=\"27\" stroke=\"#c2410c\" stroke-width=\"2.4\" stroke-dasharray=\"\"/><text x=\"97\" y=\"31\" class=\"key\">observed pitch 848 mm at 10 m/s (ticks below the strip)</text></svg></section>",
+   "result": {
+    "hypotheses": [
+     {
+      "evidence": [
+       {
+        "basis": "observation",
+        "criterion": "pitch = pi*D_w*(1+f)/n",
+        "expected": "within 3 % for one n in 1..8 or grinder marks [], the same n for every pitch",
+        "observed": "848 mm at 10 m/s (n = 1 (best single count for all pitches), mismatch 2.65%); 848 mm at 12.33 m/s (n = 1 (best single count for all pitches), mismatch 2.65%)",
+        "verdict": "SUPPORTS",
+        "weight": "strong"
+       }
+      ],
+      "id": "work_roll_borne_marks"
+     }
+    ],
+    "inputs": {
+     "observation": {
+      "pitch_observations": [
+       {
+        "exit_speed_m_s": 10.0,
+        "pitch_m": 0.848
+       },
+       {
+        "exit_speed_m_s": 12.333333333333334,
+        "pitch_m": 0.848
+       }
+      ]
+     },
+     "pass": {
+      "exit_speed_m_s": 10.0
+     }
+    },
+    "strip_map": {
+     "hypothesis_id": "work_roll_borne_marks",
+     "observed_at_exit_speed_m_s": 10.0,
+     "observed_pitch_m": 0.848,
+     "predicted_pitch_basis": "pi*D*(1+f)/1",
+     "predicted_pitch_m": 0.8705136304868757,
+     "strip_length_m": 4.0
+    }
+   }
+  }
+ }
+}

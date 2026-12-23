@@ -818,7 +818,7 @@
   }
   function shortlistCopy(sum, s, el) {
     var lines = ['The shortlist: ' + sum.case_name, 'A shortlist from a screening model that has not been compared with plant data, not a finding.'];
-    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + ': ' + c.standing_words + ', score ' + c.score); });
+    s.ids.forEach(function (id, i) { var c = s.by[id]; lines.push((i + 1) + '. ' + c.name + (c.also_called ? ' (also called: ' + c.also_called + ')' : '') + ': ' + c.standing_words + ', score ' + c.score + (c.tie_break_words && s.srt !== 'open' ? '. ' + c.tie_break_words : '')); });
     copyText(lines.join('\n') + '\n', el, 'the shortlist');
   }
   function notesState(sum) {

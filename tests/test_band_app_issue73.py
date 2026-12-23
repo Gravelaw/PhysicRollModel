@@ -437,7 +437,8 @@ class SweepTest(unittest.TestCase):
         # fault and the seven questions of holes and edge faults (35 -> 43),
         # its rank 6 ten of the coil, thickness and scratches (43 -> 53),
         # its rank 8 thirteen of spots, wrinkles, the matt side and after annealing (53 -> 66)
-        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 66)
+        # issue 101 seven of line marks, bright spots and laps that stick (66 -> 73)
+        self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 73)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
                               and q.id not in bpl.SETUP_ONLY_IDS]), 232)    # issue 95: +3, +2

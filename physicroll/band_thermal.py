@@ -1512,12 +1512,21 @@ THERMAL_MEASUREMENTS = (
     '30 dyn within 12-24 h as base oil evaporates [PT-T29, PT-T30].')
 
 
+# issue 100: the oil window comes from battery collector foil (products-battery-foil.md, "Rolling
+# oil": BF-S12, BF-S13, BF-S16 = PT-T6, excerpts), the product whose catalogue entry cites them;
+# every other product gets the check without a window
+OIL_WINDOW_PRODUCTS = ('battery_collector_foil',)
+OIL_LOG_NO_WINDOW = ('Log the oil supply temperature through the coil; the tool holds no window '
+                     'for this product.')
+
+
 def thermal_measurements(case):
     """The temperature logs the process-temperature research makes worth taking (foil gauge or
     a battery product)."""
     pid = case['material'].get('product')
     if case['pass']['exit_thickness_m'] < SHEET_FROM_M or (pid and pid in bp.GRADE_TABLES):
-        return list(THERMAL_MEASUREMENTS)
+        return [x if pid in OIL_WINDOW_PRODUCTS or not x.startswith('Log the oil supply')
+                else OIL_LOG_NO_WINDOW for x in THERMAL_MEASUREMENTS]
     return []
 
 

@@ -25,6 +25,7 @@ from physicroll import band_faults as bf
 from physicroll import band_plain as bpl
 from physicroll import band_width as bw
 
+from tests_browser import fixtures
 from tests_browser.base import BrowserCase
 
 SIZE = {'width': 1366, 'height': 900}
@@ -569,7 +570,7 @@ class SetupOnTheMill(BrowserCase):
             self.assertNotIn(word, off)
         page.set_checked('#t3d', True)
         page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]', timeout=60000)
-        self.assertEqual(page.evaluate("document.querySelector('.setup-top').nextElementSibling.id"), 'onmill')
+        self.assertEqual(page.evaluate("document.querySelector('.setup-top').closest('.firstscreen').nextElementSibling.id"), 'onmill')
         page.set_checked('#t3d', False)
         page.wait_for_selector('#onmill', state='detached')
         self.assertEqual(page.evaluate(DOM_JS), off)
@@ -800,6 +801,7 @@ def make_run(root, ids, demo, new, name, change):
 OLD_SETUP, OLD_CAUSE, DEPENDS, ROLL_MARKS = ('c' * 31 + str(i) for i in range(4))
 MID = {'width': 1600, 'height': 900}
 NEGATIVE, WOUND = ('d' * 31 + str(i) for i in range(2))
+ON_A_RANGE = 'e' * 32
 ARTIFACTS = Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
 CAUSE_IDS, SETUP_IDS = ['', 'values', 'heat', 'flat', 'marks'], ['', 'values', 'flat', 'chatter']
 
@@ -830,6 +832,12 @@ class OverlaysOnTheMill(BrowserCase):
                  lambda s: (s['strip_view'].pop('mill3d'), s['strip_view'].pop('mill_values')))
         make_run(root, ids, 'setup-check-forces-demo', DEPENDS, 'depends on the estimate', depends)
         make_run(root, ids, 'bearing-order-demo', ROLL_MARKS, 'marks of a work roll', roll_marks)
+
+        def on_a_range(s):       # issue 100: what the plain layer gives where the slip is not reliable
+            roll_marks(s)
+            s['strip_view']['mill3d']['marks'].update(pitch_m=0.93, observed_pitch_m=0.93, marks_per_turn=1,
+                                                      range_m=[0.848, 1.009], range_words='848 mm to 1,009 mm')
+        make_run(root, ids, 'bearing-order-demo', ON_A_RANGE, 'marks that fit on a range', on_a_range)
 
     def _open(self, demo, size=SIZE, **media):
         page = self.open_page(size)
@@ -936,6 +944,17 @@ class OverlaysOnTheMill(BrowserCase):
         self.assertEqual(page.get_attribute(M3D, 'data-m3d-place'), 'work_rolls')
         self._show(page, '')
         self._one(page, '')
+
+    def test_marks_on_a_range_are_drawn_as_entered(self):
+        page = self._open(ON_A_RANGE)
+        self._show(page, 'marks')
+        self.assertEqual(self._num(page, 'pitch'), 0.93)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3dv-range'), '848 mm to 1,009 mm')
+        for sel in ('.m3d-key', '[data-m3dv-panel]'):
+            text = page.inner_text(sel)
+            self.assertIn('848 mm to 1,009 mm', text)
+            self.assertIn('as you entered' if sel == '.m3d-key' else 'at the spacing you entered', text)
+            self.assertNotIn('Model spacing', text)
 
     def test_flatness_waves_of_a_pass(self):
         page = self._open(SETUP)
@@ -1084,6 +1103,7 @@ class ComputedValues(BrowserCase):
             s['setup_view']['passes'][-1]['mill_values'] = bpl._mill_values(r, r['setup_check']['passes'][-1])
         make_run(root, ids, 'setup-check-demo', NEGATIVE, 'a negative slip', negative)
         make_run(root, ids, 'setup-check-demo', WOUND, 'a wound coil', coil)
+        ids.update(fixtures.add_fault_runs(root))
 
     _open, _box, _num = OverlaysOnTheMill._open, SetupOnTheMill._box, OverlaysOnTheMill._num
 
@@ -1208,6 +1228,37 @@ class ComputedValues(BrowserCase):
         self.assertEqual(page.get_attribute(M3D, 'data-m3d-view'), 'coil')
         for word in ('Core 2.4 MPa', 'middle 1.7 MPa', 'outside 0.02 MPa'):
             self.assertIn(word, page.inner_text('#m3d-side'))
+
+    def test_the_pressure_between_laps_that_stick(self):
+        page = self._values('stuck_laps-15um')
+        res = json.loads((self.root / self.ids['stuck_laps-15um'] / 'result.json').read_text(encoding='utf-8'))
+        line = next(r['computed'] for r in res['fault_view']['rows'] if r['id'] == 'wound_too_tight')
+        self._still(page)
+        self.assertEqual(page.get_attribute(M3D, 'data-m3d-view'), 'coil')
+        self.assertEqual(self._num(page, 'arrows'), 6)                      # three at the core, three in the middle
+        got = page.eval_on_selector_all('.m3dval-tag', 'els => els.map(e => e.textContent)')
+        for name, key in (('Core', 'core_pressure_pa'), ('Middle', 'body_pressure_pa')):
+            self.assertIn(f'{name} {line[key] / 1e6:.3g} MPa', got)
+        self.assertIn('Not a limit', page.inner_text('#m3d-side'))
+        # the air between the laps: a plate, no arrow
+        page.click('#m3d-side [data-m3dval="lap_air"]')
+        self._still(page)
+        self.assertEqual(self._num(page, 'arrows'), 0)
+        # a cause chosen in the list puts the values away
+        page.click('[data-m3df="heavy_oil"]')
+        page.wait_for_selector(f'{M3D}[data-m3dv-on=""][data-m3d-cause="heavy_oil"]')
+
+    def test_the_answers_of_the_exit_gauge(self):
+        page = self._values('thickness')
+        self._still(page)
+        listed = [x[0] for x in self._listed(page)]
+        self.assertTrue(listed and set(listed) <= set(bpl.MILL_GAUGE_ANSWERS), listed)
+        for qid in listed:
+            if page.get_attribute(f'#m3d-side [data-m3dval="{qid}"]', 'aria-pressed') != 'true':
+                page.click(f'#m3d-side [data-m3dval="{qid}"]')
+            self._still(page)
+            self.assertEqual(self._num(page, 'arrows'), 0, qid)
+        self.assertLessEqual(self.sideways_overflow(page), 0)
 
     def test_not_reliable_is_said_and_plates_lie_apart(self):
         for size in (SIZE, WIDE):
@@ -1575,6 +1626,85 @@ class StepsAndFaults(BrowserCase):
         page.click('[data-m3dv="marks"]')
         page.wait_for_selector(f'.m3d[data-m3dv-on="marks"][data-m3d-place="{view["place"]}"][data-m3d-cause="dirty_roll"]')
         self._plain_first(page, view)
+
+    def test_laps_that_stick_end_to_end(self):
+        page = self._from_front('stuck_laps')
+        page.wait_for_selector('.m3d[data-m3dq-seen="rings"]:not([data-m3dq-s-shape])')
+        for v, shape in bpl.MILL_FAULT_SHAPES['stuck_laps'][1].items():
+            self._chip(page, 'stuck_where', f'"{v}"')
+            page.wait_for_selector(f'.m3d[data-m3dq-s-shape="{shape}"]')
+        # each question of the kind marks its place
+        for qid in ('stuck_what', 'stuck_where', 'parts_cleanly'):
+            self.assertEqual(bpl.MILL_STEP_QUESTION_PLACES[qid], ('rewind',))
+        page.hover('[data-q="stuck_where"]')
+        page.wait_for_selector('.m3d-pl.on[data-m3d-place="rewind"], .m3d[data-m3d-place="rewind"]')
+        self._chip(page, 'doubled', 'true')                        # asked for a doubled pass only
+        self._chip(page, 'stuck_what', '"pack_sheets"')            # a pack: nothing on the coil
+        page.wait_for_selector('.m3d[data-m3dq-seen=""]')
+        self.assertIn(bpl.MILL_FAULT_ANSWERS['stuck_laps'][1]['pack_sheets'][2], page.inner_text('#m3d-side'))
+        self._chip(page, 'stuck_what', '"coil_laps"')
+        page.wait_for_selector('.m3d[data-m3dq-seen="rings"]')
+        self._chip(page, 'stuck_where', '"in_lane"')
+        page.click('#runbtn')                                      # the rules run at once: no waiting picture
+        page.wait_for_selector('.result.faultres #shortlist')
+        self._ready(page)
+        self.assertEqual(self._data(page)['m3dqSShape'], 'coil_lane')
+        self._every_cause(page, 'stuck_laps')
+        self.assertEqual(page.locator('.rowmore[open]').count(), 0)       # no fold forced open
+        self.assertLessEqual(self.sideways_overflow(page), 0)
+
+    def test_bright_spots(self):
+        page = self._from_front('spots')
+        self._chip(page, 'spot_look', '"bright_spots"')       # the spacing is asked for these only
+        self._fault(page, 'spots', [], (600, 850))
+        self.assertEqual(self._data(page)['m3dqSeen'], 'dots')
+        view = self.summary_of(page.url.split('run=')[1].split('&')[0])['fault_view']['mill3d']['marks']
+        self.assertTrue(view['available'], view)
+        self._every_cause(page, 'spots', {'bright_roll_print': view['place']})
+        page.click('[data-m3dv="marks"]')
+        page.wait_for_selector(f'.m3d[data-m3dv-on="marks"][data-m3d-cause="bright_roll_print"][data-m3d-place="{view["place"]}"]')
+        page.click('[data-m3df="bright_stock"]')               # another cause: its own place, no overlay left
+        page.wait_for_selector('.m3d[data-m3dv-on=""][data-m3d-cause="bright_stock"][data-m3d-place="unwind"]')
+
+    def test_from_scratches_to_the_bands(self):
+        page = self._from_front('scratch')
+        self._chip(page, 'scratch_look', '"continuous_line"')
+        page.wait_for_selector('.m3d[data-m3dq-seen="scratches"][data-m3dq-s-shape="line"]')
+        self._chip(page, 'line_felt', 'false')
+        page.click('.kindroute button')
+        page.wait_for_selector('.m3d[data-m3dq-seen=""]:not([data-m3dq-s-shape])')
+        self.assertEqual(page.locator('input[data-chip="fault_kind"]:checked').count(), 1)
+        self.assertFalse(page.is_checked(self.CHIP.format('fault_kind', '"scratch"')))
+        text = page.inner_text('#m3d-side')
+        self.assertNotIn('scratches', text)
+        self.assertIn('Pick the direction of the marks', text)
+        self._pick(page, 0)                            # and the picture goes on from there
+        page.wait_for_selector('.m3d[data-m3dq-seen="along"]')
+
+    def test_open_rows_beside_the_card(self):
+        for w, beside in ((1366, False), (1600, True), (1920, True), (2560, True)):
+            page = self._from_front('stuck_laps', {'width': w, 'height': 1000})
+            self._fault(page, 'stuck_laps', [('stuck_where', '"in_lane"')])
+            folds = page.locator('#shortlist li[data-fault] .rowmore > summary')
+            folds.nth(0).click()
+            folds.nth(1).click()
+            self._ready(page)
+            was = page.eval_on_selector_all('#shortlist .rowmore[open]', 'e => e.map(x => x.dataset.more)')
+            self.assertEqual(len(was), 2)
+            cid = page.eval_on_selector_all('[data-m3df]', 'e => e.map(x => x.dataset.m3df)')[2]
+            page.click(f'[data-m3df="{cid}"]')
+            page.wait_for_selector(f'.m3d[data-m3d-cause="{cid}"]')
+            self.assertEqual(page.eval_on_selector_all('#shortlist .rowmore[open]',
+                                                       'e => e.map(x => x.dataset.more)'), was)
+            a, b = (page.eval_on_selector(s, 'e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width]; }')
+                    for s in ('#shortlist', '#onmill'))
+            self.assertEqual(a[1] <= b[0], beside, w)
+            self.assertGreater(b[2], 600, w)
+            # nothing of a row runs over its neighbour or out of the card
+            self.assertEqual(page.evaluate("""() => Array.from(document.querySelectorAll('#shortlist li[data-fault]')).filter(li =>
+                li.scrollWidth > li.clientWidth + 1).map(li => li.dataset.fault)"""), [], w)
+            self.assertLessEqual(self.sideways_overflow(page), 0, w)
+            page.close()
 
     def test_plain_words_before_the_models_name(self):
         page = self.open_page(SIZE)

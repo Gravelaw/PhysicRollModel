@@ -13,6 +13,7 @@ app marks interrupted when it starts).
 test releases it, then answers with a committed result, so the waiting view can be seen and no
 physics is computed in the browser job.
 """
+import copy
 import gzip
 import json
 from pathlib import Path
@@ -23,6 +24,8 @@ import time
 from physicroll import band_app
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
+from physicroll import band_products as bprod
+from physicroll import setup_check as scheck
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts' / 'band_diagnosis'
@@ -95,6 +98,18 @@ def committed(name):
     r = json.loads((ARTIFACTS / f'{name}.result.json').read_text(encoding='utf-8'))
     if DEMOS[name][1] == 'setup':
         r['path'] = 'setup'            # the set-up path's engine run marks its result so
+    return r
+
+
+def with_banners(name, product_id, doubled='yes'):
+    """The committed set-up result ``name`` as the product ``product_id`` would mark it (issue
+    88): the engine's own scope statement of a product usually rolled another way, and what is
+    known of the last pass, on the result's own passes and rows. For the words of the card
+    only: no committed result has both banners."""
+    r, p = committed(name), bprod.product(product_id)
+    r['setup_check']['product'].update(id=p.id, name=p.name)
+    r['setup_check']['product_scope'] = scheck._product_scope(p)
+    r['setup_check']['route']['last_pass_doubled'] = doubled
     return r
 
 
@@ -240,6 +255,63 @@ def add_header_feed_runs(root):
             if _wait_done(store, run_id) != 'done':
                 raise RuntimeError(f'fixture run of {name} did not finish')
             ids[name] = run_id
+    finally:
+        store.stop()
+    return ids
+
+
+# issue 88 (family 2): runs of the rule-based kinds made by the engine at test time (the rules run
+# in milliseconds): name -> (starting point, entry and exit gauge entered in µm, answers)
+FAULT_LOOKS = {
+    'holes': {'particle_at_hole': True, 'holes_larger': False, 'gone_after_wr_change': False},
+    'edge': {'edge_fault_type': 'burr', 'burr_same_face': True, 'edge_sides': 'one'},
+    'coil': {'coil_look': 'soft_loose', 'worse_at_higher_speed': True},
+    'thickness': {'thickness_pattern': 'regular', 'repeat_changes': False,
+                  'pitch_observations': [{'pitch_m': 785.0, 'exit_speed_m_s': 10.0}]},
+    'scratch': {'scratch_look': 'short_dashes', 'mirror_image': True},
+    'spots': {'spot_look': 'black_spots', 'wiper_cleaning': True},
+    'wrinkle': {'fold_direction': 'at_angle', 'fold_ironed': True},
+    'matt_side': {'matt_look': 'two_gloss', 'follows_oil_applicator': True},
+    'after_anneal': {'anneal_look': 'stuck_laps', 'anneal_place': 'in_lane'},
+    'stuck_laps': {'stuck_where': 'in_lane', 'coil_tightness': 'hard_wound'},
+}
+
+
+def fault_runs():
+    """{name: (starting point, gauges or None, answers with ``fault_kind``)}: one run per kind,
+    the sticking case of 15 µm battery foil, and every case of issue 101."""
+    from tests.test_band_app_issue101 import CASES
+    out = {k: ('foil_mill', None, dict(v, fault_kind=k)) for k, v in FAULT_LOOKS.items()}
+    out['stuck_laps-15um'] = ('example_battery_foil', (25.0, 15.0),
+                              dict(FAULT_LOOKS['stuck_laps'], fault_kind='stuck_laps'))
+    for i, (kind, given, best) in enumerate(CASES):
+        out[f'{kind}-{i:02d}-{best}'] = ('foil_mill', (25.0, 15.0) if kind == 'stuck_laps'
+                                         else None, dict(given, fault_kind=kind))
+    return out
+
+
+def fault_case(name, presets):
+    """(answers, case) of one of ``fault_runs``, as the app builds them from the form."""
+    pid, gauge, values = fault_runs()[name]
+    a = bpl.answers_from_case(presets[pid]['case'])
+    a['way_in'] = 'causes'
+    a['values'].update(copy.deepcopy(values))
+    for q, v in zip(('entry_gauge', 'exit_gauge'), gauge or ()):
+        a['values'][q], a['origins'][q] = v, 'measured'
+    return a, bpl.case_from_answers(a, presets[pid])
+
+
+def add_fault_runs(root):
+    """Add ``fault_runs`` to the runs folder ``root`` through the app's own run store; called from
+    a test class's ``prepare_runs``. Returns {name: run id}."""
+    store = band_app.RunStore(Path(root), worked_examples(), engine=bd.diagnose, quiet=True)
+    ids = {}
+    try:
+        for name, (pid, _, _) in fault_runs().items():
+            a, case = fault_case(name, store.presets)
+            ids[name] = store.submit(case, a, store.presets[pid], 'detailed')
+            if _wait_done(store, ids[name]) != 'done':
+                raise RuntimeError(f'fixture run of {name} did not finish')
     finally:
         store.stop()
     return ids

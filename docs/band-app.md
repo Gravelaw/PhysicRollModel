@@ -181,8 +181,16 @@ it, and nothing is sent anywhere) and are given back after a reload, with the li
 answers you had not run yet." They go through the same check as typing: an answer this version
 of the app no longer accepts is left out and named, not applied. A case file you had opened is
 not kept over a reload (the page says so; open it again). With session storage switched off the
-app works the same, without this. **New screening** (top right) asks before it clears answers
+app works the same, without this. Once a run is started from them they are the run's answers: the
+app's own address, opened again in the same tab, is then a fresh start, and "Change the answers"
+on the result brings them back (issue 100). **New screening** (top right) asks before it clears answers
 you gave ("Start a new screening? This clears 2 answers you gave.").
+
+**A value in the wrong unit (issue 100).** A thickness, width, roll or coil size, speed, tension,
+force or temperature far outside anything rolled is refused beside its field, with the likely
+unit: "0.018 µm is thinner than any foil. Did you mean 0.018 mm (18 µm)?" The data sheet's review
+and an opened case file meet the same rule. The bounds are wide and are this tool's own choice
+(`physicroll/plausible.py`, register L-APP-48).
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -241,23 +249,29 @@ no longer repeat "Answer yes, no, or leave it at ..." in their help (the three c
 
 ### 2.1 What do you see?
 
-**What kind of fault is it?** (issue 95, ranks 2, 6 and 8; register L-APP-36 to L-APP-46). The step
-starts with one question, its ten choices under three small headings. On the surface: **Bands,
+**What kind of fault is it?** (issue 95, ranks 2, 6 and 8, and issue 101; register L-APP-36 to L-APP-46 and
+L-APP-49 to L-APP-52). The step starts with one question, its eleven choices under three small headings. On the surface: **Bands,
 stripes or repeating marks** (the questions below, as before; nothing chosen counts as this),
 **Scratches or rub marks**, **Spots, dirt or stains**, **Matt side of doubled foil**. Holes, shape
 and thickness: **Holes (light shows through)**, **Edge faults (cracks, burr, raised edge)**,
 **Thickness that varies**, **Wrinkles or creases**. The coil and after: **A badly wound coil
-(loose, stepped, towered, collapsed)**, **After annealing (stain, sticking, poor wetting)**. For any kind but
+(loose, stepped, towered, collapsed)**, **Laps that stick before annealing**, **After annealing
+(stain, sticking, poor wetting)**. Beside a kind stand words a plant may use for it: line mark,
+bright line and mill line beside the bands, off-gauge beside the thickness, sticky coil and
+blocking beside the laps that stick. For any kind but
 bands the band questions of the step (the
 pictures, the strip drawing, the band questions) are not shown; the kind asks its own few
 questions, all yes / no / don't know or a short choice, and "Before it started" stays below them:
 
-- **Holes**: if the holes repeat, how far apart they are along the strip and at what speed (the
-  mark spacing of the band questions, in the words of holes); did they disappear after a
+- **Holes**: if the holes repeat, at what speed the strip was rolled and how far apart they are
+  (the mark spacing of the band questions, in the words of holes); did they disappear after a
   work-roll change; are there more at thinner exit gauge; under a magnifier, is there a particle
-  or a dark rim at the hole; are they larger than 0.2 mm; and, when the thinnest pass is rolled
-  doubled (step 2), are they at the same place on both sheets.
-- **Edge faults**: which is it (cracks, burr, or a raised edge on the coil); on one edge or
+  or a dark rim at the hole; are they larger than 0.2 mm; is the thinnest pass rolled doubled (the
+  question of step 2, asked here too since issue 100: one answer); and, when it is, are they at
+  the same place on both sheets. "Matt-side valley meeting an oil pit" does not fit foil rolled
+  single: only doubled foil has a matt side.
+- **Edge faults**: which is it (cracks, burr, a raised edge on the coil, a pattern on the coil end,
+  or a strip that bows to one side); on one edge or
   both; was the edge trimmed since the last anneal; is the burr on the same face along the whole
   coil (asked for burr); is it seen only on the coil, at the slitter or on the table, not in the
   mill.
@@ -266,35 +280,50 @@ questions, all yes / no / don't know or a short choice, and "Before it started" 
   while winding or later; does it change with the ironing-roll pressure; does it get worse as the
   mill speeds up; did it follow a stop or a strip break; is the damage near the core.
 - **Thickness that varies** (along the coil, not across the width): how does it vary (regular,
-  only at the head and the tail, a slow drift); does the repeat length change through the coil at
-  steady speed (asked for regular); how long is one repeat and at what speed; is it already in
-  the entry gauge trace; did it start at a stop.
-- **Scratches or rub marks**: what do they look like (one continuous line, short dashes, a patch
-  of fine lines, lines at an angle); where do they first appear; is there a mirror image on the
+  only at the head and the tail, a slow drift, irregular); does the repeat length change through the coil at
+  steady speed (asked for regular); at what speed and how long is one repeat; is it already in
+  the entry gauge trace; is the thinnest pass rolled doubled (the question of step 2); did it start
+  at a stop.
+- **Scratches or rub marks**: can you feel it with a fingernail (after "no", one sentence and a
+  button lead to the band questions, which look closer at a line that repeats or stays at one
+  place); what does it look like (one continuous line, short dashes, a patch of fine lines, lines at
+  an angle, short dull scratches, dark patches, fine lines across the strip); for a continuous line,
+  is it at the same distance from the edge on every coil; did it go away after a work-roll change; where do they first appear; is there a mirror image on the
   facing lap; a ladder pattern inside the scratch; are they mostly near the core; how far apart
   are they if they repeat.
 - **Spots, dirt or stains**: what does it look like (a dark film, scattered black spots, drops or
   comets, yellow-black points that leave a pit when scraped, a white, grey or iridescent stain,
-  stripes along the strip, an oily film or poor wetting); does it wipe off; is it at one place
+  stripes along the strip, an oily film or poor wetting, bright spots, a dark line); does it wipe off; is it at one place
   across the width under something above the strip; did it change after the roll wipers were
-  cleaned; on both faces or one; does it follow the mother coil.
-- **Wrinkles or creases**: does the fold run along, across or at an angle; is it ironed bright;
+  cleaned; on both faces or one; does it follow the mother coil. **Bright spots** have questions of
+  their own instead of the drip, the wipers and the faces: a smooth dent under a magnifier; how far
+  apart; gone after a work-roll change; a mirror image on the facing lap; more at another speed;
+  more with warmer oil.
+- **Wrinkles or creases**: does the fold run along, across or at an angle, or does the foil split along it; is it ironed bright;
   does the strip tension or the ironing-roll pressure change the wrinkles; are they stronger
   toward the outside of the coil; are they there only after annealing.
 - **Matt side of doubled foil**: bright spots, two kinds of gloss or light and dark stripes; at the
   same place on both sheets; does it follow the doubling-oil applicator, the mill speed or the
   mother coil.
-- **After annealing**: a stain, poor wetting, laps that stick, bumps or a raised band, or wrinkles
-  around the outside; at the edges, in the middle or in one lane; was the coil wound hard or
+- **After annealing**: a stain, poor wetting, laps that stick, bumps or a raised band, wrinkles
+  around the outside, or bubbles and burst places; at the edges, in the middle or in one lane; was the coil wound hard or
   loosely; is it under a known drip; does the ironing-roll pressure change it.
+- **Laps that stick before annealing** (also for hard foil that is never annealed): is the thinnest
+  pass rolled doubled, and if so, do the laps of the coil stick or the two sheets of the pack; where
+  across the width; do they part cleanly when pulled slowly; under a known drip; matching marks on
+  the two faces; wound hard or loosely; does the ironing-roll pressure change it; worse near the
+  core; for a pack, does it follow the doubling-oil applicator.
 
 A reused question keeps one answer: changing the kind back to bands shows it in its band words.
 Four of the new questions serve two kinds in the same way (the stop, the core, the drip, the
 mother coil). For thickness the spacing column is called "Repeat length". The data sheet
 lists "What kind of fault is it?" first; on a sheet for bands the questions of the other kinds
 come last, each marked "only if" its kind; a sheet made with a kind
-chosen lists that kind's questions in its words. With these, step 1 asks 66 questions
-(53 before rank 8, 43 before rank 6, 35 before rank 2).
+chosen lists that kind's questions in its words. With these, step 1 asks 73 questions
+(66 before issue 101, 53 before rank 8, 43 before rank 6, 35 before rank 2). Only the answers to questions the form
+shows for the way in and the kind chosen enter the case and are stored with the run (issue 100):
+answers given for another kind stay on the page, and come back with that kind. A "Computed" line
+that rests on the typical mill's values says so.
 
 Pick the picture that matches: **stripes along the strip** (lengthwise bands at fixed places
 across the width), **marks across the strip** (lines repeating along the length), or **not
@@ -695,7 +724,8 @@ before).
 - **The other backup roll's diameter, if the two differ** (mm, under "Rolls and stand" right
   after "Backup-roll diameter", not ask-first, "Don't know" by default): from the roll shop
   record. Marks once per turn of a backup roll fit one roll only; a second roll 3 % or more away
-  cannot pass the mark rule with one diameter. With both diameters the tool tests each roll and
+  cannot pass the mark rule with one diameter (at foil gauge, where the model's forward slip is not
+  reliable, it can still match partly; see "On the result" below). With both diameters the tool tests each roll and
   keeps the one that fits better. "Backup-roll diameter" is then the top roll. The app writes the
   roll set of the case from the two answers (the record `roll_set`, "entered in the band app")
   and gives the roll gap, the frequency catalogue and the roll model the mean of the two (one
@@ -716,7 +746,19 @@ before).
   720 mm: the roll model takes their mean, 735 mm" (the equal-compliance diameter is in the
   result and the report). The mark rule's expectation reads "within 3 % for one whole number of
   marks per turn from 1 to 8, the same number for every spacing", with entered grinder mark
-  counts named. A result made with flat rolls (no ground camber entered) says so once in the
+  counts named. Where the page says "Do not use the forward slip" (foil passes with a large model
+  slip), the row of the work roll, the backup roll and the gears, bearings and spindles says in
+  numbers what was compared: "You saw: mark spacing 848 mm at 600 m/min. One turn of the work roll
+  is 848 mm; with the model's forward slip (19 %, not reliable at this thickness) it would be
+  1,009 mm. Your spacing lies in between: partly matches." Such a match counts a little; only the
+  spacing with the model's slip itself counts in full, and a spacing outside both ends (3 % for
+  rolls, 5 % for the drive) speaks against the cause. More than one cause can match partly on the
+  same spacing; a roll change tells them apart (register L-BITE-19). Where the work roll and the
+  backup roll have the same score, the one that needs fewer marks per turn is listed first and says
+  so under its row: "Listed before the mark on a backup roll, which has the same score: it needs one
+  mark per turn, the other three." The scores stay equal, and the backup roll is not ruled out; see
+  whether the marks go after a work-roll change. The report carries the same sentence. (Sorted by
+  open questions, the list has another order and the sentence is left out.) A result made with flat rolls (no ground camber entered) says so once in the
   notes of the set-up table, "Made with flat rolls (no ground camber entered)"; its tooltip
   (hover, tap or Tab) is short: "No ground camber is entered, so the rolls are taken as ground
   flat. A camber changes the bending, the roll kiss and the flatness more than most inputs:
@@ -824,19 +866,26 @@ level stays low.
 
 Each block starts with a one-line "How to read this".
 
-**The kinds that are not bands** (issue 95, ranks 2, 6 and 8). For these kinds no screening model
-runs: the answers are read against published rules (six causes of holes, five of edge faults,
-seven of a badly wound coil, six of thickness that varies, seven of scratches, seven of spots and
-stains, six of wrinkles, four of the matt side, eight of faults after annealing). The result
+**The kinds that are not bands** (issue 95, ranks 2, 6 and 8, and issue 101). For these kinds no screening model
+runs: the answers are read against published rules (six causes of holes, seven of edge
+faults, seven of a badly wound coil, eight of thickness that varies, thirteen of scratches, fifteen
+of spots and stains, seven of wrinkles, four of the matt side, nine of faults after annealing, seven
+of laps that stick before annealing). The result
 page keeps the same pattern, shorter: the result bar (Shortlist, Before it started when
 something was named there, Check next, Trust, Report); the headline ("What you entered fits best
 with: ..." when one cause fits best, otherwise "Your answers do not single out one cause."),
 the line "A list from published rules, not a model and not a finding" and the trust level,
 always Low ("Published rules, no model; nothing compared with plant data."); the shortlist as
 rows, no bars: each cause with its standing (fits, open, does not fit), the answers that speak
-for and against it, the one check that separates it, a "Computed" line where the tool has one
-(listed below) and "From N published sources, named in
-the report" with the row's note; "What changed before it started"; "What to check next" (the
+for and against it (as many as fit in one line, then "+ N more"), a short form of the one check
+that separates it, the first line of what the tool computed where it has one (listed below: the
+number, where its inputs come from, and "not a limit" where that holds) and, beside the name, what
+is our reading and not published ("Our reading: what speaks against it"). Each row has its own
+fold, "More about this cause · N sources", with every answer, the check and the "Computed" text in
+full, how the cause comes about, and "From N published sources, named in the report" with the
+row's note and how the sources were read; several can be open at once. "Also called" under a row gives other names of that
+cause, and above the list the words that name the fault itself ("off-gauge", "sticky coil"), so
+that a text search finds both; "What changed before it started"; "What to check next" (the
 checks of the causes that fit or are still open, then those of "Before it started"); "How far to
 trust this"; "Take it with you". A cause fits when an answer speaks for it and none against;
 "Don't know" never counts against one. The report names the sources with how each was read and
@@ -845,8 +894,9 @@ not shown for these kinds. In "Previous runs" such a run is named by its kind ("
 
 What the "Computed" lines are. None of them changes a standing:
 
-- **Spacing** (holes, scratches, thickness): the measured spacing against one turn of each roll of
-  "Your mill", within 8 %, forward slip taken as zero. Every roll that fits is named; for thickness the line
+- **Spacing** (holes, scratches, bright spots, thickness): the measured spacing against one turn of each roll of
+  "Your mill", within 8 %. These kinds of fault run no roll-gap model, so no forward slip is known: it is
+  taken as zero, and the line says so ("848.2 mm without forward slip"). Every roll that fits is named; for thickness the line
   says when neither the work roll nor the backup roll does.
 - **Edge cracks**: the thickness reduction since the first pass of the route, a fact and not a
   threshold.
@@ -867,8 +917,18 @@ What the "Computed" lines are. None of them changes a standing:
   behind "Troughs and creases in the spans" of "Check a set-up". It is set beside the sideways
   stress when one is entered or follows from the entered roller alignment. It does not say that
   the wrinkles are troughs.
+- **Laps** (issue 101; laps that stick, bright spots from lap contact): the pressure between the laps
+  in the body of the coil, near the core and in the hardest lane, with its share of the yield stress;
+  the friction between laps below which the winding torque can slide them; the air film against the
+  roughness of the two faces; and, for scale, the weight of 2 m of hanging foil. Outside 9 to 20 µm
+  the line says that the stiffness of the coil stack has to be entered.
+- **Thickness, the exit gauge** (issue 101): how much it moves for 1 % in entry gauge, 2 % in hardness,
+  10 % in speed, 1 MPa in entry tension and 1 °C in oil temperature, with the screw held and no gauge
+  control. The lines on speed and oil say that the friction law behind them is not fitted to any mill.
 
-Spots, the matt side and faults after annealing have no "Computed" line. For the anneal, two rows
+None of the lines of issue 101 is a limit, and each says so.
+
+The matt side and faults after annealing have no "Computed" line. For the anneal, two rows
 state a patent's rule: coil width (m) ÷ √(roughness Ra in µm × hours) between 0.1 and 0.6. Above 0.6
 oil stays in the coil, below 0.1 the anneal is too long. The tool does not work it out, because it
 asks neither the hours of the anneal nor Ra on this path; "Check a set-up" works it out for an
@@ -924,7 +984,12 @@ follow. On a phone the trust level comes after the shortlist.
    millimetres. The number of each band you saw stands in a round badge at the foot of its bar,
    drawn over the candidate boxes. "The same as a list" gives the
    matches in words. **Along the strip** (marks across the strip) shows instead the spacing you
-   measured against the spacing of the best-fitting candidate with a spacing.
+   measured against the spacing of the best-fitting candidate with a spacing. Where that candidate
+   fits only between no slip and the model's slip (foil, "Do not use the forward slip"), its marks
+   are shaded bands, each from the position without slip to the one with the model's slip, wider
+   from mark to mark, and the line below says so: "Shaded bands: between no slip (848 mm) and the
+   model's slip (1,009 mm, not reliable at this thickness)." Bands stop where they would overlap,
+   and the line says how many are drawn. The report's map is the same.
 4. **What to check next.** The measurements that would narrow the shortlist. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
    press **Update the result** (or **Discard**), directly under the answer. Items you have
@@ -1370,10 +1435,16 @@ panel says so and the form stays where it is.
   than to scale), three stripes when you gave only the direction, marks across, at an angle or
   V-shaped at the spacing you entered (without a spacing the panel says that the distance drawn
   means nothing yet), on both faces if you said so, holes, or the edges with the fault. For the kinds
-  added later: dark rings on the rewind coil (a badly wound coil), short strokes along the strip or at
-  an angle, or one long line (scratches), dark marks or stripes (spots, dirt or stains), a few folds
-  along, across or at an angle (wrinkles). Nothing is drawn for thickness that varies, the matt side
-  of doubled foil and faults after annealing; the panel says why.
+  added later: dark rings on the rewind coil (a badly wound coil), short strokes along the strip,
+  across it or at an angle, or one long line (scratches), dark marks, stripes or one line (spots, dirt
+  or stains; bright spots are drawn dark too, so that they are seen), a few folds along, across or at an
+  angle, or parted in two (wrinkles, and a split along a fold). For **laps that stick before annealing**
+  the coil after the mill is marked: dark rings, or, once you say where they stick, bars over the
+  whole width, one lane, both edges or patches. A pattern on the coil end is only marked on the coil,
+  and nothing is drawn for a bow of the strip (camber), sheets that stay together in a pack,
+  thickness that varies, the matt side of doubled foil and faults after annealing; the panel says why.
+  When a line you cannot feel sends you on ("Go to the band questions"), the picture and the places
+  change to those of the bands.
 - Step 2 draws the strip width and the coils to scale as you type them, with the tensions, the
   speed and the reduction as small labels. The panel names the product and the alloy and gives the
   thickness, which is too thin to draw.
@@ -1408,13 +1479,22 @@ motion is only illustrative. **Pause** stops it; with "reduce motion" set on the
 starts paused. Which cause points at which part is one table (`band_plain.MILL_CAUSE_PLACES`),
 not a computed location. The report, the print and the other cards stay as they are.
 
-The result of **the other nine kinds of fault** (holes, edge faults, a badly wound coil and so on) has
+The result of **the other ten kinds of fault** (holes, edge faults, a badly wound coil and so on) has
 the same card. Its causes are published rules, so there is no model behind the place either: the
 table is `band_plain.MILL_FAULT_CAUSE_PLACES`, and the panel says that the place is our reading. Click the
 name of a cause in the shortlist to see its place; what happens at the slitter, the doubler or in the
 furnace is "Not on the mill". The fault is drawn as in step 1. Holes are drawn on the strip after the roll gap, and for edge faults the strip edges are drawn
 dark, wider than to scale (one or both, as you said). **Mark spacing** can be chosen for holes, for
-scratches and for thickness that varies when the spacing you entered fits one turn of a roll.
+scratches, for bright spots and for thickness that varies when the spacing you entered fits one turn
+of a roll. Selecting a cause marks its row; it opens no "More about this cause".
+
+**Computed values** can be chosen for the kinds with a "Computed:" line that names one: the pressure
+between the laps on the rewind coil, at the core and in the middle (laps that stick, bright spots), the
+most air that can lie between the laps (laps that stick), and how the thickness after the pass answers
+to the entry thickness, the hardness, the tension, the speed and the oil (thickness that varies). The
+last ones stand in the list and as a plate at the gauge, with no arrow: a ratio has no direction. They
+are the numbers of the "Computed:" lines, no others; none is a limit. Outside the gauges the
+published coil data covers, the list says so.
 
 **On the mill (the result of Check a set-up).** The set-up result gets the same card after its
 headline, in view while the table is read (beside it in a window of 1600 pixels or wider). **Pass**
@@ -1466,7 +1546,7 @@ result has no numbers for has a dashed edge; click it (or point at it) for the r
 | Computed values | both | the values of the pass as arrows and small plates where they act, with a list beside the picture (see below) | the longest arrow of each kind is named above the picture | the run computed any of them (a result of the app does) |
 | Spray and roll heat | Find causes | colour along both work rolls: how much hotter the roll surface is than with every nozzle working (without a stripe: than the coolant); weak nozzles with the share they spray; the backup rolls see-through meanwhile | colour, from 0 to the largest rise in K | the run computed the temperature across the roll |
 | Band at the exit | Find causes | the model's flatness across the width on the exit strip: higher and one colour where it is loose, lower and the other where it is tight; two dark lines enclose each band you saw | "10 I-units drawn N mm high" | the run computed the flatness across the width and it is not a straight line |
-| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it; the panel names the part in plain words first, then the model's own name for it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil; for holes, scratches and thickness that varies, one turn of a roll |
+| Mark spacing | Find causes | marks across the exit strip at the spacing of the turning part that fits, moving with the strip, and that part in orange; for a roll also its own marks round it; the panel names the part in plain words first, then the model's own name for it | to scale along the strip, with "every Nth mark drawn" when they lie close; "not to scale" when they lie too far apart to be drawn | the spacing you entered fits the best-fitting vibration cause and it is a roll, a gear or bearing, or a coil; for holes, scratches, bright spots and thickness that varies, one turn of a roll. When it fits only on the range the model gives, the marks are drawn at the spacing you entered and the range is given in words |
 | Flatness waves | Check a set-up | the flatness across the width by the roll model as waves where the strip is loose ("loose edges", "loose centre"); the estimate with the larger waves is drawn, the other is given in words | "100 I-units drawn N mm high"; the length of the waves is only for the drawing | the pass under study (the result has no shape across the width for the other passes) |
 | Chatter | Check a set-up | the upper and the lower rolls moving apart and together, with the row's own speed, limit, margin and frequency | "drawn about N times slower and much larger": the model gives no size of the shake | the chatter row of the pass is outside, close to its limit or depends on the estimate |
 
@@ -1510,14 +1590,14 @@ keyboard: Tab to the list, Enter selects.
   a click or a key stops it. With "reduce motion" set, the button is **Next pass**.
 
 A value that looks right can still be wrong: the picture checks direction and size, not how exact a
-value is. See L-APP-49 in [limitations.md](limitations.md).
+value is. See L-APP-54 in [limitations.md](limitations.md).
 
 **Not yet in the 3D view:** a window of 860 pixels or narrower, as on a phone; the machines after the mill (doubler,
 slitter, furnace); the shape of a badly wound coil (steps, a tower, a collapse); the change in thickness
 along the strip; the flatness waves of the passes other than the one under study; and the picture in the
 report or the print.
 
-See L-APP-48 in [limitations.md](limitations.md).
+See L-APP-53 in [limitations.md](limitations.md).
 
 ## 5. Quick and detailed runs
 
@@ -1635,6 +1715,10 @@ set-up check) stay: "Previous runs" says "Made from a deleted run" under them an
 says "Made from a run that was deleted since" where the button back to it was. A page that still
 shows a deleted run (in another tab or window) says "This run is no longer here" when you next
 act on it. You can still delete a folder by hand while the app is stopped.
+
+A run made without a name is listed by what it is: "Causes: holes, 12 µm, 22 Dec 2026 13:42" or
+"Set-up check, household foil, 14 µm, 22 Dec 2026 13:42" (issue 100). The name is worked out when
+the list is shown; the stored files keep theirs, and a run you named keeps its name.
 
 ## 8. Safeguards
 
@@ -1758,6 +1842,8 @@ act on it. You can still delete a folder by hand while the app is stopped.
   "PhysicRoll" (`BandScreening.exe`) in the Task Manager and start it again (a run it was
   computing is then listed
   as interrupted). The installer, too, asks you to quit the app before it updates or removes it.
+- **"This part could not be drawn: ... The reason is in the app's log."** One part of the result
+  could not be worked out (issue 100); the rest of the page and of the report is drawn as usual.
 - **The answers came back after a reload, or did not.** Answers not yet run are kept for the
   browser tab only; a closed tab, another browser, or session storage switched off starts empty.
   The app's address carries its port, so after the app was restarted on another port the earlier
@@ -1768,9 +1854,11 @@ act on it. You can still delete a folder by hand while the app is stopped.
 The second card of the first screen. The question it answers: for this product, these passes
 and this mill, how close does each published or entered limit come, pass by pass, in a screening
 model? The answer is a margin per limit with a status in words, never a verdict: every result
-page says "A margin from a screening model compared with a literature limit; not a verdict on
-the product." where it can be read without opening anything. The engine part is described in
-`docs/band-diagnosis.md`, section 3.14; the report shows the same part with the same words.
+page says "A margin from a screening model against an entered or published limit; not a verdict
+on the product." where it can be read without opening anything. The engine part is described in
+`docs/band-diagnosis.md`, section 3.14; the report shows the same part, with its own sentence "A
+margin from a screening model compared with a literature limit; not a verdict on the product."
+(also under "More about this result").
 
 ### 11.1 The two steps
 
@@ -1797,12 +1885,15 @@ The set-up path has two steps, the existing ones with the same questions:
   its edge trim": the flatness of the stock (I-units), its crown or wedge (% of thickness), the
   edge trim per side (mm) and the thickness when the edge was last trimmed (mm), read only by the
   strip break indicators (section 11.3). Last, under "Between two coils": the handling time between
-  coils (min), read only by the output (section 11.3). For battery collector foil "Before coating"
-  follows: "Corona treatment at the slitter?" (yes / no) and "Days between rolling and coating". For
-  a product annealed after rolling (temper O entered, or, with no temper entered, a product the
-  catalogue lists in the soft temper only) "Final anneal" follows: the oil's end of distillation
-  (°C), the anneal temperature (°C) and the anneal time (h). Any other product is asked neither; an
-  answer given before the product or temper was changed is kept and not used.
+  coils (min), read only by the output (section 11.3). For the products of the next two parts
+  "Work-roll roughness Rq in the last pass" (µm) follows, read only by those parts and never filled
+  in from a starting point. For battery collector foil "Before coating" follows: "Corona treatment
+  at the slitter?" (yes / no) and "Days between rolling and coating". For a product annealed after
+  the last pass (temper O or an H2 temper such as H22 or H24 entered, or, with no temper entered, a
+  product whose every temper in the catalogue is one of these) "Final anneal" follows: the oil's end
+  of distillation (°C), the anneal temperature (°C) and the anneal time (h, read for a soft temper
+  only). Any other product is asked none of them; an answer given before the product or temper was
+  changed is kept and not used.
 - **Your mill**, as on the other path (the pinhole standard and grade are not repeated in the coil
   group on this path), with three folds of its own before "Add what else you have" (section
   11.6).
@@ -1843,6 +1934,12 @@ closed), and the kind of run with "Run in detail". Passes are named by their gau
 roughly 58 s to 3 minutes. Shows which settings move the closest limits and how far each can
 go."), with the counts behind "How it is computed"; the box "Two ends, each an assumption of
 the tool." is shown once, on the first card that needs it, and later cards point back to it.
+
+**The last pass and "rolled doubled?" (issue 100).** The figures of the last pass are
+worked out for one sheet, so none is compared with a limit until you say whether the pass is
+rolled doubled. While the question is unanswered the form says "Say
+whether the last pass is rolled doubled: without it the last pass is not checked.", a link to the
+question; a run made without the answer says first that the last pass is not checked.
 
 ### 11.3 How close each limit is: pass by pass, the whole route, or both
 
@@ -1925,16 +2022,29 @@ limit, kept out of every count, headline, closest margin, sort, copied row and C
 
 - **Surface for coating**, battery collector foil only: the wetting tension the product must have,
   the line that the tool does not predict it, and what is published to move it with the size (the
-  additive level, the first day, 100 days in store, corona, a hold under vacuum, less oil carried
-  over), each with how it was read; the two answers choose which lines are shown. Then the
-  roughness: the foil comes out about as rough as the work roll you entered, and where that lies
-  against the window one patent claims for coating (Ra 0.15 to 2.0 µm), with three notes. Without
-  an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
-- **After the mill: final anneal**, annealed products only: the time range of one published rule for
-  your coil width and roughness, the anneal temperature beside the oil's end of distillation and
-  the anneal time beside the range when you gave them, in words without a mark, and what is
-  published on sticking and stains. Its first line says that it is one patent, read through a
-  translation with its tables missing, and not a furnace recipe (register L-SET-22, L-SET-23).
+  additive level, the first day, 100 days in store, corona, a hold under vacuum, a hold of the hard
+  coil at 80 to 160 °C, lamps at the slitter, less oil carried over), each with how it was read; the
+  answers on corona and days choose which lines are shown. Then the roughness: across the rolling
+  direction the foil comes out about as rough as the work roll of the last pass, and where that lies
+  against the window one patent claims for coating (Ra 0.15 to 2.0 µm along and across rolling).
+  Along the rolling direction foil is smoother, so a roll roughness does not place it in the window
+  there, and the sentence says so. Without a value for the last pass the mill's one "Work-roll
+  roughness Rq" stands in, which the sentence says too, with a hint when it is above the published
+  finishing rolls. Published finishing rolls and foils stand beside it for reference, never in its
+  place. Without an entered roll roughness it says what to enter (register L-SET-20, L-SET-21).
+- **After the mill: final anneal**, products annealed after the last pass only. For a soft temper
+  (O, soft, dead soft, annealed): the time range of one published rule for your coil width and
+  roughness (the strip roughness entered, else the last pass's roll, else the mill's roll, named in
+  the sentence; for a doubled last pass it adds that a roll gives the bright faces only and the
+  times read long), the anneal temperature beside the oil's end of distillation and the anneal time
+  beside the range when you gave them, in words without a mark, and what is published on sticking
+  and stains. Its first line says that it is one patent, read through a translation with its tables
+  missing, and not a furnace recipe. For a partly annealed temper (H21 to H28, "partly annealed") a
+  short form: the temperature beside the oil's end of distillation and the published facts, with
+  what is published on partial anneals, and a line in place of the time range that the rule is
+  published for foil annealed soft and not worked out here. H1, H3 and H4 tempers, "hard" and words
+  such as "semi-hard" do not show the part. Anneals between passes are not looked at (register
+  L-SET-22 to L-SET-24).
 
 Beside: the checks
 closest to a limit the tool computes itself (read apart), and how the two estimates of the roll
@@ -2003,7 +2113,8 @@ roll, and two more since SPEC30 package 12, the header's feed; since issue 95, 3
 the four history questions and 230 in step 3 with the three ironing-roll questions, 43 in
 step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
 since its rank 6, ten questions of the coil, thickness and scratches, 66 since its rank 8, thirteen
-questions of spots, wrinkles, the matt side and faults after annealing, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+questions of spots, wrinkles, the matt side and faults after annealing, 73 since issue 101, seven of line
+marks, bright spots and laps that stick, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
 groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked

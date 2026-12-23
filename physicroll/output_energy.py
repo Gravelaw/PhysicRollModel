@@ -44,6 +44,7 @@ as inside or outside. No gauge loop acts in it.
 import math
 
 from . import band_process as bproc
+from . import value_origin as vorigin
 from .strip_buckling import ALUMINIUM_DENSITY_KG_M3
 
 STATUS = 'COMPUTED_FIGURES_NOT_LIMITS'
@@ -212,6 +213,9 @@ def _timeline(along, label):
     return tl if tl.get('status') in cc.TIMELINE_STATUSES else None
 
 
+COIL_KEYS = ('width_model.coil.inner_radius_m', 'width_model.coil.outer_radius_m')
+
+
 def coil_mass(case, checked, along):
     """``{'mass_kg', 'from', 'words'}`` of the coil on every pass, or None values when no coil
     size is known."""
@@ -226,7 +230,11 @@ def coil_mass(case, checked, along):
                     'words': f'the entry coil of {_short(p)} under "How a coil is run"'}
     m = ml.coil_quantities(case)['exit_coil_mass_kg']
     if m is not None and m > 0:
-        return {'mass_kg': m, 'from': 'width_model.coil', 'words': 'the wound coil you entered'}
+        typical = vorigin.not_given(case, COIL_KEYS)          # issue 100: said truthfully
+        return {'mass_kg': m, 'from': 'width_model.coil', 'words': (
+            f'{vorigin.whose(case)} wound coil, not one you entered' if len(typical) == 2 else
+            f'the wound coil, of which one radius is {vorigin.whose(case)}, not yours' if typical
+            else 'the wound coil you entered')}
     return {'mass_kg': None, 'from': None, 'words': ''}
 
 

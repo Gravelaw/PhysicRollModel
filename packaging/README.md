@@ -20,6 +20,8 @@ unchanged; the build tools are never a dependency of the wheel.
 | `packaging/windows/band-app.spec` | the PyInstaller spec (folder build, `console=False`, the worked examples, the package metadata, `build_info.json`) |
 | `packaging/windows/band-app.iss` | the Inno Setup script (per-user install, Start menu entry, uninstaller) |
 | `packaging/windows/smoke_installed.py` | the smoke test of the built or installed program (standard library only) |
+| `packaging/windows/smoke_upgrade.py` | the smoke test of the update from the published 0.3.0rc1, on Windows (standard library only) |
+| `packaging/windows/published_release.json` | that published installer: its address, size, SHA-256, version and app name (only here) |
 | `packaging/build_info.py` | writes `build/build_info.json` (version, commit, build date, Python) |
 | `packaging/release_info.py` | prints a release's version, tag, notes file, pre-release flag and file names; checks the tag and the notes |
 | `packaging/build-requirements.txt` | the pinned build tools |
@@ -48,7 +50,8 @@ registry key or in `Program Files (x86)\Inno Setup 6`; installed with Chocolatey
 only if absent), which compiles the installer and a second one of the same program with the
 higher `AppVersion` `<version>+s11` (for check S11 only; never kept), then `smoke_installed.py
 --installer --update-installer`, which installs silently into a temporary folder, runs the checks
-S1 to S11 and uninstalls. Sizes and times are in the job summary. The installer is named
+S1 to S11 and uninstalls, then `smoke_upgrade.py`, which installs over the published 0.3.0rc1
+(U1 to U7, below). Sizes and times are in the job summary. The installer is named
 `physicroll-setup-<version>-<commit>`, on a tag `physicroll-setup-<version>` (and the job
 fails unless the tag is `v` followed by the version in `pyproject.toml`).
 
@@ -69,6 +72,16 @@ start (it finds the first, ends with exit code 0, one process); I3 and S7a a re-
 uninstall while the program runs (refused, program untouched); S11 the update (the higher
 version installed over the old in the same folder, the data folder and the run of S3 kept); S7
 the uninstall (program gone, runs kept). Recorded only: S8 the Edge window, S10b the last port.
+
+The update from the published version (`smoke_upgrade.py`) is a step of its own after these, with
+its own table in the job summary and its files in `build/smoke/upgrade`. "Updating from 0.3.0rc1"
+below lists its checks. The action's input `upgrade-check` says how strict it is: `required` in
+`release` and `release-rehearsal`; `best-effort`, the default, in `frozen-app`, where a published
+installer that cannot be downloaded gives a warning and "not run" and does not fail the job; `off`
+leaves the step out. A wrong size or checksum, or a failed check, fails the job in both modes. To
+run it by hand, use a computer or virtual machine that has neither version: it installs into the
+default folder and uses the real data folder, and stops without changing anything when it finds
+an installation or a data folder of the earlier name.
 
 ## Locally on Windows
 
@@ -169,18 +182,24 @@ The installer of the new name has the same `AppId`, so it updates the installed 
 under Windows Settings, Apps, now "PhysicRoll". The program stays in the folder it was installed
 in (`%LOCALAPPDATA%\Programs\Band Screening`, `UsePreviousAppDir`); a fresh install goes to
 `%LOCALAPPDATA%\Programs\PhysicRoll`. `[InstallDelete]` removes the Start menu entry "Band
-Screening". The runs stay in `%LOCALAPPDATA%\Band Screening` and are found there. The smoke test
-installs no earlier version, so this is to be checked by hand before the first release of the new
-name, on a computer with 0.3.0rc1 and at least one run:
+Screening". The runs stay in `%LOCALAPPDATA%\Band Screening` and are found there.
 
-1. With the old program running, start the new installer: it asks to close the program first.
-2. Quit the old program, install: the installer calls itself PhysicRoll and proposes no new folder.
-3. Start menu: "PhysicRoll" is there and starts the app; "Band Screening" is gone.
-4. Settings, Apps: one entry, "PhysicRoll", with the new version; no "Band Screening".
-5. "Previous runs" lists the earlier runs and opens one; "Open the runs folder" opens
-   `%LOCALAPPDATA%\Band Screening\runs`; no folder `%LOCALAPPDATA%\PhysicRoll` was made; the log
-   says "was called Band Screening before".
-6. Uninstall: the program folder and the Start menu entry are gone, the runs are kept.
+`smoke_upgrade.py` checks this on GitHub's Windows machine, with the published installer: U1
+downloads it and compares its size and SHA-256; U2 installs it; U3 makes a run with the old
+program; U3b starts the new installer while the old program runs; U4 installs the new version over
+the old; U5 opens the old run in the new program; U6 tries the installer and the uninstaller while
+the new program runs; U7 uninstalls; U7b puts the computer back as it was. Before the first release
+of the new name six things were to be checked by hand, on a computer with 0.3.0rc1 and at least one
+run. What the stage covers of each, and what is left for a person:
+
+| Check | Covered by | Left for a person |
+|---|---|---|
+| 1. With the old program running, start the new installer: it asks to close the program first. | U3b: run silently, it stops and replaces nothing (U6: the same with the new program running) | the question on the screen, and that "Cancel" and "OK" after quitting the program do what they say |
+| 2. Quit the old program, install: the installer calls itself PhysicRoll and proposes no new folder. | U4: the program folder is the old one | the name and the pages the installer shows |
+| 3. Start menu: "PhysicRoll" is there and starts the app; "Band Screening" is gone. | U4: the one entry is there, the other gone; U5 starts the program file itself | start the app once from the Start menu |
+| 4. Settings, Apps: one entry, "PhysicRoll", with the new version; no "Band Screening". | U4, in the registry, which Settings reads | nothing |
+| 5. "Previous runs" lists the earlier runs and opens one; "Open the runs folder" opens `%LOCALAPPDATA%\Band Screening\runs`; no folder `%LOCALAPPDATA%\PhysicRoll` was made; the log says "was called Band Screening before". | U5: the list, the run's summary and report as the app serves them, the folder, the log | look at the opened run on the page; press "Open the runs folder" |
+| 6. Uninstall: the program folder and the Start menu entry are gone, the runs are kept. | U7, silently; the uninstall entry too | nothing |
 
 The notes of that release (`docs/releases/<version>.md`) should say in one line that the app was
 called Band Screening and that the runs are kept.
@@ -227,6 +246,10 @@ What to try:
 13. **Computed values.** Set-up example, "Show": "Computed values". Purple arrows push the rolls apart, blue ones
     pull the strip away on both sides, green ones follow the strip. Select a few lines of the list, click
     an arrow, change the pass and press "Play the route". Every plate can be read and none covers another.
+14. **Laps that stick, and an open row.** Choose "Laps that stick before annealing" on the front page and say
+    where they stick: the dark mark on the coil changes. Set the exit gauge to 15 µm in step 2 and run it. Open "More about
+    this cause" of two rows, then select a third cause: the rows stay as you left them, and the
+    picture stays beside the list (1920 x 1080) or above it. "Computed values" shows the pressure on the coil.
 
 What to report back, with the browser and its version, the laptop's graphics card (Task Manager,
 Performance, GPU) and the window size:

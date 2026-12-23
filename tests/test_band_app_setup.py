@@ -46,7 +46,8 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 # target and how loose its edges are to the flatness control group: 230 -> 232 and 145 -> 147
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
-CAUSES_COUNTS = {'see': 66, 'rolling': 44, 'mill': 232}
+# issue 101: seven of line marks, bright spots and laps that stick: 66 -> 73
+CAUSES_COUNTS = {'see': 73, 'rolling': 44, 'mill': 232}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 147
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',
@@ -450,7 +451,7 @@ class SetupViewTest(unittest.TestCase):
         r = demo()
         v = bpl.setup_view(r)
         self.assertTrue(v['available'])
-        self.assertEqual(v['statement'], STATEMENT)
+        self.assertEqual(v['statement'], bpl.SETUP_SCREEN_STATEMENT)      # issue 88
         sc = r['setup_check']
         last = sc['route']['checked_labels'][-1]
         self.assertEqual(v['default_pass'], last)
