@@ -131,7 +131,7 @@ class LengthwiseIntegrationTests(unittest.TestCase):
         eff = self.full['effective_inputs']['pass']
         self.assertNotAlmostEqual(eff['friction_coefficient'], 0.05, places=3)
         html = render_band_report(self.full)
-        key = html[html.index('Key model numbers'):]
+        key = html[html.index('Main numbers of the roll-gap model'):]
         key = key[:key.index('</table>')]
         self.assertIn(f'<td>friction coefficient used</td><td>{eff["friction_coefficient"]:.4g} '
                       '(computed; supplied 0.05)</td>', key)
@@ -223,7 +223,7 @@ class LengthwiseIntegrationTests(unittest.TestCase):
         html = render_band_report(diagnose(c))
         self.assertNotIn('<script>', html)
         self.assertIsNone(re.search(r'\b(nan|inf|infinity)\b', html, re.IGNORECASE))
-        self.assertIn('Hypotheses', html)
+        self.assertIn('Every cause, with its evidence', html)
         html = render_band_report(self.full)
         self.assertIsNone(re.search(r'\b(nan|inf|infinity)\b', html, re.IGNORECASE))
         with tempfile.TemporaryDirectory() as tmp:
@@ -241,11 +241,11 @@ class LengthwiseIntegrationTests(unittest.TestCase):
 
 NAN_RE = re.compile(r'\b(nan|inf|infinity)\b', re.IGNORECASE)
 H2_RE = re.compile(r'<h2[^>]*>([^<]*)</h2>')
-NEW_HEADINGS = ('Which family of causes', 'Across the width: predicted against observed bands',
+NEW_HEADINGS = ('Along or across the strip', 'Across the width: predicted against observed bands',
                 'Short-lived bands', 'How the result changes with gauge',
                 'Process: friction, flow stress, pass heating',
                 'Gauge control, drive and incoming variation',
-                'Transverse-band (chatter) screening: supporting detail for this case')
+                'Marks across the strip (chatter): supporting detail for this case')
 STATES = {'NOT_SUPPLIED': {'status': 'NOT_SUPPLIED', 'not_supplied': True,
                            'reason': 'reason-ns-x'},
           'FAILED': {'status': 'FAILED', 'not_supplied': False, 'error': 'error-fail-x'},
@@ -280,9 +280,10 @@ class LengthwiseReportTests(unittest.TestCase):
         for h in NEW_HEADINGS:
             self.assertTrue(any(x.startswith(h) for x in heads), h)
         order = [heads.index(x) for x in heads if x.startswith(
-            ('Which family', 'Leading hypotheses', 'Next measurements', 'Across the width',
-             'Short-lived', 'How the result changes', 'Hypotheses', 'Transverse-band',
-             'Chatter stability', 'Process:', 'Gauge control', 'Limitations'))]
+            ('Along or across', 'The causes that fit best', 'What to check next',
+             'Across the width', 'Short-lived', 'How the result changes',
+             'Every cause, with its evidence', 'Marks across the strip', 'Chatter: the speed',
+             'Process:', 'Gauge control', 'Limitations'))]
         self.assertEqual(order, sorted(order))
         self.assertEqual(len(order), 12)
         self.assertIsNone(NAN_RE.search(self.html))
@@ -335,12 +336,13 @@ class LengthwiseReportTests(unittest.TestCase):
         r = copy.deepcopy(self.demo)
         r['family_summary'].update(observed_family='transverse', leading_family='transverse')
         heads = H2_RE.findall(self.render(r))
-        self.assertNotIn('Transverse-band (chatter) screening: supporting detail for this case',
+        self.assertNotIn('Marks across the strip (chatter): supporting detail for this case',
                          heads)
-        self.assertLess(heads.index('Levers'), heads.index(
-            'Across the width: predicted against observed bands'))
-        self.assertLess(heads.index('Gauge control, drive and incoming variation'),
-                        heads.index('Hypotheses'))
+        self.assertLess(heads.index('What moves the chatter speed, and other checks'),
+                        heads.index('Across the width: predicted against observed bands'))
+        # issue 88: every cause with its evidence before the engineering detail
+        self.assertLess(heads.index('Every cause, with its evidence'),
+                        heads.index('Chatter: the speed where vibration starts to grow'))
 
     def test_each_new_section_state_renders_a_line_and_no_chart(self):
         cases = [('width', ('Across the width', 'Short-lived bands', 'How the result changes')),

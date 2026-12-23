@@ -43,6 +43,9 @@ def main(argv=None):
     parser.add_argument('--product-survey', action='store_true',
                         help='run the product survey (physicroll.band_survey) instead of a case; '
                              'its options (--mill, --products, ...) are passed on')
+    parser.add_argument('--run-record', action='store_true',
+                        help='show the date of this run and the version on the report\'s first page '
+                             '(left out by default: the same case then gives the same file)')
     argv = list(sys.argv[1:] if argv is None else argv)
     if '--fit-hardening' in argv:
         return _fit_hardening(argv)
@@ -59,7 +62,11 @@ def main(argv=None):
     try:
         case = load_case(args.case)
         result = diagnose(case)
-        html = render_band_report(result)
+        run = None
+        if args.run_record:
+            from .band_app import _now, engine_version
+            run = {'date': _now(), 'version': engine_version()['package']}
+        html = render_band_report(result, run)
         content = result_json(result)
     except (ValueError, TypeError, OSError) as exc:
         parser.error(str(exc))

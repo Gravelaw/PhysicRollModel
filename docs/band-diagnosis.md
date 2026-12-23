@@ -8022,9 +8022,11 @@ the reports), gauge noise, calibration, scanning frames.
 
 How to read the report, in short:
 
-- Start with three sections: "Leading hypotheses" (the candidate causes the observations
-  support, with what supports and contradicts each), "Next measurements" (the tests that
-  would separate the remaining candidates) and "Limitations and sources".
+- Start with the first page. It stands alone: when the run was made and with what version, the
+  result, what was entered, what the result is and is not, and how to read the source codes.
+- Then read "The causes that fit best" (the candidate causes the observations support, with what
+  speaks for and against each) and "What to check next" (the tests that would separate the
+  remaining candidates). All the engineering detail follows as appendices.
 - The score is an **ordinal evidence tally, not a probability**. A higher score means more
   weighted agreement with the observations as entered, not a stated likelihood.
 - Flags say how far to trust a number. For example: `BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL`
@@ -8049,23 +8051,37 @@ controller did, and it changes no score.
 The rest of this section describes every part of the report.
 
 `<slug>.report.html` is a self-contained page (inline SVG, no scripts), produced by
-`physicroll/band_report.py`. It opens with the case name, a warning box with the status
-`SCREENING_RESULT_NOT_PLANT_VALIDATED` and the score note, and the provenance. For a foil
-case (a `foil_regime` block in the result) a red-framed box headed "Foil gauge: closed-gap
-rolling likely — not modelled" comes between the warning box and the provenance, before
-everything else (described below). A v1 result
-renders the phase-1 page. A v2 result adds the case notes, the family statement and the
+`physicroll/band_report.py`; its first page and its two keys are made by
+`physicroll/report_front.py`. The order is: the first page, one A4 page with the words of the app's
+own summary; then what the page of the app shows first (the causes and what to check next; for a
+set-up result the closest limit of each pass, the last checked pass, strip breaks and output); then
+the appendices: "What was entered, in full", every cause with its evidence, the engineering
+sections, "Limitations and sources", "About this report" (the status, the provenance, the notes on
+the result in plain words and its flags) and "Key to the source codes, in full".
+
+The date and the version on the first page are those of the run's own record. In the app they come
+from the run's `meta.json`. A report made on the command line says "not recorded", so the same case
+always gives the same file; `--run-record` writes the date of the run and the version.
+
+"Inputs" on the first page says where the values come from: a worked example or a test case whose
+file marks its values as made up (`synthetic: true`), a case file given as real, or a form a person
+filled in, with how many values the person entered and whether the mill values are marked as the
+mill's own.
+
+For a foil case (a `foil_regime` block in the result) a red-framed box headed "Foil gauge:
+closed-gap rolling likely — not modelled" stands with the engineering sections (described below). A
+v1 result has the phase-1 sections. A v2 result adds the case notes, the family statement and the
 lengthwise, process and dynamics sections; when the observed or leading family is
-lengthwise the page leads with the lengthwise sections and moves the transverse (chatter)
-sections into a block headed "Transverse-band (chatter) screening: supporting detail for this
+lengthwise the appendices lead with the lengthwise sections and move the transverse (chatter)
+sections into a block headed "Marks across the strip (chatter): supporting detail for this
 case". Sections of the lengthwise demo report
-(`artifacts/band_diagnosis/lengthwise-bands-demo.report.html`), in order:
+(`artifacts/band_diagnosis/lengthwise-bands-demo.report.html`):
 
 | section | what it shows |
 |---|---|
-| Which family of causes | the `family_summary` text, the observed family and the family of the leading hypothesis, the number of non-contradicted hypotheses per family, and a one-line summary of the key observations as entered |
-| Leading hypotheses | each `CONSISTENT_LEADING` hypothesis with the criteria that support and contradict it; up to three other `CONSISTENT` hypotheses of the observed family with theirs |
-| Next measurements | `recommended_next_measurements` (the confirming tests of the top three and the key missing observations), then the result flags |
+| Along or across the strip | the `family_summary` text, the observed family and the family of the leading hypothesis, the number of non-contradicted hypotheses per family, and a one-line summary of the key observations as entered |
+| The causes that fit best | each `CONSISTENT_LEADING` hypothesis with the criteria that support and contradict it; up to three other `CONSISTENT` hypotheses of the observed family with theirs |
+| What to check next | `recommended_next_measurements` (the confirming tests of the top three and the key missing observations) |
 | Across the width: predicted against observed bands | upper panel: steady roll radius growth with the actual and with a healthy header, nozzle positions; lower panel: flatness at the three levels of the shape chain (the thick line is the linear-feedback level), dashed lines at the observed positions; a note on a saturated band and on the whole-sheet indicator. Tables: Steady stripes (peak, half-peak width, I-units per level, state in the mill and after tension release, buckling utilisation, stripe heights for a band in the mill, after release and at 2 I-units); the nozzle-pattern ripple; Flatness levels of the steady profile (rigid, compliance only, with width coupling (kernel), with feedback) with the warn paragraph of section 7.14; Which predicted source each observed band matches; Which pitch the gaps are multiples of; Tension troughs (span wrinkling); then two-tone, grinding feed, incoming ridges and crown lines; with an angular layout, the block "Roll surface within one revolution" (the layout used, a chart of the surface temperature against the angle at three stations, a table before / after the bite, lowest, mean and the mean model's value, the time-scale line beside the published 20 s, the bias sentence) |
 | What the flatness control would do (SPEC19 package 4) | at the end of the shapemeter section, only with `width_model.flatness_control`: the statement that this is what such a loop would do with the tool's own law on this model, the set-up, the status sentence, the end-state warning for an unsettled loop, the repeating pattern, a chart of the largest zone error against time with the dead band, a valve map, the zone outcomes ("could the control" remove, make or leave a band), the first ten predicted events and the low-order sentence |
 | A zone step test, emulated (SPEC19 package 5) | after the flatness-control block, only with `width_model.zone_step_test`: the test set-up, the reading of the zone for each series with its 60 s fit, the table of fitted constants per series and test length, the finding with the window dependence and the statement that a match is not evidence, the model's three time scales |
@@ -8078,8 +8094,8 @@ case". Sections of the lengthwise demo report
 | A hot stripe: roll growth, oil film, softer metal, strip temperature | only with `width_model.local_coupling` (inside the width section, after the friction-stripe block): the local state at the largest roll surface difference and the oil supply, a chart of the four terms and both sums, the band and event tables (both transfer levels, the net at inlet weights 0 / entered / 1 and the sign words), one sentence per row, the force sensitivities with their bite model and time scales, the sign note, and the warning "Read the signs, not the digits." |
 | Short-lived bands (cooling-zone switching events) | per event: radius deviation against time with the in-mill, after-release and reporting thresholds, and the event table of 7.4 (rows for the stripes of an event with several groups of adjacent nozzles, and for attribution flags, appear only when present; a fade beyond the attribution window reads "not attributable after ... s: a later event switches nozzles in the same neighbourhood"); the growth-rate note and the open discrepancy |
 | How the result changes with gauge | a generated direction sentence, then the gauge-trend text, two charts and the table of 7.3 |
-| Hypotheses | every hypothesis grouped by family (observed family first) with standing, score, evidence items and confirming test |
-| Transverse-band (chatter) screening: supporting detail | Key model numbers, What the model predicts on the strip, Chatter stability, Pass-schedule sweep, Frequency-speed map, Forced response and time trace, Levers (with coolant spray coverage and other screens) |
+| Every cause, with its evidence | every hypothesis grouped by family (observed family first) with standing, score, evidence items and confirming test |
+| Marks across the strip (chatter): supporting detail | Main numbers of the roll-gap model, What the model predicts on the strip, Chatter: the speed where vibration starts to grow, The chatter check for every pass of the route, Vibration sources against speed, How much roll run-out shows on the strip, What moves the chatter speed, and other checks (with coolant spray coverage and other screens) |
 | Process: friction, flow stress, pass heating | section 8: friction against speed, flow stress per pass (supplied, computed, used), pass heating, speed-consistent critical speed; with pass records, the block "Friction from your pass records" (section 8.5: one row per record with the friction from force, slip and torque and their first-order intervals, the joint value, the agreement, the load and slip exponents; the summary sentence; the implied contact friction; a warning that nothing is applied); with a logged roll force on any pass (`process.route_friction`), the table "Friction of the route passes" (section 8.5.1: per pass the friction used and where it came from, the roll-gap model, the flow stress used and its source, the friction at a 5 % lower and higher flow stress, the logged force; under it each pass's sentence, with the roll-contact line, and the block's limitations); a friction left empty in the case is printed in every table that shows it (the key numbers, the pass-schedule sweep, the friction per pass and its chart, the speed-consistent critical speed) as the friction used with its source, for example "0.0334, backed out of your logged roll force (computed at the upper end: from the roll contact alone 0.0283 to 0.0334)"; with `mill_limits`, the block "Mill limits" (section 3.13: one table with the passes as columns, the roll-gap model, force, torque, slip, roll speed, roll and motor power and reel tensions, then every check as a word (within, above the limit, below the minimum, no limit entered, ...) and the pass status; a table of the roll, strip and coil checks with their reasons; the flags and limitations of the section) |
 | Recipe rules: softening of the coil, pinhole limit by gauge | with `recipe_checks` (sections 3.1 and 3.12): the coil temperature and where it comes from; a table of the battery 90 C row, the alloy's softening-onset status and each published onset row (status in words and the plain sentence); the pinhole limits at the final gauge per standard and grade (gauge band, maximum per m², status, source and read tag, sentence); what the sources do not give; flags and limitations. Nothing without the section |
 | Set-up check: what the product is rejected on | with `setup_check` (section 3.14); laid out block by block under "The set-up check part" below: the answer first (product, route, the margin closest to an entered or published limit per checked pass, the statement that it is not a verdict), one table per checked pass (the last open), the route rows, then Part B with `setup_check.sensitivity`. Nothing without the section |
@@ -8146,7 +8162,7 @@ states, the shapemeter readings and the stiffness indicator in one sentence; wit
 one line. In a v2 report the tension-lines hypothesis shows the candidate pitch as a short
 table (radius, candidate pitch, "candidate, not evidence", the ruler test). The v1 report is
 unchanged. Further down, the
-Levers and Gauge control sections carry the warning "OPEN ROLL GAP ASSUMED ..." (the trade
+chatter-speed and Gauge control sections carry the warning "OPEN ROLL GAP ASSUMED ..." (the trade
 statement as the sources', the published counter-evidence and, with a computed stack, its
 load-step share per level; SPEC23 package 4). With the bender as a computed actuator the
 flatness-loop block ends with "The bender as a computed actuator": the level that drives the
@@ -8193,7 +8209,7 @@ bite force 6.19 kN/mm, x2.7 the nearer end of the 0.9-2.3 kN/mm reported for bat
 passes)." (section 3.5). When the time simulation fails (a very stiff bite can exceed its
 step limit) its section shows the failed state with the reason.
 
-**Key model numbers show the values actually used.** The rows "mean flow stress used" and
+**The main numbers of the roll-gap model show the values actually used.** The rows "mean flow stress used" and
 "friction coefficient used" give the value every section used; when it differs from the
 supplied one (computed flow stress, or computed friction with
 `tribology.use_computed_friction`) the supplied value follows in brackets, as in the demo:

@@ -85,6 +85,9 @@ REPEATS = {
         'outside the limit for each estimate Work rolls touching outside the strip',
     'no published limit or no model':
         'no limit that applies, or no model',
+    # issue 88, family 8: a run whose values a person entered is not called synthetic
+    'The inputs are synthetic or typical values, not your mill\'s measured values.':
+        'The mill values are typical or example values, or are not marked as your own mill\'s.',
 }
 # Not lost: these said that three rows are within, close to or outside a limit that does not apply
 # to them. The owner decided on 2026-12-22 that they are not compared; what the page says instead.

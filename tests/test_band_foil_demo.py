@@ -115,7 +115,8 @@ class FoilDemoTests(unittest.TestCase):
         self.assertIs(fr['final_pass_doubled'], False)
         self.assertIn('rolled single-sheet', fr['product_question']['text'])
         html = render_band_report(r)
-        self.assertLess(html.index('class="foil"'), html.index('Leading hypotheses'))
+        # issue 88: the causes first, the foil detail behind them
+        self.assertLess(html.index('The causes that fit best'), html.index('class="foil"'))
         self.assertIn('Extended roll-bite domain', html)
         self.assertNotIn('Below the roll-bite model floor', html)
         self.assertIn('Product check (published envelope, literature survey)', html)

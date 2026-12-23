@@ -52,7 +52,7 @@ def page(r=None):
 
 def part(html):
     a = html.index('<div class="rcp">')
-    return html[a:html.index('<div class="top"><p class="prod">', a)]
+    return html[a:html.index('<details class="how"><summary>How to read this part', a)]
 
 
 def block(r):
@@ -117,7 +117,7 @@ class FirstScreenTests(unittest.TestCase):
 
     def test_the_part_comes_first_in_the_set_up_part(self):
         html = page()
-        sc = html.index('<section class="sc">')
+        sc = html.index('<section class="sc">', html.index('<div class="appendices">'))
         self.assertEqual(html.index('<div class="rcp">'), html.index('</h2>', sc) + 5)
         self.assertLess(html.index('<div class="rcp">'), html.index('<div class="acp">'))
         self.assertEqual(html.count('<div class="rcp">'), 1)

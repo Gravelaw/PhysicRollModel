@@ -408,7 +408,7 @@ questions (31 before).
   gave"; a typical mill keeps your answers of steps 1 and 2 and counts only those of step 3); the
   notice "Loaded ..." appears right under the list.
 - **"These are my mill's real values"**: tick it only when the mill values are your mill's.
-  Without it the case counts as synthetic and the trust level stays low.
+  Without it the trust level stays low.
 - **The key mill values**, each with its mark (typical, estimated or measured):
   work-roll diameter, friction in the roll gap, mill modulus, free strip length after the roll
   gap, barrel length, distance between nozzles, spray cooling strength and the share of the
@@ -1125,9 +1125,13 @@ in.". The heading's
    note; the printed page keeps the fold open. On the screen a comparison is written in words
    ("at most 75 °C", "below 0.005", "38 to 45 °C"); the report keeps the engine's text.
 9. **Take it with you.** Open the full engineering report (`docs/band-diagnosis.md`, section 12),
-   download the case file or the result, or print a one-page summary (headline, trust, shortlist,
-   strip picture, the first next checks and the standing limitations, in black and white with
-   patterns and words instead of colour).
+   download the case file or the result, or print a one-page summary. The summary is the first
+   page of the engineering report, printed alone: the date of the run, the version, the result,
+   the first checks, what the result is and is not, what was entered (the longest part; what does
+   not fit is counted and is in the report) and how to read the source codes. It is one A4 page
+   for every type of result. The browser's own print command still prints the whole result page,
+   with its drawings, in black and white with patterns and words instead of colour. A run made by
+   an earlier version has a report without this page: the button then prints the whole page.
 
 **Previous runs** (top right) lists every run with its time in your computer's local time ("today
 08:05", "yesterday 17:40", "28 Nov 09:12"), product, gauge, best-fitting causes and trust level;
@@ -1181,7 +1185,7 @@ takeaway states the range first.
 **The cards of the mill data and the roll drawings** (each only when its input is
 there; the worked example "battery foil with the mill's data sheet and roll drawings" shows all
 three). They use the same card pattern and are printed in a compact form (title and takeaway,
-chart, caveat) on the one-page summary.
+chart, caveat) by the browser's print command.
 - **Can the mill do these passes?** (under "The mill's data sheet"). One row per pass of the
   route, one column per limit that was entered (force, torque, power at the rolls, main-drive
   power, roll speed, strip speed, unwind and rewind reel tension, and the screw load of the roll
@@ -1356,7 +1360,7 @@ one-sentence description, and this list is the chart for anyone who would rather
 **On paper.** Printing (or saving the page as PDF) draws each chart as a drawing scaled to the
 width of the paper, without the buttons, the value box and the folds. A chart over time is printed whole, and its
 Start and End, where it has them, as charts of their own under it, each with its heading. Charts
-that appear only on paper (the flatness roll of the one-page summary, the valve loop) are drawn
+that appear only on paper (the flatness roll, the valve loop) are drawn
 the same way.
 
 **When the chart library is missing.** The charts are drawn by one chart library that comes with
@@ -1663,7 +1667,7 @@ The battery-foil demo asks for the full sensitivity table, which is most of its 
 The trust level is a rule, not a statistic. It starts at **fair** and takes the lowest of these
 limits:
 
-- **Low** when the inputs are synthetic or typical values, when any key mill value is left at the
+- **Low** when the inputs are a worked example's or typical values, when any key mill value is left at the
   typical value or the mill values are not marked as your own, when fewer than half of the
   "ask first" observations are answered or the direction of the marks is not given, when no cause
   leads, when the roll-gap model could not compute the pass or its result is not credible, or
@@ -1691,7 +1695,7 @@ and "Open the log folder"; uninstalling the app keeps both):
 | `answers.json` | the answers as entered (with the starting point and the kind of run) |
 | `case.json` | the band case the answers make (`physicroll.band_case.v2`); it opens with `python -m physicroll.band_cli case.json --out DIR` or in the app |
 | `result.json` | the engine's full result |
-| `report.html` | the full engineering report |
+| `report.html` | the full engineering report; its first page shows the date of the run and the version from `meta.json` |
 | `summary.json` | the plain-language summary the page draws from (missing when it could not be built; `meta.json` then says why) |
 | `meta.json` | when it was made, its status, the kind of run, the run it came from (for updates and what-ifs), the engine version and the time it took (the expected time of the next run of the same kind comes from it) |
 
@@ -1771,10 +1775,9 @@ the list is shown; the stored files keep theirs, and a run you named keeps its n
   the shortlist; the rest of the tool assumes an open gap.
 - Nothing in the tool has been compared with plant data. The typical mills, the worked examples
   and the product values are synthetic or literature values.
-- The printed summary fits on one A4 page for a result like the lengthwise worked example
-  printed from a desktop-size window. A long shortlist of tied causes (for example the typical
-  foil mill with nothing answered) or the battery-foil example takes two pages, and so does any
-  print made from a phone-size window.
+- The one-page summary has no drawings, and it shows at most 8 causes or 9 passes, 5 checks and
+  26 answers; it counts the rest, which is in the report. The browser's own print command prints
+  the whole result page, which takes one to fourteen pages.
 - The guide `docs/band-diagnosis.md` (section 14) lists the model limitations in full; the
   register `docs/limitations.md` collects every limitation, exception, analyst choice, recorded
   discrepancy and flag of the tool in one place.
@@ -2100,10 +2103,11 @@ anything the model has no link for.
 
 A set-up run is stored like any other run, with its way in (`way_in` in `answers.json` and
 `meta.json`), and reopens on the set-up path. "Open the full engineering report" opens the
-report of the set-up run: the set-up part first, then the process, temperature, roll-model and
-dynamics sections the set-up path computes; one line at its top says that the cause shortlist,
-the strip spans and the frequency checks were not computed and are not in it. The set-up page has
-no one-page print layout of its own.
+report of the set-up run: the first page, the set-up part in short (the closest limit of each
+pass, the last checked pass, strip breaks, output), then as appendices every check pass by pass and
+the process, temperature, roll-model and dynamics sections the set-up path computes; one line
+before the set-up part says that the cause shortlist, the strip spans and the frequency checks were
+not computed and are not in it. "Print a one-page summary" prints the report's first page.
 
 ### 11.6 Along the coil
 
