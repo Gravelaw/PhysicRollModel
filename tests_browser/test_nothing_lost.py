@@ -853,8 +853,6 @@ REVIEW = {
     **{f'thickness {a} to {b} % against at most 3 %:':
        f'modelled gauge variation ±{a} to ±{b} % against ±3 %:'
        for a, b in (('3.76', '6.64'), ('3.5', '6.27'), ('4.95', '7.58'), ('4.53', '6.55'))},
-    'inside its range against a check without a number':
-        'inside its range beside a check without a number',
     'it assumes an open gap.': ('its roll force, torque, power and forward slip assume an open gap.',
                                 'Where a roll stack is entered, its roll model includes the contact.'),
     'strip tension acts on the gauge, and nobody has measured how strongly for this case.':
