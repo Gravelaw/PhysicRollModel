@@ -3270,7 +3270,7 @@ APP_JS = r''''use strict';
       [20, 30, 40, 50, 60, 70, 80].map(function (x) { return '<path d="M' + x + ' 16l8 28" stroke="var(--soft)"/>'; }).join('') +
       '<circle cx="106" cy="28" r="10"' + STRK + '/>' + strip(56) + T(106, 50, 'grinder', 'middle') + T(8, 78, 'fine spiral lines'),
     coil_ridge: '<circle cx="44" cy="38" r="30"' + STRK + '/><circle cx="44" cy="38" r="20"' + STRK + '/><circle cx="44" cy="38" r="9"' + STRK + '/>' +
-      '<path d="M44 8q6-5 0-10M44 18q6-5 0-10" stroke="var(--orange)" stroke-width="3" fill="none"/>' + T(80, 20, 'ridge builds') + T(80, 32, 'up wrap on') + T(80, 44, 'wrap'),
+      '<path d="M44 8q6-5 0-10M44 18q6-5 0-10" stroke="var(--orange)" stroke-width="3" fill="none"/>' + T(80, 20, 'ridge builds') + T(80, 32, 'up lap on') + T(80, 44, 'lap'),
     troughs: roll(14, 40, 10) + roll(106, 40, 10) + '<path d="M14 30h92M14 50h92" stroke="var(--strip-edge)"/>' +
       '<path d="M24 36q10 4 20 0t20 0t20 0t18 0M24 44q10 4 20 0t20 0t20 0t18 0" fill="none" stroke="var(--ink)"/>' + T(60, 70, 'troughs in the free span', 'middle'),
     profile: '<path d="M8 50q10-14 20 0t20 0h40q10 14 20 0t4 0" fill="none" stroke="var(--ink)" stroke-width="2"/>' +
@@ -8483,7 +8483,7 @@ APP_JS = r''''use strict';
     var b = breakOf(v);
     if (!b || !b.available) { return ''; }
     var s = b.stock;
-    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s strength:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
+    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s flow stress:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
       '<p class="soft">' + esc(b.source_line) + '</p>' +
       (s.entered ? '<p class="bstock"><b>The stock</b></p><ul>' + s.rows.map(function (r) { return '<li data-stock="' + esc(r.id) + '">' + esc(r.sentence) + '</li>'; }).join('') +
         (s.missing.length ? '<li class="soft">Not assessed, not entered: ' + esc(s.missing.map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ')) + '.</li>' : '') + '</ul><p class="soft">' + esc(s.source_line) + '</p>'

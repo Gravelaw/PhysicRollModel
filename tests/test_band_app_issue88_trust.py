@@ -35,6 +35,30 @@ JOINTS = set('a an and are as because by comes depending depends does for from g
              'that the therefore these they this to was which with'.split())
 
 
+# corrected in the metallurgy review of 2026-12-23, not only reworded: the words gone and the words
+# new of each, beside the joints; its hedges ("none", "no", "may" ...) are still counted below
+CORRECTED = {
+    # one source is three to seven times lower, the other brackets the cited 0.027
+    'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
+        'disagree factor other published seven sources three two',
+        '0.017 0.027 0.031 1000 another at finds foil gives h18 h19 or rates s second seventh source '
+        'stock temper third to up'),
+    # which aluminium-iron alloys, and "high-purity aluminium" for "grades"
+    'NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING': (
+        'grades', '8021 8079 alloys aluminium matrix type'),
+    # what is compared: a pass's flow stress with the finished foil's minimum tensile strength
+    'CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE': (
+        'published strength', "at flow pass quantity standard's stress tensile two"),
+    # the unit, and what the claim rests on
+    'COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE': (
+        'c published time where', 'applicant patents report then two weeks °c'),
+    # one name per thing
+    'LOCAL_STATE_COMPUTED': ('metal strength', 'flow stress'),
+    'WINDING_LANE_SLACK': ('wraps', 'laps'),
+    'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS': ('wraps', 'film laps'),
+}
+
+
 def table():
     with open(TABLE, encoding='utf-8') as fh:
         return json.load(fh)
@@ -79,9 +103,14 @@ class FlagSentences(unittest.TestCase):
         for f, x in table().items():
             old, new = (tokens(' '.join(x[k])) for k in ('old', 'new'))
             with self.subTest(flag=f):
-                self.assertEqual(set((old - new) + (new - old)) - JOINTS - {
-                    'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'},
-                    set())
+                if f in CORRECTED:
+                    self.assertEqual(
+                        tuple(set(x) - JOINTS for x in (old - new, new - old)),
+                        tuple(set(x.split()) - JOINTS for x in CORRECTED[f]))
+                else:
+                    self.assertEqual(set((old - new) + (new - old)) - JOINTS - {
+                        'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'},
+                        set())
                 for w in ('may', 'would', 'cannot', 'only', 'least', 'more', 'less', 'no', 'nobody',
                           'nothing', 'none', 'never', 'upper', 'rough', 'indicative'):
                     self.assertEqual(old[w], new[w], w)

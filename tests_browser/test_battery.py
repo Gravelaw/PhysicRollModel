@@ -115,7 +115,7 @@ class AfterTheMill(BrowserCase):
                 page.wait_for_selector(f'{OUT} + {COATING}')
                 text = page.inner_text(f'{OUT} + {COATING}')
                 self.assertIn(v['requirement'], text)
-                self.assertIn(am.NO_PREDICTION, text)
+                self.assertIn(am.NO_PREDICTION.replace('wetting value', 'wetting tension'), text)
                 self.assertIn(v['roughness_first'], text)
                 # what is published on it stands in the folds under it (issue 88, family 5)
                 self.open_every_fold(page)

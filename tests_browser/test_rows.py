@@ -20,12 +20,14 @@ LAPTOP = {'width': 1366, 'height': 900}
 # same page differs by 4 to 12 %. DejaVu Sans, the widest, is the tallest for every kind; it is also
 # what the checks on GitHub draw with (the same heights to three decimals). Kept here: the height in
 # DejaVu Sans. The headroom on top is one line of text, for a font that breaks one line more.
-TALLEST = {'holes': 1.987, 'edge': 2.016, 'matt_side': 1.910, 'coil': 2.226, 'wrinkle': 2.211,
+# Holes: 1.987 until the metallurgy review of 2026-12-23, whose correction of an answer ("at the
+# holes looked at", not "at the hole": a magnifier shows some of them) breaks a line more in rows.
+TALLEST = {'holes': 2.042, 'edge': 2.016, 'matt_side': 1.910, 'coil': 2.226, 'wrinkle': 2.211,
            'stuck_laps': 2.393, 'stuck_laps-15um': 2.419, 'after_anneal': 2.464,
            'thickness': 2.602, 'scratch': 2.570, 'spots': 2.983}
 LINE = 24 / 900
 # The target is 2 screens. Only the matt side keeps it in every font with the headroom. Holes
-# (1.91 to 1.99) and edge faults (1.94 to 2.02) are "about 2", not "at most 2"; the others are over
+# (1.94 to 2.04) and edge faults (1.94 to 2.02) are "about 2", not "at most 2"; the others are over
 # it in every font.
 AT_MOST_2 = {'matt_side'}
 # fonts the page is also measured in when the machine has them: then the wrapping, and so the

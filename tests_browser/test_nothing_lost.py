@@ -96,53 +96,53 @@ REPEATS = {
 # to them. The owner decided on 2026-12-22 that they are not compared; what the page says instead.
 NOT_COMPARED = {
     'outside S3 Herringbone (pass reduction against the published bands):':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside 260 → 133 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside 133 → 68.4 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside 68.4 → 35.1 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside by 1.18 percentage points (2.94 % of the limit)':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside by 8.71 percentage points (21.8 % of the limit)':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'Outside the limit by 8.71 percentage points, 21.8 % of the limit.':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'at the limit, which counts as within it Herringbone (pass reduction against the '
     'published bands)':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'outside the limit Herringbone (pass reduction against the published bands)':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'none:':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'at the limit':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     'At the limit, which counts as within it.':
-        'no comparison: the band is for hard Al-Mg alloys Herringbone (pass reduction'
-        ' against the published bands)',
+        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
+        '(pass reduction against the published bands)',
     '40 % against at most 40 % published':
         '40 % beside band 40 to 45 %',
     '48.7 % against at most 40 % published':
         '48.7 % beside band 40 to 45 %',
     'limit at most 40 %, published:':
-        'the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys',
+        'the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more',
     'the published onset band of 0.40 to 0.45 reduction.':
-        'the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys',
+        'the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more',
     "within the limit Skidding (forward slip against the screen's threshold)":
         'not assessed: the model overstates the forward slip Skidding (forward slip '
         "against the screen's threshold)",
@@ -595,6 +595,8 @@ CUT = (
     'not with one spacing.',
 )
 REPEATS.update({s: s[0].upper() + s[1:-1] + ('.' if s[-1] in ';:' else s[-1]) for s in CUT})
+REPEATS.update({s: v.replace('metal strength', 'flow stress') for s, v in REPEATS.items()
+                if isinstance(v, str) and 'metal strength' in v})
 # a sentence that is two or three now, or part of a note for several reasons: every one of them
 REPEATS.update({
     'LOW if the inputs are synthetic, if any "ask first" mill value is left at the typical '
@@ -743,9 +745,83 @@ REPEATS.update({s: re.sub(r'\d+(?= (?:more|ask)|\)$)', '', s, count=1).rstrip(')
     '39 ask for something, 8 need no action',
     'Ask for something (39)',
 )})
+# the metallurgy review of 2026-12-23: a corrected or completed sentence, and one name per thing
+# (flow stress, wetting tension, laps, rolling oil); every number of before stays
+NAMES = (("strip's strength", "strip's flow stress"), ('share of the strength',
+         'share of the flow stress'),
+         ('outer wraps', 'outer laps'), ('dyne level', 'wetting tension'), (' dyn ', ' mN/m '),
+         ('wetting value', 'wetting tension'), ('viscous lubricant', 'viscous rolling oil'),
+         ('the interface opens', 'the particle-to-metal interface opens'),
+         ('iron-bearing', 'Al-Fe'), ('hard Al-Mg alloys', 'Al-Mg alloys with 2 % Mg or more'),
+         ('hard aluminium-magnesium alloys', 'aluminium-magnesium alloys with 2 % Mg or more'),
+         ('the standard minimum tensile strength of the above 15–20 µm band',
+          'minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 µm'),
+         ('at the hole', 'at the holes looked at'), ('Work out coil', 'Then work out coil'),
+         ('the strip strength, the friction', 'the flow stress, the friction'),
+         ('and the strip strength', 'and the yield stress'))
+
+
+def named(s):
+    for a, b in NAMES:
+        s = s.replace(a, b)
+    return s
+
+
+REPEATS.update({s: named(s) for s in (
+    'worse toward the outer wraps?).',
+    'Measure the dyne level at 0 h and 24 h after rolling:',
+    'it can fall from above 32 to below 30 dyn within 12-24 h as base oil evaporates.',
+    'repeat the pass at lower reduction or with a more viscous lubricant.',
+    'the interface opens above 38 % cumulative reduction (8021 pilot rolling).',
+    "Share of the strip's strength:",
+    'The tool does not predict the wetting value.',
+    'the bands are for hard Al-Mg alloys, seen only as a citation in another source.',
+    'the standard minimum tensile strength of the above 15–20 µm band.',
+    "Entry tension 38 MPa, 21.1 % of the strip's strength:",
+    "Exit tension 42 MPa, 23.3 % of the strip's strength:",
+    'Tension at the strip edge, share of the strength:',
+    'Highest tension in a speed change, share of the strength:',
+    "Highest tension while speeding up or slowing down, 24 to 42.1 % of the strip's strength:",
+    'the herringbone band of 40 % reduction (a published screen for hard aluminium-magnesium '
+    'alloys)',
+    "Exit tension 86.8 MPa, 48.2 % of the strip's strength:",
+    "Highest tension while speeding up or slowing down, 49.7 to 67 % of the strip's strength:",
+    "Highest tension while speeding up or slowing down, 24 to 41.8 % of the strip's strength:",
+    'a particle or dark rim at the hole.',
+    'Work out coil width in m ÷ √(roughness Ra in µm × hours):')})
+REPEATS.update({
+    # a long line is cut into the lines of a fold after a semicolon or the comma nearest its middle
+    'On 40 µm pouch foil (alloy 8021) the same study saw holes started by a silica particle of about '
+    '10 µm, a filter-aid particle of about 32 µm and melt inclusions of 55 x 83 µm and 61 x 71 µm, '
+    'while iron-bearing particles of 2 to 3 µm did not perforate;':
+        ('On 40 µm pouch foil (alloy 8021) the same study saw holes started by a silica particle of '
+         'about 10 µm,',
+         'a filter-aid particle of about 32 µm and melt inclusions of 55 x 83 µm and 61 x 71 µm, while '
+         'Al-Fe particles of 2 to 3 µm did not perforate;')})
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}
+REPEATS_ROWS.update({s: named(s) for s in (
+    "The gauges, the tensions, the strip strength, the friction and the speed are from the typical "
+    "mill's values, not yours.",
+    'The coil size, the winding tension and the strip strength are from the worked example\'s '
+    'values, not yours.',
+    'The coil size, the winding tension and the strip strength are from the typical mill\'s values, '
+    'not yours.')})
+REPEATS_ROWS.update({
+    'A 2 % swing in hardness gives about 1.7 % in exit gauge (2 % is one supplier\'s example).':
+        'A 2 % swing in flow stress gives about 1.7 % in exit gauge (2 % is one supplier\'s example '
+        'of hardness variation).',
+    'Work out the anneal time against coil width and roughness, as one patent gives it.':
+        'Then work out coil width in m ÷ √(roughness Ra in µm × hours): above 0.6, one patent finds',
+    'the standard for annealed foil allows 2 m of hanging foil to pull the laps apart;':
+        'EN 546-4 passes fully annealed foil of 6 to 50 µm if at most 2 m of hanging foil unwinds it;',
+    "That is at most 1.4 % of the strip's yield stress:":
+        "That is at most 1.4 % of the strip's yield stress, far below",
+    "That is at most 1.3 % of the strip's yield stress:":
+        "That is at most 1.3 % of the strip's yield stress, far below",
+    'pressure of this size does not weld laps, so look for heavy oil or sliding too.':
+        'far below what joins aluminium cold (our reading), so look for heavy oil or sliding too.'})
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out
 BLOCKS_JS = r"""root => {

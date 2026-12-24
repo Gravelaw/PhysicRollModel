@@ -34,7 +34,7 @@
     var b = breakOf(v);
     if (!b || !b.available) { return ''; }
     var s = b.stock;
-    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s strength:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
+    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s flow stress:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
       '<p class="soft">' + esc(b.source_line) + '</p>' +
       (s.entered ? '<p class="bstock"><b>The stock</b></p><ul>' + s.rows.map(function (r) { return '<li data-stock="' + esc(r.id) + '">' + esc(r.sentence) + '</li>'; }).join('') +
         (s.missing.length ? '<li class="soft">Not assessed, not entered: ' + esc(s.missing.map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ')) + '.</li>' : '') + '</ul><p class="soft">' + esc(s.source_line) + '</p>'

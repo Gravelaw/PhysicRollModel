@@ -1087,12 +1087,12 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `BUCKLING_FE_REPORTED_BESIDE_SINE_MODE` | Beside the standard band states, the page shows at which band height the strip would start to wave, and how long the waves would be. This comes from a search over wavelengths on the modelled flatness. The shortlist uses the standard states. | L-SHAPE-16 |
 | `CASE_BITE_FORCE_OUTSIDE_REPORTED_RANGE_MODEL_NOT_CREDIBLE` | The roll force the model finds for this pass lies outside the range reported for battery-foil passes. Its roll-gap results are therefore not credible and are left out of the scoring. | L-BITE-14 |
 | `CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE` | A pass lies outside the published range for the chosen product. | L-DATA-05 |
-| `CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE` | The strength entered is below the published minimum for this gauge. | L-DATA-05 |
+| `CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE` | The flow stress entered for a pass is below the standard's minimum tensile strength at that gauge. The two are not the same quantity. | L-DATA-05 |
 | `CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT` | The model's chatter frequency is above the limit where its strip-span model holds. The chatter result is therefore not reliable here. | L-DYN-03 |
 | `CIRCULAR_FLATTENING_ASSUMED_NOT_VALIDATED` | The sheet roll-gap model assumes the rolls flatten into a circle, which is not validated. | L-BITE-01 |
 | `CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED` | With the sprays on one arc the averaged cooling of the roll model differs by more than 5 % from the cooling the surface really gets. | L-HEAT-07 |
 | `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling). The tool does not model this: it assumes an open gap. | L-BITE-15 |
-| `COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE` | The coil stays above 90 C, where published battery-foil elongation falls with time. | L-MAT-11, L-MAT-10 |
+| `COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE` | The coil stays above 90 °C. Two patents of one applicant report that battery-foil elongation then falls for weeks. | L-MAT-11, L-MAT-10 |
 | `COIL_ABOVE_PUBLISHED_SOFTENING_ONSET` | The coil temperature reaches a published softening temperature for this alloy. | L-MAT-11 |
 | `COIL_COOLING_STRESS_REACHES_YIELD` | In this estimate a hotter lane would be stretched to yield when the coil cools. | L-COIL-07 |
 | `COIL_MASS_DENSITY_FROM_MEMORY` | The coil mass uses a typical aluminium density, not a value from your data. | L-LIM-05 |
@@ -1114,7 +1114,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `DOUBLED_PASS_OUTSIDE_PUBLISHED_PRACTICE` | A value of the doubled pass lies outside what published doubled passes use (reduction, speed, roll roughness, partner sheet or width). This is a mark, not a block. | L-THIN-07 |
 | `DRIVE_LOSSES_NOT_INCLUDED` | The motor power was taken equal to the power at the rolls: drive losses are not included. | L-LIM-03 |
 | `DUPLICATE_BAND_POSITIONS_MERGED` | Some band positions were closer than 1 mm and were merged into one band. | L-DATA-11 |
-| `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS` | At the outer wraps the air film the strip can carry into the coil is thicker than the strip itself. That film is an upper estimate. | L-COIL-10 |
+| `ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS` | At the outer laps the air film the strip can carry into the coil is thicker than the strip itself. That film is an upper estimate. | L-COIL-10 |
 | `ENTRY_FLATNESS_POINTWISE_AT_KERNEL_LEVEL` | The flatness of the incoming strip is carried into the second estimate of the roll stack in the simple published form. That estimate has no worked-out form for it. | L-SHAPE-25 |
 | `ENTRY_RIPPLE_NEAR_STAND_RESONANCE` | A ripple carried into a later pass arrives near that pass's stand resonance. | L-DYN-13 |
 | `ENTRY_RIPPLE_NEAR_TENSION_LOOP_PEAK` | A ripple carried into a later pass arrives where the gauge loop amplifies most. | L-DYN-13 |
@@ -1132,7 +1132,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `FLATNESS_LOOP_TRIMMING_LIMIT_CYCLE` | In this simulation the valves keep stepping by small amounts while the zone error stays small. | L-LOOP-05 |
 | `FLOW_STRESS_ESTIMATED_FOR_A_ROUTE_PASS` | The flow stress of at least one route pass is the estimated figure (the finished strip's strength), not a value of your mill. | L-FORCE-02 |
 | `FLOW_STRESS_FROM_HARDENING_LAW` | The flow stresses come from the hardening law, not from the values typed in. | L-MAT-04 |
-| `FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED` | The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites was measured about five decades below rolling rates. Two other published sources disagree with it by a factor of three to seven. None was measured on hard foil alloys at rolling rates. | L-MAT-01 |
+| `FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED` | The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites (0.027) was measured about five decades below rolling rates. A second source, at rates up to 1000 /s, finds a third to a seventh of it. Another, on foil stock, gives 0.017 and 0.031. None was measured on foil alloys in a hard temper (H18 or H19) at rolling rates. | L-MAT-01 |
 | `FOIL_GAUGE_LOOP_SIMULATED` | The gauge loop by entry tension and speed was simulated; it is the tool's own loop, not the plant's controller. | L-DYN-11 |
 | `FOIL_GAUGE_NO_TENSION_TRIM_RANGE` | There is no tension to trim: the entry tension is zero, or no trim was allowed. The tension trim therefore cannot correct a gauge change here. | L-DYN-11 |
 | `FOIL_GAUGE_TENSION_TRIM_NOT_ASSESSABLE` | The gauge does not respond to entry tension in this bite. The tension trim needed for a gauge change therefore cannot be worked out. | L-DYN-11 |
@@ -1188,7 +1188,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `LOCAL_SOURCES_COMPUTED` | Besides the roll growth, the page shows what a hot roll stripe does through the oil film, the softer metal and the strip temperature. Each is shown on its own and summed. This changes no score. | L-SHAPE-14 |
 | `LOCAL_SOURCES_REVERSE_A_BAND` | At a band of the roll growth, the oil film and metal parts cancel it or turn it round in this rough estimate. | L-SHAPE-14 |
 | `LOCAL_SOURCES_SUMMED_ON_LINEAR_PROFILE_SATURATION_NOT_APPLIED` | The parts are added on the straight-line flatness profile; a band that buckles is not capped there. | L-SHAPE-14 |
-| `LOCAL_STATE_COMPUTED` | The oil film, friction, metal strength and strip temperature across the width were worked out as differences from a healthy spray header. They change no other result. | L-SHAPE-13 |
+| `LOCAL_STATE_COMPUTED` | The oil film, friction, flow stress and strip temperature across the width were worked out as differences from a healthy spray header. They change no other result. | L-SHAPE-13 |
 | `LOCAL_STATE_FROM_CIRCUMFERENTIAL_MEAN_SURFACE_TEMPERATURE` | The roll surface temperature used for the oil and the strip is the average around the roll. It is not the value just before the roll gap. | L-SHAPE-13 |
 | `LOOP_AMPLIFIES_COIL_FREQUENCY` | The simulated gauge loop makes a once-per-revolution disturbance of a coil larger, not smaller. | L-DYN-11 |
 | `LOW_ORDER_FLATNESS_LEFT_TO_BENDING_NOT_MODELLED` | The smooth overall shape (mean, slope, curve) is left to bending and tilt, which the tool does not model. | L-LOOP-02 |
@@ -1205,7 +1205,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `MODELLED_EXIT_TEMPERATURE_ABOVE_BATTERY_COIL_LIMIT` | The modelled strip exit temperature is above a published battery-foil coil limit. | L-COIL-07 |
 | `MODEL_BAND_BELOW_SHAPEMETER_THRESHOLD` | A modelled band is narrower or weaker than a zone can show: the shapemeter would probably not show it. | L-MEAS-01 |
 | `MODEL_STEADY_THERMAL_STRIPES_PRESENT` | The roll temperature model finds steady hot stripes on the work roll. | informational |
-| `NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING` | The hardening law softens at large strain (a negative late slope). This is reported for purified Al-Fe and high-purity grades beyond 80 % reduction. | L-MAT-05 |
+| `NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING` | The hardening law softens at large strain (a negative late slope). This is reported for Al-Fe alloys with a purified matrix (8021, 8079 type) and high-purity aluminium beyond 80 % reduction. | L-MAT-05 |
 | `NEXT_MEASUREMENTS_FAILED` | The list of next checks could not be built. | L-DATA-10 |
 | `NIP_AIR_FILM_FROM_PUBLISHED_FORMULA` | The air the ironing roll lets into the coil is an upper estimate, not checked on aluminium foil. It comes from a published formula for smooth surfaces with no side leakage. The page shows the coil with no air and with that air as the two limits. | L-COIL-12 |
 | `NIP_AIR_FILM_OUTSIDE_SOURCE_RANGE` | The coil size, ironing roll size, speed or roll load lie outside what the published nip formula was worked out for. | L-COIL-12 |

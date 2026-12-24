@@ -54,8 +54,49 @@ def sentences(text):
     return [s for s in re.split(r'(?<=[.!?]) ', text) if s]
 
 
+# the one published figure of both questions on softening, with its alloy, temper and condition
+SOFTENING = ('Published for 1100-H18 held long at temperature: about 0.15 to 0.19 % per kelvin up to '
+             '150 °C')
 # name -> {a sentence of before: the texts of now that say it, each found in the help or its fold}
 REWORDED = {
+    # the metallurgy review of 2026-12-23: what each material value is and is not
+    'flow_stress': {
+        'From the setup model; the as-rolled tensile strength is a usable indicator.':
+            ('Uniaxial, as in a tensile test, not the plane-strain value',
+             'Take it from the set-up model, as the uniaxial value.',
+             'The as-rolled tensile strength at the exit gauge is a usable indicator.'),
+    },
+    'temper': {'For example H18 or O.': ('for example H18, or O after a final anneal.',)},
+    'yield_stress': {
+        'Proof stress of the strip.': ('0.2 % proof stress of the strip in this pass',)},
+    'magnesium': {'Weight per cent.': ('Enter it in weight per cent.',)},
+    'grain_size': {'Mean grain size.': ('Mean grain size of annealed stock',)},
+    'hardening_prior_strain': {
+        'Equivalent strain already in the strip at the reference (annealed) gauge.':
+            ('0 after a full anneal; otherwise 1.155 × ln(annealed gauge ÷ reference gauge).',)},
+    'hardening_reference_gauge': {
+        'Gauge at which the strip was last annealed.':
+            ('Gauge at the last full anneal, or any gauge where the strain is known',)},
+    'power_n': {'Dimensionless.': ('(dimensionless).',)},
+    'voce_strain': {'Dimensionless.': ('(dimensionless).',)},
+    'tome_rate': {'MPa.': ('in MPa per unit of strain.',)},
+    'incoming_hardness_variation': {
+        'Relative variation of the flow stress along the incoming coil.':
+            ('Relative variation of the flow stress along the incoming coil, plus or minus.',)},
+    'use_rate_temperature': {
+        'Yes needs "Use the computed flow stress" of the hardening law as well.':
+            ('Yes also needs Yes at "Use the hardening law instead of the flow stresses typed '
+             'in?".',)},
+    'corona_treated': {
+        'Chooses which published lines on the wetting value the result shows.':
+            ('Chooses which published lines on the wetting tension the result shows.',)},
+    'days_to_coating': {
+        'The wetting value falls in store.': ('The wetting tension falls in store.',)},
+    'worse_outer_wraps': {'Compare inner and outer wraps.': ('Compare inner and outer laps.',)},
+    'positions_repeat': {
+        'Bands that stay put point to the mill (nozzle, roll); bands that follow the mother coil '
+        'point to the incoming strip.':
+            ('bands that follow the incoming coil point to the incoming strip.',)},
     'band_positions': {
         'Place each band on the drawing of the strip or type its position.':
             ('Place each band on the drawing, or type its distance from the strip edge',),
@@ -230,9 +271,12 @@ REWORDED = {
         'extrapolation.':
             ('One laboratory measurement on 16 µm foil gives 0.027, at speeds about five '
              'decades below rolling.',
-             'Two other published sources disagree with it by a factor of three to seven.',
-             'None was measured on hard foil alloys at rolling rates, so the effect is an '
-             'extrapolation.'),
+             # corrected in the metallurgy review: one source is 3 to 7 times lower, the other
+             # brackets the cited value (literature-second-pass.md, G-MAT-01)
+             'A second source, at rates up to 1000 /s, finds a third to a seventh of it.',
+             'Another, on foil stock, gives 0.017 and 0.031.',
+             'None was measured on foil alloys in a hard temper (H18 or H19) at rolling rates, '
+             'so the effect is an extrapolation.'),
         'From tensile tests at two or more speeds or temperatures of your alloy.':
             ('From tensile tests of your alloy at two or more speeds.',),
         'Enter it with the temperature softening below, or not at all: one without the other '
@@ -241,6 +285,9 @@ REWORDED = {
              'Enter both, or neither: one without the other biases every roll force.'),
     },
     'temperature_softening': {
+        'Published hot strengths of foil alloys fall by about 0.15 to 0.19 % per kelvin between '
+        'room temperature and 150 °C.':
+            (SOFTENING,),
         'From tensile tests at two or more speeds or temperatures of your alloy.':
             ('From tensile tests of your alloy at two or more temperatures.',),
         'Enter it with the temperature softening below, or not at all: one without the other '
@@ -273,7 +320,7 @@ REWORDED = {
         'From tensile tests of your alloy at two temperatures (published: about 0.15 % per K '
         'for a 1100 alloy, derived from two strengths).':
             ('From tensile tests of your alloy at two temperatures.',
-             'Published: about 0.15 % per K for a 1100 alloy, derived from two strengths.'),
+             SOFTENING, 'worked out from published strengths.'),
     },
     'event_oil_supply': {
         'If you do not know, leave it: the tool then keeps the oil as before and still shows '
@@ -468,8 +515,7 @@ REWORDED = {
     'disturbance_hardness': {
         'How much the flow stress (hardness) of the incoming coil varies, once per turn of the '
         'entry coil.':
-            ('How much the flow stress (hardness) of the incoming coil varies per turn of that '
-             'coil',),
+            ('How much the flow stress of the incoming coil varies per turn of that coil',),
         'In per cent of the value, plus or minus.':
             ('plus or minus.',
              'In per cent of the value.'),
@@ -609,6 +655,9 @@ REWORDED = {
     'recipe_block_herringbone': {
         'Yes usually needs more passes.':
             ('usually needs more passes.',),
+        '"Don\'t know" or No: the tool\'s choice, a pass above the published herringbone band (a '
+        'screen for hard aluminium-magnesium alloys) is marked, not stopped.':
+            ('(a screen for Al-Mg alloys with 2 % Mg or more) is marked, not stopped.',),
     },
     'rv_bending_threading': {
         'Per chock; positive opens the roll gap at the barrel ends, negative closes it.':

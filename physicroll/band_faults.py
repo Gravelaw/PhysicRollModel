@@ -214,6 +214,8 @@ STANDINGS = ('fits', 'open', 'does_not_fit')
 STANDING_WORDS = {'fits': 'Fits', 'open': 'Open', 'does_not_fit': 'Does not fit'}
 STATEMENT = ('A list from published rules, not a model and not a finding. A cause stays open '
              'until an answer speaks for or against it; "Don\'t know" never counts against one.')
+# what the statement of one kind adds (the review of 2026-12-23: a magnifier shows one hole)
+KIND_STATEMENT = {'holes': ' Holes of several causes can be on one coil.'}
 TRUST_REASON = 'Published rules, no model; nothing compared with plant data.'
 NO_SINGLE = 'Your answers do not single out one cause.'
 SLIP_NOTE = ('Forward slip is not computed here (taken as zero); the match allows 8 % either '
@@ -229,8 +231,8 @@ ANSWER_WORDS = {
     ('disappears_after_work_roll_change', False): 'they stayed after a work-roll change',
     ('worse_at_thinner_gauge', True): 'more of them at thinner exit gauge',
     ('worse_at_thinner_gauge', False): 'no more of them at thinner exit gauge',
-    ('particle_at_hole', True): 'a particle or dark rim at the hole',
-    ('particle_at_hole', False): 'no particle or dark rim at the hole',
+    ('particle_at_hole', True): 'a particle or dark rim at the holes looked at',
+    ('particle_at_hole', False): 'no particle or dark rim at the holes looked at',
     ('holes_larger_than_0_2_mm', True): 'holes larger than 0.2 mm',
     ('holes_larger_than_0_2_mm', False): 'holes not larger than 0.2 mm',
     ('holes_same_place_both_sheets', True): 'at the same place on both sheets',
@@ -917,8 +919,8 @@ SPOTS = (
          _of('spot_look', 'light_stripes') + (_MOTHER, ('faces', 'one')),
          _of('spot_look', 'black_spots', 'drop_shapes', 'pressed_points', 'bright_spots'),
          'Etch a sample; see whether the stripes stay after a work-roll change.',
-         'Uneven cooling and settling in casting leave bands of other composition or grain, which '
-         'roll out as stripes along the strip.',
+         'Segregation and settled grain refiner in the cast strip, or uneven cooling, leave bands '
+         'of other composition or grain, which roll out as stripes along the strip.',
          (('OD-GB4', 'FT'), ('OD-ZHU11', 'AB')),
          'The catalogue defines these as stripes along rolling, usually on the face that was the '
          'bottom of the cast strip. That spots speak against it, and that following the mother '
@@ -1154,7 +1156,8 @@ ANNEAL = (
     Rule('after_anneal', 'oil_left', 'Oil not driven out: anneal too short or coil too dense',
          (_WETS, _MIDDLE, _HARD),
          _SHAPES,
-         f'Work out {_WIDTH_RULE}: above 0.6, one patent finds that oil stays in the coil.',
+         f'Test the wetting at the edge and the middle of the width. Then work out {_WIDTH_RULE}: '
+         'above 0.6, one patent finds that oil stays in the coil.',
          'The oil leaves through the gaps between the laps. A smooth foil, a dense or wide coil '
          'and too little heat or time keep it in, most of all in the middle.',
          (('OD-GB4', 'FT'), ('OD-TOY13', 'VP'), ('SS-S74', 'EX'), ('GP-D2', 'EX')),
@@ -1939,9 +1942,10 @@ def lap_pressure(laps, case):
     items = _COIL_SIZE + (_TENSION_ITEM, _EXIT_ITEM)
     share = top / laps['yield_stress_pa']
     if share < 0.5:
-        lines.append(f'That is at most {share * 100:.2g} % of the strip\'s yield stress: pressure '
-                     'of this size does not weld laps, so look for heavy oil or sliding too.')
-        items += (('the strip strength', ('material.yield_stress_pa',)),)
+        lines.append(f'That is at most {share * 100:.2g} % of the strip\'s yield stress, far '
+                     'below what joins aluminium cold (our reading), so look for heavy oil or '
+                     'sliding too.')
+        items += (('the yield stress', ('material.yield_stress_pa',)),)
     lines[-1] += vorigin.sentence(case, items)
     lane = laps.get('lane_pressure_pa', 0)
     lead = (f'Pressure between laps: about {_mpa(laps["body_pressure_pa"])}, '
@@ -2010,8 +2014,8 @@ def foil_hang(case):
     h = case['pass']['exit_thickness_m']
     n = FOIL_DENSITY_KG_M3 * 9.81 * h * HANG_M
     return {'kind': 'foil_hang', 'newton_per_metre': n, 'lines': [
-        'For scale: the standard for annealed foil allows 2 m of hanging foil to pull the laps '
-        f'apart; at {_gauge(h)} that weighs {n:.2g} N per metre of width.'
+        'For scale: EN 546-4 passes fully annealed foil of 6 to 50 µm if at most 2 m of hanging '
+        f'foil unwinds it; at {_gauge(h)} that weighs {n:.2g} N per metre of width.'
         + vorigin.sentence(case, (_EXIT_ITEM,))], 'note': HANG_NOTE,
         'short': _first_line([f'2 m of hanging foil (annealed-foil standard) weighs {n:.2g} N per '
                               f'metre of width at {_gauge(h)}'],
@@ -2027,7 +2031,7 @@ OIL_WARNING = (' It rests on how friction follows the oil film, which is not fit
                'take the direction, not the size.')
 _PASS_ITEMS = (('the gauges', ('pass.entry_thickness_m', 'pass.exit_thickness_m')),
                ('the tensions', ('pass.entry_tension_pa', 'pass.exit_tension_pa')),
-               ('the strip strength', ('pass.mean_flow_stress_pa',)),
+               ('the flow stress', ('pass.mean_flow_stress_pa',)),
                ('the friction', ('pass.friction_coefficient',)),
                ('the speed', ('pass.exit_speed_m_s',)))
 
@@ -2051,9 +2055,9 @@ def gauge_line(part, gauge, case):
         lines = [f'A 1 % swing in entry gauge gives {_pct(gauge["entry_1_percent"])} at the exit.']
         lead = f'A 1 % swing in entry gauge gives {_pct(gauge["entry_1_percent"])} at exit'
     elif part == 'gauge_hardness':
-        lines = [f'A 2 % swing in hardness gives {_pct(gauge["hardness_2_percent"])} in exit gauge '
-                 '(2 % is one supplier\'s example).']
-        lead = f'A 2 % swing in hardness gives {_pct(gauge["hardness_2_percent"])} in exit gauge'
+        lines = [f'A 2 % swing in flow stress gives {_pct(gauge["hardness_2_percent"])} in exit '
+                 'gauge (2 % is one supplier\'s example of hardness variation).']
+        lead = f'A 2 % flow-stress swing gives {_pct(gauge["hardness_2_percent"])} in exit gauge'
     elif part == 'gauge_speed':
         if gauge['speed_10_percent'] is not None:
             lines = ['10 % more speed makes the exit gauge '
@@ -2179,7 +2183,8 @@ def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
     for x in rows:
         del x['order']
     route, also = route_of(kind, ans), fault_also(kind, ans)
-    return {'kind': kind, 'kind_words': KIND_WORDS[kind], 'statement': STATEMENT,
+    return {'kind': kind, 'kind_words': KIND_WORDS[kind],
+            'statement': STATEMENT + KIND_STATEMENT.get(kind, ''),
             'rows': rows, 'best_id': best_id,
             'best_name': RULE_BY_ID[best_id].name if best_id else None,
             'answered_keys': answered,
@@ -2230,8 +2235,7 @@ SHORT_CHECKS = {
     'gloss_oil': 'Lay the pattern over the nozzles or the roll of the doubling-oil applicator.',
     'grain_stripes': 'Compare coils of two casts on the same rolls.',
     'oil_stain': 'Compare the stain at the edges and in the middle.',
-    'oil_left': 'Work out the anneal time against coil width and roughness, as one patent gives '
-                'it.',
+    'oil_left': 'Test the wetting at the edge and at the middle of the width.',
     'anneal_long': 'Anneal one coil cooler or shorter.',
     'wound_hard': 'Compare the lane that sticks with where the ironing roll bears hardest.',
     'sticky_oil': 'Look for a drip of heavy oil above that place.',

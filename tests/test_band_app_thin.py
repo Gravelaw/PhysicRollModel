@@ -370,7 +370,9 @@ class SprayBandsAndFlagsTest(unittest.TestCase):
         self.assertIn('One measured law for oily aluminium foil is published', t)
         self.assertNotIn('no measured value', t)
         t = bpl.FLAGS['FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED'][0]
-        self.assertIn('factor of three to seven', t)
+        # the metallurgy review of 2026-12-23: only one of the two sources is that far off
+        self.assertIn('a third to a seventh of it', t)
+        self.assertIn('gives 0.017 and 0.031', t)
         self.assertNotIn('stops five decades', t)
 
 

@@ -72,7 +72,7 @@ class BreakIndicators(BrowserCase):
                 cell.focus()
                 page.wait_for_selector('.tip', state='visible')
                 tip = page.inner_text('.tip')
-                self.assertIn('23.3 % of the strip\'s strength', tip)
+                self.assertIn('23.3 % of the strip\'s flow stress', tip)
                 self.assertIn('Compared with 180 MPa', tip)
                 page.keyboard.press('Escape')
                 page.locator('.rmat tr.bh').evaluate("e => e.scrollIntoView({block: 'center'})")

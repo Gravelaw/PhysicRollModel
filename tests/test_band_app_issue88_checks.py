@@ -26,7 +26,7 @@ VISIBLE = 5
 # the order of the checks of each worked example, by the first words of each
 BATTERY = ['Record whether the marks', 'Measure the entry', 'Vary the span', 'Step the exit',
            'Change the ironing-roll', 'Change the exit air', 'Log the oil', 'Scan the profile',
-           'Record whether the bands', 'Log the coil', 'Measure the dyne', 'Check the spray',
+           'Record whether the bands', 'Log the coil', 'Measure the wetting', 'Check the spray',
            'Compare the online', 'Log the coolant']
 ORDER = {
     'battery-foil-demo': BATTERY, 'realistic-header-demo': BATTERY, 'mill-data-demo': BATTERY,
