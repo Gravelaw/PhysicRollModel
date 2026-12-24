@@ -76,8 +76,9 @@ class ShortLines(unittest.TestCase):
                 self.assertTrue(s['name'] and s['status'])
                 self.assertTrue(s['line'].endswith(': ' + s['status']))
                 if s['limit']:
-                    self.assertIn(s['origin'], ('entered', 'typical', 'published', 'computed',
-                                                'tool threshold'))
+                    # the herringbone band is the tool's reading, not a published limit
+                    self.assertIn(s['origin'], ('our reading',) if r['id'] == 'herringbone' else
+                                  ('entered', 'typical', 'published', 'computed', 'tool threshold'))
                     self.assertIn(s['limit'], s['line'])
                 self.assertNotRegex(s['line'], '\u2014|_|\u2192')
 
@@ -170,7 +171,7 @@ class ThreeRows(unittest.TestCase):
                          ('NO_COMPARISON_OTHER_ALLOY', None, None))
         self.assertEqual((round(row['value'], 9), row['limit_band']), (0.46, [0.40, 0.45]))
         self.assertEqual(bpl._row_short(row)['line'],
-                         'Herringbone: 46 % beside band 40 to 45 % (published, Al-Mg from 2 % '
+                         'Herringbone: 46 % beside band 40 to 45 % (our reading, Al-Mg from 2 % '
                          'Mg only): no comparison')
         self.assertIn('AA1235 H18 is not one', sc.sentence(row))
         self.assertIn('the tool does not know whether house alloy is one',

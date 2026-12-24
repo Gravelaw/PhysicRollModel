@@ -2852,7 +2852,7 @@
       "The local transfer of a roll stripe to the strip is by roll / strip compliance, which the shape chain models, but without the load shunted outside the strip where the rolls touch; the transfer may be misestimated.",
       "Online (shapemeter) and offline flatness diverge at foil gauge: front tension masks the true shape [V S17, S8]; the in-mill and after-release states of the shape chain are the tool's proxy for that difference.",
       "Foil band defects with no physical model in the tool (tension lines, hot spots from roll wipers, creasing from ironing rolls) are screened by rules only.",
-      "Single-sheet final pass (stated in the case): both strip faces run against a work roll (no matte sheet-to-sheet face), so observation.faces discriminates [D]: a surface band printed by one work roll (wear band, pick-up, wiper debris) or a stain from one side can show on one face only, while a flatness or thickness band (such as a nozzle thermal stripe) shows on both."
+      "Single-sheet final pass (stated in the case): both strip faces run against a work roll (no matt sheet-to-sheet face), so observation.faces discriminates [D]: a surface band printed by one work roll (wear band, pick-up, wiper debris) or a stain from one side can show on one face only, while a flatness or thickness band (such as a nozzle thermal stripe) shows on both."
     ],
     "kiss_onset_basis": "Whether the work rolls touch outside the strip depends on the ground camber, the bending and the strip width, not on the gauge alone; the 50-200 um range above is a trade-source statement (P3 1.2). width_model.roll_stack computes it for the entered mill.",
     "limitations": [
@@ -4993,7 +4993,7 @@
           "basis": "model",
           "criterion": "film ratio at the operating point (0.3-3: friction sensitive to local differences)",
           "expected": "0.3-3",
-          "observed": "Lambda = 0.351 (tribology inlet film at the operating point); counted only with a band-specific supporting observation (rule change, SPEC9 review: this case-wide quantity is shared by every band of the pass, so on its own it made this hypothesis lead from the orientation alone)",
+          "observed": "oil film \u00f7 roughness = 0.351 (tribology inlet film at the operating point); counted only with a band-specific supporting observation (rule change, SPEC9 review: this case-wide quantity is shared by every band of the pass, so on its own it made this hypothesis lead from the orientation alone)",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -5037,7 +5037,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the incoming coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -5050,7 +5050,7 @@
         {
           "basis": "observation",
           "criterion": "positions repeat across coils",
-          "expected": "false (fixed to the mother coil, not the mill)",
+          "expected": "false (fixed to the incoming coil, not the mill)",
           "observed": "not observed",
           "verdict": "NOT_OBSERVED",
           "weight": null
@@ -5119,7 +5119,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
+      "mechanism": "A local high spot in the incoming profile stacks up lap by lap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -5724,7 +5724,7 @@
         "inspect the mandrel / sleeve and coil lead-end step",
         "adjust coiling tension"
       ],
-      "mechanism": "A step, wrap or mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
+      "mechanism": "A step, a lap or a mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
       "model_prediction": {
         "coil_pitches_m": {
           "entry coil": 5.235987755982989,
@@ -5784,7 +5784,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "substantial asperity contact (Lambda < 1)",
+          "expected": "substantial asperity contact (oil film \u00f7 roughness below 1)",
           "observed": "oil film \u00f7 roughness = 0.358 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
@@ -6383,7 +6383,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "hydrodynamic (Lambda > 3)",
+          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
           "observed": "oil film \u00f7 roughness = 0.358 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
@@ -12059,7 +12059,7 @@
             "flat_estimate": 0.0,
             "flow_stress_10pct": 0.0,
             "held": true,
-            "plain": "Herringbone (pass reduction against the published bands)"
+            "plain": "Herringbone (pass reduction against the tool's band)"
           },
           "mill_force": {
             "flat_estimate": 4.58e-07,
@@ -12219,7 +12219,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -12380,7 +12380,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -12497,7 +12497,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -12614,7 +12614,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -12752,7 +12752,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -12923,7 +12923,7 @@
               "Roll force against the mill's maximum",
               "Unwind reel tension against its range",
               "Rewind reel tension against its range",
-              "Herringbone (pass reduction against the published bands)",
+              "Herringbone (pass reduction against the tool's band)",
               "Along the coil: the coil timeline"
             ],
             "not_classified": [
@@ -13556,7 +13556,7 @@
           {
             "basis": "single-sheet rolling is consistent with the published mode",
             "item": "rolled_mode",
-            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
             "published_high": null,
             "published_low": null,
             "read_status": "vendor_or_trade_page",
@@ -14207,7 +14207,7 @@
           {
             "basis": "single-sheet rolling is consistent with the published mode",
             "item": "rolled_mode",
-            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
             "published_high": null,
             "published_low": null,
             "read_status": "vendor_or_trade_page",
@@ -14579,7 +14579,7 @@
           {
             "basis": "single-sheet rolling is consistent with the published mode",
             "item": "rolled_mode",
-            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
             "published_high": null,
             "published_low": null,
             "read_status": "vendor_or_trade_page",
@@ -16055,13 +16055,13 @@
     "basis": [
       "Rows from results the engine already computes (no new physics); the classes and their treatments from the reject register of the product.",
       "Margin: maximum limit - value, minimum value - limit, window the smaller of the two; the fraction is the margin over the limit (none for a zero limit). A value at a limit is within it (relative tie 1e-9 [D, SPEC24: analyst choice]; a published temperature maximum by the one rule of the catalogue). A temperature has no ratio scale: its margin is in kelvin only, with no fraction, and the temperature closest to its limit is named apart by that margin.",
-      "Where the limit comes from (limit_origin): entered (the mill data sheet, the flash point), published (a standard, a catalogue limit, a published screen band), computed (a result of the tool's own models: critical chatter speed, kiss onset, trough threshold, critical ridge height) or set by the tool (the skidding threshold). The smallest margin is named only among entered and published limits; rows against a computed or tool-set limit are listed apart as the closest to a limit the tool computes itself.",
+      "Where the limit comes from (limit_origin): entered (the mill data sheet, the flash point), published (a standard, a catalogue limit, a published screen band; the herringbone band, our reading of one laboratory series, is counted here), computed (a result of the tool's own models: critical chatter speed, kiss onset, trough threshold, critical ridge height) or set by the tool (the skidding threshold). The smallest margin is named only among entered and published limits; rows against a computed or tool-set limit are listed apart as the closest to a limit the tool computes itself.",
       "Chatter rows read the engine's own reliability: an onset frequency above the span-wave limit (the case pass's reliability statement, or the per-pass rows by the same rule) makes the row not assessable; a scan unstable already at its lowest speed is outside.",
       "Two estimates are shown together: within for each, outside for each, or depending on the estimate when the limit lies between them.",
       "Mill-limit rows copy the margins of the mill-limit check; where a class has several checks (power against the speed curve and the roll power, the reel tension minimum and maximum, roll and strip speed) the row shows the check with the smallest margin fraction.",
       "Chatter: the operating exit speed against the critical exit speed with and without the roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, a scan unstable already at 0.05 m/s as outside (each scan carries its status).",
-      "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
-      "Compared only where the limit applies: the herringbone band for an Al-Mg alloy with 2 % Mg or more (5xxx series); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
+      "Herringbone: the pass reduction against the 0.40 / 0.45 bands, our reading of one laboratory series, applied by the tool to Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
+      "Compared only where the limit applies: the herringbone band for an Al-Mg alloy with 2 % Mg or more (5xxx series; the tool's own scope); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
@@ -17912,7 +17912,7 @@
     },
     "output_energy": {
       "basis": [
-        "Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where \"Along the coil\" ran for the pass, the strip its timeline rolls (the wraps left on the spool taken off).",
+        "Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where \"Along the coil\" ran for the pass, the strip its timeline rolls (the laps left on the spool taken off).",
         "Rolling time = strip length out / the pass's speed; where \"Along the coil\" ran for the pass, its timeline with threading, the speed changes and the tail.",
         "Output = the mass rolled / the rolling time; with handling, / (the rolling time + the handling time you entered), once per pass.",
         "Mill drive per tonne = the motor power of the mill-limit check at the pass's speed / the mass rolled per second. With friction held it is the same at every speed.",
@@ -18452,10 +18452,10 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
-              "read_tag": "CIT",
+              "note": "Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or more",
+              "read_tag": "FT",
               "sources": [],
-              "standard": "the published onset band of 0.40 to 0.45 reduction"
+              "standard": "the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series"
             },
             "limit_unit": "fraction",
             "margin": null,
@@ -18465,11 +18465,11 @@
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
-            "plain_name": "Herringbone (pass reduction against the published bands)",
+            "plain_name": "Herringbone (pass reduction against the tool's band)",
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S1, 0.26 \u2192 0.135 mm: 48.1 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the tool's band) on S1, 0.26 \u2192 0.135 mm: 48.1 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4807692307692307,
@@ -19741,10 +19741,10 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
-              "read_tag": "CIT",
+              "note": "Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or more",
+              "read_tag": "FT",
               "sources": [],
-              "standard": "the published onset band of 0.40 to 0.45 reduction"
+              "standard": "the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series"
             },
             "limit_unit": "fraction",
             "margin": null,
@@ -19754,11 +19754,11 @@
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S2, 0.135 \u2192 0.085 mm",
-            "plain_name": "Herringbone (pass reduction against the published bands)",
+            "plain_name": "Herringbone (pass reduction against the tool's band)",
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S2, 0.135 \u2192 0.085 mm: 37 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the tool's band) on S2, 0.135 \u2192 0.085 mm: 37 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.37037037037037035,
@@ -21057,10 +21057,10 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
-              "read_tag": "CIT",
+              "note": "Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or more",
+              "read_tag": "FT",
               "sources": [],
-              "standard": "the published onset band of 0.40 to 0.45 reduction"
+              "standard": "the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series"
             },
             "limit_unit": "fraction",
             "margin": null,
@@ -21070,11 +21070,11 @@
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
-            "plain_name": "Herringbone (pass reduction against the published bands)",
+            "plain_name": "Herringbone (pass reduction against the tool's band)",
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the tool's band) on S3, 85 \u2192 50 \u00b5m: 41.2 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.411764705882353,
@@ -22591,7 +22591,7 @@
                     "margin_outside_amount_not_known": null,
                     "margin_range": null,
                     "reason": "",
-                    "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+                    "sentence": "Herringbone (pass reduction against the tool's band) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
                     "status": "NO_COMPARISON_OTHER_ALLOY",
                     "value": 0.4,
                     "value_range": null,
@@ -22615,7 +22615,7 @@
                     "margin_outside_amount_not_known": null,
                     "margin_range": null,
                     "reason": "",
-                    "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+                    "sentence": "Herringbone (pass reduction against the tool's band) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
                     "status": "NO_COMPARISON_OTHER_ALLOY",
                     "value": 0.4,
                     "value_range": null,
@@ -22638,10 +22638,10 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
-              "read_tag": "CIT",
+              "note": "Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or more",
+              "read_tag": "FT",
               "sources": [],
-              "standard": "the published onset band of 0.40 to 0.45 reduction"
+              "standard": "the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series"
             },
             "limit_unit": "fraction",
             "margin": null,
@@ -22651,11 +22651,11 @@
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "F1, 50 \u2192 30 \u00b5m",
-            "plain_name": "Herringbone (pass reduction against the published bands)",
+            "plain_name": "Herringbone (pass reduction against the tool's band)",
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the tool's band) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,
@@ -25367,7 +25367,7 @@
                     "margin_outside_amount_not_known": null,
                     "margin_range": null,
                     "reason": "",
-                    "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+                    "sentence": "Herringbone (pass reduction against the tool's band) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
                     "status": "NO_COMPARISON_OTHER_ALLOY",
                     "value": 0.4,
                     "value_range": null,
@@ -25391,7 +25391,7 @@
                     "margin_outside_amount_not_known": null,
                     "margin_range": null,
                     "reason": "",
-                    "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+                    "sentence": "Herringbone (pass reduction against the tool's band) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
                     "status": "NO_COMPARISON_OTHER_ALLOY",
                     "value": 0.4,
                     "value_range": null,
@@ -25414,10 +25414,10 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
-              "read_tag": "CIT",
+              "note": "Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or more",
+              "read_tag": "FT",
               "sources": [],
-              "standard": "the published onset band of 0.40 to 0.45 reduction"
+              "standard": "the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series"
             },
             "limit_unit": "fraction",
             "margin": null,
@@ -25427,11 +25427,11 @@
             "margin_range": null,
             "name": "Herringbone",
             "pass_name": "F2, 30 \u2192 18 \u00b5m",
-            "plain_name": "Herringbone (pass reduction against the published bands)",
+            "plain_name": "Herringbone (pass reduction against the tool's band)",
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the tool's band) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,

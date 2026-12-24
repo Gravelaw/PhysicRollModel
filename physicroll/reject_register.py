@@ -314,7 +314,7 @@ _PRODUCT_CLASSES = (
     _C('herringbone', 'Herringbone', 'marks',
        ('screens.herringbone.reduction_thresholds', f'{_SWEEP}.reduction_fraction'),
        'every_pass', 'every_pass', 'published_rule', ('L-FRIC-06',),
-       'Herringbone (pass reduction against the published bands)', 'EXIST_EVERY'),
+       "Herringbone (pass reduction against the tool's band)", 'EXIST_EVERY'),
     _C('splices', 'Splices', 'product', (), 'none', 'none', 'catalogue',
        ('L-SET-12', 'L-DATA-14'), 'Splices'),
     _C('slit_edge', 'Slit edge', 'product', (), 'none', 'none', 'catalogue',

@@ -149,7 +149,7 @@ def has_distinct_exit_speeds(speeds_m_s):
 MARGINAL_FORWARD_SLIP = 0.005
 HERRINGBONE_ELEVATED_REDUCTION = 0.40
 HERRINGBONE_HIGH_REDUCTION = 0.45
-# the alloys the herringbone band is published for, "hard Al-Mg": wrought alloys whose nominal
+# the alloys the tool applies the herringbone band to (its own reading): wrought alloys whose nominal
 # magnesium is at or above MG_SUSCEPTIBLE_WT_PCT. 5754 is the alloy of Szucs et al. 2020; 5182 by
 # alloy class [derived, product-requirements-strip.md]. The magnesium limits of all seventeen are
 # those of EN 573-3:2019, Table 5 (identical with the registration record, the "Teal Sheets"),
@@ -928,7 +928,7 @@ def _alloy_series(alloy):
 
 
 def hard_al_mg(alloy, magnesium_wt_pct=None):
-    """Whether the herringbone band is published for this alloy: 'yes', 'no' or 'not_known'.
+    """Whether the tool applies the herringbone band to this alloy: 'yes', 'no' or 'not_known'.
 
     A 5xxx designation (any prefix or brackets around it): the magnesium entered decides (at or
     above ``MG_SUSCEPTIBLE_WT_PCT``), else the list ``HARD_AL_MG_ALLOYS``; a 5xxx alloy that is
@@ -1161,7 +1161,7 @@ def forward_slip_screen(forward_slip_fraction):
     if f <= 0:
         status = 'SKIDDING_NEUTRAL_POINT_AT_OR_BEYOND_EXIT'
         reasons = ['Forward slip <= 0: neutral point at or beyond the exit; roll skid marks, '
-                   'matte surface and loss of tension control are possible (full-film '
+                   'matt surface and loss of tension control are possible (full-film '
                    'lubrication can give negative forward slip).']
     elif f < MARGINAL_FORWARD_SLIP:
         status = 'MARGINAL_FORWARD_SLIP'
@@ -1281,7 +1281,7 @@ def film_ratio_regime(film_thickness_m, roll_roughness_rq_m, strip_roughness_rq_
                'friction shrinks the chatter margin.']
     flags = []
     if regime == 'HYDRODYNAMIC':
-        reasons.append('A thick film risks skidding (negative forward slip) and a matte '
+        reasons.append('A thick film risks skidding (negative forward slip) and a matt '
                        'surface.')
         flags.append('THICK_FILM_SKIDDING_MATTE_RISK')
     return _checked({

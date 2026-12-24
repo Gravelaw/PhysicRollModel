@@ -347,7 +347,7 @@ class StatusTest(unittest.TestCase):
         passes = res['setup_check']['passes']
         row = next(r for r in passes[1]['rows'] if r['class_id'] == 'mill_force')
         row['status'] = 'OUTSIDE_FOR_EVERY_ESTIMATE'
-        # a marking tier outside is not a disagreement (the search marks it)
+        # a limit that only marks, outside, is not a disagreement (the search marks it)
         hb = next(r for r in passes[0]['rows'] if r['class_id'] == 'herringbone')
         hb['status'] = 'OUTSIDE_LIMIT'
         out = rs.finish(res, passes, self.pre())

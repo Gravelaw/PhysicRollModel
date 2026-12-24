@@ -80,7 +80,7 @@ ENERGY_SOURCES = (
      'compares itself with (unverified)'})
 BASIS = (
     'Strip length out = coil mass / (density x width x exit thickness), density 2700 kg/m3; where '
-    '"Along the coil" ran for the pass, the strip its timeline rolls (the wraps left on the spool '
+    '"Along the coil" ran for the pass, the strip its timeline rolls (the laps left on the spool '
     'taken off).',
     'Rolling time = strip length out / the pass\'s speed; where "Along the coil" ran for the pass, '
     'its timeline with threading, the speed changes and the tail.',
@@ -140,7 +140,7 @@ OG_BASIS = (
     'Between two computed speeds the change is a straight line; a ramp from u1 to u2 at the rate a '
     'holds (u2^2 - u1^2) / (2 a) of strip. Threading includes the time the tension comes on. The '
     'run is at the run thickness by definition, so it adds nothing.',
-    'Per cent = of the strip the timeline rolls (the wraps left on the spool taken off).')
+    'Per cent = of the strip the timeline rolls (the laps left on the spool taken off).')
 OG_LIMITATIONS = (
     'Each speed is taken as if steady: no gauge control over time, no operator, no delay. A mill '
     'with its control on should have less strip outside than the speed law alone gives.',

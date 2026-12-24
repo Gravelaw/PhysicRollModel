@@ -2025,7 +2025,7 @@ within, 1 close, 3 outside". For the pass: its closest margin in one sentence, t
 that has a margin (or a value to show beside a limit that does not apply), grouped "What the product must meet", "The pass and the mill" and "Marks and
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report, in one word), the short name, a bar and the value against the limit with where the limit
-comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
+comes from (entered, typical, published, computed, tool threshold; "our reading" for the herringbone band), in at most 18 words; a tag of at
 most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
 The full name and status, the margin and the condition are under "details". Two rows say what the
 model gives and carry a neutral mark, "not judged", counted apart from "outside": "Work rolls outside
@@ -2187,7 +2187,7 @@ groups with 147 questions).
   threading (m/min; the help names one foil-mill listing's 10 to 20 m/min and says it is not
   filled in), the strip run at thread speed before the tension comes on, the time while the
   tension builds, how fast the mill speeds up and slows down (a rate in m/s² or a time in s,
-  one of the two), the speed and the strip run at the tail, the wraps left on the spool, the
+  one of the two), the speed and the strip run at the tail, the laps left on the spool, the
   entry coil diameter and the two spool core diameters, and how warm the rolls are at the start
   (cold after a roll change, or already warm). "Don't know" stays empty; the line says what the
   timeline still needs (the cores fall back to the gauge-control reels and the entry coil to the
@@ -2341,8 +2341,10 @@ On the set-up path, "What are you rolling?" asks above the route **Where the pas
   split among the passes, what happens when a tension falls outside a reel's range, and whether
   the roll-gap model's range or the herringbone band may stop a pass. Each "Don't know" is the
   tool's own choice, stated in the question's help (at most 60 % per pass, equal reductions where
-  the limits allow, a tension moved onto the reel's limit, the model's range and the herringbone
-  band marking a pass without stopping it); none is a value of your mill.
+  the limits allow, a tension moved onto the reel's limit, the model's range and, for Al-Mg alloys with
+  2 % Mg or more, the herringbone band marking a pass without stopping it). The herringbone question
+  acts only for those alloys; for another alloy the proposal says that nothing is compared. None is a
+  value of your mill.
 
 The route question then reads **Your passes (optional: the tool compares them with its
 proposal)**. For a product whose last pass is rolled doubled (two sheets in one roll gap) the
@@ -2356,8 +2358,8 @@ product gauge per sheet or the route. Below 8 µm the product gauge follows the 
 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
-pass: thread speed, wraps on the rewind before tension, speed-up and slow-down rates, the entry
-coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the gap move
+pass: thread speed, laps on the rewind before tension, speed-up and slow-down rates, the entry
+coil diameter at the slow-down trigger, tail speed, laps left on the entry spool, the gap move
 at threading and at the run speed, and the bending at threading, at the end of speeding up, in
 the run and at the slow-down trigger, with one answer for where they come from (measured or read
 from the recipe sheet, or estimated). Its line says how many are filled in. Nothing is filled in

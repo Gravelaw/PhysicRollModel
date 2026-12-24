@@ -844,7 +844,7 @@ class FinalPassDoubledTests(unittest.TestCase):
         self.assertIs(fr['final_pass_doubled'], True)
         self.assertIn(self.FLAG, fr['flags'])
         self.assertIn(self.FLAG, r['flags'])
-        self.assertIn('matte sheet-to-sheet face', fr['implications'][-1])
+        self.assertIn('matt sheet-to-sheet face', fr['implications'][-1])
         self.assertNotIn(self.QUESTION, fr['below_bite_model_floor']['text'])
         self.assertIn(self.FLAG, render_band_report(r))
         # no numeric change against the unstated case

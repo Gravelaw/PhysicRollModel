@@ -748,11 +748,25 @@ REWORDED = {
             ('among the routes with the fewest passes.',),
     },
     'recipe_block_herringbone': {
-        'Yes usually needs more passes.':
-            ('usually needs more passes.',),
         '"Don\'t know" or No: the tool\'s choice, a pass above the published herringbone band (a '
         'screen for hard aluminium-magnesium alloys) is marked, not stopped.':
-            ('(a screen for Al-Mg alloys with 2 % Mg or more) is marked, not stopped.',),
+            ('"Don\'t know" or No: the tool\'s choice, such a pass is marked, not stopped.',
+             'Yes stops a pass above the band (40 % reduction, the tool\'s reading of one '
+             'laboratory series).',
+             'It acts only for Al-Mg alloys with 2 % Mg or more'),
+    },
+    'ac_thread_length': {
+        'The gap from the roll gap to the rewind reel plus the first wraps.':
+            ('The gap from the roll gap to the rewind reel plus the first laps on the rewind '
+             'spool.',),
+    },
+    'ac_heel_wraps': {
+        'The wraps of the entry coil left on its spool, not rolled.':
+            ('The laps of the entry coil left on its spool, not rolled.',),
+    },
+    'rv_heel_wraps': {
+        'The wraps of the entry coil left on its spool, not rolled.':
+            ('The laps of the entry coil left on its spool, not rolled.',),
     },
     'rv_bending_threading': {
         'Per chock; positive opens the roll gap at the barrel ends, negative closes it.':

@@ -52,8 +52,8 @@ SAME_ON_THE_PAGE = {
     'a published screen for hard Al-Mg alloys': rs.TIER['herringbone_band']['origin'],
     'a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not '
     'block':
-        'a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks '
-        'it, it does not block',
+        'the tool applies it only to aluminium-magnesium alloys with 2 % Mg or more; the recipe '
+        'marks it, it does not stop a pass',
     'the band is for hard Al-Mg alloys': f'the band is for {AL_MG}',
     'the standard minimum tensile strength of the >15–20 µm band':
         sc._min_strength_words('>15–20 µm'),
@@ -220,9 +220,9 @@ class TheStoredResults(unittest.TestCase):
             'Wetting tension asked for by one group standard for 10 to 16 µm foil',
             'does not predict the wetting tension', 'oil film ÷ roughness = ',
             'minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 µm',
-            f'the bands are for {AL_MG}', 'the particle-to-metal interface opens above 38 %')
+            f'the tool applies the band only to {AL_MG}', 'the particle-to-metal interface opens above 38 %')
         has('recipe', 'is within the limits that stop a pass;', 'and the first laps needs',
-            'alloys with 2 % Mg or more: the recipe marks it')
+            'only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one')
         has('thin-gauge-chatter', 'after more than 2 % reduction')
 
     def test_no_old_text_in_the_reports(self):
@@ -253,8 +253,14 @@ class AResultStoredBefore(unittest.TestCase):
                  'The tool does not predict the wetting value.'),
                 ('minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 µm',
                  'the standard minimum tensile strength of the >15–20 µm band'),
-                (f'bands are for {AL_MG}', 'bands are for hard Al-Mg alloys'),
-                (f'is for {AL_MG}, and', 'is for hard Al-Mg alloys, and'),
+                (sc.HERRINGBONE_NOTE,
+                 'Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys'),
+                (f'the onset band, 40 to 45 % reduction ({sc.HERRINGBONE_BASIS}), is applied only to '
+                 f'{AL_MG}, and',
+                 'the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and'),
+                (f'the onset band of 0.40 to 0.45 reduction, {sc.HERRINGBONE_BASIS}',
+                 'the published onset band of 0.40 to 0.45 reduction'),
+                ("against the tool's band)", 'against the published bands)'),
                 ('the particle-to-metal interface opens', 'the interface opens'),
                 ('while Al-Fe particles', 'while iron-bearing particles'),
                 ('raise friction (change of rolling oil)', 'raise friction (lubricant change)'),

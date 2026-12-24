@@ -2872,7 +2872,7 @@ COIL_RUN_QUESTIONS = (
         lo_si=1e-9, hi_si=5.0),
     _ac('ac_thread_length', 'thread_length_m', 'number',
         'Strip run at thread speed before the tension comes on',
-        'The gap from the roll gap to the rewind reel plus the first wraps.',
+        'The gap from the roll gap to the rewind reel plus the first laps on the rewind spool.',
         unit='m', lo_si=1e-9, hi_si=1000.0),
     _ac('ac_tension_on_time', 'tension_on_time_s', 'number',
         'Time at thread speed while the tension builds',
@@ -2896,8 +2896,8 @@ COIL_RUN_QUESTIONS = (
     _ac('ac_tail_length', 'tail_length_m', 'number', 'Strip run at tail speed',
         'The exit strip rolled at the tail speed.', unit='m', lo_si=0.0,
         hi_si=5000.0),
-    _ac('ac_heel_wraps', 'heel_wraps', 'number', 'Wraps left on the spool at the tail',
-        'The wraps of the entry coil left on its spool, not rolled.',
+    _ac('ac_heel_wraps', 'heel_wraps', 'number', 'Laps left on the spool at the tail',
+        'The laps of the entry coil left on its spool, not rolled.',
         unit='count', lo_si=0, hi_si=1000),
     _ac('ac_entry_coil', 'entry_coil_radius_m', 'number', 'Entry coil diameter',
         'The full entry coil of the first pass followed.',
@@ -3172,10 +3172,11 @@ RECIPE_CHOOSE_QUESTIONS = (
     _rq('recipe_block_herringbone', 'rolling', RECIPE_CHOOSE_GROUP,
         'setup_check.recipe.blocking', 'yesno',
         'Let the herringbone band stop a pass',
-        'Yes stops a pass above the published band and usually needs more passes.',
-        help_more='"Don\'t know" or No: the tool\'s choice, a pass above the published '
-                  'herringbone band (a screen for Al-Mg alloys with 2 % Mg or more) is marked, '
-                  'not stopped.', show_if=_PROPOSE),
+        'It acts only for Al-Mg alloys with 2 % Mg or more; Yes usually needs more passes.',
+        help_more='Yes stops a pass above the band (40 % reduction, the tool\'s reading of one '
+                  'laboratory series). "Don\'t know" or No: the tool\'s choice, such a pass is '
+                  'marked, not stopped. For another alloy the reduction stands beside the band '
+                  'and is not compared.', show_if=_PROPOSE),
 )
 # "Your recipe values": the cells a plant has on its recipe sheet (SPEC27 package 5's plant
 # cells, the pass being the last pass followed along the coil): (id, state, quantity id, unit,
@@ -3188,7 +3189,7 @@ RECIPE_PLANT_CELLS = (
     ('rv_thread_speed', 'threading', 'thread_speed', 'm_min', 'Thread speed',
      'The exit strip speed while the head is threaded.'),
     ('rv_wraps_before_tension', 'tension_on', 'wraps_before_tension', 'count',
-     'Wraps on the rewind before tension',
+     'Laps on the rewind before tension',
      'The tool has no model of it: your value is shown, not compared.'),
     ('rv_ramp_up_rate', 'ramp_up', 'ramp_rate.rate_m_s2', 'm_s2', 'Speed-up rate',
      'The acceleration of the exit strip from thread speed to the run speed.'),
@@ -3199,8 +3200,8 @@ RECIPE_PLANT_CELLS = (
      'The diameter of the entry coil when the mill starts to slow down.'),
     ('rv_tail_speed', 'tail', 'tail_speed_length.speed_m_s', 'm_min', 'Tail speed',
      'The exit strip speed while the end of the coil runs out.'),
-    ('rv_heel_wraps', 'heel', 'heel_wraps', 'count', 'Wraps left on the entry spool',
-     'The wraps of the entry coil left on its spool, not rolled.'),
+    ('rv_heel_wraps', 'heel', 'heel_wraps', 'count', 'Laps left on the entry spool',
+     'The laps of the entry coil left on its spool, not rolled.'),
     ('rv_screw_threading', 'threading', 'screw_move', 'um', 'Gap move at threading',
      'The gap position at threading against its run position (negative: closed further).'),
     ('rv_screw_run', 'reach_run', 'screw_move', 'um', 'Gap move at the run speed',
@@ -9684,7 +9685,7 @@ GLOSSARY = {
     'threading': 'Leading the strip head through the roll gap to the rewind reel, at a low speed.',
     'ramp': 'The change of the rolling speed from thread speed to the run speed, or back.',
     'tail-out': 'The end of the coil leaving the unwind reel at the tail speed.',
-    'heel': 'The wraps left on the entry spool at the end, not rolled.',
+    'heel': 'The laps left on the entry spool at the end, not rolled.',
     'inertia compensation': 'The extra reel torque a drive adds to speed the coil up or slow it '
                             'down, so that the strip tension stays at its set value.',
     'bearing oil film': 'The oil film in the backup-roll bearings; it thickens with speed and '
@@ -9842,10 +9843,36 @@ _ENGINE_NAMES = tuple((re.compile(a), b) for a, b in (
     (r"\bshare of the strip's strength\b", "share of the strip's flow stress"),
     (r"\bshare of the strength\b", "share of the flow stress"),
     (r"(% of the strip's) strength\b", r'\1 flow stress'),
+    # the herringbone band is the tool's reading, not a published limit
+    (r'\ba published screen for (?:hard )?aluminium-magnesium alloys(?: with 2 % Mg or more)?: the '
+     r'recipe marks it, it does not block\b',
+     'the tool applies it only to aluminium-magnesium alloys with 2 % Mg or more; the recipe marks '
+     'it, it does not stop a pass'),
+    (r'\ba published screen for (?:hard )?(Al-Mg|aluminium-magnesium) alloys(?: with 2 % Mg or more)?',
+     rf'{scheck.HERRINGBONE_BASIS}, applied by the tool to \1 alloys with 2 % Mg or more'),
+    (r'\bthe published onset band((?:, [\d.]+ to [\d.]+ % reduction)?),? is for (?:hard )?'
+     r'(Al-Mg|aluminium-magnesium) alloys(?: with 2 % Mg or more)?',
+     rf'the onset band\1 ({scheck.HERRINGBONE_BASIS}), is applied only to \2 alloys with 2 % '
+     r'Mg or more'),
+    (r'\b(?:published: )?the published onset band of 0\.40 to 0\.45 reduction',
+     f'the onset band of 0.40 to 0.45 reduction, {scheck.HERRINGBONE_BASIS}'),
+    (r'\b(?:the )?published herringbone band of 40 % \(published\)',
+     f'the herringbone band of 40 % ({scheck.HERRINGBONE_BASIS})'),
+    (r'\bSzucs et al\. 2020 and Alcoa citing Schey; the bands are for (?:hard )?Al-Mg alloys'
+     r'(?: with 2 % Mg or more)?', scheck.HERRINGBONE_NOTE),
+    (r'\bpass reduction against the published bands\b', "pass reduction against the tool's band"),
+    (r'\bClosest to an entered or published limit(?=: Herringbone\b)',
+     'Closest to an entered or published limit or to the herringbone band'),
     (r'\bhard (Al-Mg|aluminium-magnesium) alloys\b', r'\1 alloys with 2 % Mg or more'),
     (r'\b([Mm])atte\b', r'\1att'),
-    (r'\b(outer|inner|loose|first) wraps\b', r'\1 laps'),
-    (r'\b(?:dyne level|wetting value)\b', 'wetting tension'), (r'(?<=\d )dyn\b', 'mN/m'),
+    # the laps of a coil, by the word before; not the verb ("the foil wraps the roll")
+    (r'((?<=\d )|(?<=\bN )|\b(?:outer|inner|loose|first|heel|[Tt]he|of) |^)wraps\b(?! (?:the|a|to|around)\b)',
+     r'\1laps'),
+    (r'\bWraps(?= (?:left on|on the rewind)\b)', 'Laps'),
+    (r'\bA step, wrap or mandrel feature\b', 'A step, a lap or a mandrel feature'),
+    (r'\bstacks up wrap by wrap\b', 'stacks up lap by lap'), (r'\bH / phi a wrap\b', 'H / phi a lap'),
+    (r'\bno model of first-wrap holding\b', 'no model of how the first laps hold'),
+    (r'\b(?:dyne level|wetting value)\b', 'wetting tension'), (r'(?<=\d )dyn\b(?!/cm =)(?:/cm\b)?', 'mN/m'),
     (r'\btemper / light pre-stretch \(about 1-2 %\) before bending',
      'light skin pass or stretch (about 1 to 2 %) before bending'),
     (r'\braise lubricant viscosity / concentration', 'raise oil viscosity or additive level'),
@@ -9855,7 +9882,28 @@ _ENGINE_NAMES = tuple((re.compile(a), b) for a, b in (
     (r'\bthe interface opens above\b', 'the particle-to-metal interface opens above'),
     (r'\biron-bearing particles\b', 'Al-Fe particles'),
     (r'\bafter a (?:above|>) 2 % reduction', 'after more than 2 % reduction'),
+    (r'\bLambda < (?=\d)', 'oil film ÷ roughness below '),
+    (r'\bLambda > (?=\d)', 'oil film ÷ roughness above '),
     (r'\bLambda (= )?(?=\d|below|above|[<>])', r'oil film ÷ roughness \1'),
+    # a ridge of the incoming coil; "follows the mother coil" of a cast streak keeps its name
+    (r'\bfixed to the mother coil, not the mill\b', 'fixed to the incoming coil, not the mill'),
+    (r'(?<=outer laps and follows the )mother(?= coil)', 'incoming'),
+    # the limits of the pass search
+    (r'\ba marking tier: it marks, it does not block\b',
+     'a limit that only marks: it does not stop a pass'),
+    (r'\bOutside a marking tier \(it marks, it does not block\)',
+     'Outside a limit that only marks (it does not stop a pass)'),
+    (r'\bClosest to a blocking limit(?=:)', 'Closest to a limit that stops a pass'),
+    (r'\boutside a blocking limit\b', 'outside one of them'),
+    (r'\bblocking tiers\b', 'limits that stop a pass'),
+    (r'(?<=eduction against the herringbone band) \(marks, does not block\)', ''),
+    (r'(?<=oll-gap model inside its range) \(marks, does not block\)', ' (only marks)'),
+    (r'(?<=range marks a pass and does not )block(?= it\b)', 'stop'),
+    (r'\b(\d+) marks? outside a marking tier on the proposed passes \(each pass says which\); a '
+     r'marking tier does not block\.',
+     lambda m: f'On the proposed passes, {m.group(1)} value{"s lie" if m.group(1) != "1" else " lies"}'
+               ' outside a limit that only marks and does not stop a pass (each pass says which).'),
+    (r'\bblocking(?=: (?:\d|none found))', 'stopping a pass'),
     (r'\bthe standard minimum tensile strength of the (?:(?:above |> ?)([\d.]+)\D([\d.]+) \Sm|([^;.()]*?)) band\b',
      lambda m: 'minimum tensile strength, GB/T 33143 Table 9, '
                + (f'above {m.group(1)} up to {m.group(2)} µm' if m.group(1) else m.group(3)))))
@@ -14890,8 +14938,9 @@ def recipe_input_model(case):
     choose = {'filled': bool(mine),
               'summary': (f'{len(mine)} of your own: ' + '; '.join(mine) if mine else
                           'the tool\'s own choices: at most 60 % per pass, equal reductions, a '
-                          'tension moved onto a reel\'s limit; the model\'s range and the '
-                          'herringbone band mark a pass, they do not stop it')}
+                          'tension moved onto a reel\'s limit; the model\'s range and, for '
+                          'Al-Mg alloys with 2 % Mg or more, the herringbone band mark a pass, '
+                          'they do not stop it')}
     n = sum(1 for q, *_ in RECIPE_PLANT_CELLS if values.get(q) is not None)
     total = len(RECIPE_PLANT_CELLS)
     cells = ((rc or {}).get('plant') or {}).get('cells') or [] if rc else []
@@ -16623,8 +16672,7 @@ def _row_short(row, origins=None):
     conv = _in_entered_unit(row)
     if conv:
         value, limit = conv
-    origin = ROW_ORIGINS.get(row.get('limit_origin') or '', '') if breport._sc_has_limit(row) \
-        else ''
+    origin = breport.sc_origin_words(row, ROW_ORIGINS) if breport._sc_has_limit(row) else ''
     if origin == 'entered' and any((origins or {}).get('mill_limits.' + k) == 'preset'
                                    for k in ROW_LIMIT_KEYS.get(cid, ())):
         origin = 'typical'
@@ -16638,7 +16686,7 @@ def _row_short(row, origins=None):
     if st == scheck.RANGE_STATUS:
         value = ''
     if st == 'NO_COMPARISON_OTHER_ALLOY':
-        limit, origin = limit[len('published '):], 'published'
+        origin = breport.sc_origin_words(row, ROW_ORIGINS)
     note = ROW_NOTES.get(st, '')
     if cid == 'herringbone' and not note:
         note = 'Al-Mg from 2 % Mg'
@@ -16694,7 +16742,7 @@ def _row_view(row, sc_, label, names, weakest=None, value_from=None, gauge_m=Non
     if kind == SETUP_STATE_KIND:
         margin = re.sub(r'^outside by ', 'above it by ', margin)
     value, limit = _value_words(row), _limit_words(row)
-    og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
+    og = breport.sc_origin_words(row) if origin else ''
     tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
                                                  + ')' if og else '')
            + (f'; {margin}' if margin else '') + f'; {words_}' + (f', {cond}' if cond else '')
@@ -19509,10 +19557,6 @@ _RC_KEY_WORDS = (
     # the search's own words for its limits, and "verdict", in plain words (issue 88, family 5)
     (r'not a verdict', 'not a judgement'),
     (r'Closest to a blocking limit:', 'Closest to a limit that stops a pass:'),
-    (r'(\d+) marks? outside a marking tier on the proposed passes \(each pass says which\); a '
-     r'marking tier does not block\.',
-     lambda m: f'On the proposed passes, {m.group(1)} value{"s lie" if m.group(1) != "1" else " lies"}'
-               ' outside a limit that only marks and does not stop a pass (each pass says which).'),
     (r'\bblocking(?=[:.])', 'stopping a pass'),
     (r'the search has no tier for this value', 'the search has no limit for this value'),
     (r'\(nominal roll-gap solves with the search\'s tiers\)',
@@ -20166,7 +20210,8 @@ def recipe_states_view(result):
         blocks.append(dict(col, items=items))
     lists = []
     for col in cols:
-        items = [dict(_rc_cell(c, rrec.cell_family(c)), name=breport._rc_cap(c['plain_name']))
+        items = [dict(_rc_cell(c, rrec.cell_family(c)),
+                      name=clean(breport._rc_cap(c['plain_name'])))
                  for c in cells if c['state'] == col['id']]
         if items:
             lists.append({'id': col['id'], 'words': col['words'], 'items': items})

@@ -124,7 +124,8 @@ BASIS = (
     'one rule of the catalogue). A temperature has no ratio scale: its margin is in kelvin only, '
     'with no fraction, and the temperature closest to its limit is named apart by that margin.',
     'Where the limit comes from (limit_origin): entered (the mill data sheet, the flash point), '
-    'published (a standard, a catalogue limit, a published screen band), computed (a result of '
+    'published (a standard, a catalogue limit, a published screen band; the herringbone band, our '
+    'reading of one laboratory series, is counted here), computed (a result of '
     'the tool\'s own models: critical chatter speed, kiss onset, trough threshold, critical '
     'ridge height) or set by the tool (the skidding threshold). The smallest margin is named '
     'only among entered and published limits; rows against a computed or tool-set limit are '
@@ -140,11 +141,11 @@ BASIS = (
     'Chatter: the operating exit speed against the critical exit speed with and without the '
     'roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, '
     'a scan unstable already at 0.05 m/s as outside (each scan carries its status).',
-    'Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for '
-    'Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst '
+    'Herringbone: the pass reduction against the 0.40 / 0.45 bands, our reading of one laboratory '
+    'series, applied by the tool to Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst '
     'threshold of the screen.',
     'Compared only where the limit applies: the herringbone band for an Al-Mg alloy with '
-    '2 % Mg or more (5xxx series); the minimum tensile strength with a tensile strength '
+    '2 % Mg or more (5xxx series; the tool\'s own scope); the minimum tensile strength with a tensile strength '
     'entered (else the flow stress of the pass is shown beside it, not compared); skidding where '
     'the foil roll-gap model does not mark its forward slip as too large (above 0.15).',
     'The pass under study carries the roll stack, shape, trough and coil values; the other '
@@ -423,6 +424,8 @@ def q(value, unit):
         return f'{_g(v)} m/s'
     if unit == '1/m^2':
         return f'{_g(v)} per m²'
+    if unit == 'wraps':                  # the unit code of an input; the turns of a coil are laps
+        return f'{_g(v)} laps'
     return f'{_g(v)} {unit}'
 
 
@@ -773,29 +776,46 @@ def _reduction(p):
     return (h0 - h1) / h0
 
 
+# the band is the tool's reading, not a published limit. Its rows keep the stored origin code
+# 'published' (they count in the smallest margin and in the windows of a recipe value as before);
+# every place that shows the origin says HERRINGBONE_BASIS instead
+HERRINGBONE_BASIS = 'our reading of one laboratory series'
+HERRINGBONE_NOTE = (
+    'Szucs et al. 2020, 5754-O at sheet gauge; a patent (US 5,508,119, Alcoa) gives about 45 % as '
+    'usual for alloys other than 1100; the tool applies the band only to Al-Mg alloys with 2 % Mg or '
+    'more')
+HERRINGBONE_NAME = "Herringbone (pass reduction against the tool's band)"
+
+
+def herringbone_scope(material):
+    """(applies, why not) of the herringbone band for the case's alloy
+    (``band_signatures.hard_al_mg``: 'yes', 'no' or 'not_known'), one rule for the row of the
+    set-up table and for the pass search."""
+    applies = bsig.hard_al_mg(material.get('alloy'), material.get('magnesium_wt_pct'))
+    name = str(material.get('alloy') or '').strip()
+    return applies, {
+        'yes': '', 'no': f'{name} is not one',
+        'not_known': f'the tool does not know whether {name or "the alloy"} is one (enter its '
+                     'magnesium content)'}[applies]
+
+
 def _fill_herringbone(ctx, row, p):
     r = _reduction(p)
     lim = bsig.HERRINGBONE_ELEVATED_REDUCTION
-    mat = ctx.case['material']
-    applies = bsig.hard_al_mg(mat.get('alloy'), mat.get('magnesium_wt_pct'))
+    applies, why = herringbone_scope(ctx.case['material'])
     risk = None
     if applies == 'yes':
         row.update(judge([{'name': 'reduction', 'value': r, 'limit': lim}], 'maximum'))
         risk = ('HIGH' if r >= bsig.HERRINGBONE_HIGH_REDUCTION else 'ELEVATED' if r >= lim
                 else 'LOW')
     else:
-        name = str(mat.get('alloy') or '').strip()
-        row.update(status='NO_COMPARISON_OTHER_ALLOY', _why=(
-            f'{name} is not one' if applies == 'no' else
-            f'the tool does not know whether {name or "the alloy"} is one (enter its magnesium '
-            'content)'))
+        row.update(status='NO_COMPARISON_OTHER_ALLOY', _why=why)
     row.update(value=r, value_unit='fraction', limit=lim, limit_kind='maximum',
                limit_unit='fraction', risk_level=risk,
                limit_band=[lim, bsig.HERRINGBONE_HIGH_REDUCTION],
-               limit_source=_source('the published onset band of 0.40 to 0.45 reduction', (),
-                                    'CIT', 'Szucs et al. 2020 and Alcoa citing Schey; the '
-                                           'bands are for Al-Mg alloys with 2 % Mg '
-                                           'or more'))
+               plain_name=HERRINGBONE_NAME, limit_source=_source(
+                   f'the onset band of 0.40 to 0.45 reduction, {HERRINGBONE_BASIS}', (), 'FT',
+                   HERRINGBONE_NOTE))
     return row
 
 
@@ -3579,6 +3599,8 @@ def _origin_words(row):
     if o == 'entered':
         return ('from the data sheet you entered' if cid in _MILL_QUANTITIES or
                 cid == 'bending_range' else 'entered by you')
+    if cid == 'herringbone':
+        return std                              # the tool's reading, said in the text itself
     if o == 'published':
         return f'published: {std}'
     if o == 'computed':
@@ -3749,9 +3771,9 @@ def sentence(row):
              'computes, so the two are not compared.')
     elif st == 'NO_COMPARISON_OTHER_ALLOY':
         band = row.get('limit_band')
-        span = f', {_g(100 * band[0])} to {q(band[1], "fraction")} reduction,' if band else ''
-        s = (f'{name}{on}: {val}; no comparison: the published onset band{span} is for '
-             f'Al-Mg alloys with 2 % Mg or more, and {why}.')
+        span = f', {_g(100 * band[0])} to {q(band[1], "fraction")} reduction' if band else ''
+        s = (f'{name}{on}: {val}; no comparison: the onset band{span} ({HERRINGBONE_BASIS}), is '
+             f'applied only to Al-Mg alloys with 2 % Mg or more, and {why}.')
     elif st == 'NO_COMPARISON_NEEDS_TENSILE_STRENGTH':
         s = (f'{name}{on}: no comparison: enter the tensile strength. For information, the '
              f'flow stress of the pass is {val}; the minimum is {q(row["limit"], "Pa")}, '
@@ -3975,7 +3997,9 @@ def _weakest(rows):
     r = best[0]
     return {'status': 'NAMED', 'label': r['label'] or None, 'class_id': r['class_id'],
             'margin_fraction': r['margin_fraction'],
-            'sentence': ('Closest to an entered or published limit: ' + _short(r)
+            'sentence': ('Closest to an entered or published limit'
+                         + (' or to the herringbone band' if r['class_id'] == 'herringbone' else '')
+                         + ': ' + _short(r)
                          + ' It is named to read first, not a verdict on the pass.')}
 
 

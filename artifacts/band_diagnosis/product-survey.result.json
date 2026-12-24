@@ -2502,7 +2502,7 @@
           ]
         },
         {
-          "basis": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+          "basis": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
           "item": "rolling mode",
           "read_status": "vendor_or_trade_page",
           "sources": [

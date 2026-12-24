@@ -1934,7 +1934,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "substantial asperity contact (Lambda < 1)",
+          "expected": "substantial asperity contact (oil film \u00f7 roughness below 1)",
           "observed": "oil film \u00f7 roughness = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
@@ -2003,7 +2003,7 @@
         "inspect the mandrel / sleeve and coil lead-end step",
         "adjust coiling tension"
       ],
-      "mechanism": "A step, wrap or mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
+      "mechanism": "A step, a lap or a mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
       "model_prediction": {
         "coil_pitches_m": {
           "entry coil": 5.385587406153931,
@@ -2041,7 +2041,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "hydrodynamic (Lambda > 3)",
+          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
           "observed": "oil film \u00f7 roughness = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
@@ -2500,7 +2500,7 @@
           "basis": "model",
           "criterion": "film ratio at the operating point (0.3-3: friction sensitive to local differences)",
           "expected": "0.3-3",
-          "observed": "Lambda = 0.142 (lubrication-screen inlet film (Wilson & Walowit form))",
+          "observed": "oil film \u00f7 roughness = 0.142 (lubrication-screen inlet film (Wilson & Walowit form))",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -2996,7 +2996,7 @@
       "title": "Grinding feed marks"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the incoming coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -3009,7 +3009,7 @@
         {
           "basis": "observation",
           "criterion": "positions repeat across coils",
-          "expected": "false (fixed to the mother coil, not the mill)",
+          "expected": "false (fixed to the incoming coil, not the mill)",
           "observed": "not observed",
           "verdict": "NOT_OBSERVED",
           "weight": null
@@ -3078,7 +3078,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
+      "mechanism": "A local high spot in the incoming profile stacks up lap by lap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },

@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendments A7 and A8)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7, A8 and A9)."""
 import importlib.util
 import json
 import unittest
@@ -63,23 +63,33 @@ class RecordedExceptions(unittest.TestCase):
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
 
     def test_the_sixth_names_the_eleven_worked_examples(self):
-        fifth, sixth = va.recorded_blocks()
+        fifth, sixth, seventh = va.recorded_blocks()
         self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
             'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
             'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
             'machine-today')})
-        twice = 0
+        # a value the seventh changed as a whole (a list whose elements moved, a window gone)
+        moved = {n: [p.removesuffix(' (list)') for p in x] for n, x in seventh.items()}
+        twice = under = 0
         for name, paths in sixth.items():
             committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
-                value = at(committed, path)
-                self.assertIsInstance(value, str, path)              # words only
-                self.assertEqual(va.digest(value), after, path)
+                again = seventh.get(name, {}).get(path)
+                if again:                                            # changed once more
+                    self.assertEqual(again[0], after, path)
+                elif any(path.startswith((p + '[', p + '.')) for p in moved.get(name, ())):
+                    under += 1
+                    self.assertIn('.setup_check.recipe.', path)
+                else:
+                    value = at(committed, path)
+                    self.assertIsInstance(value, str, path)          # words only
+                    self.assertEqual(va.digest(value), after, path)
                 if path in fifth.get(name, {}):                      # changed a second time
                     twice += 1
                     self.assertEqual(fifth[name][path][1], before, path)
         self.assertGreater(twice, 0)
+        self.assertEqual(under, 39)
 
 
 if __name__ == '__main__':

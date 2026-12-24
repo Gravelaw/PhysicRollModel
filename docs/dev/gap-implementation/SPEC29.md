@@ -1828,3 +1828,60 @@ metallurgist).
   "Measure the dyne level ..." are looked up as strings by the summary layer. The two results
   under `tests/fixtures/thin/` were made before A7: remaking them changes statuses and numbers, so
   they keep the old texts.
+
+### A9 — The herringbone band in the recipe search only where it applies, the last old engine words, and the seventh recorded exception (2026-12-24)
+
+Owner's decision of 2026-12-24. It amends the last point of A7 ("Not changed. The recipe search still
+marks a pass above 40 % reduction ..., whatever the alloy"), which described the tool until this
+date.
+
+- **The band in the search.** `recipe_search.py` marks a pass on the herringbone band (0.40), and stops
+  it there when `blocking` names the band, only where `band_signatures.hard_al_mg` says "yes" (an
+  Al-Mg alloy with 2 % Mg or more). For "no" and "not known" the check of each pass is
+  `NO_COMPARISON_OTHER_ALLOY`, with the reduction, the band and the reason in the words of the set-up
+  row, no margin and no mark, also when the band was asked to stop a pass; the band is then in no set of
+  limits the search counts. One rule, `setup_check.herringbone_scope`, serves the row and the search. The
+  recipe record and the comparison with the plant's values follow: no window from the band there.
+- **Not changed.** The band stays 0.40 and the most reduction in one pass 0.60.
+- **The basis, said once per search.** Where the tool applies the band: our reading of one laboratory
+  series on 5754-O at sheet gauge; one patent (US 5,508,119) gives about 45 % per pass as the usual
+  limit for alloys other than 1100 and herringbone at 55 % or more with ground rolls. For another
+  alloy, or one not known: the reduction is shown beside the band and not compared, and the patent's
+  statement, which the tool does not apply. For a product of 0.2 mm or less also: no comparison is not
+  a finding of no risk; on foil, herringbone is published as a breakdown of the oil film, with the
+  rolling oil and the heat load of the pass, a lower reduction being one of the published remedies.
+- **Not settled.** The patent writes "alloys other than 1100"; "Al-Mg alloys with 2 % Mg or more" is
+  the tool's own derivation (register L-RECIPE-04).
+- **The band is no longer called published.** The set-up row, the search, the recipe record and the
+  help say "our reading of one laboratory series, applied by the tool to Al-Mg alloys with 2 % Mg or
+  more". The stored origin code of the row's limit stays `published`, so it counts in the smallest
+  margin and in the windows of a recipe value as before; the row's words, the page and the report say
+  "our reading" for it.
+- **The last old words of the engine, renamed at their source.** "Oil film ÷ roughness" for "Lambda" in
+  prose, "matt" for "matte", "a limit that stops a pass" and "a limit that only marks" for the
+  blocking and the marking tiers, laps for the wraps of a coil, "wetting tension" for the dyne level
+  and the wettability in mN/m, and "incoming coil" for "mother coil" where the ridge of the incoming coil is
+  meant.
+- **The seventh recorded exception to "additive only".** 537 places in three groups. 228 in the recipe example from the
+  herringbone band (its marks, checks, cells, entries, counts and sentences, and the count with every
+  tier stopping a pass, which went from 6 passes to 4). 163 in the eleven worked examples and
+  the product survey where only the renamed words changed (along-coil 19, battery-foil 10,
+  bearing-order 7, lengthwise-bands 7, machine-today 19, mill-data 10, product-survey 1,
+  realistic-header 10, recipe 49, setup-check 12, setup-check-forces 12, thin-gauge-chatter 7). 146 in
+  the five examples with a set-up check where only the words on the herringbone band changed, no
+  longer called published (along-coil 28, machine-today 28, recipe 23, setup-check 28,
+  setup-check-forces 39, seven of them the name of the row in the table of what the logged force
+  holds). No proposed gauge, force, temperature, score, order or id changes.
+  `recorded_exceptions.json` names each place under `seventh`, and the third group again under
+  `seventh_groups`.
+- **Results stored before** read the same on the page as new ones (`tests/test_seventh_exception.py`),
+  but for one part of the source line of the herringbone row: "seen only as a citation" stands as
+  stored, where a new result says the text was read.
+- **Left: the diagnosis screen.** The diagnosis screen and the herringbone hypothesis still read the
+  reduction against 0.40 and 0.45 for any alloy; for an alloy the band is not applied to, the screen
+  can say "risk high" where the set-up row and the search say "no comparison". A change would move
+  scores of committed results, which this exception does not cover.
+- **Left as they were.** Formulas in Lambda; the unit code `wraps` of an input (its words are laps);
+  "worse toward outer wraps" and "Measure the dyne level ...", looked up as strings; the wettability
+  classes of the standards and the class name `surface_oil_wettability`; titles of sources; the
+  mother coil of a cast streak (several coils of one cast); a strip that wraps a roll.

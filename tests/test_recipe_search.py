@@ -51,13 +51,16 @@ def effective(case, **recipe):
     return eff, passes
 
 
-def context(name, **recipe):
-    """(case, checked passes, rules, evaluator, grid search) of a scenario; one nominal cache
-    per scenario and tension rule."""
+def context(name, alloy=None, **recipe):
+    """(case, checked passes, rules, evaluator, grid search) of a scenario (with another
+    ``alloy`` where named); one nominal cache per scenario, alloy and tension rule."""
     recipe.setdefault('tension_share', SHARES)
-    eff, checked = effective(load(name), **recipe)
+    case = load(name)
+    if alloy:
+        case['material'].update(alloy=alloy, magnesium_wt_pct=None)
+    eff, checked = effective(case, **recipe)
     rules = rs.resolve(eff, eff['setup_check']['recipe'], checked)
-    key = (name, json.dumps(recipe['tension_share'], sort_keys=True), recipe.get('reel_range'))
+    key = (name, alloy, json.dumps(recipe['tension_share'], sort_keys=True), recipe.get('reel_range'))
     if key not in _CTX:
         _CTX[key] = bd.NominalPassStates(eff)
     ev = rs.PassEvaluator(eff, rules, _CTX[key])
@@ -249,6 +252,9 @@ class BatteryFoilTest(unittest.TestCase):
             'band_diagnosis_battery_foil.json', grid_steps=24)
         cls.ep = rs.run_set(cls.gs, cls.rules, rs.DEFAULT_BLOCKING)
         cls.all = rs.run_set(cls.gs, cls.rules, rs.ALL_TIERS)
+        _, _, cls.al_mg_rules, _, cls.al_mg_gs = context(
+            'band_diagnosis_battery_foil.json', alloy='AA5182', grid_steps=24)
+        cls.al_mg_all = rs.run_set(cls.al_mg_gs, cls.al_mg_rules, rs.ALL_TIERS)
 
     def test_worked_example_default_tiers(self):
         ep = self.ep
@@ -273,16 +279,25 @@ class BatteryFoilTest(unittest.TestCase):
         self.assertEqual(ep['smallest_margin_check']['tier'], 'published_product_limit')
         self.assertAlmostEqual(ep['smallest_margin_check']['margin'], 4.7, delta=0.05)
         self.assertEqual(ep['smallest_margin_check']['margin_unit'], 'K')
-        # marks: the herringbone band on every pass, nothing else
-        self.assertEqual(ep['marks_outside'], 4)
+        # no mark: the herringbone band is not for AA1235 (SPEC29 A9), so 48.7 % stands beside it
+        self.assertEqual(ep['marks_outside'], 0)
         for a, b in zip(g, g[1:]):
-            out = self.ev.violations(self.ev.evaluate(a, b), ('model_range', 'herringbone_band'))
-            self.assertEqual([t for t, _ in out], ['herringbone_band'])
+            e = self.ev.evaluate(a, b)
+            self.assertEqual(self.ev.violations(e, rs.ALL_TIERS), [])
+            hb = next(c for c in e['checks'] if c['tier'] == 'herringbone_band')
+            self.assertEqual((hb['evaluated'], hb['within'], hb['margin'], hb['limit']),
+                             (False, None, None, bsig.HERRINGBONE_ELEVATED_REDUCTION))
 
     def test_every_tier_blocking(self):
-        al = self.all
+        """The same case as an Al-Mg alloy the band is for: marks, and more passes when it stops
+        a pass (the pin this test had for every alloy before SPEC29 A9)."""
+        al = self.al_mg_all
         self.assertEqual((al['status'], al['passes'], al['split_used'], al['marks_outside']),
                          ('PROPOSED', 6, 'equal_reductions', 0))
+        ep = rs.run_set(self.al_mg_gs, self.al_mg_rules, rs.DEFAULT_BLOCKING)
+        self.assertEqual((ep['passes'], ep['marks_outside']), (4, 4))
+        # of AA1235 the band adds no pass
+        self.assertEqual((self.all['status'], self.all['passes']), ('PROPOSED', 4))
         g = al['proposal_gauges_m']
         for a, b in zip(g, g[1:]):
             self.assertAlmostEqual(1 - b / a, 0.359, delta=0.0005)
@@ -292,7 +307,7 @@ class BatteryFoilTest(unittest.TestCase):
 
     def test_herringbone_blocking_caps_every_reduction(self):
         block = rs.DEFAULT_BLOCKING + ('herringbone_band',)
-        r = rs.run_set(self.gs, self.rules, block)
+        r = rs.run_set(self.al_mg_gs, self.al_mg_rules, block)
         self.assertEqual(r['status'], 'PROPOSED')
         for key in ('grid_route_gauges_m', 'proposal_gauges_m'):
             g = r[key]
@@ -339,12 +354,12 @@ class BatteryFoilTest(unittest.TestCase):
         # the equal split is formed from the count alone: the same for both
         self.assertEqual(self.gs.equal_split(list(sel['gauges_m'])),
                          self.gs.equal_split(dp['gauges_m']))
-        # and with every tier blocking
-        dp2 = self.gs.route(12, rs.ALL_TIERS, (), retry=False)
+        # and with every tier blocking, of an alloy the herringbone band is for
+        dp2 = self.al_mg_gs.route(12, rs.ALL_TIERS, (), retry=False)
         en2 = sch.search_schedules(sch.SearchSpace(
             tuple(dp2['grid']), (), 1, dp2['passes'],
             tuple((choice,) for _ in range(dp2['passes'])), 100000),
-            lambda g, c: _oracle_all(self.gs, g))
+            lambda g, c: _oracle_all(self.al_mg_gs, g))
         self.assertEqual(list(en2['selected']['gauges_m']), dp2['gauges_m'])
 
     def test_greedy_stops_where_the_grid_search_does_not(self):
@@ -571,9 +586,12 @@ class MillDataTest(unittest.TestCase):
 class BlockTest(unittest.TestCase):
     """``section`` end to end on short searches: the block's keys, statuses and sentences."""
 
-    def run_block(self, **recipe):
+    def run_block(self, alloy=None, **recipe):
         recipe.setdefault('tension_share', SHARES)
-        eff, checked = effective(load('band_diagnosis_battery_foil.json'), **recipe)
+        case = load('band_diagnosis_battery_foil.json')
+        if alloy:
+            case['material'].update(alloy=alloy, magnesium_wt_pct=None)
+        eff, checked = effective(case, **recipe)
         return rs.section(eff, None, checked, checked)
 
     def test_proposed_block(self):
@@ -584,7 +602,9 @@ class BlockTest(unittest.TestCase):
                          (rs.STATUS, None, 'PROPOSED', [rs.PROPOSED_FLAG]))
         self.assertEqual(s['blocking'], list(rs.DEFAULT_BLOCKING))
         self.assertEqual([c['blocking'] for c in s['counts_by_tiers']],
-                         [list(rs.DEFAULT_BLOCKING), list(rs.ALL_TIERS)])
+                         [list(rs.DEFAULT_BLOCKING),
+                          [t for t in rs.ALL_TIERS if t != 'herringbone_band']])
+        self.assertEqual(s['marking'], ['model_range'])
         self.assertEqual(s['gauges_m'][0], 50e-6)
         self.assertEqual(s['gauges_m'][-1], 30e-6)
         self.assertEqual(len(s['passes']), len(s['gauges_m']) - 1)
@@ -618,8 +638,8 @@ class BlockTest(unittest.TestCase):
         blocking, ``states_for`` "all"."""
         fs = [{'exit_thickness_m': 20e-6, 'mean_flow_stress_pa': 1.7e8},
               {'exit_thickness_m': 12e-6, 'mean_flow_stress_pa': 1.85e8}]
-        out = self.run_block(stock_thickness_m=20e-6, final_thickness_m=12e-6, grid_steps=18,
-                             split='largest_smallest_margin', flow_stress=fs,
+        out = self.run_block(alloy='AA5182', stock_thickness_m=20e-6, final_thickness_m=12e-6,
+                             grid_steps=18, split='largest_smallest_margin', flow_stress=fs,
                              speed_by_gauge=[{'exit_thickness_m': 20e-6, 'exit_speed_m_s': 8.0}],
                              states_for='all', blocking=['herringbone_band'])
         s = out['search']

@@ -272,7 +272,7 @@ HYPOTHESES = (
      'mark pitch scales with speed.',
      ('retune drive speed / tension controllers', 'check couplings and spindle backlash')),
     ('coil_or_mandrel_locked_marks', 'Coil- or mandrel-locked marks',
-     'A step, wrap or mandrel feature repeats once per coil revolution, so the pitch equals '
+     'A step, a lap or a mandrel feature repeats once per coil revolution, so the pitch equals '
      'the coil circumference (drifting as the coil builds or pays off).',
      'Measure the pitch at the start and end of the coil: it should follow the coil '
      'circumference; inspect the mandrel, sleeve and tail/lead steps.',
@@ -2939,12 +2939,12 @@ def _h_herringbone(ctx):
     reg = scr['film_regime']
     if reg is None:
         ev.append(_ev('film regime', 'no lubrication data',
-                      'substantial asperity contact (Lambda < 1)', 'NOT_OBSERVED',
+                      'substantial asperity contact (oil film ÷ roughness below 1)', 'NOT_OBSERVED',
                       basis='input'))
     else:
         lam = reg['film_ratio']
         ev.append(_ev('film regime', f'oil film ÷ roughness = {lam:.3g} ({reg["regime"]})',
-                      'substantial asperity contact (Lambda < 1)',
+                      'substantial asperity contact (oil film ÷ roughness below 1)',
                       'SUPPORTS' if lam < 1 else 'NEUTRAL', 'weak' if lam < 1 else None,
                       'model'))
     pred = {'contact_length_m': lc, 'reduction_fraction': red,
@@ -2977,12 +2977,12 @@ def _h_skid(ctx):
                   'contradicts', v, w, 'model')]
     reg = scr['film_regime']
     if reg is None:
-        ev.append(_ev('film regime', 'no lubrication data', 'hydrodynamic (Lambda > 3)',
+        ev.append(_ev('film regime', 'no lubrication data', 'hydrodynamic (oil film ÷ roughness above 3)',
                       'NOT_OBSERVED', basis='input'))
     else:
         lam = reg['film_ratio']
         ev.append(_ev('film regime', f'oil film ÷ roughness = {lam:.3g} ({reg["regime"]})',
-                      'hydrodynamic (Lambda > 3)', 'SUPPORTS' if lam > 3 else 'NEUTRAL',
+                      'hydrodynamic (oil film ÷ roughness above 3)', 'SUPPORTS' if lam > 3 else 'NEUTRAL',
                       'weak' if lam > 3 else None, 'model'))
     ori = o['orientation']
     if ori is None:
@@ -3771,7 +3771,7 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                             '(material.final_pass_doubled false). ')
         implications.append(
             'Single-sheet final pass (stated in the case): both strip faces run against a work '
-            'roll (no matte sheet-to-sheet face), so observation.faces discriminates [D]: a '
+            'roll (no matt sheet-to-sheet face), so observation.faces discriminates [D]: a '
             'surface band printed by one work roll (wear band, pick-up, wiper debris) or a '
             'stain from one side can show on one face only, while a flatness or thickness '
             'band (such as a nozzle thermal stripe) shows on both.')
@@ -3789,7 +3789,7 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'the bite, so every bite-dependent result for that pass describes a single sheet '
             'of the entered gauge, not two sheets in one bite with a sheet-to-sheet '
             'interface; read observation.faces knowing that one face of each sheet is the '
-            'matte sheet-to-sheet face.')
+            'matt sheet-to-sheet face.')
     # SPEC29 package 2: the floor of the case pass (thin_gauge.FLOORS) by kind of last pass
     kind, kind_from = case_last_pass_kind(eff)
     gauge_floor = thin_gauge.record(h1, kind, kind_from, 'case pass')
