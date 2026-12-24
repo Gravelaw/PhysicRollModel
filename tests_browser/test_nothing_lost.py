@@ -932,6 +932,17 @@ STATE_ROWS = {
        for mu, a, b, end in (('0.0283', '198', '201', ';'), ('0.0334', '345', '348', '.'))},
 }
 REPEATS.update(STATE_ROWS)
+# the mill modulus of the whole stand is asked first, where the housing stiffness was asked under
+# the name "Mill modulus (housing stiffness)" (docs/limitations.md, L-APP-55): the trust note that
+# lists the values asked first names it
+_FIRST = 'Which ones Work-roll diameter, Friction coefficient in the roll gap, '
+STAND_ASKED_FIRST = {
+    _FIRST + 'Mill modulus (housing stiffness)' + rest: _FIRST + 'Mill modulus of the whole stand' + rest
+    for rest in (', Free strip length after the roll gap.',
+                 ', Free strip length after the roll gap, Work-roll barrel length, Distance between '
+                 'nozzles, Spray cooling strength (heat-transfer coefficient), Share of the roll-gap '
+                 'heat that stays in the strip.')}
+REPEATS.update(STAND_ASKED_FIRST)
 
 
 def in_entered_units(text):
