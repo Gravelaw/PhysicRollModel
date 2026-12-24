@@ -1087,7 +1087,10 @@ PASS_QUESTIONS = (
     _p('alloy', 'material.alloy', 'text', 'Alloy', 'For example 1235 or 8011. A prefix such as '
        'AA or EN AW- is fine.', group='Material'),
     _p('temper', 'material.temper', 'text', 'Temper', 'Temper the product is delivered '
-       'in, for example H18, or O after a final anneal.', group='Material'),
+       'in, for example H18, or O after a final anneal.', help_more='The yield-point rule reads it '
+       'too. Foil delivered in O or H21 to H28 is annealed after its last pass; in the pass it is '
+       'still strain hardened. So that rule fits marks made after the anneal, not marks made in '
+       'the pass.', group='Material'),
     _p('alloy_stated', 'material.alloy_temper_stated', 'yesno',
        'Are alloy and temper the plant\'s own statement?',
        '"No" means they are the literature suggestion for this product and gauge, still to be '
@@ -1098,11 +1101,13 @@ PASS_QUESTIONS = (
     _p('youngs_modulus', 'material.youngs_modulus_pa', 'number', 'Elastic modulus of the strip',
        'About 70 GPa for aluminium.', unit='gpa', group='Material'),
     _p('luders_strain', 'material.luders_strain', 'number', 'Yield-point (Lüders) strain',
-       'Length of the yield plateau in a tensile test; 0 or unknown for cold-worked strip.',
+       'Length of the yield plateau in a tensile test of the strip as it is where the marks first '
+       'appear.', help_more='0 or unknown for cold-worked strip.',
        unit='percent', group='Material'),
     _p('magnesium', 'material.magnesium_wt_pct', 'number', 'Magnesium content',
        'From the cast analysis or the alloy\'s standard range; it decides the herringbone and '
-       'yield-point rules for 5xxx alloys.', help_more='Enter it in weight per cent.',
+       'yield-point rules for 5xxx alloys.', help_more='Enter it in weight per cent. Outside '
+       '5xxx, 0.5 % or more softens the yield-point mismatch.',
        unit='wt_pct', group='Material'),
     _p('grain_size', 'material.grain_size_m', 'number', 'Grain size',
        'Mean grain size of annealed stock; used only for the yield-point rule.',
@@ -7580,8 +7585,9 @@ CAUSES = {
         'the coil circumference and drifts as the coil grows or shrinks.', 'coil_mark'),
     'yield_point_bending_marks': (
         'Yield-point bending marks (Lüders lines, coil break)',
-        'Annealed aluminium-magnesium strip with a yield plateau yields unevenly when bent over '
-        'a roll or coil of an unlucky size, leaving lines or kinks.', 'yield_bend'),
+        'Annealed or partly annealed strip with a yield plateau, above all aluminium-magnesium, '
+        'yields unevenly when bent over a roll or coil of an unlucky size, leaving lines or '
+        'kinks.', 'yield_bend'),
     'herringbone_lubricant_film_breakdown': (
         'Herringbone (oil film breaking down)',
         'At heavy reduction the oil film fails again and again, about once per contact length, '
@@ -8030,6 +8036,7 @@ MILL_ROW_KINDS = (
     ('depends', 'depends on the estimate', '--cl'),
     ('close', 'within, less than 10 % left', '--cl'),
     ('within', 'within the limit', '--ok'),
+    ('state', 'what the model gives, not judged', '--na'),
 )
 MILL_NEUTRAL = ('not_assessed', 'not assessed', '--m3-none')
 # "Along the coil" played on the model: each row -> the phases of the coil it speaks of (the
@@ -9876,6 +9883,23 @@ STATE_WORDS = {
     'NO_GAPS_MATCH': 'no gaps match', 'SOME_GAPS_MATCH': 'some gaps match',
     'ALL_GAPS_MATCH': 'all gaps match', 'ELASTIC_NO_YIELD': 'bends without yielding',
     'NOT_SUSCEPTIBLE_COLD_WORKED': 'not susceptible (cold worked)',
+    'SUSCEPTIBLE_MEASURED': 'a yield-point strain from a tensile test was entered',
+    'POSSIBLE_VERY_FINE_GRAIN': 'possible if the strip was annealed when it was bent: grain below '
+                                '3 µm',
+    'UNLIKELY_FINE_GRAIN_SOURCES_DISAGREE': 'not likely if annealed when bent; for grain of 3 to '
+                                            '15 µm the sources disagree',
+    'UNLIKELY_GRAIN_SIZE_NOT_ENTERED': 'not likely even if annealed when bent; grain size or a '
+                                       'measured yield-point strain would decide',
+    'UNLIKELY_SOME_MAGNESIUM': 'not likely if annealed when bent: coarse grain; its magnesium '
+                               'keeps it from being ruled out',
+    'INDETERMINATE_PARTLY_ANNEALED': 'open if partly annealed when bent: published for 3003 and '
+                                     '8014; a tensile test decides',
+    'INDETERMINATE_LACQUER_CURED': 'open if lacquer-cured when bent: curing can anneal it partly '
+                                   '(our reading); a tensile test decides',
+    'NOT_SUSCEPTIBLE_COARSE_GRAIN': 'not expected if annealed when bent: grain of 15 µm or more, '
+                                    'little or no magnesium',
+    'NOT_APPLICABLE_IN_THIS_PASS': 'does not apply to marks made in this pass: the strip is '
+                                   'strain hardened there',
     'RIDGE_YIELDS_STRIP': 'the ridge stretches the strip beyond yield',
     'TROUGHS_EXPECTED': 'troughs expected',
     'LATERAL_STRESS_UNKNOWN_THRESHOLDS_ONLY': 'sideways stress unknown, thresholds only',
@@ -10712,6 +10736,42 @@ def _block_flags(result):
     return [f for f in NOTE_BLOCK_FLAGS if f in found]
 
 
+# the page's words of the flag SET_UP_OUTSIDE_A_LIMIT where no row is outside an entered or
+# published limit (the flag is raised by every row's status; the report prints ``FLAGS``)
+OUTSIDE_COMPUTED_WORDS = (
+    'On at least one pass a value is outside a limit the tool computes itself; none is outside an '
+    'entered or published limit.',
+    'Look at the rows outside the limit first; check the value and the limit behind each.')
+OUTSIDE_STATE_WORDS = {
+    ('roll_kiss',): 'On at least one pass the work rolls touch outside the strip in the model.',
+    ('chatter_marks',): "On at least one pass the speed is above the model's onset speed for "
+                        'chatter.',
+    ('chatter_marks', 'roll_kiss'): 'On at least one pass the work rolls touch outside the strip, '
+                                    "or the speed is above the model's onset speed for chatter."}
+OUTSIDE_STATE_DO = 'Not a fault by itself; open the row to see what it rests on.'
+
+
+def _page_flags(result):
+    """``_flags_plain`` for the page: the note on a value outside a limit says which kind of limit
+    (entered or published, the tool's own, or only the rows that state what the model gives)."""
+    out = _flags_plain(result)
+    sc_ = result.get('setup_check')
+    if not isinstance(sc_, dict):
+        return out
+    rows = [(r, _sc_pass_gauges(result, p)[1]) for p in sc_.get('passes') or []
+            for r in p.get('rows') or []]
+    past = [(r, g) for r, g in rows + [(r, None) for r in sc_.get('route_rows') or []]
+            if breport.sc_status_kind(r) == 'outside']
+    judged = [r for r, g in past if _sv_kind(r, g) == 'outside']
+    if not past or any(r.get('limit_origin') not in ('computed', 'tool_threshold')
+                       for r in judged):
+        return out
+    text, do = OUTSIDE_COMPUTED_WORDS if judged else (
+        OUTSIDE_STATE_WORDS[tuple(sorted({r['class_id'] for r, _ in past}))], OUTSIDE_STATE_DO)
+    return [dict(f, text=text, what_to_do=do) if f['flag'] == scheck.OUTSIDE_FLAG else f
+            for f in out]
+
+
 def _flags_plain(result):
     out = []
     top = list(result.get('flags') or [])
@@ -11021,9 +11081,10 @@ def _mill3d_pass(result, p, rows):
     rv = next((r for r in rows if r.get('id') == 'chatter_marks'), None)
     if rv is None or rv['kind'] not in dict((k[0], 1) for k in MILL_ROW_KINDS):
         chat = {'available': False, 'reason': 'Chatter is not assessed on this pass.'}
-    elif rv['kind'] == 'within':
-        chat = {'available': False, 'reason':
-                'The speed is within the chatter limit on this pass, with more than 10 % left.'}
+    elif breport.sc_status_kind(next(r for r in p.get('rows') or []
+                                     if r.get('class_id') == 'chatter_marks')) == 'within':
+        chat = {'available': False, 'reason': "The speed is below the model's onset speed on this "
+                                              'pass, with more than 10 % left.'}
     else:
         sw = next((r for r in (result.get('schedule_sweep') or {}).get('rows') or []
                    if isinstance(r, dict) and r.get('label') == p.get('label')), {})
@@ -16206,7 +16267,45 @@ SETUP_STATEMENT = breport.SC_STATEMENT
 # page shows it in the card's fold)
 SETUP_SCREEN_STATEMENT = ('A margin from a screening model against an entered or published limit; '
                           'not a verdict on the product.')
-SETUP_KIND_ORDER = tuple(breport.SC_KINDS)
+# Two rows say what the model gives and no fault: at foil gauges the work rolls commonly touch
+# outside the strip (closed-gap rolling; above ``ROLLS_TOUCH_TOP_M`` that row is judged like any
+# other), and the onset speed of chatter rests on an assumed stand damping, a heuristic for the
+# damping of the roll gap and a model not checked on a mill. On the page they read in their own
+# words (``ROW_OWN_WORDS``) and take a neutral kind of their own, counted apart from "outside"; the
+# engine's status codes and the report keep theirs.
+SETUP_STATE_KIND, SETUP_STATE_WORDS = 'state', 'not judged'
+SETUP_STATE_LEGEND = 'what the model gives: not a fault by itself, so not counted as outside'
+SETUP_KINDS = {k: w for kind, words_ in breport.SC_KINDS.items()
+               for k, w in ((kind, words_),) + (((SETUP_STATE_KIND, SETUP_STATE_WORDS),)
+                                                if kind == 'depends' else ())}
+SETUP_KIND_ORDER = tuple(SETUP_KINDS)
+SETUP_KIND_LEGEND = dict(breport.SC_KIND_LEGEND, **{SETUP_STATE_KIND: SETUP_STATE_LEGEND})
+# class id -> (words on the far side of the limit, words on the near side)
+ROW_OWN_WORDS = {'roll_kiss': ('touching', 'clear'),
+                 'chatter_marks': ("above the model's onset speed",
+                                   "below the model's onset speed")}
+STAND_DAMPING = 'stand.modal_damping_ratio'
+# the engine's sentence of such a row in the same words (its numbers unchanged)
+_OWN_SENTENCE = {
+    'roll_kiss': ((r'\boutside the limit( for both estimates)?, by ', r'touching\1, short by '),
+                  (r'\bOutside the limit by ', 'Short by '),
+                  (r'\bOutside the limit\b', 'Touching'), (r'\boutside the limit\b', 'touching'),
+                  (r'\bWithin the limit\b', 'Clear'), (r'\bwithin the limit\b', 'clear')),
+    'chatter_marks': ((r'\bOutside the limit by ', 'Above it by '),
+                      (r'\bOutside the limit\b', "Above the model's onset speed"),
+                      (r'\boutside the limit\b', "above the model's onset speed"),
+                      (r'\bWithin the limit\b', "Below the model's onset speed"),
+                      (r'\bwithin the limit\b', "below the model's onset speed"))}
+ROLLS_TOUCH_LINE = ('At foil gauges the work rolls touching outside the strip is how thin foil is '
+                    'rolled, not a fault by itself. It changes what the stand load and the bender '
+                    'do. The published gauges below which it happens disagree: about 50, 80, 100 '
+                    'and up to 200 µm. It also follows the ground camber, the bending and the '
+                    'strip width.')
+# analyst choice: up to this exit gauge touching rolls are not judged, the top of every reported
+# onset of closed-gap rolling (40 to 200 um, plant-gaps-equipment-automation-downstream.md)
+ROLLS_TOUCH_TOP_M = 200e-6
+SHEET_TOUCH_LINE = ('At this gauge no source reports touching rolls: check the ground camber, the '
+                    'bending and the strip width entered before you trust this row.')
 CANNOT_SAY = (       # status -> the collapsed line's words, one check / several checks
     ('SET_BEFORE_OR_AFTER_ROLLING', 'is set before or after rolling; the tool cannot say',
      'are set before or after rolling; the tool cannot say'),
@@ -16263,9 +16362,53 @@ def _no_verdict_words(obj):
     return obj
 
 
-def _sv_kind_words(row):
+def _case_origins(result):
+    """Where the values of a case the band app built come from (its origin note); {} for a case
+    file, whose values are its own entries."""
+    notes = (result.get('inputs') or {}).get('notes') or []
+    return (value_origins(result['inputs'])
+            if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
+
+
+def _own_words(row):
+    """The page's own status words of a row that has them, on either side of its limit; None for
+    every other row and status (one that depends on the estimate, or is not assessed)."""
+    own = ROW_OWN_WORDS.get(row.get('class_id'))
+    kind = breport.sc_status_kind(row)
+    return own[0 if kind == 'outside' else 1] if own and kind in ('outside', 'close', 'within') \
+        else None
+
+
+def _touch_judged(row, gauge_m):
+    """Whether the rolls' row of a pass is judged: an exit gauge above every reported onset (with
+    the tolerance of a typed 200 um), or one that is not known."""
+    return row.get('class_id') == 'roll_kiss' and not (
+        _isnum(gauge_m) and gauge_m <= ROLLS_TOUCH_TOP_M * (1 + 1e-9))
+
+
+def _sv_kind(row, gauge_m=None):
+    """The kind of a set-up row on the page: the engine's, or ``SETUP_STATE_KIND`` for a row with
+    its own words (the rolls' row by the exit gauge of its pass)."""
+    if _own_words(row) is None or _touch_judged(row, gauge_m):
+        return breport.sc_status_kind(row)
+    return SETUP_STATE_KIND
+
+
+def _sv_kind_words(row, gauge_m=None):
     kind, w = breport.sc_status_words(row)
-    return kind, clean(w)
+    own = _own_words(row)
+    if own:
+        w = own + (', less than 10 % of the limit left' if kind == 'close' and row.get('margin')
+                   else '')
+    return _sv_kind(row, gauge_m), clean(w)
+
+
+def _own_sentence(row, text):
+    """The engine's sentence of a row, in the row's own status words where it has them."""
+    if _own_words(row):
+        for a, b in _OWN_SENTENCE[row['class_id']]:
+            text = re.sub(a, b, text)
+    return text
 
 
 def _short(label):
@@ -16371,15 +16514,16 @@ def _row_num(row):
 # value against the limit with where it comes from, the status; everything else is in its fold
 ROW_WORDS, ROW_TAG_WORDS = 18, 8
 ROW_SHORT_NAMES = {'model_domain': 'Roll-gap model\'s own range',
-                   'roll_kiss': 'Work rolls touching', 'strength_elongation': 'Strength',
+                   'roll_kiss': 'Work rolls outside the strip', 'strength_elongation': 'Strength',
                    # the quantity the row states: a forward slip, a variation of the gauge
                    'skidding': 'Forward slip', 'chatter_marks': 'Gauge chatter',
                    'thickness': 'Thickness variation'}
 # a condition of the row's number, short, on its first line (at most ``ROW_TAG_WORDS`` words)
 NO_GAUGE_CONTROL = 'no gauge control'
+NOT_CHECKED_ON_A_MILL = 'not checked on a mill'
 ROW_TAGS = {'thickness': 'gap position held, ' + NO_GAUGE_CONTROL,
             'off_gauge_speed_change': 'gap position held, ' + NO_GAUGE_CONTROL,
-            'chatter_marks': 'damping not measured, not checked on a mill',
+            'chatter_marks': 'damping not measured, ' + NOT_CHECKED_ON_A_MILL,
             'fire': 'flash point itself, no safety margin'}
 ROW_ORIGINS = {'entered': 'entered', 'published': 'published', 'computed': 'computed',
                'tool_threshold': 'tool threshold'}
@@ -16463,6 +16607,11 @@ def _row_known(row, value, limit):
     return value, limit, ''
 
 
+def _end_word(row):
+    """The status of a row at one end of the friction range, in one word."""
+    return (_own_words(row) or breport.SC_KINDS[breport.sc_status_kind(row)]).split(' ')[0]
+
+
 def _row_short(row, origins=None):
     """The first line of a set-up row in parts, and as one text (``line``): from the row's own
     fields; every number of it is in the row's fold."""
@@ -16501,8 +16650,7 @@ def _row_short(row, origins=None):
     if cid == 'model_domain' and limit:
         n, origin = 'Roll force per width', 'published'       # the range the status is read from
     joint = ('beside' if side else 'against') if limit else ''
-    kind = breport.sc_status_kind(row)
-    status = ROW_STATUS.get(st) or breport.SC_KINDS[kind]
+    status = ROW_STATUS.get(st) or _own_words(row) or breport.SC_KINDS[breport.sc_status_kind(row)]
     basis = ', '.join(x for x in (origin, note) if x)
     body = ' '.join(x for x in (value, joint, limit) if x) + (f' ({basis})' if basis else '')
     out = {'name': clean(n), 'value': clean(value), 'joint': joint, 'limit': clean(limit),
@@ -16510,22 +16658,23 @@ def _row_short(row, origins=None):
     out['line'] = clean(': '.join(x for x in (n, body, status) if x))
     ends = (row.get('friction_range') or {}).get('ends') if st == scheck.RANGE_STATUS else None
     out['tag'] = (', '.join(
-        f'{breport.SC_KINDS[breport.sc_status_kind(e["row"])].split(" ")[0]} at '
+        f'{_end_word(dict(e["row"], class_id=cid))} at '
         f'{_fric(e.get("friction"))}' for e in ends if e.get('row')) if ends else '')
     if cid in ROW_TAGS and st in breport.SC_MARGIN_STATUSES and not out['tag']:
-        out['tag'] = ROW_TAGS[cid]
+        out['tag'] = (NOT_CHECKED_ON_A_MILL if cid == 'chatter_marks'
+                      and (origins or {}).get(STAND_DAMPING) == 'measured' else ROW_TAGS[cid])
     out['units'] = (f'In the unit you enter it in: {conv[0]} against {conv[1]}.' if conv and
                     not side else more)
     return out
 
 
-def _row_view(row, sc_, label, names, weakest=None, value_from=None):
-    kind, words_ = _sv_kind_words(row)
+def _row_view(row, sc_, label, names, weakest=None, value_from=None, gauge_m=None):
+    kind, words_ = _sv_kind_words(row, gauge_m)
     cond = breport._sc_condition(row, sc_, label)
     origin = row.get('limit_origin') if breport._sc_has_limit(row) else None
     src = row.get('limit_source') or {}
     source = breport._sc_title(row)
-    details = [breport.sc_plain(row.get('sentence') or '', names)]
+    details = [_own_sentence(row, breport.sc_plain(row.get('sentence') or '', names))]
     for e in row.get('estimates') or []:
         if e.get('value') is not None and len(row.get('estimates') or []) > 1:
             details.append(breport.sc_plain(e.get('name') or '', names) + ': '
@@ -16536,9 +16685,14 @@ def _row_view(row, sc_, label, names, weakest=None, value_from=None):
                        + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
                        + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
     details += {'herringbone': [HERRINGBONE_FOIL_LINE],
-                'strength_elongation': [ELONGATION_LINE]}.get(row.get('class_id'), [])
+                'strength_elongation': [ELONGATION_LINE],
+                'roll_kiss': [SHEET_TOUCH_LINE if _isnum(gauge_m) and _touch_judged(row, gauge_m)
+                              and breport.sc_status_kind(row) in ('outside', 'depends')
+                              else ROLLS_TOUCH_LINE]}.get(row.get('class_id'), [])
     name = row.get('plain_name') or row.get('name') or ''
     margin = _sc_margin_plain(row)
+    if kind == SETUP_STATE_KIND:
+        margin = re.sub(r'^outside by ', 'above it by ', margin)
     value, limit = _value_words(row), _limit_words(row)
     og = breport.SC_ORIGIN_WORDS.get(origin or '', '')
     tip = (f'{name}: {value}; limit {limit}' + (f' ({og}' + (f': {source}' if source else '')
@@ -16714,7 +16868,7 @@ def _sc_margin_plain(row):
     return m
 
 
-def _ends_lines(row):
+def _ends_lines(row, gauge_m=None):
     """A row whose status differs between the two ends of the friction range (SPEC26 A5 (c)):
     one short line per end, the friction, the status and the margin there."""
     fr = row.get('friction_range') or {}
@@ -16723,7 +16877,7 @@ def _ends_lines(row):
     out = []
     for e in fr['ends']:
         er = dict(e.get('row') or {}, class_id=row.get('class_id'))
-        kind, w = _sv_kind_words(er)
+        kind, w = _sv_kind_words(er, gauge_m)
         m = _sc_margin_plain(er) or ('by an amount not known'
                                        if er.get('margin_outside_amount_not_known') else '')
         out.append({'kind': kind, 'friction': _fric(e.get('friction')),
@@ -16749,7 +16903,7 @@ def _counts(rows):
     n = {}
     for r in rows:
         n[r['kind']] = n.get(r['kind'], 0) + 1
-    return [{'kind': k, 'count': n[k], 'words': breport.SC_KINDS[k]} for k in SETUP_KIND_ORDER
+    return [{'kind': k, 'count': n[k], 'words': SETUP_KINDS[k]} for k in SETUP_KIND_ORDER
             if n.get(k)]
 
 
@@ -16786,6 +16940,12 @@ def _sc_pass_gauges(result, p):
     src = srcs[i] if isinstance(i, int) and 0 <= i < len(srcs) and isinstance(srcs[i],
                                                                                 dict) else {}
     return src.get('entry_thickness_m'), src.get('exit_thickness_m')
+
+
+def _exit_gauges(result):
+    """The exit gauge of every checked pass, by its label."""
+    return {p.get('label'): _sc_pass_gauges(result, p)[1]
+            for p in (result.get('setup_check') or {}).get('passes') or []}
 
 
 def route_matrix(passes, pass_rows):
@@ -17276,18 +17436,16 @@ def setup_view(result):
     passes = []
     last = (rt.get('checked_labels') or [None])[-1]
     route_w = (sc_.get('weakest') or {}).get('label')
-    # origins only for a case the band app built (its origin note); a case file's values are
-    # its own entries
-    notes = (result.get('inputs') or {}).get('notes') or []
-    origins = (value_origins(result['inputs'])
-               if any(isinstance(n, str) and n.startswith(ORIGIN_NOTE) for n in notes) else {})
+    origins = _case_origins(result)
     rf_rows = scheck.route_friction_rows(result)
     closest_rows = {}
     pass_rows = []                         # (pass, every row view) for the route matrix
     for p in sc_.get('passes') or []:
         names = breport._sc_names(sc_, p['label'], result)
         w = p.get('weakest') or {}
-        rows = [_row_view(r, sc_, p['label'], names, w, origins) for r in p.get('rows') or []]
+        gauges = _sc_pass_gauges(result, p)
+        rows = [_row_view(r, sc_, p['label'], names, w, origins, gauges[1])
+                for r in p.get('rows') or []]
         pass_rows.append(rows)
         # SPEC26 package 3: the friction of the pass, the rows that rest on the flow stress,
         # and a row that depends on the friction range with its two ends
@@ -17320,7 +17478,7 @@ def setup_view(result):
                     thin_apart = rv['thin']
                 if rv['noise']:
                     noise_apart = rv['noise']
-            rv['ends'] = _ends_lines(r)
+            rv['ends'] = _ends_lines(r, gauges[1])
             if rv['ends']:
                 rv.update(bar=None, margin='', value='')
                 # the words give no value and no margin here: nor do the numbers (each end's
@@ -17351,7 +17509,6 @@ def setup_view(result):
         rest = [r for r in shown if r['group'] not in dict(breport.SC_GROUPS)]
         if rest:
             groups.append({'id': 'other', 'title': 'Other', 'rows': rest})
-        gauges = _sc_pass_gauges(result, p)
         passes.append({'label': p['label'], 'short': _short(p['label']),
                        'pass_id': pass_id(p['label']),
                        'entry_thickness_m': r6(gauges[0]), 'exit_thickness_m': r6(gauges[1]),
@@ -17376,14 +17533,16 @@ def setup_view(result):
     near = []
     rows_by = {(p['label'], r.get('class_id')): r for p in sc_.get('passes') or []
                for r in p.get('rows') or []}
+    exit_gauges = _exit_gauges(result)
     for x in sc_.get('closest_to_computed_limits') or []:
         row = rows_by.get((x.get('label'), x.get('class_id')))
-        kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+        kind, w_ = (_sv_kind_words(row, exit_gauges.get(x.get('label'))) if row else
+                    ('no_comparison', ''))
         near.append({'kind': kind, 'status_words': w_, 'short': _short(x.get('label')),
                      'pass_id': pass_id(x.get('label')), 'id': x.get('class_id'),
-                     'text': clean(breport.sc_plain(x.get('sentence') or '',
-                                                    breport._sc_names(sc_, x.get('label'),
-                                                                      result)))})
+                     'text': clean(_own_sentence(row or {}, breport.sc_plain(
+                         x.get('sentence') or '',
+                         breport._sc_names(sc_, x.get('label'), result))))})
     pr = sc_.get('product') or {}
     scope = (sc_.get('product_scope') or {}).get('sentence') or ''
     dbl = breport.SC_DOUBLED_WORDS.get(rt.get('last_pass_doubled'))
@@ -17445,7 +17604,7 @@ def setup_view(result):
         'route_rows': route_shown,
         'route_cannot_say': _cannot_say([r for r in rr_ if r not in route_shown]),
         'computed_limits': near,
-        'legend': [{'kind': k, 'words': breport.SC_KIND_LEGEND[k] + (
+        'legend': [{'kind': k, 'words': SETUP_KIND_LEGEND[k] + (
             ', or on the friction within the range your logged roll force allows'
             if k == 'depends' and any(r.get('status') == scheck.RANGE_STATUS
                                       for p in sc_.get('passes') or []
@@ -17755,12 +17914,16 @@ END_TAGS = {'friction_held': 'if friction does not change with speed',
             'placeholder_law': 'if friction falls with speed',
             'load_sharing_law': 'if friction follows the load-sharing law',
             'entered_law': 'if friction follows the law you entered'}
-MOVE_MARGINS = {'bending_range': 'bending', 'roll_kiss': 'rolls touching', 'mill_torque': 'torque',
+MOVE_MARGINS = {'bending_range': 'bending', 'roll_kiss': 'rolls touching',
+                'chatter_marks': 'chatter', 'mill_torque': 'torque',
                 'mill_speed': 'speed', 'model_domain': 'roll-gap model',
                 'edge_tension': 'edge tension', 'troughs_creases': 'span troughs',
                 'coil_ridges': 'coil ridges', 'coil_locked_gauge_marks': 'gauge marks',
                 'off_gauge_speed_change': 'speed-change thickness',
                 'profile_flatness_mismatch': 'profile mismatch', 'strength_elongation': 'strength'}
+# the side of its limit a move leaves a row on, where the row has its own status words
+OWN_SIDES = {'roll_kiss': {'outside': 'touching', 'inside': 'clear'},
+             'chatter_marks': {'outside': 'above onset', 'inside': 'below onset'}}
 RADIUS_NOTE = 'The diameter, as you enter it, changes by twice the step on the radius.'
 CHANGES_PRODUCT = 'changes the product gauge'
 CHANGES_NEXT = 'changes the gauge into the next pass'
@@ -17835,6 +17998,8 @@ def _move_short(sv, m, x, s, ent, unit):
                         and k.get('pass_label') == m.get('label') == k.get('of_pass')
                         and k.get('class_id') == cid and k.get('setting') == x.get('setting')
                         and k.get('end') == end])
+    side = re.sub('outside|inside', lambda k: OWN_SIDES.get(cid, {}).get(k.group(0), k.group(0)),
+                  side)
     out = {'setting': diameter or _setting_short(s, x.get('setting')), 'step': step,
            'margin_name': _margin_name(cid, m.get('plain_name')), 'amount': amount,
            'effect': _arrow(c)['words'], 'side': side,
@@ -17922,6 +18087,7 @@ def _moves_view(sv, sc_, result):
     settings_by = {p['label']: {s['name']: s for s in p.get('settings') or []}
                    for p in sv.get('passes') or []}
     ent_by = {p['label']: p for p in sv.get('passes') or []}
+    exit_gauges = _exit_gauges(result)
     groups = []
     for gid, title in (('entered_or_published', 'Against entered or published limits'),
                        ('computed_by_the_tool', 'Beside, against a limit the tool computes '
@@ -17930,7 +18096,8 @@ def _moves_view(sv, sc_, result):
         for m in [x for x in sv.get('moves') or [] if x.get('group') == gid]:
             names = breport._sc_names(sc_, m.get('label'), result)
             row = rows_by.get(m.get('label'), {}).get(m.get('class_id'))
-            kind, w_ = _sv_kind_words(row) if row else ('no_comparison', '')
+            kind, w_ = (_sv_kind_words(row, exit_gauges.get(m.get('label'))) if row else
+                        ('no_comparison', ''))
             settings = settings_by.get(m.get('label'), {})
             mm = m.get('moved_most_by') or []
             cmax = max([abs(x['change_per_step']) for x in mm
@@ -18002,10 +18169,12 @@ def _statements_view(sv, sc_, result):
         lab = ps.get('label')
         names = breport._sc_names(sc_, lab, result)
         settings = settings_by.get(lab, {})
+        exit_gauge = _exit_gauges(result).get(lab)
         outside = []
         for a in ps.get('already_outside') or []:
             row = rows_by.get(lab, {}).get(a.get('class_id'))
-            kind, w_ = _sv_kind_words(row) if row else ('outside', 'outside the limit')
+            kind, w_ = (_sv_kind_words(row, exit_gauge) if row else
+                        ('outside', 'outside the limit'))
             bb = a.get('brought_back_by') or []
             how = ('; '.join(breport._sc_bring_back(b, settings, names) for b in bb) if bb else
                    'no setting of the list brings it back within its limit inside the range '
@@ -20807,8 +20976,8 @@ def setup_summary(result, case=None):
            # SPEC27 package 7: the card "The proposed passes" (with "Propose passes for me")
            'setup_recipe_view': drawn('The proposed passes', lambda: _rename_entered(
                _rename_proposed(recipe_view(result), result), result), dict(PART_NOT_DRAWN)),
-           'flags_plain': _flags_plain(result),
-           'notes_screen': trust_notes(_flags_plain(result)),
+           'flags_plain': _page_flags(result),
+           'notes_screen': trust_notes(_page_flags(result)),
            # SPEC29 package 18: the spray coefficient's reference bands (None without them)
            'spray_bands': drawn(SPRAY_BANDS_TITLE, lambda: spray_bands_view(result)),
            'limitations': list(SETUP_STANDING),
@@ -20914,8 +21083,8 @@ def plain_summary(result, case=None, value_origins_=None, own_mill=None):
         'history_view': drawn('What changed before it started', lambda: bhist.view(obs)),
         'trust': trust,
         'ask_first': {'asked': asked, 'answered': answered, 'missing': missing_first},
-        'flags_plain': _flags_plain(result),
-        'notes_screen': trust_notes(_flags_plain(result)),
+        'flags_plain': _page_flags(result),
+        'notes_screen': trust_notes(_page_flags(result)),
         # mill3d (issue 97): what the 3D view can draw on the mill, a key inside this open view;
         # mill_values: the computed values of the pass, drawn where they act (a part of its own:
         # an error in it never takes the strip map with it)

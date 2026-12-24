@@ -152,6 +152,11 @@ REWORDED = {
              'The as-rolled tensile strength at the exit gauge is a usable indicator.'),
     },
     'temper': {'For example H18 or O.': ('for example H18, or O after a final anneal.',)},
+    # a metallurgist's review of the yield-point rule: whose state the test piece must be in
+    'luders_strain': {
+        'Length of the yield plateau in a tensile test; 0 or unknown for cold-worked strip.':
+            ('Length of the yield plateau in a tensile test of the strip as it is where the marks '
+             'first appear.', '0 or unknown for cold-worked strip.')},
     'yield_stress': {
         'Proof stress of the strip.': ('0.2 % proof stress of the strip in this pass',)},
     'magnesium': {'Weight per cent.': ('Enter it in weight per cent.',)},

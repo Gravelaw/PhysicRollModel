@@ -1553,7 +1553,8 @@ headline, in view while the table is read (beside it in a window of 1600 pixels 
 chooses the pass shown; it is the pass of "Pass by pass" and the other way round. Each part has the
 colour of its closest limit on that pass, with the table's own colours and marks: red for outside
 the limit, amber for within with less than 10 % left, striped amber for "depends on the estimate"
-(each also with its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
+(each also with its own mark), green for within, dark grey for a row that only says what the
+model gives, light grey where nothing was assessed. A part takes the status of its worst
 row; the entry side of the strip and the rolls outside the stand have no row and stay grey.
 **Colours** switches to the colours of the parts and back. Select a part, on the model or in the
 list beside it, to see its rows with their values and limits; each leads to its row in the table, and
@@ -2026,7 +2027,12 @@ defects on the strip": the status (word, mark and colour from the same status, t
 report, in one word), the short name, a bar and the value against the limit with where the limit
 comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
 most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
-The full name and status, the margin and the condition are under "details". Three rows are not
+The full name and status, the margin and the condition are under "details". Two rows say what the
+model gives and carry a neutral mark, "not judged", counted apart from "outside": "Work rolls outside
+the strip" reads "touching" or "clear" (at foil gauges touching is how thin foil is rolled; above 200 µm exit gauge the row is counted
+like any other), and "Gauge chatter"
+reads "above" or "below the model's onset speed". A stand damping marked as measured changes the tag of the
+chatter row only. The technical report keeps its own words for both (L-SET-26). Three rows are not
 compared where their limit does not apply: herringbone for an alloy that is not an Al-Mg alloy
 with 2 % Mg or more, strength without a tensile strength entered, and skidding where the model overstates the slip.
 The bar is the margin as a share of the limit: the middle line is the limit, to the right the

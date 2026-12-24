@@ -459,7 +459,7 @@ font-weight:600;white-space:normal;vertical-align:baseline}
 .mk .d{stroke-dasharray:2 1.6}.mk .dd{stroke-dasharray:1.5 1.5}
 .k-within{color:var(--ok);background:var(--ok-bg)}.k-close{color:var(--cl);background:var(--cl-bg)}
 .k-outside{color:var(--out);background:var(--out-bg)}.k-depends{color:var(--dep);background:var(--dep-bg)}
-.k-not_assessed,.k-no_comparison{color:var(--na);background:var(--na-bg)}.k-no_comparison{border-style:dashed}
+.k-not_assessed,.k-no_comparison,.k-state{color:var(--na);background:var(--na-bg)}.k-no_comparison{border-style:dashed}
 .ws{color:var(--na);background:var(--na-bg)}.ws.w-free{color:var(--free)}
 .ws.w-end,.ws.w-bracket{color:var(--cl);background:var(--cl-bg)}.ws.w-gap{border-style:dashed}
 .ws.w-none{border-style:dotted}.ws.w-out{color:var(--out);background:var(--out-bg)}
@@ -498,8 +498,8 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}.srow .rfull p{margin:.1rem 0}
 .mbar2{width:200px;height:20px;display:block}
 .mbar2 .trk{fill:var(--track)}.mbar2 .lim{stroke:var(--now);stroke-width:1.5}
-.mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}
-.mbar2 .seg2{opacity:.38}.mbar2 .seg2.k-within{fill:var(--ok)}.mbar2 .seg2.k-close{fill:var(--cl)}.mbar2 .seg2.k-outside{fill:var(--out)}.mbar2 .seg2.k-depends{fill:var(--dep)}
+.mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}.mbar2 .seg.k-state{fill:var(--na)}
+.mbar2 .seg2{opacity:.38}.mbar2 .seg2.k-within{fill:var(--ok)}.mbar2 .seg2.k-close{fill:var(--cl)}.mbar2 .seg2.k-outside{fill:var(--out)}.mbar2 .seg2.k-depends{fill:var(--dep)}.mbar2 .seg2.k-state{fill:var(--na)}
 .mbar2 .beyond{fill:var(--ink);font-weight:700}
 .nobar{display:block;font-style:italic}
 .cannot{margin:.9rem 0 .2rem;border-top:1px solid var(--line);padding-top:.4rem}

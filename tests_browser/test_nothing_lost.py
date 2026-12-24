@@ -86,7 +86,7 @@ REPEATS = {
         'flat strip against the bending range',
     'outside the limit for each estimate Work rolls touching outside the strip rests '
     'on the flow stress':
-        'outside the limit for each estimate Work rolls touching outside the strip',
+        'touching Work rolls outside the strip rests on the flow stress',
     'no published limit or no model':
         'no limit that applies, or no model',
     # issue 88, family 8: a run whose values a person entered is not called synthetic
@@ -905,6 +905,33 @@ CORRECTED = {
     '±3 to ±5 % (GB/T 33143).':
         '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;'}
 REPEATS.update(CORRECTED)
+# two rows of the set-up check carry their own word and no pass or fail: the rolls touching outside
+# the strip (normal at foil gauges) and the chatter onset speed (docs/limitations.md, L-SET-26)
+_KINDS = 'within the limit within, less than 10 % of the limit left outside the limit depends on the estimate'
+_STATE = ' what the model gives: not a fault by itself, so not counted as outside not assessed:'
+_FRICTION = ', or on the friction within the range your logged roll force allows'
+_EACH, _ONSET = 'outside the limit for each estimate ', "above the model's onset speed "
+STATE_ROWS = {
+    _KINDS + ' not assessed:': _KINDS + _STATE,
+    _KINDS + _FRICTION + ' not assessed:': _KINDS + _FRICTION + _STATE,
+    _EACH + 'Work rolls touching outside the strip': 'touching Work rolls touching outside the strip',
+    _EACH + 'Work rolls touching outside the strip on F2 241 to 244 kN per chock short':
+        'touching Work rolls touching outside the strip on F2 241 to 244 kN per chock short',
+    **{_EACH + p + ':': _ONSET + p + ':' for p in (
+        'S1', 'S2', 'S3', '260 → 133 µm (proposed)', '133 → 68.4 µm (proposed)')},
+    _EACH + '68.4 → 35.1 µm (proposed):': 'touching 68.4 → 35.1 µm (proposed):',
+    'Outside the limit for both estimates.': "Above the model's onset speed for both estimates.",
+    **{f'Outside the limit by {a} m/s to {b} m/s.': f'Above it by {a} m/s to {b} m/s.' for a, b in (
+        ('6.05', '8.94'), ('3.88', '8.5'), ('1.67', '6.4'), ('6.04', '8.94'), ('3.86', '8.49'),
+        ('1.65', '6.37'), ('4.94', '8.69'), ('3.58', '8.45'))},
+    **{f'Outside the limit by {a} kN per chock to {b} kN per chock.':
+       f'Short by {a} kN per chock to {b} kN per chock.' for a, b in (
+           ('241', '244'), ('160', '163'), ('4.37', '6.4'), ('176', '178'))},
+    **{f'at {mu}, outside the limit for both estimates, by {a} kN per chock to {b} kN per chock{end}':
+       f'at {mu}, touching for both estimates, short by {a} kN per chock to {b} kN per chock{end}'
+       for mu, a, b, end in (('0.0283', '198', '201', ';'), ('0.0334', '345', '348', '.'))},
+}
+REPEATS.update(STATE_ROWS)
 
 
 def in_entered_units(text):

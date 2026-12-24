@@ -594,7 +594,7 @@ class SetupOnTheMill(BrowserCase):
             seen |= set(st.values())
             # and the rows drawn in the table say the same
             rows = page.eval_on_selector_all('#passpanel .srow', """els => els.map(e => [e.dataset.m3dsRow,
-                [...e.classList].find(c => /^r-(outside|close|depends|within|no_comparison|not_assessed)$/
+                [...e.classList].find(c => /^r-(outside|close|depends|within|state|no_comparison|not_assessed)$/
                                        .test(c)).slice(2)])""")
             # issue 88: a row that is not compared is drawn and colours no part
             loose = {rid for rid, kind in rows if kind in ('no_comparison', 'not_assessed')}
@@ -609,6 +609,9 @@ class SetupOnTheMill(BrowserCase):
             for place, kind in page.eval_on_selector_all('.m3d-stat', 'els => els.map(e => [e.dataset.for, e.dataset.kind])'):
                 self.assertEqual(st[place], kind)
         self.assertEqual(seen, {'outside', 'close', 'within'})
+        # a row with its own word (L-SET-26) never colours a part red
+        self.assertEqual({r['kind'] for p in sv['passes'] for g in p['groups'] for r in g['rows']
+                          if r['id'] in ('roll_kiss', 'chatter_marks')}, {'state'})
         page.click('.ptab >> nth=0')                                        # table -> card
         page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]')
         self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), sv['passes'][0]['label'])
@@ -646,7 +649,11 @@ class SetupOnTheMill(BrowserCase):
         for rid, kind in got:
             self.assertEqual(rows[rid]['kind'], kind)
             self.assertIn(rows[rid]['value'], page.inner_text(f'#m3d-side [data-m3ds-of="{rid}"]'))
-        self.assertEqual(got[0][1], 'outside')                              # the worst first
+        # the worst first; the rolls touching outside the strip carry no pass or fail (L-SET-26)
+        order = [k[0] for k in bpl.MILL_ROW_KINDS]
+        ranks = [order.index(k) for _, k in got if k in order]
+        self.assertEqual(ranks, sorted(ranks))
+        self.assertEqual(dict(got)['roll_kiss'], 'state')
         self.assertEqual(set(page.eval_on_selector_all('.srow.m3ds-here', 'els => els.map(e => e.dataset.m3dsRow)')),
                          {r for r, _ in got})
         # a row of the panel leads to the row of the table, clear of the card
@@ -674,13 +681,16 @@ class SetupOnTheMill(BrowserCase):
         kinds = "els => els.map(e => e.dataset.kind)"
         self.assertEqual(page.eval_on_selector_all('#onmill .m3d-legend li', kinds),
                          [k[0] for k in bpl.MILL_ROW_KINDS] + [bpl.MILL_NEUTRAL[0], 'selected'])
-        self.assertGreater(page.locator('.m3d-stat').count(), 2)
+        marks = "els => els.map(e => e.dataset.for + ' ' + e.dataset.kind).sort()"
+        want = sorted(f'{p} {k}' for p, k in self._status(page).items() if k in ('outside', 'close', 'depends'))
+        self.assertGreater(len(want), 1)
+        self.assertEqual(page.eval_on_selector_all('.m3d-stat', marks), want)
         page.click('[data-m3ds-by="part"]')
         self.assertEqual(page.eval_on_selector_all('#onmill .m3d-legend li', kinds),
                          [k[0] for k in bpl.MILL_PART_KINDS] + ['selected'])
         self.assertEqual(page.locator('.m3d-stat').count(), 0)
         page.click('[data-m3ds-by="limit"]')
-        self.assertGreater(page.locator('.m3d-stat').count(), 2)
+        self.assertEqual(page.eval_on_selector_all('.m3d-stat', marks), want)
         honest = page.inner_text('#onmill .m3d-honest')
         self.assertIn('not a simulation of your mill', honest)
         self.assertIn('not a verdict on the product', honest)
@@ -998,7 +1008,8 @@ class OverlaysOnTheMill(BrowserCase):
             for i, p in enumerate(sv['passes']):
                 page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()
                 rows = [r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks']
-                self.assertEqual('chatter' in self._offered(page)[1], bool(rows) and rows[0]['kind'] != 'within')
+                self.assertEqual('chatter' in self._offered(page)[1], bool(rows) and
+                                 rows[0]['status'] == 'OUTSIDE_FOR_EVERY_ESTIMATE')
             page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
             self._show(page, 'chatter')
             self._one(page, 'chatter')

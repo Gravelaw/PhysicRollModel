@@ -492,7 +492,13 @@ class SetupViewTest(unittest.TestCase):
         # the report's words (one vocabulary for the app and the report)
         from physicroll import band_report as br
         words = {row['status_words'] for p in v['passes'] for g in p['groups']
-                 for row in g['rows']}
+                 for row in g['rows'] if row['kind'] != bpl.SETUP_STATE_KIND}
+        # ... but for the two rows that state what the model gives, in the page's own words
+        self.assertEqual({(row['id'], row['status_words']) for p in v['passes']
+                          for g in p['groups'] for row in g['rows']
+                          if row['kind'] == bpl.SETUP_STATE_KIND},
+                         {('roll_kiss', 'touching'), ('roll_kiss', 'clear'),
+                          ('chatter_marks', "above the model's onset speed")})
         report = {br.sc_status_words(x)[1] for p in sc['passes'] for x in p['rows']} | {
             br.sc_status_words(x)[1] for x in sc['route_rows']}
         # with no name left that the summary says another way (SPEC29 A8)

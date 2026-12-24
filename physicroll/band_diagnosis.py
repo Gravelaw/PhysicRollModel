@@ -1628,7 +1628,8 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
     red = (h0 - h1) / h0
     scr = {}
     scr['luders_susceptibility'] = bs.luders_susceptibility(
-        m['alloy'], m['temper'], m['magnesium_wt_pct'], m['grain_size_m'])
+        m['alloy'], m['temper'], m['magnesium_wt_pct'], m['grain_size_m'],
+        luders_strain=m['luders_strain'])
     el = m['luders_strain']
     el_used = 0.0 if el is None else el
     if el is None:
@@ -2818,13 +2819,37 @@ def _h_coil(ctx):
     return ev, pred
 
 
+# how the statuses beside the Al-Mg rule score: each named, none by its first letters
+LUDERS_EVIDENCE = {
+    'SUSCEPTIBLE_MEASURED': ('SUPPORTS', 'moderate'),
+    'POSSIBLE_VERY_FINE_GRAIN': ('SUPPORTS', 'weak'),
+    'UNLIKELY_FINE_GRAIN_SOURCES_DISAGREE': ('CONTRADICTS', 'weak'),
+    'UNLIKELY_GRAIN_SIZE_NOT_ENTERED': ('CONTRADICTS', 'weak'),
+    'UNLIKELY_SOME_MAGNESIUM': ('CONTRADICTS', 'weak'),
+    'INDETERMINATE_PARTLY_ANNEALED': ('NEUTRAL', None),
+    'INDETERMINATE_LACQUER_CURED': ('NEUTRAL', None),
+}
+# what the item shows in place of the status: marks made in a pass of strip that is heated only
+# after it, and annealed strip outside 5xxx ruled out by its grain size
+LUDERS_NOT_IN_THIS_PASS = 'NOT_APPLICABLE_IN_THIS_PASS'
+LUDERS_COARSE_GRAIN = 'NOT_SUSCEPTIBLE_COARSE_GRAIN'
+
+
 def _h_yield(ctx):
     o = ctx.obs
     scr = ctx.screens
     sus = scr['luders_susceptibility']['status']
-    if sus.startswith('NOT_SUSCEPTIBLE'):
-        ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', 'CONTRADICTS', 'strong',
-                  'input')]
+    state = bs.temper_state(scr['luders_susceptibility'].get('temper'))
+    if (state and sus != 'SUSCEPTIBLE_MEASURED' and o['first_seen'] == 'bite_exit'
+            and ctx.reduction > bs.LUDERS_SUPPRESSING_REDUCTION):
+        ev = [_ev('Lueders susceptibility', LUDERS_NOT_IN_THIS_PASS, 'SUSCEPTIBLE', 'NEUTRAL',
+                  basis='input')]
+    elif sus in LUDERS_EVIDENCE:
+        ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', *LUDERS_EVIDENCE[sus], 'input')]
+    elif sus.startswith('NOT_SUSCEPTIBLE'):
+        coarse = state == 'annealed' and sus == 'NOT_SUSCEPTIBLE_ALLOY'
+        ev = [_ev('Lueders susceptibility', LUDERS_COARSE_GRAIN if coarse else sus,
+                  'SUSCEPTIBLE', 'CONTRADICTS', 'strong', 'input')]
     elif sus.startswith('SUSCEPTIBLE'):
         ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', 'SUPPORTS', 'moderate',
                   'input')]

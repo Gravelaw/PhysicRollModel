@@ -18,6 +18,7 @@
     close: '<path d="M6 1 11 10.6H1z"/>',
     outside: '<rect x="1" y="1" width="10" height="10" rx="1.5"/><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>',
     depends: '<circle cx="6" cy="6" r="4.8" class="o"/><path d="M6 1.2a4.8 4.8 0 0 1 0 9.6z"/>',
+    state: '<circle cx="6" cy="6" r="4.6" class="o"/><circle cx="6" cy="6" r="1.7"/>',
     not_assessed: '<circle cx="6" cy="6" r="4.6" class="o"/><path d="M3.4 6h5.2" class="k2"/>',
     no_comparison: '<circle cx="6" cy="6" r="4.6" class="o d"/>'};
   var SC_WMARK = {'w-end': '<path d="M1 6h7" class="k3"/><path d="M9 1.5v9" class="k3"/>',

@@ -247,7 +247,7 @@ class MaterialTests(unittest.TestCase):
                  (('5182', 'O', None, 50e-6), 'SUSCEPTIBLE_WEAKENED_COARSE_GRAIN'),
                  (('EN AW-5754', 'O'), 'SUSCEPTIBLE'),
                  (('AA5182', 'H19'), 'NOT_SUSCEPTIBLE_COLD_WORKED'),
-                 (('AA3104', 'O'), 'NOT_SUSCEPTIBLE_ALLOY'),
+                 (('AA3104', 'O'), 'UNLIKELY_GRAIN_SIZE_NOT_ENTERED'),
                  (('custom Al-Mg', 'O', 3.0), 'SUSCEPTIBLE'),
                  (('AA5182', 'T4'), 'INDETERMINATE_TEMPER'),
                  (('mystery', 'O'), 'INDETERMINATE_ALLOY')]

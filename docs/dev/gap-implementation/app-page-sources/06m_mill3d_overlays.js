@@ -120,7 +120,7 @@
     },
     chatter: function (sum, d) {
       var hz = m3dvHz(d), still = m3dReduce();
-      return '<p>' + (d.kind === 'outside' ? 'This pass runs faster than the speed at which chatter starts in the model.' : d.kind === 'close' ? 'This pass runs close to the speed at which chatter starts in the model.' : 'Whether this pass runs faster than the speed at which chatter starts depends on the estimate.') +
+      return '<p>' + (d.kind === 'outside' || m3dvAbove(d) ? 'This pass runs faster than the speed at which chatter starts in the model.' : d.kind === 'close' || d.kind === 'state' ? 'This pass runs close to the speed at which chatter starts in the model.' : 'Whether this pass runs faster than the speed at which chatter starts depends on the estimate.') +
         (still ? ' The stand is outlined; it does not move, as your computer asks for less motion.' : ' The upper and the lower rolls are drawn moving apart and together.') + '</p>' + m3dvList([
         ['Speed', esc(d.value)], ['Chatter limit', esc(d.limit)], d.margin ? ['Margin', esc(d.margin)] : null, hz ? ['Frequency', hz.text] : null,
         hz && !still ? ['Drawn', 'about ' + hz.slower + ' times slower'] : null]) + '<p class="small">' + esc(m3dWords().chatter_scale) + '</p>';
@@ -128,6 +128,8 @@
   };
 
   // ------------------------------------------------------------------ colours and shapes
+  // chatter as the row states it ("above it by ..."), where the row is not judged
+  function m3dvAbove(d) { return d.kind === 'state' && /^above/.test(d.margin || ''); }
   // the colour of a value: loose (or hot) one way, tight the other, the strip's own colour at 0
   function m3dvInk(most) {
     var T = window.THREE, mid = new T.Color(m3dTok('--m3-mid')), up = new T.Color(m3dTok('--m3-loose')), down = new T.Color(m3dTok('--m3-tight'));
@@ -251,7 +253,7 @@
         im.userData.noPick = true; ov.group.add(im);
       } else { ov.shake = V3.halves.map(function (h) { return {obj: h.obj, y: h.obj.position.y, s: h.s}; }); }
       ov.data = {hz: d.frequencies_hz.join(' '), drawnhz: still ? 0 : M3DV_HZ, still: still ? 'yes' : 'no'};
-      ov.key = '<b>' + esc(cap(M.mill_places.row_kinds.filter(function (k) { return k.id === d.kind; })[0].label)) + '</b><span>' + esc(d.value) + ', limit ' + esc(d.limit) + '</span><span>' + (still ? 'the stand is outlined' : 'drawn ' + (hz ? 'about ' + hz.slower + ' times slower' : 'slowed down') + ' and much larger') + '</span>';
+      ov.key = '<b>' + esc(d.kind === 'state' ? (m3dvAbove(d) ? 'Above' : 'Close to') + ' the model\'s onset speed' : cap(M.mill_places.row_kinds.filter(function (k) { return k.id === d.kind; })[0].label)) + '</b><span>' + esc(d.value) + ', limit ' + esc(d.limit) + '</span><span>' + (still ? 'the stand is outlined' : 'drawn ' + (hz ? 'about ' + hz.slower + ' times slower' : 'slowed down') + ' and much larger') + '</span>';
     }
   };
 
