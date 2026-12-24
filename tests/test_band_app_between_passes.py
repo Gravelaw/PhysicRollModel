@@ -113,7 +113,7 @@ class Counts(unittest.TestCase):
     def test_short_help_texts(self):
         for qid in NEW_IDS:
             q = bpl.QUESTION_BY_ID[qid]
-            n = len(re.findall(r'[.!?](\s|$)', q.help))
+            n = len(re.findall(r'[.!?](\s|$)', q.full_help))
             self.assertLessEqual(n, 2, qid)
         for f in bpl.QUESTION_BY_ID['idle_rolls'].fields:
             self.assertLessEqual(len(f.hint.split()), 40)
@@ -253,22 +253,23 @@ class AnswersAndCase(unittest.TestCase):
             for w in ('setup_check', '_m', 'None'):
                 self.assertNotIn(w, str(cm.exception))
         refused(lambda v: v['idle_rolls'][0].update(inertia_kg_m2=1.0), 'idle_rolls',
-                'give the inertia, or the mass with its construction, not both')
+                'both the inertia and the mass are given. Keep the inertia, or the mass with its '
+                'construction.')
         refused(lambda v: v['idle_rolls'][0].update(mass_kg=None, form=None), 'idle_rolls',
-                'give its inertia, or its mass and construction')
+                'its inertia is missing. Enter it, or the mass and the construction.')
         refused(lambda v: v['idle_rolls'][0].update(form='tube'), 'idle_rolls',
-                'a tube needs its wall thickness')
+                'the wall of this tube is missing. Enter its wall thickness.')
         refused(lambda v: v['idle_rolls'][0].update(form=None), 'idle_rolls',
-                'give the mass and the construction together')
+                'the mass or the construction is missing. Enter both.')
         refused(lambda v: v.update(ac_standstill_coolant=None), 'ac_standstill_coolant',
                 'To start after a stop, also answer: Did the sprays run during the stop.')
         refused(lambda v: v.update(ac_coil_mass=5000), 'ac_coil_mass',
-                'The coil weighs more than a solid coil')
-        refused(lambda v: v.update(ac_coil_mass=500), 'ac_coil_mass', 'not credible')
+                'is more than a solid coil of this size weighs')
+        refused(lambda v: v.update(ac_coil_mass=500), 'ac_coil_mass', '% metal, which is too low. Check')
         refused(lambda v: v.update(ac_entry_coil=None), 'ac_entry_coil',
                 'To use the coil weight, also answer: Entry coil diameter.')
         refused(lambda v: v['bp_waits'][3].update(wait_before_s=3000), 'bp_waits',
-                'the wait before F2 must be from 0 to 2777 h')
+                'The wait before F2: 3000 h is too high. Enter 0 to 2777 h.')
 
     def test_input_model(self):
         a, p = along()
@@ -468,9 +469,9 @@ class ResultPart(unittest.TestCase):
         _, s = fixture()
         # revision 7 here; SPEC30 package 12 raised it to 8 (the one-sided part), issue 95 to 9
         # (what changed before it started), its rank 2 to 10 (holes and edge faults)
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)
-        self.assertEqual(s['schema_revision'], 12)
-        self.assertIn("'physicroll.band_plain.v1': 12", assets.APP_JS)
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)
+        self.assertEqual(s['schema_revision'], 16)
+        self.assertIn("'physicroll.band_plain.v1': 16", assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         self.assertIn('between_passes_view', schema['properties'])

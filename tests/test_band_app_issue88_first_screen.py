@@ -221,13 +221,15 @@ class FirstScreen(unittest.TestCase):
             checks = [{'text': h['confirming_test'], 'questions': [], 'answered': d}
                       for h, d in zip(hyp, done)]
             with mock.patch.object(bpl, '_asked_by', lambda h: {a: set(), b: set()}):
-                got, said = bpl.first_checks([h['confirming_test'] for h in hyp], checks, causes,
-                                             hyp, [a, b])
+                rows = bpl.band_checks([h['confirming_test'] for h in hyp], checks, causes, hyp,
+                                       [a, b])
+                got, said = bpl.first_checks(rows, causes)
             self.assertEqual(([c['cause_id'] for c in got], said), (want, note))
         js = assets.APP_JS                        # the page's order: open, named changes, answered
-        fc = js[js.index('function firstChecks('):js.index('var FIRST_CLASS')]
-        self.assertIn('return !c.answered; }).concat(hist, cs.filter(function (c) { return '
-                      'c.answered; })).slice(0, 5)', fc)
+        fc = js[js.index('function checkRows('):js.index('var FIRST_CLASS')]
+        self.assertIn('return which(head, false).concat(hist, which(rest, false), '
+                      'which(head, true), which(rest, true))', fc)
+        self.assertIn('return c.cause; }).slice(0, 5)', fc)
         self.assertIn('esc(sum.headline.checks_note)', fc)
 
     def test_a_cause_tied_for_the_lead_brings_its_own_check(self):
@@ -241,7 +243,10 @@ class FirstScreen(unittest.TestCase):
         for c in s['headline']['checks']:
             if c['index'] is None:
                 self.assertEqual(c['text'], how[c['cause_id']])
-        self.assertIn('concat(extraChecks(sum)', assets.APP_JS)      # in the full list too
+        full = {c['cause_id']: c['full'] for c in s['check_rows'] if c['index'] is None}
+        for c in s['headline']['checks']:                          # in the full list too
+            if c['index'] is None:
+                self.assertIn(c['text'], full[c['cause_id']])
 
     def test_the_check_of_a_named_change_joins_without_moving_the_headline(self):
         r = copy.deepcopy(self.results['battery-foil-demo'][0])
@@ -269,6 +274,7 @@ class FirstScreen(unittest.TestCase):
     def test_every_band_cause_and_line_has_a_short_check(self):
         self.assertEqual(set(bpl.SHORT_CHECKS), set(bd.HYPOTHESIS_IDS))
         texts = list(bpl.SHORT_CHECKS.values()) + [t for _, t in bpl.SHORT_LINES]
+        texts += [t for _, parts in bpl.SPLIT_LINES for t, _ in parts]
         for t in texts:
             with self.subTest(check=t):
                 self.assertLessEqual(len(words(t)), CHECK_WORDS, t)
@@ -286,7 +292,7 @@ class FirstScreen(unittest.TestCase):
         lines += [bpl.bthermal.OIL_LOG_NO_WINDOW]
         self.assertGreater(len(lines), 15)
         for x in lines:
-            self.assertTrue(any(k in x for k, _ in bpl.SHORT_LINES), x)
+            self.assertTrue(any(k in x for k, _ in bpl.SHORT_LINES + bpl.SPLIT_LINES), x)
 
     # ------------------------------------------------------------------ nothing is lost
     def test_the_texts_the_card_showed_are_still_drawn(self):
@@ -350,8 +356,8 @@ class FirstScreen(unittest.TestCase):
             self.assertIn(f'id="{anchor}"', js)
 
     def test_the_summary_keeps_its_shape(self):
-        """The new keys are inside existing blocks: no key at the top level, revision 10."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)
+        """The new keys are inside existing blocks: none that the schema does not name."""
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
         for name, (s, _) in self.sums.items():

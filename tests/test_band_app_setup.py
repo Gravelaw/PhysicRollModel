@@ -57,7 +57,9 @@ TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'mar
              'already_outside', 'not_counted', 'limitations', 'notes', 'gauge_note',
              'how_to_read', 'moves_how_to_read', 'windows_how_to_read', 'meaning', 'title',
              'route_note', 'pass_name', 'value_words', 'low_words', 'high_words', 'now',
-             'qualifier', 'range_from', 'not_available', 'speed_terms', 'what', 'source')
+             'qualifier', 'range_from', 'not_available', 'speed_terms', 'what', 'source',
+             'line', 'first', 'fold', 'friction_ends_short', 'friction_ends_lines', 'sentence_lines',
+             'moves_caveat', 'windows_caveat', 'windows_ends')
 
 _DEMO = []
 
@@ -175,18 +177,18 @@ class QuestionTest(unittest.TestCase):
             if q.kind == 'number':
                 self.assertIn(q.unit, bpl.UNITS, qid)
             for w in bpl.FORBIDDEN:
-                self.assertNotIn(w, (q.wording + ' ' + q.help).lower(), qid)
-            self.assertIsNone(VERDICT.search(q.wording + ' ' + q.help), qid)
+                self.assertNotIn(w, (q.wording + ' ' + q.full_help).lower(), qid)
+            self.assertIsNone(VERDICT.search(q.wording + ' ' + q.full_help), qid)
         self.assertEqual(engine_token_problems(
             [(q, bpl.QUESTION_BY_ID[q].wording) for q in qs]
-            + [(q, bpl.QUESTION_BY_ID[q].help) for q in qs]), [])
+            + [(q, bpl.QUESTION_BY_ID[q].full_help) for q in qs]), [])
         # the published typical sizes are named in the help of their disturbance
-        self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
+        self.assertIn('2 %', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
         # with where it was read in plain words, never the source id (review bug 9)
-        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].help)
-        self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].help)
-        self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].help)
+        self.assertIn('from a vendor page', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
+        self.assertNotIn('TM-LC18', bpl.QUESTION_BY_ID['disturbance_hardness'].full_help)
+        self.assertIn('5 %', bpl.QUESTION_BY_ID['disturbance_stock_gauge'].full_help)
+        self.assertIn('needs your value', bpl.QUESTION_BY_ID['disturbance_friction'].full_help)
 
     def test_units_round_trip(self):
         for unit, shown, si in (('pct_of_gauge', 3.0, 0.03), ('percent', 2.0, 0.02),
@@ -490,9 +492,10 @@ class SetupViewTest(unittest.TestCase):
         from physicroll import band_report as br
         words = {row['status_words'] for p in v['passes'] for g in p['groups']
                  for row in g['rows']}
-        self.assertTrue(words <= {br.sc_status_words(x)[1] for p in sc['passes']
-                                  for x in p['rows']} | {br.sc_status_words(x)[1]
-                                                          for x in sc['route_rows']})
+        report = {br.sc_status_words(x)[1] for p in sc['passes'] for x in p['rows']} | {
+            br.sc_status_words(x)[1] for x in sc['route_rows']}
+        # with no name left that the summary says another way (SPEC29 A8)
+        self.assertEqual({w for w in words if w not in report}, set())
 
     def test_bars_agree_with_their_labels(self):
         """L17: the bar's side is the status's side, for every row of every pass."""
@@ -539,8 +542,8 @@ class SetupViewTest(unittest.TestCase):
             for bad in ('n/a', 'None', 'null', 'nan'):
                 self.assertNotRegex(t, rf'\b{bad}\b', (k, t))
         joined = ' '.join(t for _, t in found)
-        self.assertIn('if strip tension acts strongly on the gauge', joined)
-        self.assertIn('if strip tension acts weakly on the gauge', joined)
+        self.assertIn('if tension evens out the gauge across the width strongly', joined)
+        self.assertIn('if tension evens out the gauge across the width weakly', joined)
         # every flag of the result and of the set-up check has its plain sentence
         flags = set(r['flags']) | set(r['setup_check']['flags']) | set(
             r['setup_check']['sensitivity']['flags'])
@@ -846,7 +849,7 @@ class ReviewPageFixesTest(unittest.TestCase):
                          'Entry gauge of the pass under study')
         for qid in bpl.SETUP_WORDS['helps']:
             self.assertNotIn('stripe', bpl.SETUP_WORDS['helps'][qid])
-            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].help)
+            self.assertIn('stripe', bpl.QUESTION_BY_ID[qid].full_help)
 
 
 class PartialCaseRunTest(unittest.TestCase):
@@ -889,14 +892,16 @@ class ScreenSentenceTest(unittest.TestCase):
         v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
         hl = v['headline']
         self.assertTrue(hl['text'].startswith('On F2, 30 → 18 µm, the last checked pass'))
-        self.assertEqual(hl['short'], 'F2 (30 → 18 µm): thickness 3.76 to 6.64 % against at '
-                                      'most 3 %: outside.')
+        self.assertEqual(hl['short'], 'F2 (30 → 18 µm): modelled gauge variation ±3.76 to '
+                                      '±6.64 % against ±3 %: outside.')
         self.assertLessEqual(bpl.word_count(hl['short']), bpl.SCREEN_HEADLINE_WORDS)
-        self.assertEqual(hl['conditions'], 'at a held screw position, no gauge control credited')
+        self.assertEqual(hl['conditions'], 'at a held gap position, no gauge control credited')
         # the same value, limit and condition as the table's row of that pass
         f2 = next(p for p in v['passes'] if p['is_last'])
         row = next(r for g in f2['groups'] for r in g['rows'] if r['closest'])
-        self.assertIn(f'{row["value"]} against {row["limit"]}', hl['short'])
+        self.assertIn(f'{row["short"]["value"]} against {row["short"]["limit"]}', hl['short'])
+        self.assertEqual(row['short']['value'].replace('±', ''), row['value'])
+        self.assertEqual(row['short']['limit'].replace('±', 'at most '), row['limit'])
         self.assertEqual(row['condition'], hl['conditions'])
         self.assertNotIn(hl['conditions'], hl['short'])
         self.assertEqual(VERDICT.findall(hl['short']), [])

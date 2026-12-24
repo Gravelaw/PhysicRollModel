@@ -101,7 +101,7 @@ class QuestionTest(unittest.TestCase):
                          ('Roll force (measured)', 'kn'))
         self.assertTrue(f['mean_flow_stress_pa'].optional and f['friction_coefficient'].optional
                         and f['measured_roll_force_n'].optional)
-        self.assertEqual(q.help, 'Add the other passes of the route. The tool uses them for the '
+        self.assertEqual(q.full_help, 'Add the other passes of the route. The tool uses them for the '
                                  '"thinner or thicker" pictures and the per-pass checks.')
 
     def test_hints_render_fill_nothing_and_carry_no_internal_token(self):
@@ -357,8 +357,8 @@ class PassUnderStudyTest(unittest.TestCase):
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(af, p)
         self.assertEqual(cm.exception.question, 'friction')
-        self.assertIn('the pass under study takes its friction from the roll force', str(
-            cm.exception))
+        self.assertIn('the pass under study no longer matches a route pass with a logged roll '
+                      'force', str(cm.exception))
         # "Study this pass" copies the force: the friction goes back to the typical value
         js = assets.APP_JS
         self.assertIn("if (isNum(r0.measured_roll_force_n) && !isNum(r0.friction_coefficient)) {\n"

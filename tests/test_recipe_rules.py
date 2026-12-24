@@ -508,8 +508,8 @@ class SentenceTests(unittest.TestCase):
         for f in rr.TOP_FLAGS:
             self.assertIn(f, FLAGS)
             self.assertIn(f, FLAG_REGISTER)
-        self.assertEqual(FLAGS[rr.DECAY_FLAG][0], 'The coil stays above 90 C, where published '
-                         'battery-foil elongation falls with time.')
+        self.assertEqual(FLAGS[rr.DECAY_FLAG][0], 'The coil stays above 90 °C. Two patents of '
+                         'one applicant report that battery-foil elongation then falls for weeks.')
 
     def test_report_block_states(self):
         self.assertEqual(_recipe_block({'recipe_checks': {'status': 'NOT_SUPPLIED',

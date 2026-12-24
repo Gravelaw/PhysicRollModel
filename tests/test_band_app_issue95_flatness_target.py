@@ -293,7 +293,7 @@ class Questions(unittest.TestCase):
 
     def test_words_are_plain(self):
         qs = [bpl.QUESTION_BY_ID[i] for i in ('flatness_target', 'flatness_target_edge')]
-        for t in [q.wording + ' ' + q.help for q in qs] + [
+        for t in [q.wording + ' ' + q.full_help for q in qs] + [
                 bw.LOOSE_TARGET_CAUSE.format(words=WORDS),
                 bw.LOOSE_TARGET_READINGS.format(words=WORDS)] + list(sc.TARGET_NOTE_TAILS.values()):
             self.assertEqual([w for w in bpl.FORBIDDEN if w in t.lower()], [], t)

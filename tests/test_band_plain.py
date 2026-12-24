@@ -460,7 +460,7 @@ class MeasurementQuestionTest(unittest.TestCase):
                 self.assertIn(q.unit, bpl.UNITS, qid)
             for f in q.fields:
                 self.assertTrue(f.kind == 'text' or f.unit in bpl.UNITS, (qid, f.name))
-            found = engine_token_problems([(qid, q.wording), (qid, q.help)]
+            found = engine_token_problems([(qid, q.wording), (qid, q.full_help)]
                                           + [(qid, f.label) for f in q.fields])
             self.assertEqual(found, [], qid)
         # every key the engine reads from the sensor blocks that a plant document gives
@@ -979,7 +979,7 @@ class UnitTest(unittest.TestCase):
         bad = re.compile(r'template|barrel coordinate|schema|\bv2\b|\bnull\b|case key|'
                          r'header start|[a-z]+_[a-z]+', re.IGNORECASE)
         for q in bpl.QUESTIONS:
-            for text in (q.wording, q.help) + tuple(lab for _, lab in q.choices):
+            for text in (q.wording, q.full_help) + tuple(lab for _, lab in q.choices):
                 self.assertIsNone(bad.search(text), f'{q.id}: {text}')
 
 
@@ -1005,7 +1005,8 @@ class SummaryTest(unittest.TestCase):
                     self.assertEqual(c['score'], h['score'])
                     self.assertEqual(c['standing'], h['standing'])
                     self.assertEqual(c['rank'], h['rank'])
-                    self.assertEqual(c['how_to_check'], bpl.words(h['confirming_test']))
+                    self.assertEqual(c['how_to_check'],
+                                     bpl.mill_words(bpl.words(h['confirming_test'])))
                     n_sup = sum(e['verdict'] == 'SUPPORTS' for e in h['evidence'])
                     self.assertEqual(len(c['fits_because']), n_sup)
                     for item in c['fits_because'] + c['speaks_against']:
@@ -1311,7 +1312,7 @@ class ReviewPlainBugsTest(unittest.TestCase):
             bad = [(w, t) for w, t in found if SOURCE_KEY.search(t)]
             self.assertEqual(bad, [], name)
         for q in bpl.QUESTIONS:
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help), q.id)
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help), q.id)
         self.assertEqual(bpl.plain_sources('Catalogue: ±3 %. Sources: BF-S2, read as EX.'),
                          'Catalogue: ±3 %. From an excerpt.')
         self.assertEqual(bpl.plain_sources('limits [PT-T1, PT-T2].'), 'limits.')
@@ -1500,11 +1501,11 @@ class ScreenSentencesTest(unittest.TestCase):
         for t in ('The roll-gap numbers come from the experimental foil model.',
                   'A roll-gap result was computed by the experimental foil model.'):
             self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
-        self.assertEqual(ns['fold_line'], '30 more notes on this case: 25 ask for something, '
+        self.assertEqual(ns['fold_line'], '29 more notes on this case: 24 ask for something, '
                                           '5 need no action')
         # the summary carries the notes; flags_plain stays whole for the report
         s = bpl.plain_summary(artifact('battery-foil-demo'))
-        self.assertEqual(s['notes_screen'], ns)
+        self.assertEqual(s['notes_screen'], bpl._screen_walk(ns, bpl.mill_words))
         self.assertEqual(len(s['flags_plain']), ns['flags'])
 
     def test_note_rank_pins_the_order(self):

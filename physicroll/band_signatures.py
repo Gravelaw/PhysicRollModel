@@ -1052,7 +1052,7 @@ def herringbone_screen(reduction_fraction, contact_length_m, observed_pitch_m=No
     else:
         risk = 'LOW'
     reasons = [f'Reduction {r:.3f}: herringbone risk {risk} (onset typically ~0.40-0.45 on '
-               'hard Al-Mg).']
+               'Al-Mg alloys with 2 % Mg or more).']
     ratio = consistent = None
     if p is not None:
         ratio = p / lc
@@ -1067,11 +1067,12 @@ def herringbone_screen(reduction_fraction, contact_length_m, observed_pitch_m=No
         'reduction_thresholds': {'elevated': HERRINGBONE_ELEVATED_REDUCTION,
                                  'high': HERRINGBONE_HIGH_REDUCTION},
         'threshold_basis': 'Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing '
-                           'Schey (hard Al-Mg); the split into ELEVATED/HIGH and the 0.5-2 '
-                           'pitch band are analyst choices.',
+                           'Schey (Al-Mg alloys with 2 % Mg or more); the split into '
+                           'ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices.',
         'reasons': reasons, 'flags': [],
         'limitations': ['Alloy hardness, lubricant and roll roughness are not inputs; the '
-                        'reduction thresholds come from hard Al-Mg.',
+                        'reduction thresholds come from Al-Mg alloys with 2 % Mg or '
+                        'more.',
                         'Herringbone has a chevron pattern; check the visual morphology.'],
         'sources': [SOURCES['komori_1996'], SOURCES['szucs_2020'], SOURCES['alcoa_patent']]})
 

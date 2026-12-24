@@ -405,7 +405,7 @@ class MillValuesTest(unittest.TestCase):
             self.assertIn(q['place'], bpl.MILL_PLACE_IDS, qid)
             self.assertIn(q['glyph'], bpl.MILL_VALUE_GLYPHS, qid)
             self.assertIn(q['kind'], kinds | {''}, qid)
-            self.assertIn(q['unit'], ('MN', 'kN', 'kN m', 'kW', 'm/s', '%', 'mm', '°C', 'MPa',
+            self.assertIn(q['unit'], ('MN', 'kN', 'kN·m', 'kW', 'm/min', '%', 'mm', '°C', 'MPa',
                                       'Hz'), qid)
             self.assertEqual(q['digits'], 3, qid)
             self.assertTrue(q['name'] and q['short'] and q['direction'].endswith('.'), qid)
@@ -433,7 +433,7 @@ class MillValuesTest(unittest.TestCase):
             self.assertIn(h['test'], bpl.MILL_VALUE_TESTS, hid)
             self.assertIsInstance(h['threshold'], float, hid)
             self.assertTrue(h['text'].endswith('.') and h['why'].endswith('.'), hid)
-            self.assertIn('Check', h['text'], hid)
+            self.assertRegex(h['text'], r'\b(?:Check|Treat)\b', hid)      # what to do
             self.assertEqual([w for w in bpl.FORBIDDEN if w in json.dumps(h).lower()], [], hid)
         words = bpl.MILL_VIEW_WORDS
         self.assertIn('not a limit', words['values_hint'])

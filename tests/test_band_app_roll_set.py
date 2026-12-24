@@ -94,7 +94,7 @@ class CountsTest(unittest.TestCase):
         self.assertEqual((q.step, q.group, q.unit, q.unknown, q.ask_first, q.kind),
                          ('mill', 'Rolls and stand', 'mm', 'null', False, 'number'))
         self.assertEqual(q.wording, "The other backup roll's diameter, if the two differ")
-        self.assertEqual(q.help, 'From the roll shop record. Marks once per turn of a backup '
+        self.assertEqual(q.full_help, 'From the roll shop record. Marks once per turn of a backup '
                                  'roll fit one roll only: with both diameters the tool tests '
                                  'each.')
         ids = [x.id for x in bpl.QUESTIONS]
@@ -107,7 +107,7 @@ class CountsTest(unittest.TestCase):
         heads = [h for h, _ in bpl.ADDON_SUBHEADINGS['roll_drawings']]
         self.assertIn('The grinding card: how the rolls in the mill today are ground', heads)
         self.assertNotIn('How the rolls are ground', heads)
-        h = bpl.QUESTION_BY_ID['rs_work_camber'].help
+        h = bpl.QUESTION_BY_ID['rs_work_camber'].full_help
         self.assertIn('the result says so', h)
         self.assertIn('A published crown for foil work rolls is 40 to 90 µm, basis not stated '
                       '(it is shown beside the result as a reference, never filled in).', h)
@@ -206,15 +206,14 @@ class CaseTest(unittest.TestCase):
                     bpl.case_from_answers(a, p)
                 self.assertEqual(cm.exception.question, 'rs_backup_diameter')
                 text = str(cm.exception)
-                self.assertTrue(text.startswith('Enter the backup rolls under Rolls and stand '
-                                                'only'), text)
+                self.assertIn('is not the mean of your two backup rolls', text)
                 self.assertIn('735 mm', text)
                 plain_ok(self, [text])
         with self.assertRaises(bpl.AnswerError) as cm:
             bpl.case_from_answers(answers('foil_mill', bur_diameter_other=100),
                                   PRESETS['foil_mill'])
         self.assertEqual(cm.exception.question, 'bur_diameter_other')
-        self.assertIn('at least as large as the work roll', str(cm.exception))
+        self.assertIn('is smaller than the work roll', str(cm.exception))
 
     def test_sheet_lists_the_question(self):
         sheet = bs.make('causes', PRESETS['foil_mill'], None, [], {'values': {}},
@@ -355,12 +354,12 @@ class FlatRollsTest(unittest.TestCase):
         r['path'] = 'setup'
         v = bpl.setup_summary(r)['setup_view']
         f = v['flat_rolls']
-        self.assertEqual(f, {'line': 'Made with flat rolls (no ground camber entered)',
+        self.assertEqual(f, {'line': 'Made with flat rolls (no ground crown entered)',
                              'tip': bpl.FLAT_ROLLS_TIP})
-        self.assertEqual(f['tip'], 'No ground camber is entered, so the rolls are taken as '
-                                   'ground flat. A camber changes the bending, the roll kiss and '
-                                   'the flatness more than most inputs: enter it from the '
-                                   'grinding card. Published crowns for foil work rolls: 40 to 90 '
+        self.assertEqual(f['tip'], 'No ground crown is entered, so the rolls are taken as '
+                                   'ground flat. A crown changes the bending, the roll contact '
+                                   'and the flatness more than most inputs: '
+                                   'enter it from the grinding card. Published crowns for foil work rolls: 40 to 90 '
                                    'µm (diameter or radius not stated). A reference, not your '
                                    'rolls.')
         self.assertLessEqual(len(f['tip'].split()), 55)              # short: a tooltip
@@ -370,7 +369,7 @@ class FlatRollsTest(unittest.TestCase):
         self.assertTrue(flat)
         for x in flat:
             self.assertEqual(x['camber_basis'], {'entered': False, 'words': f['line']})
-            self.assertTrue(x['tip'].endswith('; made with flat rolls (no ground camber '
+            self.assertTrue(x['tip'].endswith('; made with flat rolls (no ground crown '
                                               'entered)'), x['tip'])
         # a set-up result without such a row has no line
         for p in r['setup_check']['passes']:

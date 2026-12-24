@@ -120,9 +120,8 @@ class RecipeFloorTest(unittest.TestCase):
 
     def test_single_sheet(self):
         t = self.refusal(False, 5.5)
-        self.assertIn('No single-sheet aluminium foil below 6 µm is reported, as product or as '
-                      'trial', t)
-        self.assertIn('such gauges are rolled doubled', t)
+        self.assertEqual(t, 'The product gauge 5.5 µm is too low. Enter 6 µm or more (single '
+                            'sheet), or answer that the last pass is rolled doubled.')
         c = self.build(False, 7.0)
         self.assertAlmostEqual(c['setup_check']['recipe']['final_thickness_m'], 7e-6)
         fl = bpl.setup_input_model(c)['recipe_floor']
@@ -135,8 +134,8 @@ class RecipeFloorTest(unittest.TestCase):
 
     def test_doubled(self):
         t = self.refusal(True, 3.9, 'household_foil')
-        self.assertIn('below the lowest gauge the tool accepts (4 µm per sheet, rolled doubled)',
-                      t)
+        self.assertEqual(t, 'The product gauge 3.9 µm is too low. Enter 4 µm or more (per '
+                            'sheet, rolled doubled).')
         fl = bpl.setup_input_model(self.build(True, 4.2, 'household_foil'))['recipe_floor']
         self.assertEqual(fl['level'], 'cover_marked')
         self.assertIn('4.2 µm per sheet, rolled doubled: covered with a mark', fl['mark'])
@@ -147,7 +146,7 @@ class RecipeFloorTest(unittest.TestCase):
         # battery collector foil: the catalogue says "either"; the question left unanswered
         t = self.refusal(None, 7.0)
         self.assertEqual(t, bpl.RECIPE_FLOOR_KIND_FIRST)
-        self.assertTrue(t.startswith('Answer whether the thinnest pass is rolled doubled first'))
+        self.assertIn('first answer "Is the thinnest pass rolled doubled', t)
         # at 8 µm and above every kind is built to: nothing asked
         self.assertEqual(bpl.setup_input_model(self.build(None, 8.0))['recipe_floor']['level'],
                          'build')
@@ -268,7 +267,7 @@ class DoubledTest(unittest.TestCase):
         s = bpl.setup_summary(r)
         d = s['setup_view']['doubled_part']
         why = 'marked not credible: above the 0.9 to 2.3 kN/mm reported for battery-foil passes'
-        self.assertIn(why, d['line'])
+        self.assertIn(why[0].upper() + why[1:], d['line'])           # a sentence of its own
         self.assertNotIn('not used', d['line'])
         self.assertEqual(d['table']['rows'][0][3],
                          'estimate within the entered limit, on a force marked not credible')
@@ -285,7 +284,7 @@ class DoubledTest(unittest.TestCase):
         r['setup_check']['recipe']['doubled_pass']['estimate'].update(not_used=True)
         s = bpl.setup_summary(r)
         d = s['setup_view']['doubled_part']
-        self.assertIn('not credible (above the 0.9 to 2.3 kN/mm reported for battery-foil '
+        self.assertIn('Not credible (above the 0.9 to 2.3 kN/mm reported for battery-foil '
                       'passes): shown, not used', d['line'])
         for row in d['table']['rows']:
             self.assertTrue(row[3].startswith('not credible: not used'), row)
@@ -296,7 +295,7 @@ class DoubledTest(unittest.TestCase):
         rv = summary('doubled-setup')['setup_recipe_view']
         r = rv['doubled_row']
         self.assertEqual(r['title'], 'After the proposal: the doubled pass, an estimate')
-        self.assertIn('estimate 2.49 kN/mm roll force per width', r['line'])
+        self.assertIn('Estimate 2.49 kN/mm roll force per width', r['line'])
         self.assertIn('forward slip 0.37 (estimate)', r['line'])
         self.assertEqual(r['reduction_from'], 'route')
         ph = rv['pinholes']
@@ -371,7 +370,9 @@ class SprayBandsAndFlagsTest(unittest.TestCase):
         self.assertIn('One measured law for oily aluminium foil is published', t)
         self.assertNotIn('no measured value', t)
         t = bpl.FLAGS['FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED'][0]
-        self.assertIn('factor of three to seven', t)
+        # the metallurgy review of 2026-12-23: only one of the two sources is that far off
+        self.assertIn('a third to a seventh of it', t)
+        self.assertIn('gives 0.017 and 0.031', t)
         self.assertNotIn('stops five decades', t)
 
 

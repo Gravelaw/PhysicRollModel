@@ -80,6 +80,7 @@ class HistoryQuestions(BrowserCase):
                 order = page.evaluate("Array.from(document.querySelectorAll("
                                       "'.result section.card')).map(s => s.id)")
                 self.assertLess(order.index('history'), order.index('checknext'))
+                self.open_every_fold(page)               # the long text is in its check's fold
                 checks = page.inner_text('.result #checknext')
                 for r in rows:
                     self.assertEqual(checks.count(r['check']), 1, r['check'])

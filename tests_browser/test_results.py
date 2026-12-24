@@ -122,9 +122,10 @@ class StoredResults(BrowserCase):
                         self.screenshot(page, f'b4-{demo}-{vp}-folds-open')
 
     def test_b6_failed_and_interrupted_runs(self):
-        cases = (('failed', 'The screening could not be run', fixtures.FAILED_TEXT),
+        cases = (('failed', 'The screening could not be run',
+                  bpl.USED_TOGETHER_TEXT),         # the engine's own text goes to the log
                  ('interrupted', 'This run was interrupted',
-                  'the app was closed before it finished'))
+                  'The app was closed before this run finished'))
         for key, title, words in cases:
             for vp in VIEWPORTS:
                 with self.subTest(run=key, viewport=vp):
@@ -236,7 +237,7 @@ class StoredContract(BrowserCase):
         rank 2: revision 10, so revisions 1 to 10 open (a stored run of an older revision still
         opens) and a revision 11 shows the plain message (the test keeps its name; it checked 1
         to 4 against 5 before revision 5)."""
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)
         for rev, run_id in REVISION_IDS.items():
             self.assertEqual(self.summary_of(run_id)['schema_revision'], rev)
             for vp in VIEWPORTS:

@@ -139,7 +139,7 @@ class HowToRead(unittest.TestCase):
         for k, points in POINTS.items():
             with self.subTest(text=k):
                 self.assertGreater(len(points), 3)
-                self.assertEqual(bare(BEFORE[k]) - bare(' '.join(points)) - joins, set())
+                self.assertEqual(bare(bpl.mill_words(BEFORE[k])) - bare(' '.join(points)) - joins, set())
                 for p in points:
                     self.assertLessEqual(words(p), POINT_WORDS)
                     self.assertIsNone(BAD.search(p), p)

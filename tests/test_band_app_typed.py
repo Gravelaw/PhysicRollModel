@@ -470,7 +470,11 @@ class TablesTest(unittest.TestCase):
                         self.assertTrue(sig6(x))
                         text = ' '.join(l_['text'] for l_ in c['lines'] if l_['end'] == v['end'])
                         self.assertTrue(text, (v, c['lines']))
-                        self.assertTrue(shown(x, v['unit'], text, rrec._q), (v, text))
+                        reel = ' reel ' in row['name']
+
+                        def q(a, u, reel=reel):            # shown in the units as entered
+                            return bpl.entered_units(rrec._q(a, u), reel)
+                        self.assertTrue(shown(x, v['unit'], text, q), (v, text))
                         n += 1
                     if 'plant_value' in c:
                         self.assertTrue(c['plant'])
@@ -513,11 +517,11 @@ class TablesTest(unittest.TestCase):
 
 class RevisionTest(unittest.TestCase):
     def test_revision_and_schema(self):
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)   # SPEC30 package 12: 8; issue 95: 9; rank 2: 10
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)   # SPEC30 package 12: 8; issue 95: 9; rank 2: 10
         if Draft202012Validator is None:
             self.skipTest('optional JSON Schema validator unavailable')
         schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 12)
+        self.assertEqual(schema['x-schema-revision'], 16)
         v = Draft202012Validator(schema)
         for name, (r, s) in demos().items():
             with self.subTest(demo=name):

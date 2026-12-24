@@ -370,7 +370,7 @@ class SummaryAndReport(unittest.TestCase):
         schemas = ROOT / 'physicroll' / '_resources' / 'schemas'
         schema = json.loads((schemas / 'band-app-summary-v1.schema.json')
                             .read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 12)          # same shape: not raised
+        self.assertEqual(schema['x-schema-revision'], 16)          # same shape: not raised
         for name in ('summary', 'run', 'runs'):
             text = (schemas / f'band-app-{name}-v1.schema.json').read_text(encoding='utf-8')
             for kind in KINDS:
@@ -386,7 +386,7 @@ class SummaryAndReport(unittest.TestCase):
                 r = bd.diagnose(case_of(**given))
                 s = bpl.plain_summary(r)
                 self.assertEqual((s['schema_revision'], s['fault_kind'], s['fault_kind_words']),
-                                 (12, kind, bf.KIND_WORDS[kind]))
+                                 (16, kind, bf.KIND_WORDS[kind]))
                 self.assertEqual(s['fault_view']['best_id'], best)
                 self.assertEqual(s['trust']['level'], 'LOW')
                 self.assertEqual([x['text'] for x in s['trust']['reasons']],
@@ -491,13 +491,13 @@ class Questions(unittest.TestCase):
                 self.assertIn(kind, bpl.fault_kinds_of(q))
                 if 'bands' in bpl.fault_kinds_of(q):         # reused: the kind's own words
                     w = q.to_dict()['kind_words'][kind]
-                    self.assertNotIn('band', (w['wording'] + w['help']).lower())
+                    self.assertNotIn('band', (w['wording'] + w['help'] + w.get('help_more', '')).lower())
         for qid in NEW_IDS:
             q = bpl.QUESTION_BY_ID[qid]
             self.assertFalse(q.ask_first)
             self.assertEqual(q.unknown, 'null')
             self.assertLessEqual(len(q.help.split()), 30)
-            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.help))
+            self.assertIsNone(SOURCE_KEY.search(q.wording + ' ' + q.full_help))
             self.assertNotIn(qid, bpl.ADDON_BY_QUESTION)
 
     @staticmethod

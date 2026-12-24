@@ -105,7 +105,8 @@ class ShortLines(unittest.TestCase):
                         # the page writes the pass name its own way; the rest is the engine's
                         # and writes a source's code in words
                         said = re.sub(r'\b[A-Z]{2}-[A-Z]*\d+', '', row['sentence'].split(': ', 1)[1])
-                        self.assertEqual(NUMBER.findall(r['details'][0].split(': ', 1)[1]),
+                        page = r['details'][0].split(': ', 1)[1]
+                        self.assertEqual(NUMBER.findall(page),
                                          NUMBER.findall(said))
 
     def test_the_page_draws_all_of_it(self):
@@ -163,14 +164,14 @@ class ThreeRows(unittest.TestCase):
         row = self.herringbone('AA5182')
         self.assertEqual((row['status'], row['risk_level']), ('OUTSIDE_LIMIT', 'HIGH'))
         self.assertEqual(self.herringbone('AA5182', r=0.3)['status'], 'WITHIN_LIMIT')
-        self.assertIn('hard Al-Mg alloys', bpl._row_short(row)['line'])
+        self.assertIn('Al-Mg from 2 % Mg', bpl._row_short(row)['line'])
         row = self.herringbone('AA1235 H18', 0.0)
         self.assertEqual((row['status'], row['margin'], row['risk_level']),
                          ('NO_COMPARISON_OTHER_ALLOY', None, None))
         self.assertEqual((round(row['value'], 9), row['limit_band']), (0.46, [0.40, 0.45]))
         self.assertEqual(bpl._row_short(row)['line'],
-                         'Herringbone: 46 % beside band 40 to 45 % (published, hard Al-Mg alloys '
-                         'only): no comparison')
+                         'Herringbone: 46 % beside band 40 to 45 % (published, Al-Mg from 2 % '
+                         'Mg only): no comparison')
         self.assertIn('AA1235 H18 is not one', sc.sentence(row))
         self.assertIn('the tool does not know whether house alloy is one',
                       sc.sentence(self.herringbone('house alloy')))

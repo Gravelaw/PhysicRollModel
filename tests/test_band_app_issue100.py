@@ -194,7 +194,7 @@ SLIPS = (('exit_gauge', 0.018, 'Exit gauge of the pass where the bands show: 0.0
          ('entry_coil_diameter', 1.4, 'Entry coil diameter: 1.4 mm is smaller than any coil or '
           'spool. Did you mean 1.4 m (1400 mm)?'),
          ('exit_speed', 9000, 'Exit speed: 9000 m/min is faster than any mill runs. Check the '
-          'number and its unit: 0.1 to 5000 m/min is accepted.'),
+          'unit, then enter 0.1 to 5000 m/min.'),
          ('entry_tension', 35000, 'Entry tension (stress): 35000 MPa is more than rolled aluminium '
           'strip carries. Did you mean 35000 kPa (35 MPa)?'),
          ('ml_max_force', 6, 'Largest rolling force of the mill: 6 kN is less than any strip mill '
@@ -315,17 +315,17 @@ class Item2App(ServerCase):
                 'preset': 'case_file', 'case_file': case, 'answers': {'values': {}}})
             self.assertEqual(st, 400)
             self.assertEqual(out['error']['text'],
-                             'The case file is not accepted: Exit gauge of the pass where the '
-                             'bands show: 0.012 µm is thinner than any foil. Did you mean 0.012 '
-                             'mm (12 µm)?')
+                             'Not opened: Exit gauge of the pass where the '
+                             'bands show: the file holds 0.000000012 m (0.012 µm), thinner than '
+                             'any foil. The file must hold 0.000001 to 0.015 m.')
         # a value the form has no question for
         case = copy.deepcopy(PRESETS['foil_mill']['case'])
         case['pass'].update(measured_roll_force_n=2350.0, measured_provenance='log')
         st, out = self.client.json('POST', '/api/case/check', {
             'preset': 'case_file', 'case_file': case, 'answers': {'values': {}}})
         self.assertEqual(st, 400)
-        self.assertIn('Roll force (measured): 2.35 kN is less than any strip mill presses. Did '
-                      'you mean 2.35 MN (2350 kN)?', out['error']['text'])
+        self.assertIn('Roll force (measured): the file holds 2350 N (2.35 kN), less than any strip mill '
+                      'presses. The file must hold 10000 to 100000000 N.', out['error']['text'])
 
 
 # ------------------------------------------ 3: "rolled doubled?" unanswered on the last pass

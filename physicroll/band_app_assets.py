@@ -115,6 +115,13 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q:first-of-type{border-top:0}
 .q .w{font-weight:600;display:block;margin-bottom:.2rem}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
+/* issue 88, family 9: the rest of a help in a fold on the help's own last line */
+.helpbox{margin:.1rem 0 .4rem;font-size:.88rem;color:var(--soft);overflow-wrap:anywhere}
+.helpbox>.help,.qmore,.qmore>summary{display:inline}
+.qmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.qmore>summary::before{content:"\25B8\00A0"}.qmore[open]>summary::before{content:"\25BE\00A0"}
+.qmore>p{margin:.3rem 0 0;max-width:var(--measure)}
+@media (max-width:860px){.qmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
 #bp-err:empty{display:none}
@@ -295,6 +302,7 @@ padding:.6rem .8rem;margin-top:.8rem}
 .flags{list-style:none;padding:0}
 .flags li{border-top:1px solid var(--line);padding:.5rem 0}
 .flags li:first-child{border-top:0}
+.flags li ul{margin:.2rem 0;padding-left:1.1rem;list-style:disc}.flags li li{border:0;padding:.05rem 0}
 .takeaway{display:flex;flex-wrap:wrap;gap:.6rem}
 /* drawer */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:30;background:var(--card);
@@ -548,6 +556,12 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .arrow{flex:none}.arrow.up{fill:var(--more)}.arrow.down{fill:var(--less)}
 .dir-up{color:var(--more)}.dir-down{color:var(--less)}
 .mvbar{width:120px;height:12px;display:block;flex:none}.mvbar .more{fill:var(--more)}.mvbar .less{fill:var(--less)}.mvbar .lim{stroke:var(--now);stroke-width:1}
+.sline{margin:.15rem 0}.outlist .cond{margin:.1rem 0}
+.sfold{margin:.1rem 0}.sfold>summary{font-size:.8rem;color:var(--blue);cursor:pointer}.sfold p{font-size:.86rem;margin:.25rem 0}
+.mvw .sfold:not([open]){display:inline-block;margin:0 0 0 .5rem}
+.tag.chg{background:transparent;border:1px solid var(--cl);color:var(--ink);font-weight:600}
+.sfold[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}
+.more li p{margin:.15rem 0}
 .wout{font-size:.92rem}
 .wsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin:.6rem 0}
 .wset{border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;background:var(--card)}
@@ -686,7 +700,7 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .trust-phone{display:none}
 .headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
 .tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
-.checklist li.answered .row>span:first-child{color:var(--soft)}
+.checklist li.answered .fct{color:var(--soft)}
 .inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
 .pending.idle{background:none;padding:.2rem 0}
 .change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
@@ -1510,14 +1524,16 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 .firstchecks li{padding:.3rem 0;border-top:1px solid var(--line)}
 .firstchecks li:first-child{border-top:0}
 .firstchecks li::marker{font-weight:700}
-.firstchecks .fct{font-weight:600;display:block}
-.firstchecks .fcc{font-size:.9rem;color:var(--soft)}
+.fct{font-weight:600;display:block}
+.fcc{font-size:.9rem;color:var(--soft)}
 .fcs{font-weight:700}.fcs::before{content:"\b7\a0"}
 .fcs.s-best{color:var(--green)}.fcs.s-fits{color:var(--blue-text)}.fcs.s-weak{color:var(--amber)}.fcs.s-no{color:var(--red)}
 .fcall{margin:.4rem 0 0}
 .fcall a{display:inline-flex;align-items:center;min-height:40px}
 .result h4[id],.result th[id]{scroll-margin-top:70px}
 @media screen and (min-width:861px) and (max-width:1599px){.firstchecks li{display:list-item}.firstchecks .fct{display:inline}.firstchecks .fcc{margin-left:.5rem}}
+.checklist .rowmore{margin:.1rem 0 0}
+@media screen and (min-width:861px){.checklist .fct{display:inline}.checklist .fcc{margin-left:.5rem}.checklist>li{padding:.45rem 0}}
 @media screen and (min-width:1600px){
 .firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
 .firstscreen>:only-child{grid-column:1/-1}
@@ -1705,7 +1721,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 12};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 16};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -2182,6 +2198,21 @@ APP_JS = r''''use strict';
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
   function qHelp(q) { var kw = kindWords(q); if (kw) { return kw.help; } var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  // issue 88, family 9: the rest of a help (why it matters, what the tool does without the value,
+  // published figures), in the fold directly under the help it belongs to
+  function qMore(q) {
+    var kw = kindWords(q), w = M.setup_words;
+    if (kw) { return kw.help_more || ''; }
+    if (isSetup() && q.id === 'product') { return w.product_help_more || ''; }
+    if (isSetup() && w.helps && w.helps[q.id]) { return (w.helps_more || {})[q.id] || ''; }
+    return q.help_more || '';
+  }
+  // the help of a question as it is drawn: "text" and "more" are given where the form has its own
+  function helpHtml(q, prefix, text, more) {
+    var key = 'help_' + prefix + '_' + q.id;
+    return '<div class="helpbox"><p class="help" id="' + prefix + '-h-' + q.id + '">' + esc(text) + '</p>' +
+      (more ? ' <details class="qmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this question<span class="sr">: ' + esc(qWord(q)) + '</span></summary><p>' + esc(more) + '</p></details>' : '') + '</div>';
+  }
   function qWord(q) {
     if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
     var kw = kindWords(q); if (kw) { return kw.wording; }
@@ -2726,7 +2757,7 @@ APP_JS = r''''use strict';
     if (hb && word.indexOf(hb + ': ') === 0) { wh = '<span class="qpre">' + esc(hb + ': ') + '</span><span class="qrest">' + esc(word.slice(hb.length + 2)) + '</span>'; }
     return provHelp(q, ctx) + '<div class="q" id="' + ctx.prefix + '-q-' + q.id + '" data-q="' + q.id + '">' +
       '<label class="w" for="' + ctx.prefix + '-in-' + q.id + '">' + wh + '</label>' +
-      '<p class="help" id="' + ctx.prefix + '-h-' + q.id + '">' + esc(ctx.help && ctx.help[q.id] ? ctx.help[q.id]() : qHelp(q)) + '</p>' +
+      (ctx.help && ctx.help[q.id] ? helpHtml(q, ctx.prefix, ctx.help[q.id](), '') : helpHtml(q, ctx.prefix, qHelp(q), qMore(q))) +
       (ctx.prefix === 'f' ? '<div class="notice-slot" data-notice="' + q.id + '">' + noticeHtml(q.id) + '</div>' : '') +
       (q.kind === 'list' && Array.isArray(ctx.get(q.id)) && ctx.get(q.id).length && provHtml(q, ctx) ? '<div class="provrow">' + provHtml(q, ctx) + '</div>' : '') +
       widget(q, ctx) + (q.kind === 'number' || q.kind === 'list' || !provHtml(q, ctx) ? '' : '<div class="provrow">' + provHtml(q, ctx) + '</div>') + (ctx.prefix === 'f' ? '<div class="tyslot" data-tyslot="' + q.id + '">' + typicalLine(q, ctx) + '</div>' : typicalLine(q, ctx)) +
@@ -3239,7 +3270,7 @@ APP_JS = r''''use strict';
       [20, 30, 40, 50, 60, 70, 80].map(function (x) { return '<path d="M' + x + ' 16l8 28" stroke="var(--soft)"/>'; }).join('') +
       '<circle cx="106" cy="28" r="10"' + STRK + '/>' + strip(56) + T(106, 50, 'grinder', 'middle') + T(8, 78, 'fine spiral lines'),
     coil_ridge: '<circle cx="44" cy="38" r="30"' + STRK + '/><circle cx="44" cy="38" r="20"' + STRK + '/><circle cx="44" cy="38" r="9"' + STRK + '/>' +
-      '<path d="M44 8q6-5 0-10M44 18q6-5 0-10" stroke="var(--orange)" stroke-width="3" fill="none"/>' + T(80, 20, 'ridge builds') + T(80, 32, 'up wrap on') + T(80, 44, 'wrap'),
+      '<path d="M44 8q6-5 0-10M44 18q6-5 0-10" stroke="var(--orange)" stroke-width="3" fill="none"/>' + T(80, 20, 'ridge builds') + T(80, 32, 'up lap on') + T(80, 44, 'lap'),
     troughs: roll(14, 40, 10) + roll(106, 40, 10) + '<path d="M14 30h92M14 50h92" stroke="var(--strip-edge)"/>' +
       '<path d="M24 36q10 4 20 0t20 0t20 0t18 0M24 44q10 4 20 0t20 0t20 0t18 0" fill="none" stroke="var(--ink)"/>' + T(60, 70, 'troughs in the free span', 'middle'),
     profile: '<path d="M8 50q10-14 20 0t20 0h40q10 14 20 0t4 0" fill="none" stroke="var(--ink)" stroke-width="2"/>' +
@@ -3258,7 +3289,7 @@ APP_JS = r''''use strict';
       T(72, 76, 'gap opens and closes'),
     stack_resonance: roll(30, 12, 9) + roll(30, 30, 6) + roll(30, 44, 6) + roll(30, 62, 9) +
       '<path d="M44 26v-6m0 0l-3 4m3-4l3 4M44 40v-6m0 0l-3 4m3-4l3 4" stroke="var(--orange)" stroke-width="2" fill="none"/>' +
-      '<path d="M52 37h64" stroke="var(--strip-edge)" stroke-width="4"/>' + T(58, 20, 'work rolls move') + T(58, 30, 'together (600-1200 Hz)'),
+      '<path d="M52 37h64" stroke="var(--strip-edge)" stroke-width="4"/>' + T(58, 20, 'work rolls move') + T(58, 30, 'together (500-1200 Hz)'),
     work_roll_mark: roll(30, 26, 18) + '<circle cx="30" cy="44" r="3" fill="var(--orange)"/>' + '<path d="M4 50h112" stroke="var(--strip-edge)" stroke-width="5"/>' +
       [30, 72, 114].map(function (x) { return '<path d="M' + x + ' 46v8" stroke="var(--ink)" stroke-width="2.5"/>'; }).join('') +
       '<path d="M30 62h42m-4-3l4 3-4 3" stroke="var(--ink)" fill="none"/>' + T(34, 76, 'once per work-roll turn'),
@@ -3520,7 +3551,7 @@ APP_JS = r''''use strict';
     var help = isSetup() ? M.setup_words.product_help : q.help;
     var need = isSetup() && !v ? '<span class="need' + (quietErr('product') ? ' quiet' : '') + '">needed</span>' : '';
     var h = '<div class="q" data-q="product" id="f-q-product"><label class="w" for="prod-filter">' + esc(qWord(q)) + need + '</label>' +
-      '<p class="help">' + esc(help) + '</p><div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
+      helpHtml(q, 'f', help, qMore(q)) + '<div class="notice-slot" data-notice="product">' + noticeHtml('product') + '</div><div class="numrow"><input type="search" id="prod-filter" class="prodsearch" placeholder="Search products, for example battery" value="' +
       esc(S.prodFilter || '') + '" aria-controls="f-in-product"></div><div class="numrow" style="margin-top:.4rem"><select id="f-in-product" data-select="product"><option value="null">Not chosen</option>';
     var filt = (S.prodFilter || '').toLowerCase();
     M.products.forEach(function (g) {
@@ -3753,7 +3784,7 @@ APP_JS = r''''use strict';
     var queued = run.status === 'queued';
     var setup = run.way_in === 'setup', sens = run.kind === 'sensitivity';
     var title = queued ? 'Waiting to start' : sens ? 'Computing what moves it' : setup ? 'Checking the set-up' : 'Running the screening';
-    var what = sens ? '' : setup ? 'The set-up check computes each checked pass as its own case, up to four at a time on this computer.' : '';
+    var what = sens ? '' : setup ? 'Each pass is worked out on its own, up to four at a time.' : '';
     app.innerHTML = '<div class="wrap"><section class="card running' + m3dwClass(st) + '">' + m3dwOpen(st) + '<div class="runhead"><div class="spinner" aria-hidden="true"></div><div>' +
       '<h2 id="run-title">' + title + '</h2><p class="soft">' + (sens ? esc(prof.label) + ' run.' : runKindLine(run, prof)) +
       '<span id="run-queue">' + (queued && st.queue_position ? ' Place in the queue: ' + st.queue_position + '.' : '') + '</span></p></div></div>' +
@@ -3763,7 +3794,7 @@ APP_JS = r''''use strict';
       (!setup ? leftOutLine(run, prof, setup) : '') +
       (what ? '<p class="small soft">' + what + '</p>' : '') +
       (sens && run.estimate && run.estimate.text ? '<details class="lofold small"><summary>How it is computed</summary><p>' + esc(run.estimate.text) + '</p></details>' : '') +
-      '<p class="small soft">You can leave this page: the button "Previous runs" shows while it runs and when it is done.</p>' +
+      '<p class="small soft">You can leave this page: "Previous runs" shows when it is done.</p>' +
       '<div class="takeaway">' + (queued ? '<button type="button" class="btn" data-cancel="' + run.id + '">Cancel this run</button>' : '') +
       (sens && run.base_run_id && !run.base_deleted ? '<button type="button" class="btn" data-open-run="' + esc(run.base_run_id) + '">Back to the table</button>' : '') +
       '<button type="button" class="btn" data-back-input="1">Back to the answers</button></div>' + m3dwClose(st) + '</section></div>';
@@ -3786,7 +3817,7 @@ APP_JS = r''''use strict';
       fill.style.width = (f * 100).toFixed(1) + '%';
       bar.classList.toggle('late', late);
     }
-    var text = (est.text || '') + (late && est.late ? ' ' + est.late : '');
+    var text = (est.text || '') + (late && est.late ? ' ' + est.late + ' Keep waiting, or go back to the answers.' : '');
     if (tx.textContent !== text) { tx.textContent = text; }
     var live = document.getElementById('wb-live'), say = queued ? 'Waiting to start.' : late ? (est.late || '') : 'Running.';
     if (live && live.getAttribute('data-say') !== say) { live.setAttribute('data-say', say); live.textContent = say; }
@@ -3811,9 +3842,9 @@ APP_JS = r''''use strict';
     return M.desktop && /"Open the log folder"/.test(text || '') ? '<button type="button" class="btn" data-open-folder="logs">Open the log folder</button> ' : '';
   }
   function renderFailed(st) {
-    var run = st.run, e = run.error || {text: 'The run did not finish.'};
+    var run = st.run, e = run.error || {text: 'The run did not finish. Run the same inputs again.'};
     var q = e.question && Q[e.question];
-    var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : 'The screening could not be run';
+    var title = run.status === 'cancelled' ? 'This run was cancelled' : run.status === 'interrupted' ? 'This run was interrupted' : run.way_in === 'setup' ? 'The set-up could not be checked' : 'The screening could not be run';
     var calm = run.status === 'cancelled' || run.status === 'interrupted';
     app.innerHTML = '<div class="wrap"><section class="card ' + (calm ? 'banner' : 'errorbox') + '" role="' + (calm ? 'status' : 'alert') + '"><h2>' + title + '</h2><p>' + esc(e.text || '') + '</p>' +
       (q ? '<p>The answer to look at: <strong>' + esc(qWord(q)) + '</strong>.</p><button type="button" class="btn primary" data-goto="' + q.id + '">Go to this question</button> ' : '') +
@@ -3892,7 +3923,8 @@ APP_JS = r''''use strict';
       '<div><h4>What speaks against it</h4>' + evidList(c.speaks_against, 'Nothing entered speaks against it.', c.speaks_against.length - 3 === 1 ? 'line that speaks against it' : 'lines that speak against it') + '</div></div>' +
       // SPEC30 package 10: a roll fact the mark rule's evidence line does not carry, one plain line
       (c.roll_lines && c.roll_lines.length ? c.roll_lines.map(function (t) { return '<p class="small rollfact">' + esc(t) + '</p>'; }).join('') : '') +
-      '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.how_to_check) + '</p>' +
+      '<h4>Not looked at yet</h4>' + nl + '<h4>How to check on the floor</h4><p>' + esc(c.short_check || c.how_to_check) + '</p>' +
+      (c.short_check ? checkFold('cc-' + c.id, [c.how_to_check], c.short_check) : '') +
       (c.candidate_pitch ? '<h4>A candidate spacing (not evidence)</h4><p>' + esc(c.candidate_pitch.text) + '</p><ul class="small">' + c.candidate_pitch.rows.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
 
@@ -3916,6 +3948,11 @@ APP_JS = r''''use strict';
       '</span><span class="pbtns"><button type="button" class="btn primary" data-update="1">Update the result</button><button type="button" class="btn" data-discard="1">Discard</button></span></div>';
   }
 
+  // the rule of the trust level: a line per sentence that names a level (issue 88, family 10)
+  function ruleHtml(rule) {
+    var xs = rule.replace(/\. (?=(?:LOW|MODERATE|Never) )/g, '.\n').split('\n');
+    return '<p class="small soft">' + esc(xs[0]) + '</p>' + (xs.length > 1 ? '<ul class="small soft">' + xs.slice(1).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+  }
   function trustBox(t, where, fixedLow) {
     var words = {LOW: 'Low', MODERATE: 'Moderate', FAIR: 'Fair'};
     return '<div class="trustwrap ' + where + '"><div class="trust" aria-label="Trust level"><strong>Trust level: ' + words[t.level] + '</strong>' +
@@ -3927,7 +3964,7 @@ APP_JS = r''''use strict';
         var m = /^(.*?): (.{80,})$/.exec(r.text);
         return m ? '<li>' + esc(m[1]) + '. <details class="inline"><summary>Which ones</summary>' + esc(m[2]) + '</details></li>' : '<li>' + esc(r.text) + '</li>';
       }).join('') : '<li>No cap applies; the level is never higher than fair because nothing has been compared with plant data.</li>') +
-      '</ul><details class="noprint"><summary class="small">The rule</summary><p class="small soft">' + esc(t.rule) + '</p></details></details></div>' +
+      '</ul><details class="noprint"><summary class="small">The rule</summary>' + ruleHtml(t.rule) + '</details></details></div>' +
       '<p class="small soft noprint">The full list of what this tool assumes and cannot decide is in the list of limitations in the tool\'s documentation.</p></div>';
   }
 
@@ -3948,19 +3985,40 @@ APP_JS = r''''use strict';
       (hl.also ? '<p class="also">' + esc(hl.also) + '</p>' : '') + (hl.limits || []).map(function (t) { return '<p class="also hlimit">' + esc(t) + '</p>'; }).join('') +
       '<p class="statusline"><span aria-hidden="true">ⓘ</span><span>' + esc(hl.statement || sum.status_words) + '</span></p>' + trustLine(sum.trust);
   }
-  // the checks of the first list that the full list does not hold (a cause tied for the lead)
-  function extraChecks(sum) { return (sum.headline.checks || []).filter(function (c) { return c.text; }); }
+  // issue 88, family 6: the one list behind "Check first" (its first five) and "What to check
+  // next" (all of it): the open checks by the standing of their cause, the checks of the changes
+  // named, then the answered ones. A rule-based summary and one stored before revision 14 have no
+  // such list: it is put together from the headline's checks and the full texts
+  function checkRows(sum) {
+    if (sum.check_rows) { return sum.check_rows; }
+    var held = {};
+    function row(c) {
+      var line = isNum(c.index) ? sum.next_checks[c.index] : null, full = line ? line.text : c.text;
+      if (line) { held[c.index] = true; }
+      return Object.assign({}, c, {questions: line ? line.questions : [], full: full && full !== c.short ? [full] : []});
+    }
+    var head = (sum.headline.checks || []).map(row);
+    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return Object.assign({}, c.first, {questions: [], full: [c.text]}); });
+    var rest = sum.next_checks.filter(function (c, i) { return !c.first && !held[i]; }).map(function (c) { return {short: c.text, cause: '', questions: c.questions, answered: c.answered, full: []}; });
+    function which(xs, done) { return xs.filter(function (c) { return !!c.answered === done; }); }
+    return which(head, false).concat(hist, which(rest, false), which(head, true), which(rest, true));
+  }
+  function checkCause(c) {
+    return c.cause ? '<span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
+      (c.answered ? ' ' + DONE_TAG : '') + '</span>' : c.answered ? DONE_TAG : '';
+  }
+  var DONE_TAG = '<span class="tag done"><span aria-hidden="true">✓</span> answered</span>';
+  // the long text a short check stands for: how it is done, what the result means, what else to look at
+  function checkFold(key, full, short) {
+    return full.length ? '<details class="rowmore notesfold" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>Check in full<span class="sr">: ' + esc(short) + '</span></summary><div class="rowbody">' +
+      full.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div></details>' : '';
+  }
   function firstChecks(sum) {
-    var cs = (sum.headline.checks || []).filter(function (c) { return !c.beyond; });
-    // the open ones in their order, the checks of the changes named, then the answered ones
-    var hist = sum.next_checks.filter(function (c) { return c.first; }).map(function (c) { return c.first; });
-    cs = cs.filter(function (c) { return !c.answered; }).concat(hist, cs.filter(function (c) { return c.answered; })).slice(0, 5);
+    var all = checkRows(sum), cs = all.filter(function (c) { return c.cause; }).slice(0, 5);
     if (!cs.length) { return ''; }
-    var n = sum.next_checks.length + extraChecks(sum).length;
     return '<section class="card firstchecks noprint" aria-labelledby="firstchecks-h"><h2 id="firstchecks-h">Check first</h2>' + (sum.headline.checks_note ? '<p class="small fcnote">' + esc(sum.headline.checks_note) + '</p>' : '') + '<ol>' + cs.map(function (c) {
-      return '<li><span class="fct">' + esc(c.short) + '</span> <span class="fcc">' + esc(c.cause) + (c.standing_words ? ' <b class="fcs s-' + esc(FIRST_CLASS[c.standing] || 'none') + '">' + esc(c.standing_words) + '</b>' : '') +
-        (c.answered ? ' <span class="tag done"><span aria-hidden="true">✓</span> answered</span>' : '') + '</span></li>';
-    }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + n + ')</a></p></section>';
+      return '<li><span class="fct">' + esc(c.short) + '</span> ' + checkCause(c) + '</li>';
+    }).join('') + '</ol><p class="fcall"><a href="#checknext" data-jump="checknext">All checks (' + all.length + ')</a></p></section>';
   }
   var FIRST_CLASS = {CONSISTENT_LEADING: 'best', CONSISTENT: 'fits', WEAKENED: 'weak', CONTRADICTED: 'no', fits: 'best', open: 'none'};
 
@@ -4045,32 +4103,27 @@ APP_JS = r''''use strict';
         (c.chart ? (ecCardMoved(c.chart) ? ecPrintChart(c) : chartSvg(c.chart)) : '') + meaningBlock(c) + '<p class="smprint-w">' + esc(c.caveat || '') + '</p></div>';
     }).join('') + '</section>';
   }
-  // interface review package 2 (finding 3, A8): the items still to do first, the answered ones
-  // after them (marked), the items without a question under "Other checks" at the end
+  // interface review package 2 (finding 3, A8) and issue 88: every check in one list, in the order
+  // of checkRows; five to read, the rest in a fold
   function nextChecks(sum) {
-    if (!sum.next_checks.length) { return '<p class="empty">No further checks listed.</p>'; }
-    var all = sum.next_checks.map(function (c, i) { return {c: c, i: i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
-    var todo = all.filter(function (x) { return x.qs.length && !x.c.answered; }), done = all.filter(function (x) { return x.qs.length && x.c.answered; });
-    var other = all.filter(function (x) { return !x.qs.length; }).concat(extraChecks(sum).map(function (c) { return {c: c}; }));
-    var list = todo.concat(done);
+    var all = checkRows(sum).map(function (c, i) { return {c: c, key: 'nc-' + i, qs: c.questions.filter(function (q) { return Q[q]; })}; });
+    if (!all.length) { return '<p class="empty">No further checks listed.</p>'; }
     // SPEC28 package 9 (T11): keep the checks still open, or those answered (06f_tables.js)
-    var cs = checksState(sum, list);
-    list = cs.list;
-    var more = list.length - 3;
+    var cs = checksState(sum, all);
     TBL.next_checks = {draw: function () { return '<div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div>'; },
       act: function (a, v) { if (a !== 'cfilter') { return false; } cs.st.filter = cs.st.filter[v] ? {} : (v === 'open' ? {open: true} : {answered: true}); tableRedraw('next_checks', '[data-tc="next_checks"][data-act="cfilter"][data-v="' + v + '"]'); return true; },
-      say: function () { var c2 = checksState(sum, todo.concat(done)); return c2.list.length + ' of ' + (todo.length + done.length) + ' checks shown.'; }};
-    var h = checksTools(cs) + '<ul class="checklist">' + list.map(function (x, k) {
-      var key = 'nc-' + x.i, open = S.openChecks[key];
-      return '<li id="' + key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><span>' + (x.c.answered ? '<span class="tag done"><span aria-hidden="true">✓</span> answered</span> ' : '') + esc(x.c.text) + '</span>' +
-        '<button type="button" class="btn noprint" data-check="' + key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button></div>' +
+      say: function () { return checksState(sum, all).list.length + ' of ' + all.length + ' checks shown.'; }};
+    function li(x, k) {
+      var open = S.openChecks[x.key];
+      return '<li id="' + x.key + '" class="' + (k >= 3 ? 'pr-hide' : '') + (x.c.answered ? ' answered' : '') + '"><div class="row"><div><span class="fct">' + esc(x.c.short) + '</span> ' + checkCause(x.c) + checkFold(x.key + '-full', x.c.full, x.c.short) + '</div>' +
+        (x.qs.length ? '<button type="button" class="btn noprint" data-check="' + x.key + '" data-qs="' + esc(x.qs.join(',')) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close' : x.c.answered ? 'Change the answer' : 'I have checked this') + '</button>' :
+          '<span class="small soft noprint">No question in the form: note what you find.</span>') + '</div>' +
         (open ? inlineQs(x.qs) : '') + '</li>';
-    }).join('') + '</ul>' + (more > 0 ? '<p class="printonly small">… and ' + more + ' more (see the app).</p>' : '');
-    if (other.length) {
-      h += '<h3 class="grp noprint">Other checks</h3><p class="small soft noprint">No question in the form for ' + (other.length > 1 ? 'these' : 'this one') + ': note what you find.</p><ul class="checklist noprint">' +
-        other.map(function (x) { return '<li><div class="row"><span>' + esc(x.c.text) + '</span></div></li>'; }).join('') + '</ul>';
     }
-    return h;
+    var rows = cs.list.map(li), more = rows.length - 5;
+    return checksTools(cs) + '<ul class="checklist">' + rows.slice(0, 5).join('') + '</ul>' +
+      (more > 0 ? '<details class="more noprint" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>' + more + ' more check' + (more > 1 ? 's' : '') + '</summary><ul class="checklist">' + rows.slice(5).join('') + '</ul></details>' : '') +
+      (rows.length > 3 ? '<p class="printonly small">… and ' + (rows.length - 3) + ' more (see the app).</p>' : '');
   }
 
   // issue 95: "What changed before it started": one short row per change ticked or history
@@ -4124,7 +4177,13 @@ APP_JS = r''''use strict';
       '<button type="button" class="btn" data-open-run="' + cmp.afterId + '">Open the what-if result</button></div>';
   }
   function notesHtml(sum) {
-    function li(f) { return '<li>' + esc(f.text) + (f.what_to_do ? '<br><span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>'; }
+    // issue 88, family 10: a note for several reasons lists them
+    function li(f) {
+      return '<li>' + esc(f.text) + (f.items ? '<ul class="small">' + f.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : f.what_to_do ? '<br>' : '') +
+        (f.what_to_do ? '<span class="small soft">What to do: ' + esc(f.what_to_do) + '</span>' : '') + '</li>';
+    }
+    // under the heading "No action needed", a bare "No action." is not said again
+    function quiet(f) { return li(/^No action( needed)?\.$/.test(f.what_to_do) ? {text: f.text} : f); }
     var ns = sum.notes_screen;
     if (!ns) { return '<ul class="flags">' + sum.flags_plain.map(li).join('') + '</ul>'; }      // a run stored before
     // SPEC28 package 9 (T10): a search over the notes and "asks for something" (06f_tables.js);
@@ -4143,7 +4202,7 @@ APP_JS = r''''use strict';
     return (ns.shown.length ? '<ul class="flags">' + ns.shown.map(li).join('') + '</ul>' : '') +
       (ns.folded.length ? '<details class="more notesfold" data-notes="1"' + (S.notesOpen ? ' open' : '') + '><summary>' + esc(ns.fold_line) + '</summary>' +
         (ns.folded_action ? [['Ask for something', ns.folded_action], ['No action needed', ns.folded_quiet]].filter(function (g) { return g[1].length; }).map(function (g) {
-          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(li).join('') + '</ul>';
+          return '<h4 class="nfh">' + g[0] + ' (' + g[1].length + ')</h4><ul class="flags">' + g[1].map(g[1] === ns.folded_quiet ? quiet : li).join('') + '</ul>';
         }).join('') : '<ul class="flags">' + ns.folded.map(li).join('') + '</ul>') + '</details>' : '');
     }
   }
@@ -4206,6 +4265,12 @@ APP_JS = r''''use strict';
   // the marks of the picture "Where across the width", one per line (the fold of its "how to read")
   var WHERE_POINTS = ['The strip is seen from above, with the spray header over it.', 'Solid bars are the bands you saw.', 'Outlined boxes with a letter are where the model puts a candidate.',
     'The line above shows where the roll grows.', 'Hover, tap or tab to a mark for its position.'];
+  // issue 88, family 5: where the numbers of a computed block come from, one line
+  function basisLine(v) { return v && v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : ''; }
+  function directionHtml(gv) {
+    if (!gv.direction_short) { return gv.direction_text ? '<p>' + esc(gv.direction_text) + '</p>' : ''; }
+    return '<details class="more"><summary>The direction in numbers</summary><ul class="small">' + gv.direction_more.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+  }
   function renderFaultResult(st) {
     var sum = st.summary, run = st.run, fv = sum.fault_view;
     var low = 'For this kind of fault the level stays Low: the causes come from published rules.';
@@ -4227,7 +4292,7 @@ APP_JS = r''''use strict';
     part('The shortlist', function () {
       h += '<section class="card" id="shortlist"><h2>The shortlist</h2>' + (fv.also_called_line ? '<p class="small soft alsoc">' + esc(fv.also_called_line) + '</p>' : '') +
         '<p class="howto">Causes published for ' + esc(FAULT_SHORT[sum.fault_kind] || sum.fault_kind_words) + '. Fits: an answer for it, none against. Open: no answer yet. Does not fit: one against.</p>' +
-        (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
+        (fv.computed_line ? '<p class="small soft cbasis">' + esc(fv.computed_line) + '</p>' : '') + (fv.route ? '<p class="small">' + esc(fv.route.text) + '</p>' : '') + '<ul class="histrows faultrows">' + fv.rows.map(faultRow).join('') + '</ul></section>';
     });
     h += m3dPairClose(sum);
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
@@ -4317,14 +4382,16 @@ APP_JS = r''''use strict';
       if (sum.gauge_view.available && sum.gauge_view.passes.length < 2) {
         h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="empty">Only one pass is known. Add the other passes of the route in step 2 ("The route") to see how the result changes from thick to thin.</p></section>';
       } else if (sum.gauge_view.available) {
-        h += '<section class="card noprint"><h2>Thinner or thicker</h2><p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
-          ecGauge((sum.pass_view_charts || {}).gauge) + (sum.gauge_view.direction_text ? '<p>' + esc(sum.gauge_view.direction_text) + '</p>' : '') + '</section>';
+        // issue 88, family 5: the conclusion and where it comes from, then the chart; the
+        // sentence with its numbers folded under it
+        h += '<section class="card noprint" id="gauge-direction"><h2>Thinner or thicker</h2>' + (sum.gauge_view.direction_short ? '<p class="takeaway-line">' + esc(sum.gauge_view.direction_short) + '</p>' : '') + basisLine(sum.gauge_view) + '<p class="howto">One small chart per quantity, passes from thickest (left) to thinnest (right). Hatched passes are left out: not credible, or no roll-gap result.</p>' +
+          ecGauge((sum.pass_view_charts || {}).gauge) + directionHtml(sum.gauge_view) + '</section>';
       }
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
         h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
-          '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
+          basisLine(sum.temperature_view) + '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
     part('How far to trust this', function () {
@@ -4372,6 +4439,25 @@ APP_JS = r''''use strict';
   // SPEC28 5.3: a modal dialog (showModal) named by its heading: the page behind it cannot be
   // reached; Tab and Shift-Tab stay inside it; Escape and "Close" give the focus back to the
   // "Previous runs" button (closeDrawer, in 07_events.js). On a phone it fills the screen.
+  // issue 88 (family 11): a run in one line of at most 18 words: which way in, when, and its result
+  // in a few words (the cause that fits best, or the closest limit), or its state while it has none
+  function runLine(r, when, words) {
+    var lead = (r.leaders || []).map(function (x) { return x.name; });
+    var way = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'Set-up check, what moves it' : 'Set-up check') :
+      r.fault_kind ? 'Cause of ' + (FAULT_SHORT[r.fault_kind] || 'a fault') : 'Cause of bands';     // issue 95 (rank 2)
+    // a set-up run of an earlier version keeps its long sentence for the result page
+    var said = r.way_in === 'setup' && r.headline && r.headline.split(' ').length <= 12 ? r.headline : '';
+    var got = r.status !== 'done' ? words[r.status] || 'not known' :
+      lead.length ? 'fits best: ' + lead[0].replace(/ \(.*\)$/, '') + (lead.length > 1 ? ' and ' + (lead.length - 1) + ' more' : '') :
+      said ? said.charAt(0).toLowerCase() + said.slice(1) : r.way_in === 'setup' ? 'done' : 'no single best fit';
+    return way + ' · ' + when + ' · ' + got;
+  }
+  // what the line has no room for, under the pointer (the result page says all of it)
+  function runMore(r) {
+    var p = (M.profiles[r.profile] || {}).label;
+    return [p ? p + ' run' : '', isNum(r.exit_thickness_m) ? gauge(r.exit_thickness_m) : '', r.product ? productName(r.product) : '',
+      r.trust ? 'trust ' + r.trust.toLowerCase() : ''].filter(function (x) { return x; }).join(' · ');
+  }
   function renderDrawer() {
     var d = document.getElementById('drawer');
     if (!S.drawer) {
@@ -4405,16 +4491,11 @@ APP_JS = r''''use strict';
     var stW = {queued: 'waiting', running: 'running', done: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'};
     function item(r) {
       var when = whenWords(r.created);
-      var lead = (r.leaders || []).map(function (x) { return x.name; }).join(', ');
-      var kindW = r.way_in === 'setup' ? (r.kind === 'sensitivity' ? 'set-up check with what moves it · ' : 'set-up check · ') :
-        r.fault_kind ? (FAULT_SHORT[r.fault_kind] || r.fault_kind) + ' · ' : '';     // issue 95 (rank 2)
       // SPEC28 4.7: a run that has finished (done, failed, cancelled, interrupted) has a delete
       // button beside it; a run that waits or runs has none
       var going = r.status === 'queued' || r.status === 'running';
       var pick = rs.cmp && rs.st.comparing && rs.pickable(r), on = rs.st.picked.indexOf(r.id) >= 0;
-      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(when) + ' · ' + esc(kindW) +
-        esc(stW[r.status] || r.status) + ' · ' + esc((M.profiles[r.profile] || {}).label || '') + (isNum(r.exit_thickness_m) ? ' · ' + gauge(r.exit_thickness_m) : '') +
-        (r.product ? ' · ' + esc(productName(r.product)) : '') + (lead ? '<br>Fits best: ' + esc(lead) : '') + (r.trust ? ' · trust ' + esc(r.trust.toLowerCase()) : '') +
+      return '<div class="runrow' + (pick ? ' picking' : '') + '">' + (pick ? '<label class="rpick"><input type="checkbox" data-tpick="runs" value="' + r.id + '"' + (on ? ' checked' : '') + (!on && rs.st.picked.length >= 2 ? ' disabled' : '') + '><span class="sr">Compare the run ' + esc(r.name) + '</span></label>' : '') + '<button type="button" class="runitem" data-open-run="' + r.id + '" title="' + esc(runMore(r)) + '"><strong>' + esc(r.name) + (r.name_change ? ' (' + esc(r.name_change) + ')' : '') + '</strong><br><span class="small">' + esc(runLine(r, when, stW)) +
         drawerChange(r) + (r.base_deleted ? '<br>Made from a deleted run' : '') + '</span></button>' +
         (going ? '' : '<button type="button" class="btn rundel" data-del-ask="' + r.id + '" aria-label="Delete the run ' + esc(r.name) + '">Delete</button>') + '</div>' + delAskHtml(r.id);
     }
@@ -4445,7 +4526,7 @@ APP_JS = r''''use strict';
       act: function (a, v, el) {
         var st = rs.st;
         if (a === 'way') { st.filter.way = v || null; } else if (a === 'rstatus') { st.filter.status = v || null; }
-        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs of the cause-finding path.' : 'Comparing closed.'); }
+        else if (a === 'comparing') { st.comparing = !st.comparing; st.picked = []; announce(st.comparing ? 'Select two runs that look for a cause.' : 'Comparing closed.'); }
         else if (a === 'compare') { runsCompare(runsState(), el); return true; }
         else if (a === 'clear') { st.filter = {}; st.q = ''; }
         else { return false; }
@@ -4706,7 +4787,7 @@ APP_JS = r''''use strict';
   // ------------------------------------------------------------------ the one add-on card pattern
   function addonCard(card, fromStart) {
     var h = '<section class="card addon noprint" id="' + card.id + '"><h2>' + esc(card.title) + '</h2>';
-    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + flatLine(card.flat_rolls);
+    h += '<p class="takeaway-line">' + gloss(card.takeaway) + '</p>' + (card.basis ? '<p class="small soft cbasis">' + esc(card.basis) + '</p>' : '') + flatLine(card.flat_rolls);
     if (card.left_out) {
       return h + (S.run ? '<button type="button" class="btn" data-rerun="' + S.run.id + '" data-profile="detailed">Run in detail</button>' : '') + '</section>';
     }
@@ -5193,19 +5274,51 @@ APP_JS = r''''use strict';
   function endsRef() {
     return '<p class="small soft endsref">' + 'Two ends of friction, each an assumption of the tool: see <a href="#friction-ends" data-jump="friction-ends">the box above</a>.</p>';
   }
+  // issue 88, family 7: the fold of a statement or of a card's head
+  function sensFold(key, title, about, lines) {
+    if (!lines || !lines.length) { return ''; }
+    key = 'sens_' + key;
+    return '<details class="rdet sfold" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>' + esc(title) + '<span class="sr">: ' + esc(about) + '</span></summary>' +
+      lines.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
+  }
+  function sensTags(ts) { return (ts || []).map(function (t) { return ' <span class="tag' + (t.indexOf('changes the ') === 0 ? ' chg' : '') + '">' + esc(t) + '</span>'; }).join(''); }
+  function outsideItem(a) {
+    if (!a.short) { return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>: ' + esc(a.how) + '</li>'; }
+    return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>' + a.short.map(function (s) {
+      return '<p class="sline"><span class="sfirst">' + esc(s.line) + '</span>' + sensTags(s.tags) + '</p>' + (s.first ? '<p class="cond">' + esc(s.first) + '</p>' : '');
+    }).join('') + sensFold('out_' + a.name, 'details', a.name, a.fold) + '</li>';
+  }
+  function moveWords(m, x) {
+    var s = x.short;
+    if (!s) {
+      return 'Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
+        '<span class="cond">' + esc(x.note) + '</span>';
+    }
+    return '<span class="sfirst">Raising <b>' + esc(s.setting) + '</b> by ' + esc(s.step) + ': ' + esc(s.margin_name) + ', ' + (s.amount ? esc(s.amount) + ' ' : '') + '<b class="dir-' + x.arrow + '">' + esc(s.effect) + '</b>' + (s.side ? ', ' + esc(s.side) : '') + '.</span>' + sensTags(s.tags) +
+      sensFold('mv_' + m.pass_id + '_' + m.id + '_' + x.id, 'details', s.line, x.fold);
+  }
+  function apartHtml(m) {
+    if (!m.apart.length) { return ''; }
+    return '<details class="apart"><summary>Settings that do not move it here</summary>' + (m.apart_lists ? m.apart_lists.map(function (g) {
+      return '<p class="cond">' + esc(g.title) + '</p><ul class="small">' + g.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }).join('') : '<p class="cond">' + esc(m.apart.join('; ')) + '.</p>') + '</details>';
+  }
   function frictionBox(st) {
     if (!st.friction_ends) { return ''; }
     if (ENDS.shown) { return endsRef(); }
     ENDS.shown = true;
+    // issue 88, family 7: one line at the head of the card, all that is known of the ends in its fold
+    if (st.friction_ends_short) {
+      return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading) + '</strong> ' + esc(st.friction_ends_short) + '</p>' +
+        sensFold('ends', 'What is known of friction against speed', 'the friction ends', st.friction_ends_lines) + '</div>';
+    }
     return '<div class="ends" id="friction-ends"><p><strong>' + esc(st.friction_ends_heading || 'Two ends, each an assumption of the tool.') + '</strong> ' + esc(st.friction_ends) + '</p></div>';
   }
   function movesCard(sv) {
-    var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2><p class="small soft">' + esc(sv.intro) + '</p>';
+    var h = '<section class="card setup-card" id="setup-moves"><h2>What moves the closest limits</h2>' + (sv.moves_caveat ? '<p class="small soft">' + esc(sv.moves_caveat) + '</p>' : '<p class="small soft">' + esc(sv.intro) + '</p>');
     sv.statements.forEach(function (st) {
       if (st.already_outside.length) {
-        h += '<h3>On ' + esc(st.pass_name) + ', already outside at the operating point</h3><ul class="outlist">' + st.already_outside.map(function (a) {
-          return '<li>' + chip(a.kind, a.status_words) + ' <b>' + esc(a.name) + '</b>: ' + esc(a.how) + '</li>';
-        }).join('') + '</ul>';
+        h += '<h3>On ' + esc(st.pass_name) + ', already outside at the operating point</h3><ul class="outlist">' + st.already_outside.map(outsideItem).join('') + '</ul>';
       }
       h += frictionBox(st);
     });
@@ -5225,19 +5338,19 @@ APP_JS = r''''use strict';
       items.forEach(function (m) {
         h += '<div class="mv"><p class="mvh">' + chip(m.kind, m.status_words) + ' <b>' + esc(m.name) + '</b> on ' + esc(m.short) + (m.margin ? '<span class="cond">' + esc(m.margin) + '</span>' : '') + '</p><ul class="mvl">' +
           movesBy(m, ms).map(function (x) {
-            return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><span class="mvw">Raising <b>' + esc(x.setting) + '</b> by ' + esc(x.step) + (x.end_words ? ' (' + esc(x.end_words) + ')' : '') + ': <b class="dir-' + x.arrow + '">' + esc(x.words) + '</b>' + (x.amount ? ', ' + esc(x.amount) : '') +
-              '<span class="cond">' + esc(x.note) + '</span></span></li>';
+            return '<li><span class="mvg">' + arrowSvg(x.arrow) + moveBar(x) + '</span><div class="mvw">' + moveWords(m, x) + '</div></li>';
           }).join('') + (m.moved_by.length ? '' : '<li>No setting of the list moves it.</li>') + '</ul>' +
-          (m.apart.length ? '<details class="apart"><summary>Settings that do not move it here</summary><p class="cond">' + esc(m.apart.join('; ')) + '.</p></details>' : '') + '</div>';
+          apartHtml(m) + '</div>';
       });
     });
     if (hidden) { h += '<p class="small soft">' + hidden + ' margin' + (hidden > 1 ? 's are' : ' is') + ' not moved by ' + esc(ms.names[ms.pick]) + '.</p>'; }
-    return h + '</div></section>';
+    return h + '</div>' + (sv.moves_caveat ? sensFold('how', 'How this was computed', 'What moves the closest limits', [sv.intro]) : '') + '</section>';
   }
   // the block of the moves card that its controls redraw
   function movesBlock(sv) {
     var html = movesCard(sv), i = html.indexOf('<div class="tblock" data-table="moves">');
-    return html.slice(i, html.length - '</section>'.length);
+    var end = html.lastIndexOf('<details class="rdet sfold" data-more="sens_how"');
+    return html.slice(i, end > i ? end : html.length - '</section>'.length);
   }
   var WB = {w: 240, h: 26, x0: 8, x1: 232};
   function windowBar(row) {
@@ -5271,19 +5384,21 @@ APP_JS = r''''use strict';
       }).join('') + '</ul></div>';
   }
   function windowsCard(sv) {
-    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2>' + howTo(sv.windows_how_to_read, sv.windows_how_to_read_points, 'windows', 'How far each setting can go');
+    var short = !!sv.windows_caveat;       // issue 88, family 7: the caveats once, here
+    var h = '<section class="card setup-card" id="setup-windows"><h2>How far each setting can go</h2>' + (short ? '<p class="small soft endsref">' + esc(sv.windows_caveat) + (ENDS.shown && sv.windows.some(function (p) { return p.settings.some(function (s) { return s.two_ends; }); }) ?
+      ' ' + esc(sv.windows_ends) + ' <a href="#friction-ends" data-jump="friction-ends">the friction ends above</a>.' : '') + '</p>' : '') + howTo(sv.windows_how_to_read, sv.windows_how_to_read_points, 'windows', 'How far each setting can go');
     sv.windows.forEach(function (p) {
       if (p.already_outside.length) {
-        h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>';
+        h += '<p class="wout">' + wchip('w-out', 'others already outside') + ' On ' + esc(p.pass_name) + ', already outside at the operating point: ' + esc(p.already_outside.join('; ')) + (short ? '. The windows leave them out.</p>' : '. Every window below is among the other margins, ended only by a margin against an entered or published limit.</p>');
       }
       var st = sv.statements.filter(function (x) { return x.label === p.label; })[0];
-      if (st && p.settings.some(function (s) { return s.two_ends; })) { h += frictionBox(st); }
+      if (st && p.settings.some(function (s) { return s.two_ends; }) && !(short && ENDS.shown)) { h += frictionBox(st); }
       // SPEC28 package 9 (T5): sort by room, "ends inside the range", one friction end
       var w = windowsState(p);
       TBL.windows = {draw: function () { return windowsBlock(sv, p); }, say: function () { var w2 = windowsState(p); return w2.list.length + ' of ' + p.settings.length + ' settings shown.'; }};
       h += windowsBlock(sv, p, w);
     });
-    h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + '</ul></details>';
+    h += '<details class="more"><summary>What the window marks mean</summary><ul class="small wlg">' + sv.window_legend.map(function (l) { return '<li>' + wchip(l.mark, l.words) + ' ' + esc(l.meaning) + '.</li>'; }).join('') + (short ? '<li>Every window is among the other margins, ended only by a margin against an entered or published limit.</li>' : '') + '</ul></details>';
     if (sv.speed_terms.length || sv.limitations.length) {
       h += '<details class="more"><summary>The speed term of the gauge budget, and the limits of this step</summary><ul class="small">' + sv.speed_terms.concat(sv.limitations).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     }
@@ -5295,11 +5410,11 @@ APP_JS = r''''use strict';
     h += '<div class="wsets">' + w.list.map(function (s) {
         if (s.not_available) { return '<div class="wset na"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b></p><p class="small soft">Not moved: ' + esc(s.not_available) + '.</p></div>'; }
         var rows = w.end && s.two_ends ? s.rows.filter(function (r) { return r.end === w.end; }) : s.rows;
-        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + '</p>' +
-          (s.two_ends && rows.length > 1 ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
+        return '<div class="wset"><p class="wsh"><b>' + esc(s.words.charAt(0).toUpperCase() + s.words.slice(1)) + '</b>' + (s.qualifier ? ' <span class="soft small">(' + esc(s.qualifier) + ')</span>' : '') + (s.now ? ' <span class="now">now ' + esc(s.now) + '</span>' : '') + (s.tag ? sensTags([s.tag]) : '') + '</p>' +
+          (s.two_ends && rows.length > 1 && !sv.windows_caveat ? '<p class="small soft">' + esc(s.ends_note || 'Two ends, one row each: the tool\'s two assumptions on friction (see the box above). Read them together.') + '</p>' : '') +
           rows.map(function (r) { return windowRow(r, s.two_ends); }).join('') + '<p class="small soft">Range searched: ' + esc(s.range_from) + '.</p></div>';
       }).join('') + '</div>';
-    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + p.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    h += '<details class="more"><summary>The full sentence for each setting (' + p.sentences.length + ')</summary><ul class="small">' + (p.sentence_lines || p.sentences.map(function (t) { return [t]; })).map(function (ls) { return '<li>' + ls.map(function (t, i) { return i ? '<p>' + esc(t) + '</p>' : esc(t); }).join('') + '</li>'; }).join('') + '</ul></details>';
     return h + '</div>';
   }
 
@@ -5462,10 +5577,11 @@ APP_JS = r''''use strict';
     // interface review package 2 (C1): the closed row says one fact; the whole sentence opens
     // with the row
     return '<li class="acrow r-' + l.kind + '" data-line="' + esc(l.id) + '"><details class="acdet" data-acline="' + esc(pass + ':' + l.id) + '"' + (open ? ' open' : '') + '><summary><span class="acs1">' + chip(l.kind, l.words) + '<b>' + esc(l.title) + '</b></span>' +
-      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? '<p class="aclong">' + esc(l.text) + '</p>' : '') + needsHtml(l.needs) +
+      '<span class="act' + (l.fact ? ' fact' : '') + '">' + esc(l.fact || l.text) + '</span></summary><div class="acbody">' + (l.fact ? (l.text_lines || [l.text]).map(function (t) { return '<p class="aclong">' + esc(t) + '</p>'; }).join('') : '') + needsHtml(l.needs) +
       (l.sentences.length ? '<ul class="small">' + l.sentences.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       l.blocks.map(acBlock).join('') + '</div></details></li>';
   }
+  function endsLines(v) { return (v.ends_lines && v.ends_lines.length ? v.ends_lines : [v.ends_note]).map(function (t) { return '<p class="small">' + esc(t) + '</p>'; }).join(''); }
   function alongCard(sum) {
     var v = sum.along_coil_view;
     if (!v || !v.available) { return ''; }
@@ -5482,10 +5598,10 @@ APP_JS = r''''use strict';
     h += '<p class="legend2">' + v.legend.map(function (l) { return chip(l.kind, l.words); }).join(' ') + '</p>';
     if (v.ends_note && ENDS.shown) {
       // the box is on the page already (finding 7): one line here, this card's own note folded
-      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary><p class="small">' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
+      h += endsRef() + '<details class="more"><summary>Friction against speed, on this card</summary>' + endsLines(v) + (v.entered_law ? '<p class="small">' + esc(v.entered_law) + '</p>' : '') + '</details>';
     } else if (v.ends_note) {
       ENDS.shown = true;
-      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_note) + '</p>' + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
+      h += '<div class="ends" id="friction-ends"><p><strong>' + esc(v.ends_heading || '') + '</strong> ' + esc(v.ends_short || v.ends_note) + '</p>' + (v.ends_short ? '<details class="rdet"><summary>What is known of friction against speed</summary>' + endsLines(v) + '</details>' : '') + (v.entered_law ? '<p>' + esc(v.entered_law) + '</p>' : '') + '</div>';
     }
     // SPEC28 package 10: the charts are drawn by the ECharts adapter (06g_echarts.js) from their
     // descriptions; the time charts of one pass share a read-out (group); a chart not formed keeps
@@ -5567,7 +5683,7 @@ APP_JS = r''''use strict';
     var q = Q.recipe_mode;
     if (!q) { return ''; }
     var h = '<div class="q recipe-choice" id="f-q-recipe_mode" data-q="recipe_mode"><p class="w" id="f-l-recipe_mode">' + esc(qWord(q)) + '</p>' +
-      '<p class="help" id="f-h-recipe_mode">' + esc(qHelp(q)) + '</p>' + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
+      helpHtml(q, 'f', qHelp(q), qMore(q)) + chipGroup(q, FORM, q.choices, val('recipe_mode') || 'mine', null) +
       '<div class="err" role="alert">' + esc(shownErr('recipe_mode')) + '</div></div>';
     if (!isPropose()) { return h; }
     h += '<div class="recipe-in">';
@@ -5611,9 +5727,10 @@ APP_JS = r''''use strict';
     h += howTo(v.how_to_read) + (v.chart.chart_id && v.chart.series ? ecRecipe(v.chart, binds) : ecNoChart());
     h += rcList(v.more);
     h += recipeDoubledHtml(v.doubled_row);            // SPEC29 package 18 (06h_thin.js)
+    h += rcFold('Why the doubled last pass is not proposed', rcList(v.doubled_lines), 'rc_doubled');
     var d = v.details || {};
-    h += rcFold('The fewest passes under each set of limits', acTable(d.tiers), 'rc_tiers');
-    h += rcFold('What binds, pass by pass', d.binds ? bindsBlock(d.binds) : '', 'rc_binds');     // SPEC28 package 9 (T7)
+    h += rcFold('The fewest passes under each set of limits', rcList(v.more_fold) + acTable(d.tiers), 'rc_tiers');
+    h += rcFold('What binds, pass by pass', rcList(v.bound_lines) + (d.binds ? bindsBlock(d.binds) : ''), 'rc_binds');     // SPEC28 package 9 (T7)
     h += rcFold('The speed window of each pass, one row per friction end', acTable(d.windows), 'rc_windows');
     h += rcFold('Friction levels', d.friction ? '<p class="small">' + esc(d.friction) + '</p>' : '', 'rc_friction');
     h += rcFold('Your passes beside the proposal', rcList(v.comparison), 'rc_cmp');
@@ -5762,7 +5879,7 @@ APP_JS = r''''use strict';
   function openSheetGet(btn) {
     var gs = sheetGroups();
     var h = '<h2 id="sg-t">Get a data sheet</h2>' + forLine() +
-      '<p class="small soft">It lists every value the app asks for these choices, with what it means, its unit and what the tool uses if it is left empty. Change the choices in the form first if they are not the ones you will collect for.</p>' +
+      '<p class="small soft">It lists every value the app asks for these choices, with its meaning, unit and default. For other choices, change the form first.</p>' +
       '<fieldset class="sg-forms"><legend>Form</legend>' + SHEET_FORMS.map(function (f, i) {
         return '<label class="chk"><input type="radio" name="sg-form" value="' + f[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(f[1]) + ' <span class="small soft">' + esc(f[2]) + '</span></label>';
       }).join('') + '</fieldset>' +
@@ -5806,8 +5923,8 @@ APP_JS = r''''use strict';
       return r.json().then(function (d) {
         if (timer) { clearTimeout(timer); }
         if (r.status === 403 && d && d.error && d.error.code === 'token') { return tokenRefused(); }
-        return {text: (d.error || {}).text || 'The data sheet could not be made.'};
-      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made.'}; });
+        return {text: (d.error || {}).text || 'The data sheet could not be made. Try again.'};
+      }, function () { if (timer) { clearTimeout(timer); } return {text: 'The data sheet could not be made. Try again.'}; });
     }, function () { if (timer) { clearTimeout(timer); } connLost(); return {text: NO_ANSWER_TEXT}; });
   }
   function pickSheetFile() { var f = document.getElementById('sheetfile'); if (f) { f.click(); } }
@@ -5822,7 +5939,7 @@ APP_JS = r''''use strict';
       var req = ++S.openReq, rev = S.rev;
       api('POST', '/api/sheet/read', b).then(function (r) {
         if (req !== S.openReq) { return; }                 // a later file was chosen
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The data sheet could not be read. Choose the file again.'); return; }
         if (rev !== S.rev) { alertBox('The answers changed while the data sheet was being read. Choose the file again.'); return; }
         sheetReview(r.data);
       }).catch(pageFailed);
@@ -5855,7 +5972,7 @@ APP_JS = r''''use strict';
     var h = '<h2 id="sr-t">What the data sheet holds</h2>' +
       '<p class="small soft">Made by ' + esc(sh.tool_version || 'an earlier version') + (sh.made ? ' on ' + esc(sh.made) : '') + (sh.preset ? ' for ' + esc(sh.preset) : '') + (sh.product && sh.product !== 'not chosen' ? ', ' + esc(sh.product) : '') + '.</p>' +
       (rv.note ? '<p class="small soft sd-note" role="note">' + esc(rv.note) + '</p>' : '') +
-      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read against the current one; switch first if you want the other.</p>' : '') +
+      (rv.made_for ? '<p class="sd-warn" role="note">' + esc(rv.made_for) + ' The values are read for the current one; switch first if you want the other.</p>' : '') +
       '<p class="sd-counts"><strong>' + c.read + ' value' + (c.read === 1 ? '' : 's') + ' read, ' + c.look + ' need' + (c.look === 1 ? 's' : '') + ' a look, ' + c.unused + ' not used.</strong> <span class="small soft">' + c.empty + ' left empty.</span></p>' +
       (n ? '<p class="sd-replace">This replaces ' + answersWord(n) + ' you gave.</p>' : '') +
       (rv.case_name ? '<p class="small">Name of this case: <strong>' + esc(rv.case_name) + '</strong></p>' : '') +
@@ -6728,7 +6845,7 @@ APP_JS = r''''use strict';
     var ask = ctrlOn(key, 'filter_status') && typed && st.filter.asks;
     var q = ctrlOn(key, 'search') ? st.q : '';
     var on = !!(ask || String(q || '').trim());
-    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || '']); });
+    var hits = all.filter(function (f) { return (!ask || f.asks_for_input) && textHit(q, [f.text, f.what_to_do || ''].concat(f.items || [])); });
     return {key: key, st: st, all: all, typed: typed, ask: ask, q: q, on: on, hits: hits, nAsk: all.filter(function (f) { return f.asks_for_input; }).length};
   }
   function notesTools(sum, s) {
@@ -6778,7 +6895,7 @@ APP_JS = r''''use strict';
     if (ctrlOn(key, 'search')) { g.push('<div class="tgrp tsearch"><label class="tlab" for="ts-runs">Search name, product or gauge</label><input type="search" id="ts-runs" data-tsearch="runs" value="' + esc(s.st.q) + '" autocomplete="off"></div>'); }
     if (ctrlOn(key, 'filter_status') && s.ways.length > 1) { g.push(tgroup('Way in', tchip(key, 'way', '', !s.fw, 'All') + s.ways.map(function (w) { return tchip(key, 'way', w, s.fw === w, esc(WAY_WORDS[w] || w)); }).join(''))); }
     if (ctrlOn(key, 'filter_status') && s.stats.length > 1) { g.push(tgroup('Status', tchip(key, 'rstatus', '', !s.fs, 'All') + s.stats.map(function (x) { return tchip(key, 'rstatus', x, s.fs === x, esc(STATUS_RUN_WORDS[x] || x)); }).join(''))); }
-    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Select two cause-finding runs to compare'))); }
+    if (s.cmp && S.runs.filter(s.pickable).length > 1) { g.push(tgroup('Compare', tchip(key, 'comparing', '1', !!s.st.comparing, 'Compare two runs'))); }
     return toolsHtml(key, g);
   }
   function runsBodyTop(s) {
@@ -6787,7 +6904,7 @@ APP_JS = r''''use strict';
     var h = activeLine(s.key, bits);
     if (s.cmp && s.st.comparing) {
       var two = s.st.picked.length === 2;
-      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs of the cause-finding path (' + s.st.picked.length + ' of 2).') +
+      h += '<p class="cmpbar">' + (two ? 'Two runs selected.' : 'Select two finished runs that look for a cause (' + s.st.picked.length + ' of 2).') +
         ' <button type="button" class="btn small primary" data-tc="runs" data-act="compare" data-v=""' + (two ? '' : ' disabled') + '>Compare the two</button></p>';
     }
     return h;
@@ -6810,11 +6927,11 @@ APP_JS = r''''use strict';
     dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
       (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
       (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
-        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ' → <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
-          'score ' + esc(x.score_before) + ' → ' + esc(x.score_after) + ', place ' + esc(x.rank_before) + ' → ' + esc(x.rank_after) + '</li>';
+        return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ', now <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +
+          'score from ' + esc(x.score_before) + ' to ' + esc(x.score_after) + ', place from ' + esc(x.rank_before) + ' to ' + esc(x.rank_after) + '</li>';
       }).join('') + '</ul>' : '<p>No cause changed its standing, place or score.</p>') +
       (c.trust ? '<p>' + esc(c.trust.replace(/\bLOW\b/g, 'low').replace(/\bMODERATE\b/g, 'moderate').replace(/\bFAIR\b/g, 'fair')) + '</p>' : '') +
-      '<p class="small soft">A comparison of two screening results, not a finding. The answers of the two runs may differ in more than one place.</p>' +
+      '<p class="small soft">This compares two screening results; it is not a finding. The two runs may differ in more than one answer.</p>' +
       '<div class="askbtns"><button type="button" class="btn" data-open-run="' + esc(d.runs[0]) + '">Open the older</button><button type="button" class="btn" data-open-run="' + esc(d.runs[1]) + '">Open the newer</button><button type="button" class="btn primary" data-cmp-close="1">Close</button></div>';
     document.body.appendChild(dlg);
     function close() { if (dlg.open) { dlg.close(); } dlg.remove(); if (back && back.isConnected) { back.focus({preventScroll: true}); } }
@@ -8208,16 +8325,16 @@ APP_JS = r''''use strict';
     if (d.failed) { return h + '<p>' + esc(d.lead) + '</p></section>'; }
     h += '<p class="dgauges"><b>' + esc(d.short) + '</b> ' + esc(d.gauges) + '</p>';
     h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
-    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
-    if (d.floor) { h += '<p class="small">' + esc(d.floor) + '</p>'; }
-    if (d.records) { h += '<p class="small">' + esc(d.records.text) + '</p>'; }
     if (d.table) { h += acTable(d.table); }
+    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    // issue 88, family 5: at most two lines above the table; the floor and the records under it
+    if (d.floor || d.records) { h += '<details class="more"><summary>Gauge floor and force records</summary>' + (d.floor ? '<p class="small">' + esc(d.floor) + '</p>' : '') + (d.records ? (d.records.lines || [d.records.text]).map(function (x) { return '<p class="small">' + esc(x) + '</p>'; }).join('') : '') + '</details>'; }
     if (d.rules.length) {
       var out = d.rules.some(function (r) { return r.kind === 'outside'; });
       var open = (S.openMore && S.openMore.drules) || (out && !(S.openMore && S.openMore.drules === false));
       h += '<details class="more drules" data-more="drules"' + (open ? ' open' : '') + '><summary>' + esc(d.rules_line || 'Published practice of the doubled pass') + '</summary>' +
         '<p class="small soft">Rules that mark and never block; not counted.</p><ul class="drl">' + d.rules.map(function (r) {
-          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b><span class="cond">' + esc(r.text) + '</span>' + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
+          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b>' + (r.parts || [r.text]).map(function (t) { return '<span class="cond">' + esc(t) + '</span>'; }).join('') + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
         }).join('') + '</ul>' + (d.rules_where ? '<p class="small soft">' + esc(d.rules_where) + '</p>' : '') + '</details>';
     }
     if (d.sheet.length) { h += '<details class="more"><summary>Per sheet, without a roll gap (' + d.sheet.length + ')</summary><ul class="small">' + d.sheet.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
@@ -8296,7 +8413,7 @@ APP_JS = r''''use strict';
     var v = sum.between_passes_view;
     if (!v || !v.available) { return ''; }
     var h = '<section class="card setup-card between" id="between-passes"><h2>' + esc(v.title) + '</h2>' +
-      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + needsHtml(v.needs);
+      '<p class="takeaway-line">' + esc(v.sentence) + '</p>' + (v.basis ? '<p class="small soft cbasis">' + esc(v.basis) + '</p>' : '') + needsHtml(v.needs);
     if (v.chart) {
       // the how-to-read line right under the chart (before its tools and its list)
       h += '<div class="fig ecwide">' + ecBox(v.chart, {fam: 'between_passes', shape: 'between', refKey: true, label: v.chart.description,
@@ -8366,7 +8483,7 @@ APP_JS = r''''use strict';
     var b = breakOf(v);
     if (!b || !b.available) { return ''; }
     var s = b.stock;
-    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s strength:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
+    return '<div class="bfoot small"><p class="bbands"><span>Share of the strip\'s flow stress:</span>' + b.bands.map(function (x) { return '<span>' + levelMark(x.level) + ' ' + esc(x.text) + '</span>'; }).join('') + '</p>' +
       '<p class="soft">' + esc(b.source_line) + '</p>' +
       (s.entered ? '<p class="bstock"><b>The stock</b></p><ul>' + s.rows.map(function (r) { return '<li data-stock="' + esc(r.id) + '">' + esc(r.sentence) + '</li>'; }).join('') +
         (s.missing.length ? '<li class="soft">Not assessed, not entered: ' + esc(s.missing.map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); }).join(', ')) + '.</li>' : '') + '</ul><p class="soft">' + esc(s.source_line) + '</p>'
@@ -8374,8 +8491,8 @@ APP_JS = r''''use strict';
   }
   function breakList(rows) {
     return '<ul class="blist">' + rows.map(function (r) {
-      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.sentence) + '</p>' +
-        (r.details.length ? '<details class="rdet"><summary>details</summary>' + r.details.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
+      return '<li data-brow="' + esc(r.id) + '"><span class="bmk">' + (r.level ? levelMark(r.level) : '') + '</span><div><p>' + esc(r.short || r.sentence) + '</p>' +
+        (r.details.length || r.short ? '<details class="rdet"><summary>details</summary>' + (r.short ? r.sentence_lines : []).concat(r.details).map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</details>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
   function breakHead(b, anchor) { return '<h4 class="grp"' + (anchor ? ' id="break-indicators"' : '') + '>' + esc(b.title) + '</h4><p class="small soft">' + esc(b.available ? b.statement : b.reason) + '</p>'; }
@@ -10117,8 +10234,8 @@ APP_JS = r''''use strict';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
-  function figNotes(notes, source) {
-    return '<ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  function figNotes(notes, source) {      // issue 88, family 5: under a fold
+    return '<details class="rdet"><summary>details</summary><ul class="small soft">' + notes.concat(source ? [source] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
   }
   function outputHtml(b, rows, notes, anchor) {
     return '<div class="figs" data-figs="output"><h4 class="grp"' + (anchor ? ' id="output-energy"' : '') + '>' + esc(b.title) + '</h4>' +
@@ -10144,7 +10261,7 @@ APP_JS = r''''use strict';
     if (!b) { return ''; }
     return '<div class="figs" data-figs="off-gauge"><h3 class="acch">' + esc(b.title) + '</h3>' + (!b.available ? '<p class="small soft">' + esc(b.reason) + '</p>' :
       '<p class="fkey">' + esc(b.statement) + '</p>' + b.passes.map(function (p) {
-        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.text) + '</p>' + (p.assessed ? figTable(p.head, p.rows) : '');
+        return '<p' + (p.assessed ? ' class="small"' : '') + '>' + esc(p.short || p.text) + '</p>' + (p.short ? '<details class="rdet"><summary>details</summary><p>' + esc(p.text) + '</p></details>' : '') + (p.assessed ? figTable(p.head, p.rows) : '');
       }).join('') + (b.notes.length ? figNotes(b.notes, b.source_line) : '')) + '</div>';
   }
   // ------------------------------------------------------------------ after the mill
@@ -10153,7 +10270,10 @@ APP_JS = r''''use strict';
   // output and drive energy. Published figures: no mark, no count, no filter, no sort, not in the
   // copied rows or the CSV. Hidden while the table shows one kind of limit row only.
   function readLines(ls) {
-    return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
+    return '<ul>' + ls.map(function (l) {
+      var ps = l.parts || [l.text];                       // a long line in several, its source last
+      return ps.map(function (t, i) { return '<li' + (i ? '' : ' data-line="' + esc(l.id) + '"') + '>' + esc(t) + (i === ps.length - 1 ? ' <span class="soft">(' + esc(l.read) + ')</span>' : '') + '</li>'; }).join('');
+    }).join('') + '</ul>';
   }
   function afterMillFold(b, notes) {
     return '<details class="rdet"><summary>details</summary>' + notes.concat([b.source_line]).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
@@ -10164,13 +10284,16 @@ APP_JS = r''''use strict';
   function coatingHtml(b) {
     return afterMillPart('coating', b, function () {
       return '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.requirement) + '</b> ' + esc(b.no_prediction) + '</p>' +
-        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
-        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
-        '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') +
+        '<p data-line="roughness">' + esc(b.roughness_first || b.roughness) + '</p>' +
         (b.roughness_hint ? '<p data-line="hint"><b>' + esc(b.roughness_hint) + '</b></p>' : '') +
+        // issue 88, family 5: what is published to move it, and the roughness in full, folded
+        '<details class="rdet" data-more-line="movers"><summary>What is published on it</summary><p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
+        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') + '</details>' +
+        '<details class="rdet" data-more-line="roughness"><summary>More on the roughness</summary>' + (b.roughness_more ? '<p>' + esc(b.roughness_more) + '</p>' : '') +
         (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
         (b.roughness_reference ? '<p class="small soft" data-line="reference">' + esc(b.roughness_reference) + '</p>' : '') +
-        '<p class="small soft">' + esc(b.source_line) + '</p>';
+        '<p class="small soft">' + esc(b.source_line) + '</p></details>';
     });
   }
   function annealHtml(b) {
@@ -11387,7 +11510,7 @@ APP_JS = r''''use strict';
   function renderGone(here) {
     stopPoll(); S.run = null; S.summary = null; S.compare = null;
     app.innerHTML = '<div class="wrap"><section class="card banner" role="status"><h2 tabindex="-1" id="gone-h">' + (here ? 'The run was deleted' : 'This run is no longer here') + '</h2>' +
-      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window: its folder is no longer in the runs folder.') + '</p>' +
+      '<p>' + (here ? 'Its folder was removed from this computer.' : 'It was deleted, perhaps in another window.') + '</p>' +
       '<div class="takeaway"><button type="button" class="btn primary" data-new="1">New screening</button><button type="button" class="btn" data-drawer="1">Previous runs</button></div></section></div>';
     var h = document.getElementById('gone-h'); if (h && here && !S.drawer) { h.focus({preventScroll: true}); }
   }
@@ -12120,7 +12243,7 @@ APP_JS = r''''use strict';
       api('POST', '/api/case/open', {case_file: c}).then(function (r) {
         if (req !== S.openReq) { return; }                // a later file was chosen
         if (rev !== S.rev) { S.banner = 'The case file was not opened: the answers changed while it was being checked. Open it again if you still want it.'; if (S.view === 'input') { render(); } return; }
-        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file is not accepted.'); return; }
+        if (r.status !== 200) { alertBox((r.data.error || {}).text || 'The case file could not be opened. Choose a file this app saved.'); return; }
         var n = givenCount('file');
         (n ? askFirst('This replaces ' + answersWord(n) + ' you gave.', 'Replace them', 'Keep my answers', document.getElementById('f-preset')) : Promise.resolve(true)).then(function (ok) {
           if (!ok || rev !== S.rev) { return; }
@@ -12273,7 +12396,7 @@ APP_JS = r''''use strict';
       if (S.delAsk !== a) { return; }
       a.busy = false;
       if (r.status !== 200 && r.status !== 404) {
-        a.error = r.status === 0 ? 'The app does not answer, so the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted.';
+        a.error = r.status === 0 ? 'The app does not answer; the run was not deleted. Try again when it answers.' : (r.data.error || {}).text || 'The run could not be deleted. Try again.';
         paintDelAsk();
         var y = document.querySelector('.delask [data-del-yes]'); if (y) { y.focus({preventScroll: true}); }
         return;

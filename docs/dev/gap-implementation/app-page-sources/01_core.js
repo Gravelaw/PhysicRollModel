@@ -139,7 +139,7 @@
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 12};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 16};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -616,6 +616,21 @@
   function isSetup() { return S.wayIn === 'setup'; }
   // a question as the way in names it (finding 9: "the pass under study" on the set-up path)
   function qHelp(q) { var kw = kindWords(q); if (kw) { return kw.help; } var w = isSetup() && M.setup_words.helps ? M.setup_words.helps[q.id] : null; return w || q.help; }
+  // issue 88, family 9: the rest of a help (why it matters, what the tool does without the value,
+  // published figures), in the fold directly under the help it belongs to
+  function qMore(q) {
+    var kw = kindWords(q), w = M.setup_words;
+    if (kw) { return kw.help_more || ''; }
+    if (isSetup() && q.id === 'product') { return w.product_help_more || ''; }
+    if (isSetup() && w.helps && w.helps[q.id]) { return (w.helps_more || {})[q.id] || ''; }
+    return q.help_more || '';
+  }
+  // the help of a question as it is drawn: "text" and "more" are given where the form has its own
+  function helpHtml(q, prefix, text, more) {
+    var key = 'help_' + prefix + '_' + q.id;
+    return '<div class="helpbox"><p class="help" id="' + prefix + '-h-' + q.id + '">' + esc(text) + '</p>' +
+      (more ? ' <details class="qmore" data-more="' + esc(key) + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>More about this question<span class="sr">: ' + esc(qWord(q)) + '</span></summary><p>' + esc(more) + '</p></details>' : '') + '</div>';
+  }
   function qWord(q) {
     if (q.id === 'route' && isPropose()) { return M.recipe_route_wording; }     // SPEC27 package 7
     var kw = kindWords(q); if (kw) { return kw.wording; }

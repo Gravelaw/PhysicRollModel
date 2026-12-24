@@ -159,7 +159,7 @@ class GrinderChatterTests(unittest.TestCase):
         back = bpl.answer_from_si(q, rows)
         self.assertEqual((back[0]['wheel_rotation_hz'], back[0]['roll_rotation_hz'],
                           back[0]['marks_per_circumference']), (900.0, 6.0, None))
-        self.assertIn('cannot rule a grinder pattern in or out', q.help)
+        self.assertIn('cannot rule a grinder pattern in or out', q.full_help)
 
 
 def _cosine(x, length, crown_radius, half_angle_rad):

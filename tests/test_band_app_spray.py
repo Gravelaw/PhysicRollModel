@@ -61,7 +61,7 @@ class CountsTest(unittest.TestCase):
         for f in bpl.QUESTION_BY_ID['spray_rows'].fields[4:]:
             self.assertTrue(f.optional, f.name)
             self.assertTrue(f.hint, f.name)
-        self.assertIn('18 at 26 mm, then 22 at 35 mm', bpl.QUESTION_BY_ID['nozzle_pitch'].help)
+        self.assertIn('18 at 26 mm, then 22 at 35 mm', bpl.QUESTION_BY_ID['nozzle_pitch'].full_help)
 
 
 class BlocksTest(unittest.TestCase):
@@ -110,9 +110,9 @@ class BlocksTest(unittest.TestCase):
     def test_refusals_point_to_the_rows(self):
         for row, word in ((dict(OWNER_ROW, block_spacings_m=[26.0]), 'one spacing for each block'),
                           (dict(OWNER_ROW, block_counts=[0, 22]), 'whole number'),
-                          (dict(OWNER_ROW, block_widths_m=[40.0]), 'one pattern width'),
+                          (dict(OWNER_ROW, block_widths_m=[40.0]), 'one width for each block'),
                           (dict(OWNER_ROW, block_counts=None, block_spacings_m=None,
-                                block_widths_m=[40.0]), 'needs the blocks')):
+                                block_widths_m=[40.0]), 'without blocks')):
             with self.subTest(row=row):
                 with self.assertRaises(ValueError) as cm:
                     build([row])
@@ -162,8 +162,8 @@ class StackLawTest(unittest.TestCase):
         q = bpl.QUESTION_BY_ID['stack_law_kind']
         self.assertIn(('published_law', 'The published law for 13 µm foil (one measurement)'),
                       q.choices)
-        self.assertIn('valid from 0.4 to 3.8 MPa', q.help)
-        self.assertIn('one measurement', q.help)
+        self.assertIn('valid from 0.4 to 3.8 MPa', q.full_help)
+        self.assertIn('one measurement', q.full_help)
         p = preset()
         a = bpl.answers_from_case(p['case'])
         a['values']['stack_law_kind'] = 'published_law'      # the engine's kind 'published'

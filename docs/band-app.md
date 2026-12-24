@@ -246,6 +246,10 @@ each observation separates and on the inputs). On steps 2 and 3 **More details**
 over one closed fold per part ("Rolls and stand", "Rolling oil", ...); each fold's line says its
 state ("7 values, all typical", "2 of 12 changed", "10 values, none given"). The yes/no questions
 no longer repeat "Answer yes, no, or leave it at ..." in their help (the three chips say it).
+The help under a question has at most 20 words (issue 88): what to enter and where to find it, in
+the order of the fields. What else there is to say (why it matters, published values, what "Don't
+know" does) opens with **More about this question** beside it. A data sheet has no folds: it
+prints both, the short help first.
 
 ### 2.1 What do you see?
 
@@ -371,7 +375,7 @@ yes, the result shows a block "What changed before it started" before "What to c
 short row each with the defects published for it, the one check that separates it, and its
 sources with how each was read. They are published cases from other plants, often one plant or a
 steel mill, not a model, and a change that came first is not proof. Each row's check is added to
-"What to check next" (under "Other checks"), once. The data sheet lists the four questions under
+"What to check next" (after the checks still open, before the answered ones), once. The data sheet lists the four questions under
 "Before it started" (several ticks in one cell, separated by ";"). With these, step 1 asks 35
 questions (31 before).
 
@@ -462,7 +466,7 @@ questions (31 before).
     filled in: the question says which drawing to look them up on), the backup barrel length and
     diameter when they differ, how the work rolls are ground (a crown on the radius, or the
     measured profile of the grinder report) and the backup crown, where the benders push back,
-    the bending and tilt in use, what stays the same when the bender moves (the load, the screw
+    the bending and tilt in use, what stays the same when the bender moves (the load, the gap position
     position or the gauge), the profile, flatness and wedge of the incoming strip, and the roll
     ends (heat loss of the end faces, edge heaters, the largest edge tension you accept), under
     the plain sub-headings "The stand", "The grinding card: how the rolls in the mill today are
@@ -539,7 +543,7 @@ questions (31 before).
   Questions show only when they apply (the extra numbers of the Tome-Voce hardening law, the
   number of the stack law you chose, the regulator speed when a regulator acts).
   Not asked in the app (enter them in a case file if you have them): the roller tube of each
-  alignment span (outer diameter, wall, face length, modulus, wrap angle), the exit reel of the
+  alignment span (outer diameter, wall, face length, modulus, wrap angle), the rewind reel of the
   gauge control (only the entry coil is asked), and the air mode of the coil winding (the
   winding runs without air unless the case file says otherwise). Also not asked: a thickness scan
   of the incoming strip as its profile for the roll model (only a crown, or the entry strip crown
@@ -555,15 +559,20 @@ questions (31 before).
 - Under "More details": every other mill input the engine takes (stand masses and stiffnesses,
   spans, bearings and gears, rolling oil, gauge control, drive, coil, grinder, model settings).
 
-If an answer is not accepted, the question is marked in red with one short sentence that names
-the field once, for example "Exit gauge of the pass where the bands show must be below the entry
-gauge (50 µm)." or "Entry tension (stress) must not be negative." (a limit is given in the field's
-own unit), and pressing Run takes you there. A range is said the same way, in the field's own unit:
-"Oil flow of one spray nozzle must be more than 0 and at most 6000 l/min." A value that another
-answer makes necessary is named by its question: with the gauge control described and no thickness
+If an answer is not accepted, the question is marked in red with at most
+two short sentences: what is wrong, then what to do. For example "Exit gauge of the pass where the
+bands show: 80 µm is not below the entry gauge (50 µm). Check both." or "Oil flow of one spray
+nozzle: -1 l/min is too low. Enter more than 0 and at most 6000 l/min." The value and the limit
+are in the field's own unit, and pressing Run takes you there. When the app has no words of its
+own for a reason, it says "the tool cannot use this answer" and writes the engine's own words to
+its log (the installed app) or to the window it was started from. A case file that cannot be used
+is refused after the words "Not opened:". A case file holds SI values, so the refusal gives the
+file's own number and unit and says what the file must hold: "Highest roll surface speed: the
+file holds -1 m/s, which is too low. The file must hold more than 0 m/s, or leave the value
+out." Where the form asks a
+diameter and the file holds the radius, the refusal says so. A value that another answer makes necessary is named by its question: with the gauge control described and no thickness
 gauge, an empty response time gives "To use the gauge control, also answer: Response time of the
-gauge signal used by the control. Or describe the thickness gauge under "A thickness gauge": the
-control then uses its response time."
+gauge signal used by the control. Or describe the thickness gauge under "A thickness gauge"."
 
 **What the drawings show.** Every drawing and every statement about the case on the input pages
 (the strip and band drawing with its ruler, the band list, the spray header with its nozzle
@@ -831,7 +840,8 @@ finished run of the same way in, the same step, the same depth and, on the set-u
 without "Along the coil"); "First run of this kind: no estimate yet." when there is none; for
 the second step of a set-up check with no earlier one, the range its offer formed from the time
 the table took. A bar fills with the time gone against that figure; it never fills before the run
-ends: past the estimate it holds short of full and the line adds "Taking longer than last time."
+ends: past the estimate it holds short of full and the line adds "Taking longer than last time. Keep
+waiting, or go back to the answers."
 The engine does not report which part it is in, so the page shows no list of steps. What a quick
 run leaves out of this case is one line, "A quick run leaves out 5 parts of this case: what they
 are" on the battery-foil example with the mill's data sheet (the server works the list out when
@@ -866,6 +876,14 @@ level stays low.
 
 Each block says how to read it in at most 25 words. Where it has more marks than that names, the
 fold "How to read this" behind the text lists every one of them, one fact per line (issue 88).
+
+A block that shows computed values has at most two caveat lines above its table or chart, no
+visible sentence over 30 words, and the rest in a fold under it with no sentence over 45 words.
+It says what it was computed from: typical values, your values, both, or a friction from your
+logged force. Where neither a card nor its own entries reach the scores it says "This card and
+its entries change nothing in the shortlist."
+Values are in the units they are entered in: m/min, kN, and N for a reel; only a law of friction
+against speed keeps m/s, as it is asked (issue 88).
 
 **The kinds that are not bands** (issue 95, ranks 2, 6 and 8, and issue 101). For these kinds no screening model
 runs: the answers are read against published rules (six causes of holes, seven of edge
@@ -924,7 +942,7 @@ What the "Computed" lines are. None of them changes a standing:
   roughness of the two faces; and, for scale, the weight of 2 m of hanging foil. Outside 9 to 20 µm
   the line says that the stiffness of the coil stack has to be entered.
 - **Thickness, the exit gauge** (issue 101): how much it moves for 1 % in entry gauge, 2 % in hardness,
-  10 % in speed, 1 MPa in entry tension and 1 °C in oil temperature, with the screw held and no gauge
+  10 % in speed, 1 MPa in entry tension and 1 °C in oil temperature, with the gap position held and no gauge
   control. The lines on speed and oil say that the friction law behind them is not fitted to any mill.
 
 None of the lines of issue 101 is a limit, and each says so.
@@ -991,11 +1009,15 @@ follow. On a phone the trust level comes after the shortlist.
    from mark to mark, and the line below says so: "Shaded bands: between no slip (848 mm) and the
    model's slip (1,009 mm, not reliable at this thickness)." Bands stop where they would overlap,
    and the line says how many are drawn. The report's map is the same.
-4. **What to check next.** The measurements that would narrow the shortlist. For those that
+4. **What to check next.** The measurements that would narrow the shortlist, each in one short
+   line with the cause it tests and how well that cause fits. The checks still open come first,
+   those of the best-fitting cause before the others. Five are shown, the rest is under "more
+   checks"; "Check first" at the top of the result is the first five of the same list. "Check in
+   full" opens the long text: how to do it, what it would mean, what else to look at. For those that
    answer a question of the form, "I have checked this" opens the question in place; answer it and
    press **Update the result** (or **Discard**), directly under the answer. Items you have
    answered already are marked "answered" and come after the others ("Change the answer");
-   items with no question in the form are listed under "Other checks" at the end. The new
+   a check with no question in the form says so: note what you find. The new
    result opens at the shortlist with one line above the bars saying what changed, for example
    "What changed: Blocked or weak coolant nozzle 19 → 20." (scores that moved, causes that now
    fit or no longer fit; "Nothing in the shortlist changed." when nothing did); "Cause by
@@ -1116,13 +1138,16 @@ in.". The heading's
    mill; no closed-gap rolling; nothing compared with plant data; the score is a tally, not a
    likelihood). "Always true" is always shown. Of the notes, at most five that ask you to do or
    avoid something are shown; notes that say the same thing are shown once (the three notes on
-   the experimental foil model are one note). The five are chosen in this order, the result's
+   the experimental foil model are one note), and notes with one consequence are one note that
+   lists its reasons ("The roll-gap numbers are rough for more than one reason"). A note says in
+   sentences of at most 30 words what is not known or not modelled, then what to do. The five are chosen in this order, the result's
    own order kept within each: first the notes that change how a shown result should be read
    ("Do not lean on ...", "Treat ... as rough / with caution", "order of magnitude only", "not
    modelled"), then those that ask for a check or a value, last those that point to another
    part of the page ("See the zone table ..."). The rest is under one line that counts it, for
-   example "30 more notes on this case: 25 ask for something, 5 need no action", and opens in
-   two groups, "Ask for something" and "No action needed". The engineering report lists every
+   example "29 more notes on this case: 24 ask for something, 5 need no action", and opens in
+   two groups, "Ask for something" and "No action needed". "The rule" under the trust level is a
+   list, one line per condition. The engineering report lists every
    note; the printed page keeps the fold open. On the screen a comparison is written in words
    ("at most 75 °C", "below 0.005", "38 to 45 °C"); the report keeps the engine's text.
 9. **Take it with you.** Open the full engineering report (`docs/band-diagnosis.md`, section 12),
@@ -1134,12 +1159,15 @@ in.". The heading's
    with its drawings, in black and white with patterns and words instead of colour. A run made by
    an earlier version has a report without this page: the button then prints the whole page.
 
-**Previous runs** (top right) lists every run with its time in your computer's local time ("today
-08:05", "yesterday 17:40", "28 Nov 09:12"), product, gauge, best-fitting causes and trust level;
-updates and what-ifs are listed under the run they came from, each said as what it is ("The same
-inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose
-name you left as the example's, with one or two numbers changed, shows them after its name
-("Worked example: battery foil (exit speed 700 m/min)"); the stored case keeps its name.
+**Previous runs** (top right) lists every run by its name, with one short line: what was run, its
+time in your computer's local time ("today 08:05", "yesterday 17:40", "28 Nov 09:12") and its
+result, for example "Cause of bands · today 08:05 · fits best: Blocked or weak coolant nozzle" or
+"Set-up check · today 21:29 · closest limit on F2: thickness, outside". Hold the pointer on a run
+to see its product, gauge and trust level. A set-up check of an earlier version reads "done".
+Updates and what-ifs are listed under the run they came from, each said as what it is ("The same
+inputs, run again", "Updated: ...", "What-if: ..."). A run of a worked example whose name you left
+as the example's, with one or two numbers changed, shows them after its name ("Worked example:
+battery foil (exit speed 700 m/min)"); the stored case keeps its name.
 "Previous runs" opens over the page as a dialog (on a phone it fills the screen): the first run
 in it takes the keyboard focus, Tab and Shift-Tab stay inside it, and Escape or "Close" closes it
 and puts the focus back on the "Previous runs" button.
@@ -1189,15 +1217,15 @@ three). They use the same card pattern and are printed in a compact form (title 
 chart, caveat) by the browser's print command.
 - **Can the mill do these passes?** (under "The mill's data sheet"). One row per pass of the
   route, one column per limit that was entered (force, torque, power at the rolls, main-drive
-  power, roll speed, strip speed, unwind and rewind reel tension, and the screw load of the roll
+  power, roll speed, strip speed, unwind and rewind reel tension, and the stand load of the roll
   model on the pass where the bands show). Each cell is a bar from the column's middle line (the
   limit): to the right the room left, to the left how far the pass goes past it, as a share of
   the limit up to 100 % each side (a "‹" marks more). Blue: within; orange with a diamond: within
   with less than 10 % to spare; purple outline: outside; a grey dash: not checked (the tooltip
-  says why, for example "not checked: no limit entered"; the screw load of a pass the roll model
+  says why, for example "not checked: no limit entered"; the stand load of a pass the roll model
   does not cover is a dash too, its tooltip "not formed for this pass (the roll model covers the
   pass where the bands show)"). The tooltip gives the value, the limit
-  and the margin of every check of the cell; the screw load gives both levels of the roll model.
+  and the margin of every check of the cell; the stand load gives both levels of the roll model.
   The takeaway counts the checked values outside the data sheet and names the furthest (on the
   example: "9 of the 41 checked values lie outside the mill's data sheet; the furthest: on the
   pass 0.26 → 0.135 mm the rewind reel tension would be 5670 N, above the data sheet's 2485 N").
@@ -1927,7 +1955,7 @@ The product, a product-scope sentence and a doubled-pass sentence when they appl
 above, then one short sentence in bold: the margin closest to an entered or published limit on
 the last checked pass, at most 20 words (on the worked example "F2 (30 → 18 µm): thickness 3.76
 to 6.64 % against at most 3 %: outside."), with its conditions on a small line below ("at a held
-screw position, no gauge control credited"); the full sentence is in the report and in the
+gap position, no gauge control credited"); the full sentence is in the report and in the
 table's row. Then the closest over the whole route when it lies on another pass, the route as
 one line ("5 passes checked, 2 left out"; open it for the passes, those left out, whether the
 last pass is doubled and the rule the route follows), one line per checked pass with its
@@ -1978,10 +2006,10 @@ that has a margin (or a value to show beside a limit that does not apply), group
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report, in one word), the short name, a bar and the value against the limit with where the limit
 comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
-most 8 words where it changes how the row is read (a thickness row: "screw held, no gauge control").
+most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
 The full name and status, the margin and the condition are under "details". Three rows are not
-compared where their limit does not apply: herringbone for an alloy that is not a hard Al-Mg alloy,
-strength without a tensile strength entered, and skidding where the model overstates the slip.
+compared where their limit does not apply: herringbone for an alloy that is not an Al-Mg alloy
+with 2 % Mg or more, strength without a tensile strength entered, and skidding where the model overstates the slip.
 The bar is the margin as a share of the limit: the middle line is the limit, to the right the
 room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
 two estimates are one bar, solid where both are and light where only one reaches. A row without a
@@ -2027,8 +2055,8 @@ L-SET-18). The report has the same table with the sources.
 Last come two parts that only some products have (issue 95, rank 9), both published figures with no
 limit, kept out of every count, headline, closest margin, sort, copied row and CSV in the same way:
 
-- **Surface for coating**, battery collector foil only: the wetting tension the product must have,
-  the line that the tool does not predict it, and what is published to move it with the size (the
+- **Surface for coating**, battery collector foil only: the wetting tension that one group
+  standard asks for in 10 to 16 µm foil (T/ZZB 1203) and that GB/T 33143 recommends, the line that the tool does not predict it, and what is published to move it with the size (the
   additive level, the first day, 100 days in store, corona, a hold under vacuum, a hold of the hard
   coil at 80 to 160 °C, lamps at the slitter, less oil carried over), each with how it was read; the
   answers on corona and days choose which lines are shown. Then the roughness: across the rolling
@@ -2082,7 +2110,10 @@ took. When it is done it opens at "What moves the closest limits".
   and what would bring it back (a linear estimate, not checked), the note on the friction ends,
   then for each margin at risk the three settings that move it most: an arrow (up: more room,
   down: less room) and a bar for raising the setting by the run's smaller step, the change in the
-  margin's unit, and the settings not linked in the model or below what it resolves, folded.
+  margin's unit, and the settings not linked in the model or below what it resolves, folded. Each
+  statement is one short line (the setting, its step, the margin, whether it is then inside its
+  limit); its full sentence and conditions are under "details". A move of the last pass's exit
+  gauge is marked "changes the product gauge".
 - **How far each setting can go**: one block per setting, one under the other on desktop and
   phone alike: a range bar across the whole block (the range
   searched as a grey track, the setting now as a tick, each way only what the run holds: solid to
@@ -2090,9 +2121,9 @@ took. When it is done it opens at "What moves the closest limits".
   where it is used up by an amount not known, nothing where there is no window), and for each way
   the status in the report's words ("ends here (checked)", "none used up in range", "amount not
   known", "not established", "no link in the model", which reads "no window: a gap of the
-  model") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
-  have two named rows, "friction held" and "friction from the tool's unfitted placeholder law",
-  never one without the other, and the box above them says that the ends are the tool's two
+  model"; "a limit drops out" where the report has a second "not established") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
+  have two named rows, "friction held" and "friction falling with speed (assumed slope, not fitted)",
+  never one without the other, and the box at the head of the first card says that the ends are the tool's two
   assumptions, not bounds of a mill.
 
 What they can say: how the model's margins move when one setting moves, the others held, and
@@ -2160,8 +2191,9 @@ says that it is offered on the set-up path. The sensitivity run stays its own st
 entered its cost statement counts the extra end.
 
 **The card.** After the other cards of the set-up result, only when the result carries the
-block: the statement "A screening of one coil run from the values entered: not a record of the
-mill and not a verdict.", the ramp sentence, then the six lines of the report's top box (the
+block: the statement "A screening of one coil run, computed from typical values: not a record of
+the mill, and not counted in the marks above." ("your values" where you marked them as yours,
+issue 88), the ramp sentence, then the six lines of the report's top box (the
 coil; the roll gap at lower speed; the reels; the main drive; crown and bending; the tail), each
 a row with its status as word, mark and colour from one kind ("computed, no limit" for a line
 with nothing to compare with). Closed, a row says one fact ("The main drive (the rolls): 61.3
@@ -2170,7 +2202,7 @@ Reel-drive limits not entered: the reel motors are not checked", and the slack s
 computed is in the opened row with its conditions); open, the report's whole sentence comes first, then the part's
 sentences, small tables
 (on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
-(gauge held at the run gauge, screw held at its run position) always in separate tables, and a
+(gauge held at the run gauge, gap position held at its run value) always in separate tables, and a
 "Needs" line naming the question with "Go to this question" wherever a value is missing (no case
 key is shown). A row with no fact (a part not computed) shows its first sentence, on a phone
 cut at three lines.
@@ -2264,7 +2296,7 @@ friction used, the 5 % flow-stress ends as a line and the roll-contact range as 
 
 The worked example **the battery-foil route from logged roll forces** (set-up path, scenario
 `band_diagnosis_setup_check_forces.json`) has a force on every pass and no friction; the forces
-are synthetic (the screw loads the tool computes for the set-up example at friction 0.03,
+are synthetic (the stand loads the tool computes for the set-up example at friction 0.03,
 rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
 detailed one about 43 s on the engine (development machine).
 
@@ -2299,7 +2331,7 @@ product gauge per sheet or the route. Below 8 µm the product gauge follows the 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
 pass: thread speed, wraps on the rewind before tension, speed-up and slow-down rates, the entry
-coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the screw move
+coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the gap move
 at threading and at the run speed, and the bending at threading, at the end of speeding up, in
 the run and at the slow-down trigger, with one answer for where they come from (measured or read
 from the recipe sheet, or estimated). Its line says how many are filled in. Nothing is filled in
@@ -2361,10 +2393,12 @@ inside what the tool is built to; 6 to below 8 µm single sheet and 4.0 to below
 doubled are accepted with a mark under the field ("covered with a mark, not built to", with the
 floors' sentence; a 6 to 8 µm single sheet adds that the tool does not propose passes to it, since
 its roll gap reaches a strip of 8 µm today); below 6 µm single sheet or 4.0 µm doubled the value is
-refused with the floors' sentence ("No single-sheet aluminium foil below 6 µm is reported, as
-product or as trial; ... such gauges are rolled doubled"). Below 8 µm, when the kind of last pass
-is neither answered nor given by the catalogue, the field asks: "Answer whether the thinnest pass
-is rolled doubled first". The app refused every gauge of 8 µm and below before.
+refused ("The product gauge 5.5 µm is too low. Enter 6 µm or more (single sheet), or answer that
+the last pass is rolled doubled."). The reason: no single-sheet aluminium foil below 6 µm is
+reported, as product or as trial; such gauges are rolled doubled, and foil below 4 µm is not
+reported as a product of a foil mill. Below 8 µm, when the kind of last pass is neither answered
+nor given by the catalogue, the field asks you to first answer "Is the thinnest pass rolled
+doubled (two sheets in one roll gap)?". The app refused every gauge of 8 µm and below before.
 
 **On the set-up result**, the row "Roll-gap model inside its range" of a pass carries, where it
 changes what a reader concludes (a strip below 12 µm, a gauge covered with a mark, a roll gap from

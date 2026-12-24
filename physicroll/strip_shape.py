@@ -1659,7 +1659,7 @@ def coil_ridge_buildup(ridge_height_m, thickness_m, inner_radius_m, outer_radius
         'flags': ['RESTS_ON_PLANNER_DERIVED_FORMULA', 'COMPACTION_FACTOR_ANALYST_CHOICE'],
         'limitations': ['Uniform winding tension and perfectly registered ridge (no tracking '
                         'or oscillation spreading it); no interlayer pressure, slip or '
-                        'tension loss of inner wraps.',
+                        'tension loss of inner laps.',
                         'Steel context: hot-band ridge above ~6-7 um on 0.35 mm strip; a 6 um '
                         'high point yields 0.5 mm strip [V: Melfo 2006 and related].',
                         NOT_VALIDATED],

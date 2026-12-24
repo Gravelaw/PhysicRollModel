@@ -76,7 +76,7 @@ class RowsOfASetUp(BrowserCase):
     def test_the_three_rows_say_where_they_apply(self):
         page = self.open_page(LAPTOP)
         self.open_run(page, self.ids['setup-check-demo'])
-        for rid, said in (('herringbone', ('no comparison', 'hard Al-Mg alloys only')),
+        for rid, said in (('herringbone', ('no comparison', 'Al-Mg from 2 % Mg only')),
                           ('strength_elongation', ('no comparison', 'enter the tensile strength')),
                           ('skidding', ('not assessed', 'the model overstates it'))):
             text = ' '.join(page.inner_text(ROW.format(rid)).split())

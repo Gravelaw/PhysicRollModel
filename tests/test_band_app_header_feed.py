@@ -138,8 +138,8 @@ class Questions(unittest.TestCase):
         self.assertEqual(fall.show_if, ('spray_feed_end', bsr.FEED_ENDS))
         for q in (end, fall):
             self.assertLessEqual(len(q.help.split()), 25, q.id)
-            plain(self, q.help)
-            self.assertNotIn('6.8', q.help)            # the reference is in the docs only
+            plain(self, q.full_help)
+            self.assertNotIn('6.8', q.full_help)            # the reference is in the docs only
 
 
 class AnswersAndCase(unittest.TestCase):
@@ -218,10 +218,11 @@ class AnswersAndCase(unittest.TestCase):
         self.assertEqual(refusal(a, p), (
             'spray_feed_fall', 'To use the header feed, also answer: How much lower is the '
             'pressure at the far end.'))
-        for v in (0, -1, 61, 70):
+        for v, wrong in ((0, 'low'), (-1, 'low'), (61, 'high'), (70, 'high')):
             a['values']['spray_feed_fall'] = v
             self.assertEqual(refusal(a, p), (
-                'spray_feed_fall', 'The pressure drop must be more than 0 % and at most 60 %.'))
+                'spray_feed_fall', f'The pressure drop: {v} % is too {wrong}. Enter more than 0 and '
+                'at most 60 %.'))
         a['values']['spray_feed_fall'] = 60
         self.assertIsNone(refusal(a, p))
 
@@ -409,14 +410,14 @@ class ResultLine(unittest.TestCase):
         _, s = fixture('one-sided-header')
         # revision 8 here; issue 95 raised it to 9 (what changed before it started), its rank 2
         # to 10 (holes and edge faults)
-        self.assertEqual(bpl.SCHEMA_REVISION, 12)
-        self.assertEqual(s['schema_revision'], 12)
-        self.assertIn("'physicroll.band_plain.v1': 12", assets.APP_JS)
+        self.assertEqual(bpl.SCHEMA_REVISION, 16)
+        self.assertEqual(s['schema_revision'], 16)
+        self.assertIn("'physicroll.band_plain.v1': 16", assets.APP_JS)
         self.assertIn('function oneSidedHtml(v, p)', assets.APP_JS)
         self.assertIn('function offCentreTag(r)', assets.APP_JS)
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 12)                # issue 95: 9; rank 2: 10
+        self.assertEqual(schema['x-schema-revision'], 16)                # issue 95: 9; rank 2: 10
         self.assertIn('Revision 8 (SPEC30 package 12)', schema['description'])
         check = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                             / 'band-app-check-v1.schema.json').read_text(encoding='utf-8'))

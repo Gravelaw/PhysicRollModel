@@ -9,8 +9,8 @@ is not in the result.
 
 **Surface for coating** (``coating_section``), battery collector foil only (``BATTERY``):
 
-- under the product's wetting requirement, what is published to move the wetting value and by how
-  much (``MOVERS``); the two answers choose which lines apply. No wetting value is computed.
+- under the product's wetting requirement, what is published to move the wetting tension and by
+  how much (``MOVERS``); the two answers choose which lines apply. No wetting tension is computed.
 - the roughness: "roll roughness about equals foil roughness after one pass" [PK-S3; PK-S27]
   carried to the window of one patent claim, Ra 0.15 to 2.0 um along and across rolling [P4-US974
   EX]. A roll roughness speaks for the across direction only. The roll of the last pass
@@ -209,7 +209,7 @@ def _last_pass_doubled(ctx, typical):
 COATING_TITLE = 'Surface for coating'
 COATING_STATEMENT = ('Published figures beside the product\'s requirements: no limit, and not '
                      'counted in the marks above.')
-NO_PREDICTION = 'The tool does not predict the wetting value.'
+NO_PREDICTION = 'The tool does not predict the wetting tension.'
 MOVERS_LEAD = 'What is published to move it:'
 PENS = ('Test pens of three makes read differently on the same foil, so compare values from one '
         'make only (a journal article of which only the introduction was read).')
@@ -332,9 +332,9 @@ COATING_BASIS = (
     'window. The two foils that missed the patent\'s peel strength were inside the window across '
     '(Ra 0.24 and 0.30 µm) and below it along (0.06 and 0.11 µm).')
 COATING_LIMITATIONS = (
-    'No model of wetting: no source gives the residual oil against the wetting value of battery '
-    'foil as numbers, and none links the wetting value to temperature, oil grade or winding '
-    'tension.',
+    'No model of wetting: no source gives the residual oil against the wetting tension of '
+    'battery foil as numbers, and none links the wetting tension to temperature, oil grade '
+    'or winding tension.',
     'The foil takes its roughness from the rolls of the last pass. Without a value for them the '
     'mill\'s one roughness stands in; published roll sets differ between the first and the last '
     'pass by a factor of about 2 to 10.')
@@ -344,6 +344,16 @@ def _days_words(s):
     from .setup_check import _g
     d = _g(s / DAY_S)
     return f'{d} day' + ('' if d == '1' else 's')
+
+
+def _requirement_sentence(req):
+    """Whose requirement it is and for which gauges: T/ZZB 1203 covers 10 to 16 µm; GB/T 33143
+    prints 30 mN/m as a recommendation [BF-S1]."""
+    values, _, clause = req.partition(' (')
+    values = values.replace(', ≥', ' and').replace('≥', 'at least')
+    return (f'Wetting tension asked for by one group standard for 10 to 16 µm foil '
+            f'({clause}: {values}. GB/T 33143 recommends at least '
+            '30 mN/m.')
 
 
 def _wetting(product_id, inp):
@@ -371,8 +381,7 @@ def _wetting(product_id, inp):
             ', longer than the 100 days published' if wait > STORAGE_POINT_DAYS * DAY_S * (
                 1.0 + TIE_REL) else ''))
     return {'requirement': req or None,
-            'requirement_sentence': (f'Wetting tension the product must have: {req}.' if req
-                                     else NO_REQUIREMENT),
+            'requirement_sentence': _requirement_sentence(req) if req else NO_REQUIREMENT,
             'no_prediction': NO_PREDICTION, 'lead': MOVERS_LEAD,
             'answers_sentence': ('You answered: ' + '; '.join(said) + '.') if said else '',
             'movers': [{'id': i, 'text': t, 'read': read, 'sources': list(src),

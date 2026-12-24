@@ -23,6 +23,13 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def recorded_blocks():
+    """The recorded exceptions, one {file: {path: [before, after]}} per block: ``files`` (the fifth)
+    and ``sixth``. A path in both changed twice, so each block names its own two digests."""
+    data = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))
+    return [data['files'], data['sixth']]
+
+
 def not_recorded(name, values, recorded):
     """The changed or removed paths of ``values`` ({path: (before, after)}, a removed key without
     an after) that no recorded exception names with both digests (null for a removed key)."""
@@ -62,7 +69,7 @@ def walk(old, new, path, out):
 
 def main():
     bad = False
-    recorded = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))['files']
+    blocks = recorded_blocks()
     for p in sorted(glob.glob('artifacts/band_diagnosis/*.result.json')):
         r = subprocess.run(['git', 'show', 'HEAD:' + p], capture_output=True, text=True)
         if r.returncode:
@@ -76,7 +83,8 @@ def main():
         name = p.split('/')[-1]
         n = len(out['changed']) + len(out['removed'])
         for k in ('changed', 'removed'):
-            out[k] = not_recorded(name, out[k], recorded)
+            for recorded in blocks:
+                out[k] = {x: out[k][x] for x in not_recorded(name, out[k], recorded)}
         n -= len(out['changed']) + len(out['removed'])
         if n:
             print(f"{name}: {n} changed or removed, each a recorded exception")
@@ -84,7 +92,7 @@ def main():
               f"changed {len(out['changed'])}, removed {len(out['removed'])}, "
               f"hypotheses {'MOVED' if moved else 'same'}")
         for k in ('changed', 'removed'):
-            for x in out[k][:12]:
+            for x in list(out[k])[:12]:
                 print('   ', k, x)
         if '-v' in sys.argv:
             for x in out['added'] + out['list_grew']:

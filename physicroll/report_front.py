@@ -392,8 +392,13 @@ def first_page(result, codes=(), run=None):
             with vparts.guarded(lambda: None):
                 v = bpl.setup_view(result)
             if v.get('available') and v['headline'].get('short'):
-                out.append(f'<p><strong>Set-up check.</strong> {_e(v["headline"]["short"])} '
-                           f'{_e(v["closest_counts"])}</p>')
+                # with the condition of its number, in the page's words (``screen_text``)
+                cond = v['headline'].get('conditions')
+                line = v['headline']['short']
+                if isinstance(cond, str) and cond:
+                    line = f'{line.rstrip(".")} ({cond}).'
+                out.append(f'<p><strong>Set-up check.</strong> {_e(bpl.screen_text(line))} '
+                           f'{_e(bpl.screen_text(v["closest_counts"]))}</p>')
         out.append(_checks(s))
     out.append(f'<h2>What this is, and what it is not</h2><p>It is {_e(is_)} '
                f'It is not {_e(is_not)}</p>')

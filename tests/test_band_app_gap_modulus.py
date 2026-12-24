@@ -58,7 +58,7 @@ class QuestionTest(unittest.TestCase):
         self.assertIn('force needed to open the loaded roll gap by 1 mm', q.help)
         self.assertIn('mill builder\'s data', q.help)
         self.assertIn('stiffness test', q.help)
-        self.assertEqual(plain_problems([q.wording, q.help]), [])
+        self.assertEqual(plain_problems([q.wording, q.full_help]), [])
         d = q.to_dict()
         self.assertEqual(d['show_if'], {'question': 'gap_mode', 'values': ['supplied_modulus']})
         self.assertEqual(d['unit_label'], 'kN/mm')
@@ -114,7 +114,8 @@ class CaseTest(unittest.TestCase):
             bpl.case_from_answers(answers(p, gap_mode='supplied_modulus', **{QID: -1.0}), p)
         self.assertEqual(cm.exception.question, QID)
         self.assertEqual(str(cm.exception),
-                         'Mill stiffness for the gauge control must be from 0 to 1000000 kN/mm.')
+                         'Mill stiffness for the gauge control: -1 kN/mm is too low. Enter 0 to '
+                         '1000000 kN/mm.')
 
 
 class SheetTest(unittest.TestCase):

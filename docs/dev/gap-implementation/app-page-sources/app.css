@@ -76,6 +76,13 @@ padding:10px 16px;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
 .q:first-of-type{border-top:0}
 .q .w{font-weight:600;display:block;margin-bottom:.2rem}
 .q .help{font-size:.88rem;color:var(--soft);margin:.1rem 0 .4rem}
+/* issue 88, family 9: the rest of a help in a fold on the help's own last line */
+.helpbox{margin:.1rem 0 .4rem;font-size:.88rem;color:var(--soft);overflow-wrap:anywhere}
+.helpbox>.help,.qmore,.qmore>summary{display:inline}
+.qmore>summary{color:var(--blue-text);cursor:pointer;white-space:nowrap}
+.qmore>summary::before{content:"\25B8\00A0"}.qmore[open]>summary::before{content:"\25BE\00A0"}
+.qmore>p{margin:.3rem 0 0;max-width:var(--measure)}
+@media (max-width:860px){.qmore>summary{display:inline-block;min-height:40px;padding:.55rem 0}}
 .q.bad{box-shadow:inset 4px 0 0 var(--red);padding-left:10px}
 .q .err{color:var(--red);font-weight:600;font-size:.9rem}
 #bp-err:empty{display:none}
@@ -256,6 +263,7 @@ padding:.6rem .8rem;margin-top:.8rem}
 .flags{list-style:none;padding:0}
 .flags li{border-top:1px solid var(--line);padding:.5rem 0}
 .flags li:first-child{border-top:0}
+.flags li ul{margin:.2rem 0;padding-left:1.1rem;list-style:disc}.flags li li{border:0;padding:.05rem 0}
 .takeaway{display:flex;flex-wrap:wrap;gap:.6rem}
 /* drawer */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:30;background:var(--card);
@@ -509,6 +517,12 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .arrow{flex:none}.arrow.up{fill:var(--more)}.arrow.down{fill:var(--less)}
 .dir-up{color:var(--more)}.dir-down{color:var(--less)}
 .mvbar{width:120px;height:12px;display:block;flex:none}.mvbar .more{fill:var(--more)}.mvbar .less{fill:var(--less)}.mvbar .lim{stroke:var(--now);stroke-width:1}
+.sline{margin:.15rem 0}.outlist .cond{margin:.1rem 0}
+.sfold{margin:.1rem 0}.sfold>summary{font-size:.8rem;color:var(--blue);cursor:pointer}.sfold p{font-size:.86rem;margin:.25rem 0}
+.mvw .sfold:not([open]){display:inline-block;margin:0 0 0 .5rem}
+.tag.chg{background:transparent;border:1px solid var(--cl);color:var(--ink);font-weight:600}
+.sfold[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}
+.more li p{margin:.15rem 0}
 .wout{font-size:.92rem}
 .wsets{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin:.6rem 0}
 .wset{border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;background:var(--card)}
@@ -647,7 +661,7 @@ border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoratio
 .trust-phone{display:none}
 .headline .hrest{font-size:1rem;font-weight:400;line-height:1.45;margin:.2rem 0 .5rem}
 .tag.done{color:var(--ok);background:var(--ok-bg);border-color:currentColor;font-weight:600}
-.checklist li.answered .row>span:first-child{color:var(--soft)}
+.checklist li.answered .fct{color:var(--soft)}
 .inline-q .pending{margin:.5rem 0 .3rem}.pending .pbtns{display:flex;flex-wrap:wrap;gap:.5rem}
 .pending.idle{background:none;padding:.2rem 0}
 .change .cline{margin:.1rem 0 .2rem}.change .cmore{margin:.2rem 0 .4rem}.change .cmore>summary{cursor:pointer;color:var(--blue)}
@@ -1471,14 +1485,16 @@ line-height:18px;text-align:center;white-space:nowrap;font-variant-numeric:tabul
 .firstchecks li{padding:.3rem 0;border-top:1px solid var(--line)}
 .firstchecks li:first-child{border-top:0}
 .firstchecks li::marker{font-weight:700}
-.firstchecks .fct{font-weight:600;display:block}
-.firstchecks .fcc{font-size:.9rem;color:var(--soft)}
+.fct{font-weight:600;display:block}
+.fcc{font-size:.9rem;color:var(--soft)}
 .fcs{font-weight:700}.fcs::before{content:"\b7\a0"}
 .fcs.s-best{color:var(--green)}.fcs.s-fits{color:var(--blue-text)}.fcs.s-weak{color:var(--amber)}.fcs.s-no{color:var(--red)}
 .fcall{margin:.4rem 0 0}
 .fcall a{display:inline-flex;align-items:center;min-height:40px}
 .result h4[id],.result th[id]{scroll-margin-top:70px}
 @media screen and (min-width:861px) and (max-width:1599px){.firstchecks li{display:list-item}.firstchecks .fct{display:inline}.firstchecks .fcc{margin-left:.5rem}}
+.checklist .rowmore{margin:.1rem 0 0}
+@media screen and (min-width:861px){.checklist .fct{display:inline}.checklist .fcc{margin-left:.5rem}.checklist>li{padding:.45rem 0}}
 @media screen and (min-width:1600px){
 .firstscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:stretch}
 .firstscreen>:only-child{grid-column:1/-1}

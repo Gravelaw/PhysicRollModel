@@ -44,16 +44,16 @@
     if (d.failed) { return h + '<p>' + esc(d.lead) + '</p></section>'; }
     h += '<p class="dgauges"><b>' + esc(d.short) + '</b> ' + esc(d.gauges) + '</p>';
     h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
-    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
-    if (d.floor) { h += '<p class="small">' + esc(d.floor) + '</p>'; }
-    if (d.records) { h += '<p class="small">' + esc(d.records.text) + '</p>'; }
     if (d.table) { h += acTable(d.table); }
+    if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    // issue 88, family 5: at most two lines above the table; the floor and the records under it
+    if (d.floor || d.records) { h += '<details class="more"><summary>Gauge floor and force records</summary>' + (d.floor ? '<p class="small">' + esc(d.floor) + '</p>' : '') + (d.records ? (d.records.lines || [d.records.text]).map(function (x) { return '<p class="small">' + esc(x) + '</p>'; }).join('') : '') + '</details>'; }
     if (d.rules.length) {
       var out = d.rules.some(function (r) { return r.kind === 'outside'; });
       var open = (S.openMore && S.openMore.drules) || (out && !(S.openMore && S.openMore.drules === false));
       h += '<details class="more drules" data-more="drules"' + (open ? ' open' : '') + '><summary>' + esc(d.rules_line || 'Published practice of the doubled pass') + '</summary>' +
         '<p class="small soft">Rules that mark and never block; not counted.</p><ul class="drl">' + d.rules.map(function (r) {
-          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b><span class="cond">' + esc(r.text) + '</span>' + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
+          return '<li>' + chip(r.kind, r.status_words) + ' <b>' + esc(r.name) + '</b>' + (r.parts || [r.text]).map(function (t) { return '<span class="cond">' + esc(t) + '</span>'; }).join('') + (r.needs ? '<span class="cond needin">' + esc(r.needs) + '</span>' : '') + '</li>';
         }).join('') + '</ul>' + (d.rules_where ? '<p class="small soft">' + esc(d.rules_where) + '</p>' : '') + '</details>';
     }
     if (d.sheet.length) { h += '<details class="more"><summary>Per sheet, without a roll gap (' + d.sheet.length + ')</summary><ul class="small">' + d.sheet.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }

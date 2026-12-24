@@ -1800,3 +1800,31 @@ Owner's decision of 2026-12-22 (issue 88).
   nothing else (`tests/test_verify_additive.py`).
 - **Not changed.** The recipe search still marks a pass above 40 % reduction (its marking tier
   `herringbone_band`), whatever the alloy.
+
+### A8 — Engine texts corrected at the source, and the sixth recorded exception (2026-12-24)
+
+Owner's decision of 2026-12-24, after two role reviews (rolling and process engineer;
+metallurgist).
+
+- **What was changed.** Words of engine texts that said something wrong or used a misleading name:
+  the published thickness tolerances with their gauges, whose wetting requirement it is and for
+  which gauges, "wetting tension" for "wetting value", "Al-Mg alloys with 2 % Mg or more" for "hard
+  Al-Mg alloys", the source of the minimum tensile strength, the particle-to-metal interface of
+  the pinhole context, the levers named after rolling oil and a light skin pass, "oil film ÷
+  roughness" for "Lambda", laps for wraps, the spray check with the mill's own coolant instead of
+  water, the fifth-octave band of the tool's own rule (500 to 1200 Hz), "the limits that stop a
+  pass" for "the blocking limits", and the scope of EN 546-4.
+- **The sixth recorded exception to "additive only".** In the eleven worked examples these
+  strings change: 446 places in all (along-coil 43, battery-foil 18, bearing-order 18,
+  lengthwise-bands 18, machine-today 43, mill-data 21, realistic-header 18, recipe 159,
+  setup-check 43, setup-check-forces 47, thin-gauge-chatter 18).
+  No number, status, score, order, id, key or limit changes. `recorded_exceptions.json` names each
+  place with the digest of its value before and after under `sixth`; 33 of them also stand under
+  `files` (the fifth), whose value after is the sixth's value before. The report pages hold the
+  same words.
+- **Results stored before.** The summary layer keeps its names for the old texts, so a result
+  stored with them reads the same on the page (`tests/test_engine_text_corrections.py`).
+- **Left as they were.** The cause criterion "worse toward outer wraps" and the measurement
+  "Measure the dyne level ..." are looked up as strings by the summary layer. The two results
+  under `tests/fixtures/thin/` were made before A7: remaking them changes statuses and numbers, so
+  they keep the old texts.

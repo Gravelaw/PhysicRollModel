@@ -168,9 +168,9 @@ CHANGES = (
          (('PK-S16', 'EX'),),
          'One plant.'),
     Rule('cold_or_damp', 'Cold or damp weather, or a coil stored or shipped cold',
-         'Water stain at the coil edges and outer wraps; herringbone in the cold season.',
+         'Water stain at the coil edges and outer laps; herringbone in the cold season.',
          'Water condenses on metal that is colder than the dew point of the hall air.',
-         'The stain sits at the edges and outer wraps of coils that waited or travelled, and '
+         'The stain sits at the edges and outer laps of coils that waited or travelled, and '
          'follows the dates.',
          (('PG-AAWS', 'EX'), ('PG-AATR7', 'EX'), ('PK-S16', 'EX'), ('WE-HB12', 'VP')),
          'Good for water stain; herringbone in the cold season is one producer\'s report.'),
@@ -268,7 +268,7 @@ SHORT_CHECKS = {
     'settings_changed': 'Step the setting back and see whether the defect goes.',
     'wider_after_narrower': 'Compare the lines with the edges of the narrower strip rolled '
                             'before.',
-    'cold_or_damp': 'See whether the stain sits at the edges and outer wraps of coils that '
+    'cold_or_damp': 'See whether the stain sits at the edges and outer laps of coils that '
                     'waited.',
     'started_after_break_or_pickup': 'Compare the mark spacing with one roll circumference.',
     'worse_the_longer_rolls_in': 'See whether it goes after the next work-roll change.',

@@ -4,7 +4,10 @@
   // output and drive energy. Published figures: no mark, no count, no filter, no sort, not in the
   // copied rows or the CSV. Hidden while the table shows one kind of limit row only.
   function readLines(ls) {
-    return '<ul>' + ls.map(function (l) { return '<li data-line="' + esc(l.id) + '">' + esc(l.text) + ' <span class="soft">(' + esc(l.read) + ')</span></li>'; }).join('') + '</ul>';
+    return '<ul>' + ls.map(function (l) {
+      var ps = l.parts || [l.text];                       // a long line in several, its source last
+      return ps.map(function (t, i) { return '<li' + (i ? '' : ' data-line="' + esc(l.id) + '"') + '>' + esc(t) + (i === ps.length - 1 ? ' <span class="soft">(' + esc(l.read) + ')</span>' : '') + '</li>'; }).join('');
+    }).join('') + '</ul>';
   }
   function afterMillFold(b, notes) {
     return '<details class="rdet"><summary>details</summary>' + notes.concat([b.source_line]).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</details>';
@@ -15,13 +18,16 @@
   function coatingHtml(b) {
     return afterMillPart('coating', b, function () {
       return '<p class="small soft">' + esc(b.statement) + '</p><p class="fkey"><b>' + esc(b.requirement) + '</b> ' + esc(b.no_prediction) + '</p>' +
-        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') + '<p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
-        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') +
-        '<p data-line="roughness">' + esc(b.roughness) + '</p>' +
+        (b.answers ? '<p data-line="answers">' + esc(b.answers) + '</p>' : '') +
+        '<p data-line="roughness">' + esc(b.roughness_first || b.roughness) + '</p>' +
         (b.roughness_hint ? '<p data-line="hint"><b>' + esc(b.roughness_hint) + '</b></p>' : '') +
+        // issue 88, family 5: what is published to move it, and the roughness in full, folded
+        '<details class="rdet" data-more-line="movers"><summary>What is published on it</summary><p>' + esc(b.lead) + '</p>' + readLines(b.lines) +
+        b.notes.map(function (t) { return '<p class="small soft">' + esc(t) + '</p>'; }).join('') + '</details>' +
+        '<details class="rdet" data-more-line="roughness"><summary>More on the roughness</summary>' + (b.roughness_more ? '<p>' + esc(b.roughness_more) + '</p>' : '') +
         (b.roughness_notes.length ? '<ul class="small soft">' + b.roughness_notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
         (b.roughness_reference ? '<p class="small soft" data-line="reference">' + esc(b.roughness_reference) + '</p>' : '') +
-        '<p class="small soft">' + esc(b.source_line) + '</p>';
+        '<p class="small soft">' + esc(b.source_line) + '</p></details>';
     });
   }
   function annealHtml(b) {
