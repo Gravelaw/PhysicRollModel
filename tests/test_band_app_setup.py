@@ -494,11 +494,8 @@ class SetupViewTest(unittest.TestCase):
                  for row in g['rows']}
         report = {br.sc_status_words(x)[1] for p in sc['passes'] for x in p['rows']} | {
             br.sc_status_words(x)[1] for x in sc['route_rows']}
-        # but for one name: the summary says which Al-Mg alloys, the engine's sentence (stored in
-        # the results) calls them hard, which elsewhere means the temper (review of 2026-12-23)
-        self.assertEqual({w for w in words if w not in report},
-                         {w.replace('hard Al-Mg alloys', 'Al-Mg alloys with 2 % Mg or more')
-                          for w in report if 'hard Al-Mg alloys' in w})
+        # with no name left that the summary says another way (SPEC29 A8)
+        self.assertEqual({w for w in words if w not in report}, set())
 
     def test_bars_agree_with_their_labels(self):
         """L17: the bar's side is the status's side, for every row of every pass."""

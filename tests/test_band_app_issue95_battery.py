@@ -386,7 +386,7 @@ class CoatingLines(unittest.TestCase):
     def test_no_value_is_predicted(self):
         for after in (None, HAND):
             w = coating(after)['wetting']
-            self.assertEqual(w['no_prediction'], 'The tool does not predict the wetting value.')
+            self.assertEqual(w['no_prediction'], 'The tool does not predict the wetting tension.')
             self.assertIn('Test pens of three makes read differently', w['pens'])
             self.assertIn('patents', w['note'])
             self.assertEqual({k for k, v in w.items() if isinstance(v, (int, float))}, set())
@@ -643,9 +643,8 @@ class PageAndReport(unittest.TestCase):
                 self.assertNotRegex(t, SOURCE_ID)
                 self.assertNotRegex(t, LIMIT_WORDS)
                 self.assertNotRegex(t, r'[A-Z]{3,}_[A-Z]')
-        # one name on the page (review of 2026-12-23); the result keeps the engine's word
-        self.assertEqual(v[0]['no_prediction'],
-                         am.NO_PREDICTION.replace('wetting value', 'wetting tension'))
+        # one name on the page and in the engine (SPEC29 A8)
+        self.assertEqual(v[0]['no_prediction'], am.NO_PREDICTION)
         self.assertEqual(v[1]['caveat'], am.ANNEAL_CAVEAT)
         self.assertEqual((len(v[1]['beside']), v[2]['beside']), (2, []))
         self.assertEqual((v[3]['short'], v[3]['rule'], v[3]['doubled'], len(v[3]['beside'])),

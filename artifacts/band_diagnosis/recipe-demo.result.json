@@ -4922,7 +4922,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer wraps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -5004,7 +5004,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer wraps.",
+      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -5024,7 +5024,7 @@
       "title": "Incoming ridge, coil build-up"
     },
     {
-      "confirming_test": "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
+      "confirming_test": "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
       "evidence": [
         {
           "basis": "observation",
@@ -5632,7 +5632,7 @@
       "title": "Coil- or mandrel-locked marks"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
       "evidence": [
         {
           "basis": "observation",
@@ -5670,7 +5670,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "substantial asperity contact (Lambda < 1)",
-          "observed": "Lambda = 0.27 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.27 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
         }
@@ -5679,7 +5679,7 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise lubricant viscosity / concentration",
+        "raise oil viscosity or additive level",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -5785,7 +5785,7 @@
       "title": "Backup-roll-borne marks"
     },
     {
-      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (600-1200 Hz class) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
+      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (500-1200 Hz) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
       "evidence": [
         {
           "basis": "observation",
@@ -6082,7 +6082,7 @@
       "id": "third_octave_self_excited_chatter",
       "levers": [
         "reduce exit speed below the critical speed",
-        "raise friction / adjust lubricant concentration or viscosity",
+        "raise friction / adjust oil additive level or viscosity",
         "lower the pass reduction",
         "lower the entry tension",
         "lengthen or alter the free entry span",
@@ -6255,7 +6255,7 @@
       "title": "Work-roll-borne marks (damage, ovality, grinder chatter)"
     },
     {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matte patches.",
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
       "evidence": [
         {
           "basis": "model",
@@ -6269,7 +6269,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "hydrodynamic (Lambda > 3)",
-          "observed": "Lambda = 0.27 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.27 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -6293,11 +6293,11 @@
       "family": "transverse",
       "id": "skidding_loss_of_forward_slip",
       "levers": [
-        "raise friction (lubricant change)",
+        "raise friction (change of rolling oil)",
         "lower speed",
         "raise reduction slightly"
       ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matte surface.",
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {
         "film_ratio": 0.2703781363096677,
         "forward_slip_fraction": 0.43176930100626265,
@@ -6373,7 +6373,7 @@
       "family": "transverse",
       "id": "yield_point_bending_marks",
       "levers": [
-        "temper / light pre-stretch (about 1-2 %) before bending",
+        "light skin pass or stretch (about 1 to 2 %) before bending",
         "change deflector / coil diameters out of the yield-point window",
         "raise strip tension at the bend"
       ],
@@ -12047,7 +12047,7 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
+            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
             "topic": "",
             "use": "context only, not used by the rule",
             "values": []
@@ -12059,12 +12059,12 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
+            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
             "topic": "pouch_foil",
             "use": "context only, not used by the rule"
           }
         ],
-        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
+        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
         "use": "context only, not used by the rule"
       },
       "final_gauge": {
@@ -12243,8 +12243,8 @@
     "Record whether the marks appear on both strip faces or only one.",
     "Map the lengthwise band positions across the width (barrel coordinate) on three consecutive coils.",
     "Note whether the band positions move after a work-roll change.",
-    "Spray footprint check of the header (pattern paper or water test).",
-    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer wraps?).",
+    "Spray footprint check of the header (pattern paper and the mill's own coolant, at standstill).",
+    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer laps?).",
     "Vary the span tension and note whether the bands change.",
     "Anneal a sample to check for stain.",
     "Step the exit tension and note whether (and at which tension) the bands fade.",
@@ -12942,14 +12942,14 @@
       "contact_length_m": 0.002256393201912558,
       "flags": [],
       "limitations": [
-        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from hard Al-Mg.",
+        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from Al-Mg alloys with 2 % Mg or more.",
         "Herringbone has a chevron pattern; check the visual morphology."
       ],
       "observed_pitch_m": null,
       "pitch_consistent_with_contact_length": null,
       "pitch_to_contact_length_ratio": null,
       "reasons": [
-        "Reduction 0.487: herringbone risk HIGH (onset typically ~0.40-0.45 on hard Al-Mg)."
+        "Reduction 0.487: herringbone risk HIGH (onset typically ~0.40-0.45 on Al-Mg alloys with 2 % Mg or more)."
       ],
       "reduction_fraction": 0.48705028921724824,
       "reduction_thresholds": {
@@ -12963,7 +12963,7 @@
         "Alcoa US 5,508,119 (1996) citing Schey (1983)"
       ],
       "status": "HERRINGBONE_RISK_HIGH",
-      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (hard Al-Mg); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
+      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (Al-Mg alloys with 2 % Mg or more); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
     },
     "luders_susceptibility": {
       "alloy": "AA1235",
@@ -18810,8 +18810,8 @@
       "Two estimates are shown together: within for each, outside for each, or depending on the estimate when the limit lies between them.",
       "Mill-limit rows copy the margins of the mill-limit check; where a class has several checks (power against the speed curve and the roll power, the reel tension minimum and maximum, roll and strip speed) the row shows the check with the smallest margin fraction.",
       "Chatter: the operating exit speed against the critical exit speed with and without the roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, a scan unstable already at 0.05 m/s as outside (each scan carries its status).",
-      "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
-      "Compared only where the limit applies: the herringbone band for a hard Al-Mg alloy (a 5xxx alloy with 2 % magnesium or more); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
+      "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
+      "Compared only where the limit applies: the herringbone band for an Al-Mg alloy with 2 % Mg or more (5xxx series); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
@@ -20897,7 +20897,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -21094,7 +21094,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -21111,7 +21111,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on P1, 0.26 \u2192 0.133 mm: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on P1, 0.26 \u2192 0.133 mm: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.48705028921724813,
@@ -22139,7 +22139,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -22336,7 +22336,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -22353,7 +22353,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on P2, 0.133 \u2192 0.0684 mm: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on P2, 0.133 \u2192 0.0684 mm: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.48705028921724813,
@@ -23419,7 +23419,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -23583,7 +23583,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -23600,7 +23600,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on P3, 68.4 \u2192 35.1 \u00b5m: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on P3, 68.4 \u2192 35.1 \u00b5m: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.487050289217248,
@@ -24639,7 +24639,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)",
+              "note": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)",
               "read_tag": "EX",
               "sources": [
                 "BF-S2"
@@ -24832,7 +24832,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -24849,7 +24849,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on P4, 35.1 \u2192 18 \u00b5m: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on P4, 35.1 \u2192 18 \u00b5m: 48.7 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.48705028921724824,
@@ -27280,7 +27280,7 @@
                 ],
                 "reason": "",
                 "row": "herringbone",
-                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S1 0.260->0.135 mm (assumed stock route) beside P1 0.26\u21920.133 mm (proposed): your value 48.1 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys) (a marking tier: it marks, it does not block); the proposed value 48.7 %, difference -0.628 percentage points.",
+                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S1 0.260->0.135 mm (assumed stock route) beside P1 0.26\u21920.133 mm (proposed): your value 48.1 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more) (a marking tier: it marks, it does not block); the proposed value 48.7 %, difference -0.628 percentage points.",
                 "source": "one minus the exit over the entry gauge of your pass",
                 "state": "run",
                 "status": "OUTSIDE_WINDOW",
@@ -27294,13 +27294,13 @@
                       "kind": "maximum",
                       "limit": 0.4,
                       "marks": true,
-                      "origin": "a published screen for hard Al-Mg alloys",
+                      "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                       "plant_margin": -0.0807692307692307,
                       "plant_within": false,
                       "tier": "herringbone_band",
                       "tier_within": false,
                       "unit": "fraction",
-                      "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                      "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                     }
                   ]
                 },
@@ -27855,7 +27855,7 @@
                 ],
                 "reason": "",
                 "row": "herringbone",
-                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S2 0.135->0.085 mm (assumed stock route) beside P2 0.133\u21920.0684 mm (proposed): your value 37 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -11.7 percentage points.",
+                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S2 0.135->0.085 mm (assumed stock route) beside P2 0.133\u21920.0684 mm (proposed): your value 37 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -11.7 percentage points.",
                 "source": "one minus the exit over the entry gauge of your pass",
                 "state": "run",
                 "status": "INSIDE_WINDOW",
@@ -27869,13 +27869,13 @@
                       "kind": "maximum",
                       "limit": 0.4,
                       "marks": true,
-                      "origin": "a published screen for hard Al-Mg alloys",
+                      "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                       "plant_margin": 0.029629629629629672,
                       "plant_within": true,
                       "tier": "herringbone_band",
                       "tier_within": true,
                       "unit": "fraction",
-                      "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                      "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                     }
                   ]
                 },
@@ -28430,7 +28430,7 @@
                 ],
                 "reason": "",
                 "row": "herringbone",
-                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F1 0.050->0.030 mm (plant pass 1; 30 um assumed) beside P3 68.4\u219235.1 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -8.71 percentage points.",
+                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F1 0.050->0.030 mm (plant pass 1; 30 um assumed) beside P3 68.4\u219235.1 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -8.71 percentage points.",
                 "source": "one minus the exit over the entry gauge of your pass",
                 "state": "run",
                 "status": "INSIDE_WINDOW",
@@ -28444,13 +28444,13 @@
                       "kind": "maximum",
                       "limit": 0.4,
                       "marks": true,
-                      "origin": "a published screen for hard Al-Mg alloys",
+                      "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                       "plant_margin": 0.0,
                       "plant_within": true,
                       "tier": "herringbone_band",
                       "tier_within": true,
                       "unit": "fraction",
-                      "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                      "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                     }
                   ]
                 },
@@ -29005,7 +29005,7 @@
                 ],
                 "reason": "",
                 "row": "herringbone",
-                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -8.71 percentage points.",
+                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -8.71 percentage points.",
                 "source": "one minus the exit over the entry gauge of your pass",
                 "state": "run",
                 "status": "INSIDE_WINDOW",
@@ -29019,13 +29019,13 @@
                       "kind": "maximum",
                       "limit": 0.4,
                       "marks": true,
-                      "origin": "a published screen for hard Al-Mg alloys",
+                      "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                       "plant_margin": 0.0,
                       "plant_within": true,
                       "tier": "herringbone_band",
                       "tier_within": true,
                       "unit": "fraction",
-                      "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                      "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                     }
                   ]
                 },
@@ -29269,7 +29269,7 @@
                 "readings": [],
                 "reason": "no proposed pass is matched to this pass of yours",
                 "row": "herringbone",
-                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S3 0.085->0.050 mm (assumed stock route): your value 41.2 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys) (a marking tier: it marks, it does not block); no proposed pass is matched to this pass of yours.",
+                "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S3 0.085->0.050 mm (assumed stock route): your value 41.2 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more) (a marking tier: it marks, it does not block); no proposed pass is matched to this pass of yours.",
                 "source": "one minus the exit over the entry gauge of your pass",
                 "state": "run",
                 "status": "OUTSIDE_WINDOW",
@@ -29283,13 +29283,13 @@
                       "kind": "maximum",
                       "limit": 0.4,
                       "marks": true,
-                      "origin": "a published screen for hard Al-Mg alloys",
+                      "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                       "plant_margin": -0.0117647058823529,
                       "plant_within": false,
                       "tier": "herringbone_band",
                       "tier_within": false,
                       "unit": "fraction",
-                      "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                      "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                     }
                   ]
                 },
@@ -29458,7 +29458,7 @@
               "binds": {
                 "by": "split",
                 "origin": "the split rule",
-                "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+                "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
               },
               "build": "TODAY",
               "by_end": null,
@@ -29567,7 +29567,7 @@
                 "status": "AT_THE_REDUCTION_RULE",
                 "value": 0.6,
                 "what": "the reduction rule (at most 0.6)",
-                "words": "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it."
+                "words": "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it."
               },
               "build": "TODAY",
               "by_end": null,
@@ -29725,7 +29725,7 @@
                       20.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 23.5 m/s exit speed (the entered main-drive power curve of 650 kW at that roll speed (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 23.5 m/s exit speed (the entered main-drive power curve of 650 kW at that roll speed (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -29751,7 +29751,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 9.5
@@ -30557,7 +30557,7 @@
                   ],
                   "reason": "",
                   "row": "herringbone",
-                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S1 0.260->0.135 mm (assumed stock route) beside P1 0.26\u21920.133 mm (proposed): your value 48.1 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys) (a marking tier: it marks, it does not block); the proposed value 48.7 %, difference -0.628 percentage points.",
+                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S1 0.260->0.135 mm (assumed stock route) beside P1 0.26\u21920.133 mm (proposed): your value 48.1 % is outside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more) (a marking tier: it marks, it does not block); the proposed value 48.7 %, difference -0.628 percentage points.",
                   "source": "one minus the exit over the entry gauge of your pass",
                   "state": "run",
                   "status": "OUTSIDE_WINDOW",
@@ -30571,13 +30571,13 @@
                         "kind": "maximum",
                         "limit": 0.4,
                         "marks": true,
-                        "origin": "a published screen for hard Al-Mg alloys",
+                        "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                         "plant_margin": -0.0807692307692307,
                         "plant_within": false,
                         "tier": "herringbone_band",
                         "tier_within": false,
                         "unit": "fraction",
-                        "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                        "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                       }
                     ]
                   },
@@ -30586,8 +30586,8 @@
               ],
               "point": null,
               "quantity_id": "herringbone",
-              "reason": "a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block",
-              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block.",
+              "reason": "a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block",
+              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block.",
               "side": null,
               "source": "setup_check.passes[{\"label\": \"P1 0.26\u21920.133 mm (proposed)\"}].rows[{\"class_id\": \"herringbone\"}].value",
               "spread": null,
@@ -30659,7 +30659,7 @@
               "binds": {
                 "by": "split",
                 "origin": "the split rule",
-                "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+                "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
               },
               "build": "TODAY",
               "by_end": null,
@@ -30768,7 +30768,7 @@
                 "status": "AT_THE_REDUCTION_RULE",
                 "value": 0.6,
                 "what": "the reduction rule (at most 0.6)",
-                "words": "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it."
+                "words": "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it."
               },
               "build": "TODAY",
               "by_end": null,
@@ -30927,7 +30927,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 27.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 27.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -30953,7 +30953,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 10.5
@@ -31759,7 +31759,7 @@
                   ],
                   "reason": "",
                   "row": "herringbone",
-                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S2 0.135->0.085 mm (assumed stock route) beside P2 0.133\u21920.0684 mm (proposed): your value 37 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -11.7 percentage points.",
+                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass S2 0.135->0.085 mm (assumed stock route) beside P2 0.133\u21920.0684 mm (proposed): your value 37 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -11.7 percentage points.",
                   "source": "one minus the exit over the entry gauge of your pass",
                   "state": "run",
                   "status": "INSIDE_WINDOW",
@@ -31773,13 +31773,13 @@
                         "kind": "maximum",
                         "limit": 0.4,
                         "marks": true,
-                        "origin": "a published screen for hard Al-Mg alloys",
+                        "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                         "plant_margin": 0.029629629629629672,
                         "plant_within": true,
                         "tier": "herringbone_band",
                         "tier_within": true,
                         "unit": "fraction",
-                        "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                        "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                       }
                     ]
                   },
@@ -31788,8 +31788,8 @@
               ],
               "point": null,
               "quantity_id": "herringbone",
-              "reason": "a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block",
-              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block.",
+              "reason": "a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block",
+              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block.",
               "side": null,
               "source": "setup_check.passes[{\"label\": \"P2 0.133\u21920.0684 mm (proposed)\"}].rows[{\"class_id\": \"herringbone\"}].value",
               "spread": null,
@@ -31861,7 +31861,7 @@
               "binds": {
                 "by": "split",
                 "origin": "the split rule",
-                "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+                "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
               },
               "build": "TODAY",
               "by_end": null,
@@ -31970,7 +31970,7 @@
                 "status": "FOUND",
                 "value": 0.5914567057291666,
                 "what": "the coil limit (80 \u00b0C, published)",
-                "words": "Up to 59.1 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it."
+                "words": "Up to 59.1 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it."
               },
               "build": "TODAY",
               "by_end": null,
@@ -32129,7 +32129,7 @@
                       30.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 30.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 30.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -32150,7 +32150,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 2 m/s (the coil limit (80 \u00b0C, published) below it) up to 26.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 2 m/s (the coil limit (80 \u00b0C, published) below it) up to 26.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 13.0
@@ -32947,7 +32947,7 @@
                   ],
                   "reason": "",
                   "row": "herringbone",
-                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F1 0.050->0.030 mm (plant pass 1; 30 um assumed) beside P3 68.4\u219235.1 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -8.71 percentage points.",
+                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F1 0.050->0.030 mm (plant pass 1; 30 um assumed) beside P3 68.4\u219235.1 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -8.71 percentage points.",
                   "source": "one minus the exit over the entry gauge of your pass",
                   "state": "run",
                   "status": "INSIDE_WINDOW",
@@ -32961,13 +32961,13 @@
                         "kind": "maximum",
                         "limit": 0.4,
                         "marks": true,
-                        "origin": "a published screen for hard Al-Mg alloys",
+                        "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                         "plant_margin": 0.0,
                         "plant_within": true,
                         "tier": "herringbone_band",
                         "tier_within": true,
                         "unit": "fraction",
-                        "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                        "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                       }
                     ]
                   },
@@ -32976,8 +32976,8 @@
               ],
               "point": null,
               "quantity_id": "herringbone",
-              "reason": "a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block",
-              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block.",
+              "reason": "a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block",
+              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block.",
               "side": null,
               "source": "setup_check.passes[{\"label\": \"P3 68.4\u219235.1 \u00b5m (proposed)\"}].rows[{\"class_id\": \"herringbone\"}].value",
               "spread": null,
@@ -33049,7 +33049,7 @@
               "binds": {
                 "by": "split",
                 "origin": "the split rule",
-                "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+                "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
               },
               "build": "TODAY",
               "by_end": null,
@@ -33158,7 +33158,7 @@
                 "status": "FOUND",
                 "value": 0.5295013020833332,
                 "what": "the coil limit (80 \u00b0C, published)",
-                "words": "Up to 53 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it."
+                "words": "Up to 53 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it."
               },
               "build": "TODAY",
               "by_end": null,
@@ -33351,7 +33351,7 @@
                       35.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -33368,7 +33368,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 10.0
@@ -34214,7 +34214,7 @@
                   ],
                   "reason": "",
                   "row": "herringbone",
-                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -8.71 percentage points.",
+                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -8.71 percentage points.",
                   "source": "one minus the exit over the entry gauge of your pass",
                   "state": "run",
                   "status": "INSIDE_WINDOW",
@@ -34228,13 +34228,13 @@
                         "kind": "maximum",
                         "limit": 0.4,
                         "marks": true,
-                        "origin": "a published screen for hard Al-Mg alloys",
+                        "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                         "plant_margin": 0.0,
                         "plant_within": true,
                         "tier": "herringbone_band",
                         "tier_within": true,
                         "unit": "fraction",
-                        "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                        "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                       }
                     ]
                   },
@@ -34243,8 +34243,8 @@
               ],
               "point": null,
               "quantity_id": "herringbone",
-              "reason": "a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block",
-              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block.",
+              "reason": "a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block",
+              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block.",
               "side": null,
               "source": "setup_check.passes[{\"label\": \"P4 35.1\u219218 \u00b5m (proposed)\"}].rows[{\"class_id\": \"herringbone\"}].value",
               "spread": null,
@@ -34316,7 +34316,7 @@
             "status": "NO_MODEL"
           },
           "tension_on.span_build_up": {
-            "reason": "the build-up of tension in the spans and the first wraps needs a transient of the span, reel and roll gap, a new solver: planned later",
+            "reason": "the build-up of tension in the spans and the first laps needs a transient of the span, reel and roll gap, a new solver: planned later",
             "source": "[TR rank 7]",
             "status": "NO_MODEL"
           },
@@ -34343,7 +34343,7 @@
         },
         "out_of_scope": [
           "The gauge of the strip head at thread speed, and tail pinching or fold-over: not buildable without plant data (the foil roll-gap models stop at the friction of thread speed; no pinching model for cold strip or foil exists). They stay \"no model\" cells of the state table.",
-          "The build-up of tension in the spans with the first wraps, and the gauge loop with a delay that changes with speed: each needs a new solver and is planned later. Both are \"no model\" cells.",
+          "The build-up of tension in the spans with the first laps, and the gauge loop with a delay that changes with speed: each needs a new solver and is planned later. Both are \"no model\" cells.",
           "The profile handed from one pass to the next: each pass is computed on its own, from the entry profile entered for it.",
           "A coolant or spray setting per state: no model of the tool proposes one; the spray header is held as entered in every state.",
           "A doubled pass and products outside the single-stand screen: the search stops at the gauge before doubling and says so.",
@@ -34687,10 +34687,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.0807692307692307,
                 "margin_fraction": -0.20192307692307676,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -34710,13 +34710,13 @@
                 "the entered maximum rewind (exit reel) force of 2.48 kN (entered)"
               ],
               "herringbone_band": [
-                "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
               ]
             },
             "pass_name": "S1, 0.26 \u2192 0.135 mm",
             "reduction": 0.4807692307692307,
             "refused": null,
-            "sentence": "S1, 0.26 \u2192 0.135 mm: 48.1 % reduction, roll force 851 kN, strip exit 54.8 \u00b0C; outside the entered maximum unwind (entry reel) force of 4.36 kN (entered); the entered maximum rewind (exit reel) force of 2.48 kN (entered); the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys). At the search's level only.",
+            "sentence": "S1, 0.26 \u2192 0.135 mm: 48.1 % reduction, roll force 851 kN, strip exit 54.8 \u00b0C; outside the entered maximum unwind (entry reel) force of 4.36 kN (entered); the entered maximum rewind (exit reel) force of 2.48 kN (entered); the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more). At the search's level only.",
             "strip_exit_temperature_k": 327.92191473944587,
             "within_blocking_tiers": false
           },
@@ -34935,10 +34935,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": 0.029629629629629672,
                 "margin_fraction": 0.07407407407407418,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "WITHIN_LIMIT",
                 "tier": "herringbone_band",
@@ -35180,10 +35180,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.0117647058823529,
                 "margin_fraction": -0.02941176470588225,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -35199,13 +35199,13 @@
             "motor_power_w": 126963.09182536804,
             "outside": {
               "herringbone_band": [
-                "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
               ]
             },
             "pass_name": "S3, 85 \u2192 50 \u00b5m",
             "reduction": 0.4117647058823529,
             "refused": null,
-            "sentence": "S3, 85 \u2192 50 \u00b5m: 41.2 % reduction, roll force 884 kN, strip exit 57.1 \u00b0C; outside the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys). At the search's level only.",
+            "sentence": "S3, 85 \u2192 50 \u00b5m: 41.2 % reduction, roll force 884 kN, strip exit 57.1 \u00b0C; outside the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more). At the search's level only.",
             "strip_exit_temperature_k": 330.2615167898735,
             "within_blocking_tiers": true
           },
@@ -35424,10 +35424,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": 0.0,
                 "margin_fraction": 0.0,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "WITHIN_LIMIT",
                 "tier": "herringbone_band",
@@ -35689,10 +35689,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": 0.0,
                 "margin_fraction": 0.0,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "WITHIN_LIMIT",
                 "tier": "herringbone_band",
@@ -35996,10 +35996,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724811,
                 "margin_fraction": -0.21762572304312028,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -36070,7 +36070,7 @@
                       20.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 23.5 m/s exit speed (the entered main-drive power curve of 650 kW at that roll speed (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 23.5 m/s exit speed (the entered main-drive power curve of 650 kW at that roll speed (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -36096,7 +36096,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 9.5
@@ -36149,10 +36149,10 @@
             "gauges_binds": {
               "by": "split",
               "origin": "the split rule",
-              "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+              "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
             },
             "marks_outside": [
-              "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+              "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
             ],
             "model": "hitchcock",
             "model_words": "the sheet model",
@@ -36165,7 +36165,7 @@
               "status": "AT_THE_REDUCTION_RULE",
               "value": 0.6,
               "what": "the reduction rule (at most 0.6)",
-              "words": "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it."
+              "words": "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it."
             },
             "refused": null,
             "roll_surface_speed_m_s": 8.999116293807393,
@@ -36173,8 +36173,8 @@
               "Pass 1: 260 \u00b5m to 133 \u00b5m, 48.7 % reduction, the sheet model: roll force 1.02 MN (0.847 kN/mm), main-drive power 263 kW, strip exit 55.8 \u00b0C at 9.5 m/s exit speed.",
               "The entry tension, 14 MPa (4.35 kN), was moved onto the unwind's entered maximum of 4.36 kN: 0.0929 of the flow stress, below the 0.18 to 0.44 of one plant's practice; the rule gave 30.1 MPa.",
               "The exit tension, 15.5 MPa (2.48 kN), was moved onto the rewind's entered maximum of 2.48 kN: 0.103 of the flow stress, below the 0.18 to 0.44 of one plant's practice; the rule gave 35.1 MPa.",
-              "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it.",
-              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)."
+              "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it.",
+              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)."
             ],
             "strip_exit_temperature_k": 328.9269765757897,
             "tightest": {
@@ -36188,7 +36188,7 @@
               },
               "herringbone_band": {
                 "check": "reduction",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724811,
                 "margin_unit": "fraction",
                 "rank_fraction": -0.21762572304312028,
@@ -36419,10 +36419,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724811,
                 "margin_fraction": -0.21762572304312028,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -36494,7 +36494,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 27.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 27.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -36520,7 +36520,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 25.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 10.5
@@ -36573,10 +36573,10 @@
             "gauges_binds": {
               "by": "split",
               "origin": "the split rule",
-              "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+              "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
             },
             "marks_outside": [
-              "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+              "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
             ],
             "model": "hitchcock",
             "model_words": "the sheet model",
@@ -36589,7 +36589,7 @@
               "status": "AT_THE_REDUCTION_RULE",
               "value": 0.6,
               "what": "the reduction rule (at most 0.6)",
-              "words": "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it."
+              "words": "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it."
             },
             "refused": null,
             "roll_surface_speed_m_s": 9.620415921416123,
@@ -36597,8 +36597,8 @@
               "Pass 2: 133 \u00b5m to 68.4 \u00b5m, 48.7 % reduction, the sheet model: roll force 977 kN (0.815 kN/mm), main-drive power 186 kW, strip exit 59.8 \u00b0C at 10.5 m/s exit speed.",
               "The entry tension, 27.2 MPa (4.35 kN), was moved onto the unwind's entered maximum of 4.36 kN: 0.167 of the flow stress, below the 0.18 to 0.44 of one plant's practice; the rule gave 32.7 MPa.",
               "The exit tension, 30.3 MPa (2.48 kN), was moved onto the rewind's entered maximum of 2.48 kN: 0.185 of the flow stress; the rule gave 37.8 MPa.",
-              "Up to 60 % reduction from this entry gauge is within the blocking limits; the reduction rule (at most 0.6) ends it.",
-              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)."
+              "Up to 60 % reduction from this entry gauge is within the limits that stop a pass; the reduction rule (at most 0.6) ends it.",
+              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)."
             ],
             "strip_exit_temperature_k": 332.93505846980355,
             "tightest": {
@@ -36612,7 +36612,7 @@
               },
               "herringbone_band": {
                 "check": "reduction",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724811,
                 "margin_unit": "fraction",
                 "rank_fraction": -0.21762572304312028,
@@ -36843,10 +36843,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.087050289217248,
                 "margin_fraction": -0.21762572304312,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -36909,7 +36909,7 @@
                       30.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 30.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 30.1 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -36930,7 +36930,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 2 m/s (the coil limit (80 \u00b0C, published) below it) up to 26.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 2 m/s (the coil limit (80 \u00b0C, published) below it) up to 26.3 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 13.0
@@ -36983,10 +36983,10 @@
             "gauges_binds": {
               "by": "split",
               "origin": "the split rule",
-              "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+              "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
             },
             "marks_outside": [
-              "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+              "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
             ],
             "model": "experimental_mattress",
             "model_words": "the experimental foil model",
@@ -36999,15 +36999,15 @@
               "status": "FOUND",
               "value": 0.5914567057291666,
               "what": "the coil limit (80 \u00b0C, published)",
-              "words": "Up to 59.1 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it."
+              "words": "Up to 59.1 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it."
             },
             "refused": null,
             "roll_surface_speed_m_s": 10.784005123077907,
             "sentences": [
               "Pass 3: 68.4 \u00b5m to 35.1 \u00b5m, 48.7 % reduction, the experimental foil model: roll force 1.26 MN (1.05 kN/mm), main-drive power 149 kW, strip exit 65.5 \u00b0C at 13 m/s exit speed.",
               "The exit tension, 44.5 MPa (1.88 kN), was moved onto the rewind's entered minimum of 1.88 kN: 0.258 of the flow stress; the rule gave 39.5 MPa.",
-              "Up to 59.1 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it.",
-              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)."
+              "Up to 59.1 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it.",
+              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)."
             ],
             "strip_exit_temperature_k": 338.66176248869084,
             "tightest": {
@@ -37021,7 +37021,7 @@
               },
               "herringbone_band": {
                 "check": "reduction",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.087050289217248,
                 "margin_unit": "fraction",
                 "rank_fraction": -0.21762572304312,
@@ -37273,10 +37273,10 @@
                 "evaluated": true,
                 "limit": 0.4,
                 "limit_kind": "maximum",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724822,
                 "margin_fraction": -0.21762572304312056,
-                "origin": "a published screen for hard Al-Mg alloys",
+                "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                 "set_by_rule": false,
                 "status": "OUTSIDE_LIMIT",
                 "tier": "herringbone_band",
@@ -37340,7 +37340,7 @@
                       35.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -37357,7 +37357,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 10.0
@@ -37410,10 +37410,10 @@
             "gauges_binds": {
               "by": "split",
               "origin": "the split rule",
-              "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+              "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
             },
             "marks_outside": [
-              "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+              "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
             ],
             "model": "experimental_mattress",
             "model_words": "the experimental foil model",
@@ -37426,15 +37426,15 @@
               "status": "FOUND",
               "value": 0.5295013020833332,
               "what": "the coil limit (80 \u00b0C, published)",
-              "words": "Up to 53 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it."
+              "words": "Up to 53 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it."
             },
             "refused": null,
             "roll_surface_speed_m_s": 6.984365423236756,
             "sentences": [
               "Pass 4: 35.1 \u00b5m to 18 \u00b5m, 48.7 % reduction, the experimental foil model: roll force 1.55 MN (1.29 kN/mm), main-drive power 70.9 kW, strip exit 74.2 \u00b0C at 10 m/s exit speed.",
               "The exit tension, 86.8 MPa (1.88 kN), was moved onto the rewind's entered minimum of 1.88 kN: 0.482 of the flow stress, above the 0.18 to 0.44 of one plant's practice; the rule gave 42 MPa.",
-              "Up to 53 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it.",
-              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)."
+              "Up to 53 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it.",
+              "Outside a marking tier (it marks, it does not block): the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)."
             ],
             "strip_exit_temperature_k": 347.30260913161857,
             "tightest": {
@@ -37448,7 +37448,7 @@
               },
               "herringbone_band": {
                 "check": "reduction",
-                "limit_words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)",
+                "limit_words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)",
                 "margin": -0.08705028921724822,
                 "margin_unit": "fraction",
                 "rank_fraction": -0.21762572304312056,
@@ -37582,7 +37582,7 @@
             "blocks_by_default": false,
             "id": "herringbone_band",
             "name": "the herringbone onset band",
-            "origin": "a published screen for hard Al-Mg alloys",
+            "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
             "source": "Szucs 2020; Alcoa citing Schey (CIT)"
           }
         ]
@@ -38436,8 +38436,8 @@
               "plant": null,
               "point": null,
               "quantity_id": "span_build_up",
-              "reason": "the build-up of tension in the spans and the first wraps needs a transient of the span, reel and roll gap, a new solver: planned later",
-              "sentence": "Tension build-up in the spans (tension coming on): no model: the build-up of tension in the spans and the first wraps needs a transient of the span, reel and roll gap, a new solver: planned later.",
+              "reason": "the build-up of tension in the spans and the first laps needs a transient of the span, reel and roll gap, a new solver: planned later",
+              "sentence": "Tension build-up in the spans (tension coming on): no model: the build-up of tension in the spans and the first laps needs a transient of the span, reel and roll gap, a new solver: planned later.",
               "side": null,
               "source": "[TR rank 7]",
               "spread": null,
@@ -39556,7 +39556,7 @@
               "binds": {
                 "by": "split",
                 "origin": "the split rule",
-                "what": "equal reductions per segment between transfer gauges, within the blocking limits (the split rule)"
+                "what": "equal reductions per segment between transfer gauges, within the limits that stop a pass (the split rule)"
               },
               "build": "TODAY",
               "by_end": null,
@@ -39665,7 +39665,7 @@
                 "status": "FOUND",
                 "value": 0.5295013020833332,
                 "what": "the coil limit (80 \u00b0C, published)",
-                "words": "Up to 53 % reduction from this entry gauge is within the blocking limits; the coil limit (80 \u00b0C, published) ends it."
+                "words": "Up to 53 % reduction from this entry gauge is within the limits that stop a pass; the coil limit (80 \u00b0C, published) ends it."
               },
               "build": "TODAY",
               "by_end": null,
@@ -39858,7 +39858,7 @@
                       35.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction held: within the blocking limits from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
+                    "words": "At friction held: within the limits that stop a pass from 0.3 m/s (no entered or published limit down to 0.3 m/s, the start of the search range below it) up to 35.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered))."
                   },
                   "placeholder_law": {
                     "above_ends": "the entered maximum roll surface speed of 25 m/s (entered)",
@@ -39875,7 +39875,7 @@
                       25.0
                     ],
                     "status": "FOUND",
-                    "words": "At friction from the tool's unfitted placeholder law: within the blocking limits from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
+                    "words": "At friction from the tool's unfitted placeholder law: within the limits that stop a pass from 8 m/s (the coil limit (80 \u00b0C, published) below it) up to 25.8 m/s exit speed (the entered maximum roll surface speed of 25 m/s (entered)). This end rests on an unfitted friction law."
                   }
                 },
                 "reference_speed_m_s": 10.0
@@ -40721,7 +40721,7 @@
                   ],
                   "reason": "",
                   "row": "herringbone",
-                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys); the proposed value 48.7 %, difference -8.71 percentage points.",
+                  "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed), your pass F2 0.030->0.018 mm (plant pass 2, final) beside P4 35.1\u219218 \u00b5m (proposed): your value 40 % is inside the window the tool computes from the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more); the proposed value 48.7 %, difference -8.71 percentage points.",
                   "source": "one minus the exit over the entry gauge of your pass",
                   "state": "run",
                   "status": "INSIDE_WINDOW",
@@ -40735,13 +40735,13 @@
                         "kind": "maximum",
                         "limit": 0.4,
                         "marks": true,
-                        "origin": "a published screen for hard Al-Mg alloys",
+                        "origin": "a published screen for Al-Mg alloys with 2 % Mg or more",
                         "plant_margin": 0.0,
                         "plant_within": true,
                         "tier": "herringbone_band",
                         "tier_within": true,
                         "unit": "fraction",
-                        "words": "the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)"
+                        "words": "the herringbone band of 40 % reduction (a published screen for Al-Mg alloys with 2 % Mg or more)"
                       }
                     ]
                   },
@@ -40750,8 +40750,8 @@
               ],
               "point": null,
               "quantity_id": "herringbone",
-              "reason": "a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block",
-              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for hard aluminium-magnesium alloys: the recipe marks it, it does not block.",
+              "reason": "a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block",
+              "sentence": "Reduction against the herringbone band (marks, does not block) (the run at speed): 48.7 %; against the published herringbone band of 40 % (published); a published screen for aluminium-magnesium alloys with 2 % Mg or more: the recipe marks it, it does not block.",
               "side": null,
               "source": "setup_check.passes[{\"label\": \"P4 35.1\u219218 \u00b5m (proposed)\"}].rows[{\"class_id\": \"herringbone\"}].value",
               "spread": null,
@@ -42214,7 +42214,7 @@
             "BG-G42",
             "BG-G19"
           ],
-          "standard": "the standard minimum tensile strength of the >15\u201320 \u00b5m band"
+          "standard": "minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 \u00b5m"
         },
         "limit_unit": "Pa",
         "margin": null,
@@ -42228,7 +42228,7 @@
         "quantity": "entered mean flow stress of the last checked pass",
         "reason": "",
         "scope": "final_pass",
-        "sentence": "Strength and elongation on P4, 35.1 \u2192 18 \u00b5m: no comparison: enter the tensile strength. For information, the flow stress of the pass is 180 MPa; the minimum is 175 MPa, published: the standard minimum tensile strength of the >15\u201320 \u00b5m band. The flow stress is not a tensile strength.",
+        "sentence": "Strength and elongation on P4, 35.1 \u2192 18 \u00b5m: no comparison: enter the tensile strength. For information, the flow stress of the pass is 180 MPa; the minimum is 175 MPa, published: minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 \u00b5m. The flow stress is not a tensile strength.",
         "status": "NO_COMPARISON_NEEDS_TENSILE_STRENGTH",
         "treatment": "EXIST_EVERY",
         "value": 180000000.0,
@@ -42533,7 +42533,7 @@
       ],
       "counted_in_the_table": false,
       "limitations": [
-        "No model of wetting: no source gives the residual oil against the wetting value of battery foil as numbers, and none links the wetting value to temperature, oil grade or winding tension.",
+        "No model of wetting: no source gives the residual oil against the wetting tension of battery foil as numbers, and none links the wetting tension to temperature, oil grade or winding tension.",
         "The foil takes its roughness from the rolls of the last pass. Without a value for them the mill's one roughness stands in; published roll sets differ between the first and the last pass by a factor of about 2 to 10."
       ],
       "not_supplied": false,
@@ -42739,11 +42739,11 @@
             "text": "Less oil carried out of the mill (shields at the backup roll, air nozzles at the roll gap): no size is given."
           }
         ],
-        "no_prediction": "The tool does not predict the wetting value.",
+        "no_prediction": "The tool does not predict the wetting tension.",
         "note": "Most of these sizes are from patents, read as excerpts or summaries. They are not measurements on your foil and do not add up.",
         "pens": "Test pens of three makes read differently on the same foil, so compare values from one make only (a journal article of which only the introduction was read).",
         "requirement": "\u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)",
-        "requirement_sentence": "Wetting tension the product must have: \u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)."
+        "requirement_sentence": "Wetting tension asked for by one group standard for 10 to 16 \u00b5m foil (T/ZZB 1203, 6.4): at least 30 mN/m below 12 \u00b5m and 32 mN/m from 12 \u00b5m. GB/T 33143 recommends at least 30 mN/m."
       }
     },
     "targets": null,

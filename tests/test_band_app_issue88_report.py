@@ -138,6 +138,38 @@ RENAMED.update({
     'the standard for annealed foil allows 2 m of hanging foil to pull the laps apart;':
         'EN 546-4 passes fully annealed foil of 6 to 50 µm if at most 2 m of hanging foil unwinds '
         'it;'})
+# engine texts corrected at the source (owner's decision of 2026-12-24, SPEC29 A8): words only
+ENGINE_TEXTS = {
+    '±2 % of nominal;': '±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3)',
+    'Catalogue:': '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;',
+    '±3 to ±5 % (GB/T 33143).': '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T '
+                                '33143;',
+    'Wetting tension the product must have:':
+        'Wetting tension asked for by one group standard for 10 to 16 µm foil (T/ZZB 1203, 6.4):',
+    '≥ 30 mN/m below 12 µm, ≥ 32 mN/m from 12 µm (T/ZZB 1203, 6.4).':
+        'at least 30 mN/m below 12 µm and 32 mN/m from 12 µm.',
+    'wetting value': 'wetting tension',
+    'hard Al-Mg alloys': 'Al-Mg alloys with 2 % Mg or more',
+    'hard aluminium-magnesium alloys': 'aluminium-magnesium alloys with 2 % Mg or more',
+    'the standard minimum tensile strength of the >15–20 µm band':
+        'minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 µm',
+    'the interface opens above': 'the particle-to-metal interface opens above',
+    'iron-bearing particles': 'Al-Fe particles',
+    'temper / light pre-stretch (about 1-2 %)': 'light skin pass or stretch (about 1 to 2 %)',
+    'a more viscous lubricant': 'a more viscous rolling oil',
+    'raise lubricant viscosity / concentration': 'raise oil viscosity or additive level',
+    'adjust lubricant concentration or viscosity': 'adjust oil additive level or viscosity',
+    'raise friction (lubricant change)': 'raise friction (change of rolling oil)',
+    'marks and a matte surface.': 'marks and a matt surface.',
+    'marks and matte patches.': 'marks and matt patches.',
+    'after a > 2 % reduction': 'after more than 2 % reduction',
+    'the outer wraps': 'the outer laps', 'the first wraps': 'the first laps',
+    '(pattern paper or water test)': "(pattern paper and the mill's own coolant, at standstill)",
+    '(600-1200 Hz class)': '(500-1200 Hz)',
+    'within the blocking limits': 'within the limits that stop a pass'}
+FILM_RATIO = re.compile(r'\bLambda (?== [\d.]+ \(MIXED_SUBSTANTIAL_CONTACT\))')
+# the case's own note keeps its words
+NOT_THE_ENGINE = 'setup_check.recipe in propose mode'
 # a whole cell or heading
 RENAMED_WHOLE = {
     'Levers': 'What moves the chatter speed, and other checks',
@@ -162,7 +194,9 @@ def renamed(s):
     """The sentence with today's labels; a code of the result file in plain words."""
     if s in RENAMED_WHOLE:
         return RENAMED_WHOLE[s]
-    for a, b in RENAMED.items():
+    if FILM_RATIO.search(s):                              # the code of the regime stands as it was
+        return FILM_RATIO.sub('oil film ÷ roughness ', s)
+    for a, b in {**RENAMED, **({} if NOT_THE_ENGINE in s else ENGINE_TEXTS)}.items():
         s = s.replace(a, b)
     return CODE.sub(lambda m: brep._txt(m.group(0)), s)
 
@@ -203,6 +237,13 @@ class NothingLost(unittest.TestCase):
                 if renamed(s) not in text and renamed(s).rstrip(':') + '.' not in text:
                     lost.setdefault(s, []).append(name)
         self.assertEqual({k: v[:3] for k, v in list(lost.items())[:60]}, {}, len(lost))
+
+
+    def test_every_corrected_engine_text_was_in_the_reports(self):
+        pool = json.loads(gzip.decompress(FIXTURE.read_bytes()))['sentences']
+        self.assertEqual([a for a in ENGINE_TEXTS if not any(a in s for s in pool)], [])
+        self.assertEqual(len(ENGINE_TEXTS), 24)
+        self.assertEqual(sum(bool(FILM_RATIO.search(s)) for s in pool), 7)
 
 
 def first(html):

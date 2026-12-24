@@ -2008,8 +2008,8 @@ report, in one word), the short name, a bar and the value against the limit with
 comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
 most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
 The full name and status, the margin and the condition are under "details". Three rows are not
-compared where their limit does not apply: herringbone for an alloy that is not a hard Al-Mg alloy,
-strength without a tensile strength entered, and skidding where the model overstates the slip.
+compared where their limit does not apply: herringbone for an alloy that is not an Al-Mg alloy
+with 2 % Mg or more, strength without a tensile strength entered, and skidding where the model overstates the slip.
 The bar is the margin as a share of the limit: the middle line is the limit, to the right the
 room left, to the left how far the value is past it, clipped at the whole limit with "‹" or "›";
 two estimates are one bar, solid where both are and light where only one reaches. A row without a
@@ -2055,8 +2055,8 @@ L-SET-18). The report has the same table with the sources.
 Last come two parts that only some products have (issue 95, rank 9), both published figures with no
 limit, kept out of every count, headline, closest margin, sort, copied row and CSV in the same way:
 
-- **Surface for coating**, battery collector foil only: the wetting tension the product must have,
-  the line that the tool does not predict it, and what is published to move it with the size (the
+- **Surface for coating**, battery collector foil only: the wetting tension that one group
+  standard asks for in 10 to 16 µm foil (T/ZZB 1203) and that GB/T 33143 recommends, the line that the tool does not predict it, and what is published to move it with the size (the
   additive level, the first day, 100 days in store, corona, a hold under vacuum, a hold of the hard
   coil at 80 to 160 °C, lamps at the slitter, less oil carried over), each with how it was read; the
   answers on corona and days choose which lines are shown. Then the roughness: across the rolling

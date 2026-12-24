@@ -326,13 +326,16 @@ CHECKS = {
 # the mark "answered" stood before the long text; it stands after the cause's name now
 # (``test_first_screen`` holds that every answered check has it), the long text in the fold
 CHECKS.update({'✓ answered ' + x: x for x in (
-    'Spray footprint check (pattern paper or water test) and header inspection;',
     'Log the coolant valve states against the shapemeter zones and the band appearance times;',
     'Compare the online shapemeter flatness with the offline sag of a sample laid flat (front '
     'tension masks the true shape at foil gauge).',
     'Inspect the mark morphology (chevron);',
     'Measure the pitch at the start and end of the coil:',
     'Stone the strip and measure the mark pitch at two steady speeds:')})
+# a foil mill is cooled with rolling oil (SPEC29 A8, below)
+CHECKS['✓ answered Spray footprint check (pattern paper or water test) and header inspection;'] = (
+    "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header "
+    'inspection;')
 REPEATS.update(CHECKS)
 # issue 88, family 5: the computed blocks. A sentence of 40 to 90 words is two now, or its second
 # half is a line of the fold; the names of the two estimates of the roll model are said in words
@@ -890,6 +893,18 @@ REVIEW = {
         'A crown changes the bending, the roll contact and the flatness more than most inputs:',
 }
 REPEATS.update(REVIEW)
+# engine texts corrected at the source (owner's decision of 2026-12-24, SPEC29 A8): the sentences the
+# names above do not already say
+CORRECTED = {
+    'Wetting tension the product must have:':
+        'Wetting tension asked for by one group standard for 10 to 16 µm foil (T/ZZB 1203, 6.4):',
+    'at least 30 mN/m below 12 µm, at least 32 mN/m from 12 µm (T/ZZB 1203, 6.4).':
+        'at least 30 mN/m below 12 µm and 32 mN/m from 12 µm.',
+    '±2 % of nominal;': 'for 10 to 16 µm only: ±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3)',
+    'Catalogue:': '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;',
+    '±3 to ±5 % (GB/T 33143).':
+        '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;'}
+REPEATS.update(CORRECTED)
 
 
 def in_entered_units(text):

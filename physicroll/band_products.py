@@ -4905,7 +4905,8 @@ def _line_status(read, sources):
 REJECT_MATRIX = (
     _ML('foil', ('battery_collector_foil',),
         'Thickness and areal weight',
-        '±2 % of nominal; ±1.0 g/m² (T/ZZB 1203-2019, 6.3). Catalogue: ±3 to ±5 % (GB/T 33143)',
+        '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143; for 10 to '
+        '16 µm only: ±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3)',
         'rolling, final pass decides',
         'speed, tensions, entry gauge, gauge control',
         'FT',
@@ -5474,7 +5475,7 @@ REJECT_MATRIX = (
         src='PQF-DAIRYV'),
     _ML('foil', _HH2,
         'Stickiness',
-        'hanging length ≤ 2 m (EN 546-4, 7.3)',
+        'hanging length ≤ 2 m (EN 546-4, 7.3; fully annealed foil, 6 to 50 µm)',
         'final anneal; oil taken in',
         'oil amount and viscosity, coil tightness',
         'EX',
@@ -5978,7 +5979,7 @@ REJECT_MATRIX = (
         'R',
         'reduction per pass on a hard alloy',
         'EX; HX-S33',
-        'per pass (reduction band; the band is for hard Al-Mg)',
+        'per pass (reduction band; the band is for Al-Mg alloys with 2 % Mg or more)',
         src='PQS-GB40319 HX-S33', judged='visual'),
     _ML('strip', ('can_end_stock',),
         'Chatter marks',
@@ -8059,8 +8060,8 @@ PINHOLE_MISSING = ('Missing in every source: any table relating pinhole count to
                    'pinholes.')
 PINHOLE_CONTEXT = (
     _s('Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; '
-       'the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, '
-       'not used by the rule.', 'TM-LB15'),
+       'the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot '
+       'rolling). Context only, not used by the rule.', 'TM-LB15'),
 )
 # SPEC29 package 14 (A1, research step N.R8 done): what the full paper of TM-LB15 says, read as a
 # text copy (literature-reread-steps.md section 5): context for pouch foil of about 40 µm, never
@@ -8072,7 +8073,7 @@ PINHOLE_POUCH_FOIL_CONTEXT = {
     'applies_to': 'battery pouch foil of about 40 µm (alloy 8021), not thin foil',
     'text': ('On 40 µm pouch foil (alloy 8021) the same study saw holes started by a silica '
              'particle of about 10 µm, a filter-aid particle of about 32 µm and melt inclusions '
-             'of 55 x 83 µm and 61 x 71 µm, while iron-bearing particles of 2 to 3 µm did not '
+             'of 55 x 83 µm and 61 x 71 µm, while Al-Fe particles of 2 to 3 µm did not '
              'perforate; one plant\'s counts fell from 70 to under 18 per 10 000 m² with a '
              'second melt filter, then to under 1 per 10 000 m². These are counts for 40 µm '
              'foil, not for thin foil.')}

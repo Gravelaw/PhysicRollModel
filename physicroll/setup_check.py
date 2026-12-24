@@ -140,10 +140,11 @@ BASIS = (
     'Chatter: the operating exit speed against the critical exit speed with and without the '
     'roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, '
     'a scan unstable already at 0.05 m/s as outside (each scan carries its status).',
-    'Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard '
-    'Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.',
-    'Compared only where the limit applies: the herringbone band for a hard Al-Mg alloy (a 5xxx '
-    'alloy with 2 % magnesium or more); the minimum tensile strength with a tensile strength '
+    'Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for '
+    'Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst '
+    'threshold of the screen.',
+    'Compared only where the limit applies: the herringbone band for an Al-Mg alloy with '
+    '2 % Mg or more (5xxx series); the minimum tensile strength with a tensile strength '
     'entered (else the flow stress of the pass is shown beside it, not compared); skidding where '
     'the foil roll-gap model does not mark its forward slip as too large (above 0.15).',
     'The pass under study carries the roll stack, shape, trough and coil values; the other '
@@ -793,7 +794,8 @@ def _fill_herringbone(ctx, row, p):
                limit_band=[lim, bsig.HERRINGBONE_HIGH_REDUCTION],
                limit_source=_source('the published onset band of 0.40 to 0.45 reduction', (),
                                     'CIT', 'Szucs et al. 2020 and Alcoa citing Schey; the '
-                                           'bands are for hard Al-Mg alloys'))
+                                           'bands are for Al-Mg alloys with 2 % Mg '
+                                           'or more'))
     return row
 
 
@@ -2793,6 +2795,13 @@ def _fill_route_window(ctx, row, checked, reg):
     return row
 
 
+def _min_strength_words(band_label):
+    """The standard of the minimum tensile strength and its gauge band: ">15–20 µm" is said
+    "above 15 up to 20 µm"."""
+    band = re.sub(r'^> ?([\d.]+)[–-]([\d.]+)', r'above \1 up to \2', band_label or '')
+    return 'minimum tensile strength, GB/T 33143 Table 9' + (f', {band}' if band else '')
+
+
 def _fill_strength(ctx, row, checked, reg):
     if not checked:
         return _not_assessable(row, 'no pass is checked')
@@ -2823,8 +2832,7 @@ def _fill_strength(ctx, row, checked, reg):
         row.update(judge([{'name': 'entered tensile strength', 'value': v,
                            'limit': e['standard_min_pa']}], 'minimum'))
     row.update(limit=e['standard_min_pa'], limit_kind='minimum', limit_unit='Pa',
-               limit_source=_source(f'the standard minimum tensile strength of the '
-                                    f'{e.get("band_label") or ""} band'.replace('  ', ' '),
+               limit_source=_source(_min_strength_words(e.get('band_label')),
                                     e.get('sources') or (), '', ''))
     return row
 
@@ -3742,8 +3750,8 @@ def sentence(row):
     elif st == 'NO_COMPARISON_OTHER_ALLOY':
         band = row.get('limit_band')
         span = f', {_g(100 * band[0])} to {q(band[1], "fraction")} reduction,' if band else ''
-        s = (f'{name}{on}: {val}; no comparison: the published onset band{span} is for hard '
-             f'Al-Mg alloys, and {why}.')
+        s = (f'{name}{on}: {val}; no comparison: the published onset band{span} is for '
+             f'Al-Mg alloys with 2 % Mg or more, and {why}.')
     elif st == 'NO_COMPARISON_NEEDS_TENSILE_STRENGTH':
         s = (f'{name}{on}: no comparison: enter the tensile strength. For information, the '
              f'flow stress of the pass is {val}; the minimum is {q(row["limit"], "Pa")}, '

@@ -1467,7 +1467,7 @@ def _other_width_results(w):
                          _f(c.get('ridge_to_critical_ratio'), digits=3) if c else 'n/a'])
         out.append('<h3>Incoming ridges and coil build-up</h3>'
                    + _table(('position', 'entry ridge', 'exit ridge', 'flatness [I]',
-                             'in-mill state', 'coil build-up', 'ridge / critical (outer wrap)'),
+                             'in-mill state', 'coil build-up', 'ridge / critical (outer lap)'),
                             rows, 'num'))
     elif ridges is not None:
         out.append('<p><strong>Incoming ridges:</strong> none supplied.</p>')
@@ -4435,7 +4435,8 @@ SETUP_STATUS_WORDS = {
     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value',
     'DEPENDS_ON_THE_FRICTION_RANGE': 'depends on the friction within the range your force '
                                      'allows',
-    'NO_COMPARISON_OTHER_ALLOY': 'no comparison: the band is for hard Al-Mg alloys',
+    'NO_COMPARISON_OTHER_ALLOY': 'no comparison: the band is for Al-Mg alloys with 2 % '
+                                 'Mg or more',
     'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'no comparison: enter the tensile strength',
     'FORWARD_SLIP_NOT_USED': 'not assessed: the model overstates the forward slip'}
 # not compared, with a value and a limit to show side by side: drawn as a row of its group
@@ -4712,7 +4713,7 @@ def _sc_condition(row, sc, label):
     if st == 'NOT_ASSESSABLE':
         out.append(_sc_reason(row))
     if row.get('class_id') == 'herringbone' and st in SC_MARGIN_STATUSES:
-        out.append('the band is for hard Al-Mg alloys')
+        out.append('the band is for Al-Mg alloys with 2 % Mg or more')
     if row.get('target_note'):                                  # issue 95: a loose-edge target
         out.append('your target has loose edges on purpose')
     return '; '.join(x for x in out if x)

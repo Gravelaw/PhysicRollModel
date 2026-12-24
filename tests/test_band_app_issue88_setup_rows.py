@@ -105,9 +105,7 @@ class ShortLines(unittest.TestCase):
                         # the page writes the pass name its own way; the rest is the engine's
                         # and writes a source's code in words
                         said = re.sub(r'\b[A-Z]{2}-[A-Z]*\d+', '', row['sentence'].split(': ', 1)[1])
-                        # the engine's "hard Al-Mg alloys" is said with what the code takes as
-                        # one, so the page has that one number more
-                        page = r['details'][0].split(': ', 1)[1].replace(' with 2 % Mg or more', '')
+                        page = r['details'][0].split(': ', 1)[1]
                         self.assertEqual(NUMBER.findall(page),
                                          NUMBER.findall(said))
 

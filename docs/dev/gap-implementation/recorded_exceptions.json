@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after].",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -1288,11 +1288,11 @@
     "b92a6adf13eb7f27",
     "74234e98afe7498f"
    ],
-   ".setup_check.recipe.states.P4 35.1\u219218 \u00b5m (proposed).cells[55].check_status": [
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].check_status": [
     "2fbd855b8c44c54a",
     "4f4c22df4969dfef"
    ],
-   ".setup_check.recipe.states.P4 35.1\u219218 \u00b5m (proposed).cells[55].margin": [
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].margin": [
     "b92a6adf13eb7f27",
     "74234e98afe7498f"
    ],
@@ -1533,6 +1533,1814 @@
    ".setup_check.status_counts.WITHIN_LIMIT": [
     "c6f3ac57944a5314",
     "670671cd97404156"
+   ]
+  }
+ },
+ "sixth": {
+  "along-coil-demo.result.json": {
+   ".hypotheses[4].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[4].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[6]": [
+    "a9738bf0cf61b29d",
+    "c30d50f9f9b8ba13"
+   ],
+   ".recommended_next_measurements[7]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ],
+   ".setup_check.basis[7]": [
+    "1a6ade2ec6cbcf6d",
+    "1427c7c7fed12053"
+   ],
+   ".setup_check.basis[8]": [
+    "f552cb341670994e",
+    "5273fd847482fef9"
+   ],
+   ".setup_check.passes[0].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[0].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "c193bbcdd1ca6372",
+    "39f4e7727b09ba14"
+   ],
+   ".setup_check.passes[1].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[1].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "6cb2562e9a4fcec7",
+    "19bd2e6df33f27ff"
+   ],
+   ".setup_check.passes[2].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[2].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "df947552e209d10c",
+    "40c01954efe0505c"
+   ],
+   ".setup_check.passes[3].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[3].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[4].rows[0].limit_source.note": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[4].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.route_rows[1].limit_source.standard": [
+    "e7f91b148e678303",
+    "3b19072c5adab64b"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "b1f58dc646fec4d5",
+    "356e6c594aea31f8"
+   ],
+   ".setup_check.surface_for_coating.limitations[0]": [
+    "be7a04fc05a62b62",
+    "a1493aa35f1cd849"
+   ],
+   ".setup_check.surface_for_coating.wetting.no_prediction": [
+    "94398e0cd0709333",
+    "fa000e27c98c674a"
+   ],
+   ".setup_check.surface_for_coating.wetting.requirement_sentence": [
+    "e3b9f15b01e74239",
+    "190dc516eab77ec1"
+   ]
+  },
+  "battery-foil-demo.result.json": {
+   ".hypotheses[0].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[5].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[9].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[9].evidence[4].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[9].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[12].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recommended_next_measurements[0]": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".recommended_next_measurements[4]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ]
+  },
+  "bearing-order-demo.result.json": {
+   ".hypotheses[1].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[1].evidence[4].observed": [
+    "08aefb6a40008756",
+    "c5ac18d096349aa6"
+   ],
+   ".hypotheses[1].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[3].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[3].evidence[1].observed": [
+    "08aefb6a40008756",
+    "c5ac18d096349aa6"
+   ],
+   ".hypotheses[3].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[3].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[4].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[5].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[8].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[12].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[12].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[19].evidence[3].expected": [
+    "0e368d8d4b947763",
+    "caf4d9e14806eb26"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recommended_next_measurements[1]": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "7cf4c667eec73acb",
+    "664a200a7d6b1b8b"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ]
+  },
+  "lengthwise-bands-demo.result.json": {
+   ".hypotheses[0].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[5].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[10].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "7cad81f81f62cbd5",
+    "67000d4d00b258a7"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "7cad81f81f62cbd5",
+    "67000d4d00b258a7"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recommended_next_measurements[0]": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".recommended_next_measurements[4]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "7cf4c667eec73acb",
+    "664a200a7d6b1b8b"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ]
+  },
+  "machine-today-demo.result.json": {
+   ".hypotheses[4].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[4].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[6]": [
+    "a9738bf0cf61b29d",
+    "c30d50f9f9b8ba13"
+   ],
+   ".recommended_next_measurements[7]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ],
+   ".setup_check.basis[7]": [
+    "1a6ade2ec6cbcf6d",
+    "1427c7c7fed12053"
+   ],
+   ".setup_check.basis[8]": [
+    "f552cb341670994e",
+    "5273fd847482fef9"
+   ],
+   ".setup_check.passes[0].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[0].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "c193bbcdd1ca6372",
+    "39f4e7727b09ba14"
+   ],
+   ".setup_check.passes[1].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[1].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "6cb2562e9a4fcec7",
+    "19bd2e6df33f27ff"
+   ],
+   ".setup_check.passes[2].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[2].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "df947552e209d10c",
+    "40c01954efe0505c"
+   ],
+   ".setup_check.passes[3].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[3].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[4].rows[0].limit_source.note": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[4].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.route_rows[1].limit_source.standard": [
+    "e7f91b148e678303",
+    "3b19072c5adab64b"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "b1f58dc646fec4d5",
+    "356e6c594aea31f8"
+   ],
+   ".setup_check.surface_for_coating.limitations[0]": [
+    "be7a04fc05a62b62",
+    "a1493aa35f1cd849"
+   ],
+   ".setup_check.surface_for_coating.wetting.no_prediction": [
+    "94398e0cd0709333",
+    "fa000e27c98c674a"
+   ],
+   ".setup_check.surface_for_coating.wetting.requirement_sentence": [
+    "e3b9f15b01e74239",
+    "190dc516eab77ec1"
+   ]
+  },
+  "mill-data-demo.result.json": {
+   ".hypotheses[0].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[5].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[9].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[9].evidence[4].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[9].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[12].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[0]": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".recommended_next_measurements[4]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ]
+  },
+  "realistic-header-demo.result.json": {
+   ".hypotheses[0].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[5].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[9].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[9].evidence[4].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[9].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[12].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "7ba2fd6473aa2d7a",
+    "bafd1e1fd2a15b50"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recommended_next_measurements[0]": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".recommended_next_measurements[4]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ]
+  },
+  "recipe-demo.result.json": {
+   ".hypotheses[4].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[4].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "d459db5d84356483",
+    "7aee93c5a739f0c9"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "d459db5d84356483",
+    "7aee93c5a739f0c9"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[6]": [
+    "a9738bf0cf61b29d",
+    "c30d50f9f9b8ba13"
+   ],
+   ".recommended_next_measurements[7]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "0920653ff107b3a1",
+    "41b8f61b85301c76"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ],
+   ".setup_check.basis[7]": [
+    "1a6ade2ec6cbcf6d",
+    "1427c7c7fed12053"
+   ],
+   ".setup_check.basis[8]": [
+    "f552cb341670994e",
+    "5273fd847482fef9"
+   ],
+   ".setup_check.passes[0].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[0].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "194f1205768baf0f",
+    "6d94a69394991d08"
+   ],
+   ".setup_check.passes[1].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[1].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "0828577b97957295",
+    "cff6ccf91e2b5d38"
+   ],
+   ".setup_check.passes[2].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[2].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "5d6d076555facd19",
+    "61e2ba98247a9a79"
+   ],
+   ".setup_check.passes[3].rows[0].limit_source.note": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[3].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "aa8322d5c1954586",
+    "7d27ac4b1cd4913b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[0].entries[13].sentence": [
+    "7d5e04f4b28bc082",
+    "66ea090997b5499d"
+   ],
+   ".setup_check.recipe.comparison.run_rows[0].entries[13].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[0].entries[13].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.comparison.run_rows[1].entries[13].sentence": [
+    "db0a309f3613509a",
+    "c7a921d260d35cdb"
+   ],
+   ".setup_check.recipe.comparison.run_rows[1].entries[13].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[1].entries[13].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.comparison.run_rows[2].entries[13].sentence": [
+    "43d5ee015693ce74",
+    "a0cb47300dcc1913"
+   ],
+   ".setup_check.recipe.comparison.run_rows[2].entries[13].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[2].entries[13].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.comparison.run_rows[3].entries[13].sentence": [
+    "aac6cf5f3a997092",
+    "33251bd429032c54"
+   ],
+   ".setup_check.recipe.comparison.run_rows[3].entries[13].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[3].entries[13].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.comparison.run_rows[4].entries[5].sentence": [
+    "a93a25c08bbfd133",
+    "88391a5ea0f4e775"
+   ],
+   ".setup_check.recipe.comparison.run_rows[4].entries[5].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.comparison.run_rows[4].entries[5].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.passes[0].rows[0].binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.passes[0].rows[1].binds.words": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.passes[0].rows[2].window.ends.friction_held.words": [
+    "ffde6af36e4e8703",
+    "ac8ab6840c90135a"
+   ],
+   ".setup_check.recipe.passes[0].rows[2].window.ends.placeholder_law.words": [
+    "8261a4cbfdc38e69",
+    "ac7b09fc70096829"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].plant[0].sentence": [
+    "7d5e04f4b28bc082",
+    "66ea090997b5499d"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].plant[0].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].plant[0].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].reason": [
+    "9c94f9e2becfb121",
+    "9a4d2f07685c0917"
+   ],
+   ".setup_check.recipe.passes[0].rows[13].sentence": [
+    "1bfcee29033694da",
+    "9d9f4a4a125a4231"
+   ],
+   ".setup_check.recipe.passes[1].rows[0].binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.passes[1].rows[1].binds.words": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.passes[1].rows[2].window.ends.friction_held.words": [
+    "c0d0453d48a07db7",
+    "f7d82cea085bd68c"
+   ],
+   ".setup_check.recipe.passes[1].rows[2].window.ends.placeholder_law.words": [
+    "dd277e1a9d444c98",
+    "3f22a15cfce80cd8"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].plant[0].sentence": [
+    "db0a309f3613509a",
+    "c7a921d260d35cdb"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].plant[0].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].plant[0].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].reason": [
+    "9c94f9e2becfb121",
+    "9a4d2f07685c0917"
+   ],
+   ".setup_check.recipe.passes[1].rows[13].sentence": [
+    "1bfcee29033694da",
+    "9d9f4a4a125a4231"
+   ],
+   ".setup_check.recipe.passes[2].rows[0].binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.passes[2].rows[1].binds.words": [
+    "e91619b5b1937c0c",
+    "01163798c45c5ce2"
+   ],
+   ".setup_check.recipe.passes[2].rows[2].window.ends.friction_held.words": [
+    "55ac843ece64e628",
+    "8d110009c432d7d5"
+   ],
+   ".setup_check.recipe.passes[2].rows[2].window.ends.placeholder_law.words": [
+    "22385983f9abe5ca",
+    "88bf7e092e0e7a84"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].plant[0].sentence": [
+    "43d5ee015693ce74",
+    "a0cb47300dcc1913"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].plant[0].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].plant[0].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].reason": [
+    "9c94f9e2becfb121",
+    "9a4d2f07685c0917"
+   ],
+   ".setup_check.recipe.passes[2].rows[13].sentence": [
+    "1bfcee29033694da",
+    "9d9f4a4a125a4231"
+   ],
+   ".setup_check.recipe.passes[3].rows[0].binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.passes[3].rows[1].binds.words": [
+    "34390cfd9521ea83",
+    "1eeed27cb919f376"
+   ],
+   ".setup_check.recipe.passes[3].rows[2].window.ends.friction_held.words": [
+    "96520be7930acd81",
+    "58161991aea005bd"
+   ],
+   ".setup_check.recipe.passes[3].rows[2].window.ends.placeholder_law.words": [
+    "6272e7619abd55ea",
+    "617fb1d197a6d3db"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].plant[0].sentence": [
+    "aac6cf5f3a997092",
+    "33251bd429032c54"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].plant[0].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].plant[0].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].reason": [
+    "9c94f9e2becfb121",
+    "9a4d2f07685c0917"
+   ],
+   ".setup_check.recipe.passes[3].rows[13].sentence": [
+    "1bfcee29033694da",
+    "9d9f4a4a125a4231"
+   ],
+   ".setup_check.recipe.record.no_model_cells.tension_on.span_build_up.reason": [
+    "c5daa98b8427bb74",
+    "586be052cb279484"
+   ],
+   ".setup_check.recipe.record.out_of_scope[1]": [
+    "92dd34aeabe6c2ef",
+    "7023f1af32ed3f05"
+   ],
+   ".setup_check.recipe.search.entered_route[0].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[0].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.entered_route[0].outside.herringbone_band[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[0].sentence": [
+    "4f600e3c188d385b",
+    "8cfa1d8b9b0c2312"
+   ],
+   ".setup_check.recipe.search.entered_route[1].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[1].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.entered_route[2].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[2].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.entered_route[2].outside.herringbone_band[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[2].sentence": [
+    "dd806a9ae1947244",
+    "62b8b83d9b86d43d"
+   ],
+   ".setup_check.recipe.search.entered_route[3].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[3].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.entered_route[4].checks[12].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.entered_route[4].checks[12].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.passes[0].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[0].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.passes[0].exit_speed.window.ends.friction_held.words": [
+    "ffde6af36e4e8703",
+    "ac8ab6840c90135a"
+   ],
+   ".setup_check.recipe.search.passes[0].exit_speed.window.ends.placeholder_law.words": [
+    "8261a4cbfdc38e69",
+    "ac7b09fc70096829"
+   ],
+   ".setup_check.recipe.search.passes[0].gauges_binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.search.passes[0].marks_outside[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[0].reduction_binds.words": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.search.passes[0].sentences[3]": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.search.passes[0].sentences[4]": [
+    "68f71c9da28cb625",
+    "51135ad4a05d4fad"
+   ],
+   ".setup_check.recipe.search.passes[0].tightest.herringbone_band.limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[1].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[1].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.passes[1].exit_speed.window.ends.friction_held.words": [
+    "c0d0453d48a07db7",
+    "f7d82cea085bd68c"
+   ],
+   ".setup_check.recipe.search.passes[1].exit_speed.window.ends.placeholder_law.words": [
+    "dd277e1a9d444c98",
+    "3f22a15cfce80cd8"
+   ],
+   ".setup_check.recipe.search.passes[1].gauges_binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.search.passes[1].marks_outside[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[1].reduction_binds.words": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.search.passes[1].sentences[3]": [
+    "0a2103c4c5c458d6",
+    "ed803e90569e3345"
+   ],
+   ".setup_check.recipe.search.passes[1].sentences[4]": [
+    "68f71c9da28cb625",
+    "51135ad4a05d4fad"
+   ],
+   ".setup_check.recipe.search.passes[1].tightest.herringbone_band.limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[2].checks[11].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[2].checks[11].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.passes[2].exit_speed.window.ends.friction_held.words": [
+    "55ac843ece64e628",
+    "8d110009c432d7d5"
+   ],
+   ".setup_check.recipe.search.passes[2].exit_speed.window.ends.placeholder_law.words": [
+    "22385983f9abe5ca",
+    "88bf7e092e0e7a84"
+   ],
+   ".setup_check.recipe.search.passes[2].gauges_binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.search.passes[2].marks_outside[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[2].reduction_binds.words": [
+    "e91619b5b1937c0c",
+    "01163798c45c5ce2"
+   ],
+   ".setup_check.recipe.search.passes[2].sentences[2]": [
+    "e91619b5b1937c0c",
+    "01163798c45c5ce2"
+   ],
+   ".setup_check.recipe.search.passes[2].sentences[3]": [
+    "68f71c9da28cb625",
+    "51135ad4a05d4fad"
+   ],
+   ".setup_check.recipe.search.passes[2].tightest.herringbone_band.limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[3].checks[12].limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[3].checks[12].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.search.passes[3].exit_speed.window.ends.friction_held.words": [
+    "96520be7930acd81",
+    "58161991aea005bd"
+   ],
+   ".setup_check.recipe.search.passes[3].exit_speed.window.ends.placeholder_law.words": [
+    "6272e7619abd55ea",
+    "617fb1d197a6d3db"
+   ],
+   ".setup_check.recipe.search.passes[3].gauges_binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.search.passes[3].marks_outside[0]": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.passes[3].reduction_binds.words": [
+    "34390cfd9521ea83",
+    "1eeed27cb919f376"
+   ],
+   ".setup_check.recipe.search.passes[3].sentences[2]": [
+    "34390cfd9521ea83",
+    "1eeed27cb919f376"
+   ],
+   ".setup_check.recipe.search.passes[3].sentences[3]": [
+    "68f71c9da28cb625",
+    "51135ad4a05d4fad"
+   ],
+   ".setup_check.recipe.search.passes[3].tightest.herringbone_band.limit_words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.search.tiers[4].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[17].reason": [
+    "c5daa98b8427bb74",
+    "586be052cb279484"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[17].sentence": [
+    "60dfec48e6d035b6",
+    "0f35bc9738605fc5"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[42].binds.what": [
+    "2ff7c8ddc296a3b7",
+    "95cbaef8f1e2581b"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[43].binds.words": [
+    "34390cfd9521ea83",
+    "1eeed27cb919f376"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[44].window.ends.friction_held.words": [
+    "96520be7930acd81",
+    "58161991aea005bd"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[44].window.ends.placeholder_law.words": [
+    "6272e7619abd55ea",
+    "617fb1d197a6d3db"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].plant[0].sentence": [
+    "aac6cf5f3a997092",
+    "33251bd429032c54"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].plant[0].window.limits[0].origin": [
+    "7f3e286f48289c31",
+    "fa38777e2a50300b"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].plant[0].window.limits[0].words": [
+    "7635e31472b34c11",
+    "4e43c23600b10488"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].reason": [
+    "9c94f9e2becfb121",
+    "9a4d2f07685c0917"
+   ],
+   ".setup_check.recipe.states.P4 35.1→18 µm (proposed).cells[55].sentence": [
+    "1bfcee29033694da",
+    "9d9f4a4a125a4231"
+   ],
+   ".setup_check.route_rows[1].limit_source.standard": [
+    "e7f91b148e678303",
+    "3b19072c5adab64b"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "afefac3dada66f39",
+    "b1199664d30be801"
+   ],
+   ".setup_check.surface_for_coating.limitations[0]": [
+    "be7a04fc05a62b62",
+    "a1493aa35f1cd849"
+   ],
+   ".setup_check.surface_for_coating.wetting.no_prediction": [
+    "94398e0cd0709333",
+    "fa000e27c98c674a"
+   ],
+   ".setup_check.surface_for_coating.wetting.requirement_sentence": [
+    "e3b9f15b01e74239",
+    "190dc516eab77ec1"
+   ]
+  },
+  "setup-check-demo.result.json": {
+   ".hypotheses[4].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[4].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "4a89d09db4d2c253",
+    "ac504a2eb47e7064"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[6]": [
+    "a9738bf0cf61b29d",
+    "c30d50f9f9b8ba13"
+   ],
+   ".recommended_next_measurements[7]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ],
+   ".setup_check.basis[7]": [
+    "1a6ade2ec6cbcf6d",
+    "1427c7c7fed12053"
+   ],
+   ".setup_check.basis[8]": [
+    "f552cb341670994e",
+    "5273fd847482fef9"
+   ],
+   ".setup_check.passes[0].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[0].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "c193bbcdd1ca6372",
+    "39f4e7727b09ba14"
+   ],
+   ".setup_check.passes[1].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[1].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "6cb2562e9a4fcec7",
+    "19bd2e6df33f27ff"
+   ],
+   ".setup_check.passes[2].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[2].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "df947552e209d10c",
+    "40c01954efe0505c"
+   ],
+   ".setup_check.passes[3].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[3].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[4].rows[0].limit_source.note": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[4].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.route_rows[1].limit_source.standard": [
+    "e7f91b148e678303",
+    "3b19072c5adab64b"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "b1f58dc646fec4d5",
+    "356e6c594aea31f8"
+   ],
+   ".setup_check.surface_for_coating.limitations[0]": [
+    "be7a04fc05a62b62",
+    "a1493aa35f1cd849"
+   ],
+   ".setup_check.surface_for_coating.wetting.no_prediction": [
+    "94398e0cd0709333",
+    "fa000e27c98c674a"
+   ],
+   ".setup_check.surface_for_coating.wetting.requirement_sentence": [
+    "e3b9f15b01e74239",
+    "190dc516eab77ec1"
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   ".hypotheses[4].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[4].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[11].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[11].evidence[4].observed": [
+    "275d8635cb0e2b88",
+    "52949d084855fb36"
+   ],
+   ".hypotheses[11].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[13].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[15].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[18].evidence[1].observed": [
+    "275d8635cb0e2b88",
+    "52949d084855fb36"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[18].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recipe_checks.pinholes.context.items[0].text": [
+    "fd7251282b5cbbe4",
+    "c6765c6d4e1c0fbf"
+   ],
+   ".recipe_checks.pinholes.context.items[1].text": [
+    "f9068271234c3563",
+    "d90f58869d0db6d0"
+   ],
+   ".recipe_checks.pinholes.context.sentence": [
+    "c29bf5c369426a7c",
+    "5128914c6e1c25a9"
+   ],
+   ".recommended_next_measurements[6]": [
+    "a9738bf0cf61b29d",
+    "c30d50f9f9b8ba13"
+   ],
+   ".recommended_next_measurements[7]": [
+    "92e2e1200304ce9f",
+    "0ecce8bcc6dc54af"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "f72c61405a188b8a",
+    "4900e2bbc6a619bf"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
+   ],
+   ".setup_check.basis[7]": [
+    "1a6ade2ec6cbcf6d",
+    "1427c7c7fed12053"
+   ],
+   ".setup_check.basis[8]": [
+    "f552cb341670994e",
+    "5273fd847482fef9"
+   ],
+   ".setup_check.passes[0].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[0].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[0].rows[3].sentence": [
+    "c193bbcdd1ca6372",
+    "39f4e7727b09ba14"
+   ],
+   ".setup_check.passes[1].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[1].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[1].rows[3].sentence": [
+    "6cb2562e9a4fcec7",
+    "19bd2e6df33f27ff"
+   ],
+   ".setup_check.passes[2].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[2].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[2].rows[3].sentence": [
+    "df947552e209d10c",
+    "40c01954efe0505c"
+   ],
+   ".setup_check.passes[3].rows[0].limit_source.standard": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[0].row.sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[3].rows[3].friction_range.ends[1].row.sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[3].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[3].rows[3].sentence": [
+    "ccb8e36eb1cd096f",
+    "2264666f742447d5"
+   ],
+   ".setup_check.passes[4].rows[0].limit_source.note": [
+    "1b54865ddd79611b",
+    "1191f28798a83963"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[0].row.sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.passes[4].rows[3].friction_range.ends[1].row.sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.passes[4].rows[3].limit_source.note": [
+    "ada5d668aa27fe70",
+    "a8fd54052e7fc2c6"
+   ],
+   ".setup_check.passes[4].rows[3].sentence": [
+    "bee8e5f8f6d70214",
+    "ab2d6bb861539e2e"
+   ],
+   ".setup_check.route_rows[1].limit_source.standard": [
+    "e7f91b148e678303",
+    "3b19072c5adab64b"
+   ],
+   ".setup_check.route_rows[1].sentence": [
+    "b1f58dc646fec4d5",
+    "356e6c594aea31f8"
+   ],
+   ".setup_check.surface_for_coating.limitations[0]": [
+    "be7a04fc05a62b62",
+    "a1493aa35f1cd849"
+   ],
+   ".setup_check.surface_for_coating.wetting.no_prediction": [
+    "94398e0cd0709333",
+    "fa000e27c98c674a"
+   ],
+   ".setup_check.surface_for_coating.wetting.requirement_sentence": [
+    "e3b9f15b01e74239",
+    "190dc516eab77ec1"
+   ]
+  },
+  "thin-gauge-chatter-demo.result.json": {
+   ".hypotheses[0].levers[1]": [
+    "91035fa539e4f8ff",
+    "dc8747a713205643"
+   ],
+   ".hypotheses[1].confirming_test": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".hypotheses[1].evidence[4].observed": [
+    "300351144efcfa1a",
+    "fc080fceb5ed997d"
+   ],
+   ".hypotheses[1].levers[1]": [
+    "679eb90e4b5206d3",
+    "8a74fc9d394df2c0"
+   ],
+   ".hypotheses[3].confirming_test": [
+    "053e1bc79a6f43a0",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[3].evidence[1].observed": [
+    "300351144efcfa1a",
+    "fc080fceb5ed997d"
+   ],
+   ".hypotheses[3].levers[0]": [
+    "f1c171f1f2dd1036",
+    "88e1b5834a2b7d13"
+   ],
+   ".hypotheses[3].mechanism": [
+    "573381293fd52cad",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[4].confirming_test": [
+    "4241e3e2b1854e69",
+    "f660b35eb904920b"
+   ],
+   ".hypotheses[5].confirming_test": [
+    "6367d1de5fd4f9da",
+    "cd8a0cdd25833295"
+   ],
+   ".hypotheses[5].mechanism": [
+    "c5a3518aa8a6cc63",
+    "8b0e7b834414e180"
+   ],
+   ".hypotheses[6].confirming_test": [
+    "6106f0f24c082238",
+    "d5e9093056c32ee8"
+   ],
+   ".hypotheses[19].evidence[3].expected": [
+    "0e368d8d4b947763",
+    "caf4d9e14806eb26"
+   ],
+   ".hypotheses[19].levers[0]": [
+    "d2b42cfd4149496e",
+    "7db9cb1c178c1096"
+   ],
+   ".recommended_next_measurements[1]": [
+    "6ca579cb5ab2a64c",
+    "d5b49a82cbbb5839"
+   ],
+   ".screens.herringbone.limitations[0]": [
+    "6346473b162158a8",
+    "43bd5efa84eaba79"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "7cf4c667eec73acb",
+    "664a200a7d6b1b8b"
+   ],
+   ".screens.herringbone.threshold_basis": [
+    "e9a531240392fead",
+    "fae533dfc1dd2abb"
    ]
   }
  }

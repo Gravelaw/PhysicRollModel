@@ -31,6 +31,21 @@ GROUPS['same three'] = GROUPS['`container_foil_wrinkle_wall`, `container_foil_sm
                               '`container_foil_retortable`']
 
 
+# cells said in other words than the reports (owner's decision of 2026-12-24, SPEC29 A8); the reports
+# are not rewritten and no number differs: {(line, column of the report): (report, catalogue)}
+CORRECTED = {
+    ('Thickness and areal weight', 'limit_text'): (
+        '±2 % of nominal; ±1.0 g/m² (T/ZZB 1203-2019, 6.3). Catalogue: ±3 to ±5 % (GB/T 33143)',
+        '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143; for 10 to 16 µm '
+        'only: ±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3)'),
+    ('Stickiness', 'limit_text'): (
+        'hanging length ≤ 2 m (EN 546-4, 7.3)',
+        'hanging length ≤ 2 m (EN 546-4, 7.3; fully annealed foil, 6 to 50 µm)'),
+    ('Herringbone', 'tool_today'): (
+        'per pass (reduction band; the band is for hard Al-Mg)',
+        'per pass (reduction band; the band is for Al-Mg alloys with 2 % Mg or more)')}
+
+
 def matrix(name, heading):
     """The table after ``heading`` (the rule of the planner's s40/p4a/m01_matrix.py)."""
     lines = (RESEARCH / name).read_text(encoding='utf-8').split('\n')
@@ -73,7 +88,7 @@ def by_note(rec, text):
 
 
 class MatrixTests(unittest.TestCase):
-    """The 152 lines in matrix order, verbatim, and the records they give."""
+    """The 152 lines in matrix order, verbatim but for ``CORRECTED``, and the records they give."""
 
     def test_reconciliation_with_the_reports(self):
         lines = report_lines()
@@ -83,10 +98,18 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(sum(len(p) for _, p, _ in lines), 171)
         self.assertEqual(len({x for _, p, _ in lines for x in p}), 27)
         self.assertEqual(len(bp.REJECT_MATRIX), 152)
+        corrected = []
         for (kind, prods, r), m in zip(lines, bp.REJECT_MATRIX):
             self.assertEqual((m['matrix'], m['products']), (kind, prods))
+            want = list(r[1:7])
+            for at, col in ((1, 'limit_text'), (5, 'tool_today')):
+                old, new = CORRECTED.get((want[0], col), (None, None))
+                if want[at] == old:
+                    want[at] = new
+                    corrected.append((want[0], col))
             self.assertEqual([m['name'], m['limit_text'], m['arises_note'], m['drivers'],
-                              m['read'], m['tool_today']], r[1:7])
+                              m['read'], m['tool_today']], want)
+        self.assertEqual(sorted(corrected), sorted(CORRECTED))          # each once
         # 171 product rows, minus the two lines with no class ("All classes", "Any"), plus the
         # seven collector-foil classes the thick collector foil takes "as collector foil"
         self.assertEqual([m['name'] for m in bp.REJECT_MATRIX if m['no_class']],

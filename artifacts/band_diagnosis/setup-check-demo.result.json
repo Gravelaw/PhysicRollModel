@@ -4958,7 +4958,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer wraps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -5040,7 +5040,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer wraps.",
+      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -5060,7 +5060,7 @@
       "title": "Incoming ridge, coil build-up"
     },
     {
-      "confirming_test": "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
+      "confirming_test": "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
       "evidence": [
         {
           "basis": "observation",
@@ -5668,7 +5668,7 @@
       "title": "Coil- or mandrel-locked marks"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
       "evidence": [
         {
           "basis": "observation",
@@ -5706,7 +5706,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "substantial asperity contact (Lambda < 1)",
-          "observed": "Lambda = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
         }
@@ -5715,7 +5715,7 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise lubricant viscosity / concentration",
+        "raise oil viscosity or additive level",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -5821,7 +5821,7 @@
       "title": "Backup-roll-borne marks"
     },
     {
-      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (600-1200 Hz class) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
+      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (500-1200 Hz) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
       "evidence": [
         {
           "basis": "observation",
@@ -6118,7 +6118,7 @@
       "id": "third_octave_self_excited_chatter",
       "levers": [
         "reduce exit speed below the critical speed",
-        "raise friction / adjust lubricant concentration or viscosity",
+        "raise friction / adjust oil additive level or viscosity",
         "lower the pass reduction",
         "lower the entry tension",
         "lengthen or alter the free entry span",
@@ -6291,7 +6291,7 @@
       "title": "Work-roll-borne marks (damage, ovality, grinder chatter)"
     },
     {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matte patches.",
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
       "evidence": [
         {
           "basis": "model",
@@ -6305,7 +6305,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "hydrodynamic (Lambda > 3)",
-          "observed": "Lambda = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -6329,11 +6329,11 @@
       "family": "transverse",
       "id": "skidding_loss_of_forward_slip",
       "levers": [
-        "raise friction (lubricant change)",
+        "raise friction (change of rolling oil)",
         "lower speed",
         "raise reduction slightly"
       ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matte surface.",
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {
         "film_ratio": 0.3634885226869215,
         "forward_slip_fraction": 0.3078665799118516,
@@ -6409,7 +6409,7 @@
       "family": "transverse",
       "id": "yield_point_bending_marks",
       "levers": [
-        "temper / light pre-stretch (about 1-2 %) before bending",
+        "light skin pass or stretch (about 1 to 2 %) before bending",
         "change deflector / coil diameters out of the yield-point window",
         "raise strip tension at the bend"
       ],
@@ -13646,7 +13646,7 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
+            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
             "topic": "",
             "use": "context only, not used by the rule",
             "values": []
@@ -13658,12 +13658,12 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
+            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
             "topic": "pouch_foil",
             "use": "context only, not used by the rule"
           }
         ],
-        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
+        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
         "use": "context only, not used by the rule"
       },
       "final_gauge": {
@@ -13842,8 +13842,8 @@
     "Record whether the marks appear on both strip faces or only one.",
     "Map the lengthwise band positions across the width (barrel coordinate) on three consecutive coils.",
     "Note whether the band positions move after a work-roll change.",
-    "Spray footprint check of the header (pattern paper or water test).",
-    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer wraps?).",
+    "Spray footprint check of the header (pattern paper and the mill's own coolant, at standstill).",
+    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer laps?).",
     "Vary the span tension and note whether the bands change.",
     "Anneal a sample to check for stain.",
     "Step the exit tension and note whether (and at which tension) the bands fade.",
@@ -14713,14 +14713,14 @@
       "contact_length_m": 0.0023167808404656897,
       "flags": [],
       "limitations": [
-        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from hard Al-Mg.",
+        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from Al-Mg alloys with 2 % Mg or more.",
         "Herringbone has a chevron pattern; check the visual morphology."
       ],
       "observed_pitch_m": null,
       "pitch_consistent_with_contact_length": null,
       "pitch_to_contact_length_ratio": null,
       "reasons": [
-        "Reduction 0.400: herringbone risk ELEVATED (onset typically ~0.40-0.45 on hard Al-Mg)."
+        "Reduction 0.400: herringbone risk ELEVATED (onset typically ~0.40-0.45 on Al-Mg alloys with 2 % Mg or more)."
       ],
       "reduction_fraction": 0.4,
       "reduction_thresholds": {
@@ -14734,7 +14734,7 @@
         "Alcoa US 5,508,119 (1996) citing Schey (1983)"
       ],
       "status": "HERRINGBONE_RISK_ELEVATED",
-      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (hard Al-Mg); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
+      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (Al-Mg alloys with 2 % Mg or more); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
     },
     "luders_susceptibility": {
       "alloy": "AA1235",
@@ -14919,8 +14919,8 @@
       "Two estimates are shown together: within for each, outside for each, or depending on the estimate when the limit lies between them.",
       "Mill-limit rows copy the margins of the mill-limit check; where a class has several checks (power against the speed curve and the roll power, the reel tension minimum and maximum, roll and strip speed) the row shows the check with the smallest margin fraction.",
       "Chatter: the operating exit speed against the critical exit speed with and without the roll-gap damping heuristic; a scan stable up to 60 m/s counts as within for that estimate, a scan unstable already at 0.05 m/s as outside (each scan carries its status).",
-      "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for hard Al-Mg alloys; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
-      "Compared only where the limit applies: the herringbone band for a hard Al-Mg alloy (a 5xxx alloy with 2 % magnesium or more); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
+      "Herringbone: the pass reduction against the published 0.40 / 0.45 bands, which are for Al-Mg alloys with 2 % Mg or more; skidding: the forward slip against the 0.005 analyst threshold of the screen.",
+      "Compared only where the limit applies: the herringbone band for an Al-Mg alloy with 2 % Mg or more (5xxx series); the minimum tensile strength with a tensile strength entered (else the flow stress of the pass is shown beside it, not compared); skidding where the foil roll-gap model does not mark its forward slip as too large (above 0.15).",
       "Every checked pass carries its own roll stack, shape, trough and coil values: each pass other than the pass under study is computed as the pass under study of its own case on the lean set-up path (its own gauges, flow stress, friction, tensions and speed; the case's strip width, roll radius, roll stack, spray header, oil, coil sizes and mill). A pass whose own computation did not finish reads not assessable; no row takes a number of another pass. The coil sizes entered for the case serve every pass [D, SPEC24: analyst choice, open point O13].",
       "A pass whose roll-gap model gave no result, or whose foil-model force lies outside the range reported for battery-foil passes, is marked doubtful; its rows stay."
     ],
@@ -17082,7 +17082,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -17279,7 +17279,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -17296,7 +17296,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S1, 0.26 \u2192 0.135 mm: 48.1 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on S1, 0.26 \u2192 0.135 mm: 48.1 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4807692307692307,
@@ -18324,7 +18324,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -18521,7 +18521,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -18538,7 +18538,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S2, 0.135 \u2192 0.085 mm: 37 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on S2, 0.135 \u2192 0.085 mm: 37 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.37037037037037035,
@@ -19593,7 +19593,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -19790,7 +19790,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -19807,7 +19807,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on S3, 85 \u2192 50 \u00b5m: 41.2 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.411764705882353,
@@ -20846,7 +20846,7 @@
                 "PQF-TZZB1203",
                 "BF-S2"
               ],
-              "standard": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)"
+              "standard": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)"
             },
             "limit_unit": "",
             "margin": null,
@@ -21010,7 +21010,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -21027,7 +21027,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on F1, 50 \u2192 30 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,
@@ -22066,7 +22066,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "\u00b12 % of nominal; \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3). Catalogue: \u00b13 to \u00b15 % (GB/T 33143)",
+              "note": "\u00b13 % (ultra-high precision), \u00b14 % (high) or \u00b15 % (ordinary), GB/T 33143; for 10 to 16 \u00b5m only: \u00b12 % of nominal and \u00b11.0 g/m\u00b2 (T/ZZB 1203-2019, 6.3)",
               "read_tag": "EX",
               "sources": [
                 "BF-S2"
@@ -22259,7 +22259,7 @@
             "limit_kind": "maximum",
             "limit_origin": "published",
             "limit_source": {
-              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for hard Al-Mg alloys",
+              "note": "Szucs et al. 2020 and Alcoa citing Schey; the bands are for Al-Mg alloys with 2 % Mg or more",
               "read_tag": "CIT",
               "sources": [],
               "standard": "the published onset band of 0.40 to 0.45 reduction"
@@ -22276,7 +22276,7 @@
             "reason": "",
             "risk_level": null,
             "scope": "this_pass",
-            "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for hard Al-Mg alloys, and AA1235 is not one.",
+            "sentence": "Herringbone (pass reduction against the published bands) on F2, 30 \u2192 18 \u00b5m: 40 %; no comparison: the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.",
             "status": "NO_COMPARISON_OTHER_ALLOY",
             "treatment": "EXIST_EVERY",
             "value": 0.4,
@@ -23614,7 +23614,7 @@
             "BG-G42",
             "BG-G19"
           ],
-          "standard": "the standard minimum tensile strength of the >15\u201320 \u00b5m band"
+          "standard": "minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 \u00b5m"
         },
         "limit_unit": "Pa",
         "margin": null,
@@ -23628,7 +23628,7 @@
         "quantity": "entered mean flow stress of the last checked pass",
         "reason": "",
         "scope": "final_pass",
-        "sentence": "Strength and elongation on F2, 30 \u2192 18 \u00b5m: no comparison: enter the tensile strength. For information, the flow stress of the pass is 180 MPa; the minimum is 175 MPa, published: the standard minimum tensile strength of the >15\u201320 \u00b5m band. The flow stress is not a tensile strength.",
+        "sentence": "Strength and elongation on F2, 30 \u2192 18 \u00b5m: no comparison: enter the tensile strength. For information, the flow stress of the pass is 180 MPa; the minimum is 175 MPa, published: minimum tensile strength, GB/T 33143 Table 9, above 15 up to 20 \u00b5m. The flow stress is not a tensile strength.",
         "status": "NO_COMPARISON_NEEDS_TENSILE_STRENGTH",
         "treatment": "EXIST_EVERY",
         "value": 180000000.0,
@@ -40054,7 +40054,7 @@
       ],
       "counted_in_the_table": false,
       "limitations": [
-        "No model of wetting: no source gives the residual oil against the wetting value of battery foil as numbers, and none links the wetting value to temperature, oil grade or winding tension.",
+        "No model of wetting: no source gives the residual oil against the wetting tension of battery foil as numbers, and none links the wetting tension to temperature, oil grade or winding tension.",
         "The foil takes its roughness from the rolls of the last pass. Without a value for them the mill's one roughness stands in; published roll sets differ between the first and the last pass by a factor of about 2 to 10."
       ],
       "not_supplied": false,
@@ -40260,11 +40260,11 @@
             "text": "Less oil carried out of the mill (shields at the backup roll, air nozzles at the roll gap): no size is given."
           }
         ],
-        "no_prediction": "The tool does not predict the wetting value.",
+        "no_prediction": "The tool does not predict the wetting tension.",
         "note": "Most of these sizes are from patents, read as excerpts or summaries. They are not measurements on your foil and do not add up.",
         "pens": "Test pens of three makes read differently on the same foil, so compare values from one make only (a journal article of which only the introduction was read).",
         "requirement": "\u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)",
-        "requirement_sentence": "Wetting tension the product must have: \u2265 30 mN/m below 12 \u00b5m, \u2265 32 mN/m from 12 \u00b5m (T/ZZB 1203, 6.4)."
+        "requirement_sentence": "Wetting tension asked for by one group standard for 10 to 16 \u00b5m foil (T/ZZB 1203, 6.4): at least 30 mN/m below 12 \u00b5m and 32 mN/m from 12 \u00b5m. GB/T 33143 recommends at least 30 mN/m."
       }
     },
     "targets": null,
