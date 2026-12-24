@@ -1091,7 +1091,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT` | The model's chatter frequency is above the limit where its strip-span model holds. The chatter result is therefore not reliable here. | L-DYN-03 |
 | `CIRCULAR_FLATTENING_ASSUMED_NOT_VALIDATED` | The sheet roll-gap model assumes the rolls flatten into a circle, which is not validated. | L-BITE-01 |
 | `CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED` | With the sprays on one arc the averaged cooling of the roll model differs by more than 5 % from the cooling the surface really gets. | L-HEAT-07 |
-| `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling). The tool does not model this: it assumes an open gap. | L-BITE-15 |
+| `CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED` | At this gauge the work rolls may touch beside the strip (closed-gap rolling). The roll-gap model does not model this: its roll force, torque, power and forward slip assume an open gap. Where a roll stack is entered, its roll model includes the contact. | L-BITE-15 |
 | `COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE` | The coil stays above 90 C, where published battery-foil elongation falls with time. | L-MAT-11, L-MAT-10 |
 | `COIL_ABOVE_PUBLISHED_SOFTENING_ONSET` | The coil temperature reaches a published softening temperature for this alloy. | L-MAT-11 |
 | `COIL_COOLING_STRESS_REACHES_YIELD` | In this estimate a hotter lane would be stretched to yield when the coil cools. | L-COIL-07 |
@@ -1173,7 +1173,7 @@ Every flag of the result, with its plain sentence and the register row it belong
 | `KISS_ON_ONE_SIDE_ONLY` | In the roll stack model the work rolls touch on one side of the strip only. | L-SHAPE-26, L-SHAPE-24 |
 | `KISS_SET_CHANGED_WITHIN_STEP` | Within a small step of load or bending, the length over which the work rolls touch changed. That value is an average over the step. | L-SHAPE-23 |
 | `KISS_STIFFNESS_FROM_ROLL_STACK_REPORTED_BESIDE` | A kiss stiffness from the roll stack is shown beside the gauge sensitivities. They still use the value entered or zero. | informational |
-| `KISS_STIFFNESS_NOT_MODELLED_ZERO_USED` | At this gauge the work rolls may touch outside the strip. That contact is not modelled and was taken as zero. | L-DYN-09 |
+| `KISS_STIFFNESS_NOT_MODELLED_ZERO_USED` | At this gauge the work rolls may touch outside the strip. The gauge sensitivities do not model that contact: it was taken as zero. | L-DYN-09 |
 | `LAST_PASS_DOUBLED_NOT_CHECKED` | The last pass is doubled; the tool checks the route up to the pass before it. | L-SET-04 |
 | `LAST_PASS_KIND_NEEDED_BELOW_8_UM` | Below 8 µm the lowest gauge the tool accepts depends on whether the last pass is rolled single or doubled. That is not known. | L-THIN-01 |
 | `LATERAL_FLOW_FILTER_REPORTED` | Beside the standard flatness, the page shows the band with sideways metal flow in the roll gap. The rule for it is published and was written for steel. With the strip tension included it changes a band little. | L-SHAPE-15 |

@@ -115,7 +115,7 @@
    "Read the gauge sensitivities as open-gap values."
   ],
   "new": [
-   "At this gauge the work rolls may touch outside the strip. That contact is not modelled and was taken as zero.",
+   "At this gauge the work rolls may touch outside the strip. The gauge sensitivities do not model that contact: it was taken as zero.",
    "Read the gauge sensitivities as open-gap values."
   ]
  },
@@ -525,7 +525,7 @@
    "Treat speed and gauge-control advice with caution at this gauge."
   ],
   "new": [
-   "At this gauge the work rolls may touch beside the strip (closed-gap rolling). The tool does not model this: it assumes an open gap.",
+   "At this gauge the work rolls may touch beside the strip (closed-gap rolling). The roll-gap model does not model this: its roll force, torque, power and forward slip assume an open gap. Where a roll stack is entered, its roll model includes the contact.",
    "Treat speed and gauge-control advice with caution at this gauge."
   ]
  },

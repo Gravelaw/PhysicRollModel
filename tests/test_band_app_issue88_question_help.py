@@ -56,6 +56,91 @@ def sentences(text):
 
 # name -> {a sentence of before: the texts of now that say it, each found in the help or its fold}
 REWORDED = {
+    # the process review: today's names, units and signs
+    'ac_entry_core': {
+        '"Don\'t know": the core of the entry reel under gauge control, if you entered it, '
+        'and the result says so; else the coil run is not computed.':
+            ('"Don\'t know": the core of the unwind reel under gauge control, if you entered '
+             'it, and the result says so; else the coil run is not computed.',),
+    },
+    'ac_exit_core': {
+        '"Don\'t know": the core of the exit reel under gauge control, if one is entered; '
+        'else the coil run is not computed.':
+            ('"Don\'t know": the core of the rewind reel under gauge control, if one is '
+             'entered; else the coil run is not computed.',),
+    },
+    'agc_gain': {
+        'From the gauge-control commissioning sheet, 0 to 1.':
+            ('The mill-stretch compensation gain, from the gauge-control commissioning '
+             'sheet, 0 to 1.',),
+    },
+    'coil_inner': {
+        'Sleeve or mandrel radius.':
+            ('Sleeve or mandrel: the radius, not the diameter.',),
+    },
+    'coil_outer': {
+        'Full coil radius.':
+            ('Full coil: the radius, not the diameter.',),
+    },
+    'drive_inertias': {
+        'Motor to roll, in order.':
+            ('Motor to roll, in order, all referred to one shaft: the tool applies no gear '
+             'ratio.',),
+    },
+    'exit_speed': {
+        'Steady exit speed of the pass.':
+            ('Steady speed of the strip leaving the pass, not the roll speed.',),
+    },
+    'flatness_display_filter': {
+        'From the shapemeter settings (0 if the reading is not filtered).':
+            ('From the flatness roll settings (0 if the reading is not filtered).',),
+    },
+    'grinding_rotation': {
+        'Turns per second.':
+            ('Turns per second, not turns per minute.',),
+    },
+    'grinding_traverse': {
+        'From the grinder settings.':
+            ('From the grinder settings, in mm per second, not mm per minute.',),
+    },
+    'interface_conductance': {
+        'Models use 25-40 kW/(m²·K); measured values span 7-800.':
+            ('Models use 25,000 to 40,000 W/(m²·K); measured values span 7,000 to 800,000.',),
+    },
+    'ironing_roll_load': {
+        'From the winder settings: the force per metre of roll width.':
+            ('From the rewind reel settings: the force per metre of roll width.',),
+    },
+    'lateral_stress': {
+        'Needed for the trough check; negative is compression.':
+            ('Needed for the trough check.',
+             'Enter the size of the compression as a positive number.',),
+    },
+    'rv_screw_run': {
+        'The screw position when the run speed is reached, against its run position.':
+            ('The gap position when the run speed is reached, against its run position.',),
+    },
+    'rv_screw_threading': {
+        'The screw position at threading against its run position (negative: closed further).':
+            ('The gap position at threading against its run position (negative: closed '
+             'further).',),
+    },
+    'shapemeter_zone_count': {
+        'From the shapemeter data sheet or its configuration.':
+            ('From the flatness roll (shapemeter) data sheet or its configuration.',),
+    },
+    'shapemeter_zone_width': {
+        'From the shapemeter data sheet or its configuration.':
+            ('From the flatness roll (shapemeter) data sheet or its configuration.',),
+    },
+    'step_test_filter': {
+        'From the shapemeter settings at the time of the test.':
+            ('From the flatness roll settings at the time of the test.',),
+    },
+    'winding_taper': {
+        'From the winder settings: the winding tension at two or more coil radii.':
+            ('From the rewind reel settings: the winding tension at two or more coil radii.',),
+    },
     'band_positions': {
         'Place each band on the drawing of the strip or type its position.':
             ('Place each band on the drawing, or type its distance from the strip edge',),
@@ -395,7 +480,7 @@ REWORDED = {
     'rs_tilt_in_use': {
         'The screw position of the far side minus the near side (the near side is the barrel '
         'end where nozzle 1 is); positive opens the far end.':
-            ('Screw position of the far side minus the near side (at nozzle 1); positive opens '
+            ('Gap position of the far side minus the near side (at nozzle 1); positive opens '
              'the far end.',
              'The near side is the barrel end where nozzle 1 is.'),
     },
@@ -404,7 +489,7 @@ REWORDED = {
         'from the strip centre to the edge; longer fibres positive.':
             ('Position from the strip centre, then flatness (longer fibres positive), from the '
              'previous pass\'s record',
-             'The record is a shapemeter reading of the incoming strip, from the strip centre '
+             'The record is a flatness roll reading of the incoming strip, from the strip centre '
              'to the edge.'),
         'At least two points.':
             ('at least two points.',),

@@ -70,7 +70,7 @@ class SetupPath(BrowserCase):
                     page.wait_for_load_state('networkidle')
                     self.assertEqual(page.locator('#setup-table .flatchip').count(), 1)
                     self.assertEqual(page.inner_text('#setup-table .flatchip'),
-                                     'Made with flat rolls (no ground camber entered)')
+                                     'Made with flat rolls (no ground crown entered)')
                     chip = page.locator('#setup-table .flatchip')
                     chip.evaluate("e => e.scrollIntoView({block: 'center'})")
                     chip.focus()

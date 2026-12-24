@@ -24,6 +24,7 @@ import re
 import unittest
 
 from physicroll import band_diagnosis as bd
+from physicroll import band_plain as bpl
 from tests_browser import fixtures
 from tests_browser.base import BrowserCase
 
@@ -770,6 +771,53 @@ NUM = r'[+−-]?\d+(?:\.\d+)?'
 NUMS = rf'{NUM}(?:(?:, | and | to | or |–){NUM})*'
 
 
+# the process review: what a number is, in the unit the form asks it in, and which numbers assume an
+# open gap; the names alone are ``in_todays_names``
+REVIEW = {
+    **{f'thickness {a} to {b} % against at most 3 %:':
+       f'modelled gauge variation ±{a} to ±{b} % against ±3 %:'
+       for a, b in (('3.76', '6.64'), ('3.5', '6.27'), ('4.95', '7.58'), ('4.53', '6.55'))},
+    'inside its range against a check without a number':
+        'inside its range beside a check without a number',
+    'it assumes an open gap.': ('its roll force, torque, power and forward slip assume an open gap.',
+                                'Where a roll stack is entered, its roll model includes the contact.'),
+    'strip tension acts on the gauge, and nobody has measured how strongly for this case.':
+        'strip tension evens out the gauge across the width, and nobody has measured how strongly '
+        'for this case.',
+    'The largest band lies between 25.1 and 9860 I-units depending on how much of a roll stripe the '
+    'strip tension hides;':
+        ('Other estimates of how much of a roll stripe the strip tension hides lie '
+         'between 25.1 and 230.',
+         'Passed on in full, the stripe would give 9860: an upper bound, not a flatness to expect.'),
+    'the scores use 25.1.': 'The largest band is 25.1 I-units, the value the scores use.',
+    "with friction from the tool's unfitted placeholder law, the roll force falls by 271 kN per m/s "
+    'of exit speed, a gauge elasticity to speed of -0.496 with the gap open and -0.34 with the work '
+    'rolls touching outside the strip.':
+        'with friction falling with speed (assumed slope, not fitted), the roll force falls by 4.52 '
+        'kN per m/min of exit speed, a gauge elasticity to speed of -0.496 with the gap open and '
+        '-0.34 with the work rolls touching outside the strip.',
+    '0.5 m/s2 (entered)': '0.5 m/s² (entered)',
+    'The entry spool core radius:': 'The entry spool core diameter: 300 mm (entered)',
+    '0.15 m (entered)': '300 mm (entered)',
+    'The exit spool core radius:': 'The exit spool core diameter: 300 mm (entered)',
+    'The entry coil radius:': 'The entry coil diameter: 1000 mm (entered)',
+    '0.5 m (entered)': '1000 mm (entered)',
+    'At this gauge the work rolls may touch beside the strip (closed-gap rolling), which the tool '
+    'does not model;':
+        ('At this gauge the work rolls may touch beside the strip (closed-gap rolling).',
+         'The roll-gap model does not model this: its roll force, torque, power and forward slip '
+         'assume an open gap.'),
+    'that contact is not modelled and was taken as zero.':
+        'The gauge sensitivities do not model that contact: it was taken as zero.',
+    '"friction changes as the tool\'s unfitted placeholder law" (-0.00204 per m/s at this pass).':
+        '"friction falling with speed (assumed slope, not fitted)" (-0.000034 per m/min at this '
+        'pass).',
+    'A camber changes the bending, the roll kiss and the flatness more than most inputs:':
+        'A crown changes the bending, the roll contact and the flatness more than most inputs:',
+}
+REPEATS.update(REVIEW)
+
+
 def in_entered_units(text):
     """The ways ``text`` reads with its numbers in the units as they are entered (issue 88, family
     5: m/min, kN, N of a reel, kN·m of a roll): the same digits times 60 or a power of ten,
@@ -788,6 +836,13 @@ def in_entered_units(text):
                  change('MW', Decimal(1000), 'kW')):
         out += [x for x in map(step, list(out)) if x not in out]
     return out
+
+
+def in_todays_names(text):
+    """``text`` as it was, and with the names the pages use since the process review: "stand load"
+    for the screw load, "rewind reel" for the exit reel and so on (``band_plain.mill_words``, the
+    table the app itself uses, pinned in ``tests/test_band_app_review_process.py``)."""
+    return [text, *(x for x in [bpl.mill_words(text)] if x != text)]
 
 
 def in_parts(text, now):
@@ -899,11 +954,12 @@ class NothingLost(BrowserCase):
             with self.subTest(result=name):
                 self.assertGreater(len(had), 50)
                 gone = [s for s in had if s not in now and not any(
-                    x in now or in_parts(x, now) for x in in_entered_units(s))]
+                    y in now or in_parts(y, now) for x in in_entered_units(s)
+                    for y in in_todays_names(x))]
                 used.update(s for s in gone if s in repeats)
                 self.assertEqual([s for s in gone if s not in repeats], [])
                 self.assertEqual([s for s in gone if s in repeats and any(
-                    x not in now for x in ((repeats[s],) if isinstance(repeats[s], str)
+                    all(y not in now for y in in_todays_names(x)) for x in ((repeats[s],) if isinstance(repeats[s], str)
                                            else repeats[s]))], [])
         return used
 

@@ -203,7 +203,7 @@ class SheetTest(unittest.TestCase):
                          'none: needed when you answer "Where is the spray header fed?"')
         # a yes or no choice is said with its question
         self.assertEqual(self.row(s, 'reel_regulator_bandwidth')['default_source'],
-                         'none: needed when you answer "Yes" to "Entry reel: does a tension '
+                         'none: needed when you answer "Yes" to "Unwind reel: does a tension '
                          'regulator act on the reel?"')
         setup = self.sheet('setup')
         self.assertEqual(self.row(setup, 'sl_exponent')['default_source'],
@@ -292,7 +292,7 @@ SWEEP = [
      'Unwind reel: lowest and highest steady tension: these are not a lowest and a highest '
      'value. Enter two, the lowest first, none below 0.'),
     ('foil_mill', 'causes', {'ml_tilt_range': [3.0, 1.0]}, 'ml_tilt_range',
-     'Tilt: smallest and largest screw position difference: these are not a lowest and a highest '
+     'Tilt: smallest and largest gap position difference: these are not a lowest and a highest '
      'value. Enter two, the lowest first.'),
     ('foil_mill', 'causes', {'core_stiffness': 1.0}, 'stack_law_kind',
      'To use the coil build-up, also answer: How stiff a stack of your foil is (from a press '
@@ -318,7 +318,7 @@ SWEEP = [
      'A test you ran: the nozzles of the spray zone you closed: this header has no such nozzle. '
      'Enter nozzle numbers from 1 to 28.'),
     ('example_setup_check', 'causes', {'rd_entry_motor_inertia': 5.0}, 'rd_entry_motor_inertia',
-     '"Unwind reel: motor inertia" and "Entry reel: motor and mandrel inertia" differ. Enter the '
+     '"Unwind reel: motor inertia" and "Unwind reel: motor and mandrel inertia" differ. Enter the '
      'same value in both, or leave one empty.'),
     ('example_setup_check', 'causes', {'rd_exit_motor_inertia': 5.0}, 'rd_exit_motor_inertia',
      '"Rewind reel: motor inertia" differs from the value in your starting point. Enter that '
@@ -327,7 +327,7 @@ SWEEP = [
      'Gauge ripple pitches you measured: -1 mm is too low. Enter more than 0 and at most 20000 '
      'mm.'),
     ('example_setup_check', 'causes', {'reel_motor_inertia': -1.0}, 'reel_motor_inertia',
-     'Entry reel: motor and mandrel inertia: -1 kg·m² is too low. Enter more than 0 and at most '
+     'Unwind reel: motor and mandrel inertia: -1 kg·m² is too low. Enter more than 0 and at most '
      '100000 kg·m².'),
     ('example_setup_check', 'causes', {'strip_centre': -1.0}, 'strip_centre',
      'Strip centre on the barrel: a strip edge is off the shorter roll barrel (1500 mm long). '

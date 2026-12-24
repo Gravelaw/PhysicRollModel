@@ -279,15 +279,15 @@ class CardsTest(unittest.TestCase):
         self.assertEqual(alt2[0]['fraction'],
                          r['mill_limits']['passes'][-1]['checks'][0]['margin_fraction'])
         screw = v['rows'][0]['cells'][-1]
-        self.assertIn('if strip tension acts strongly on the gauge', screw['tip'])
-        self.assertIn('if strip tension acts weakly on the gauge', screw['tip'])
+        self.assertIn('if tension evens out the gauge across the width strongly', screw['tip'])
+        self.assertIn('if tension evens out the gauge across the width weakly', screw['tip'])
         self.assertNotIn('pointwise', screw['tip'])
         self.assertIn('not checked, no limit entered', v['unchecked_text'].lower())
         # UX review package 6, item 2: the bending for a flat strip in the details names the
         # two estimates as the rolls card does (the report keeps the engine's level names)
         bend = next(x for x in v['case_lines'] if x.startswith('Bending for a flat strip'))
-        self.assertIn('if strip tension acts strongly on the gauge', bend)
-        self.assertIn('if strip tension acts weakly on the gauge', bend)
+        self.assertIn('if tension evens out the gauge across the width strongly', bend)
+        self.assertIn('if tension evens out the gauge across the width weakly', bend)
         self.assertIn('within for both estimates', bend)
         self.assertNotIn('level', bend)
         # item 8: a pass the roll model does not cover has its screw-load cell, with the reason
@@ -391,8 +391,8 @@ class CardsTest(unittest.TestCase):
         s = summary()
         c = card(s, 'rollstack')
         labels = [x['label'] for x in c['chart']['series']]
-        self.assertEqual(labels, ['if strip tension acts strongly on the gauge',
-                                  'if it acts weakly'])
+        self.assertEqual(labels, ['if tension evens out the gauge across the width strongly',
+                                  'if only weakly'])
         for t in [c['takeaway']] + c['meaning'] + c['text_alternative'] + labels:
             self.assertNotIn('pointwise', t)
             self.assertNotIn('kernel', t)
@@ -537,7 +537,7 @@ class CardsTest(unittest.TestCase):
             self.assertEqual(qs, list(bpl.ADDON_QUESTIONS[gid]), gid)   # each once, in order
 
     def test_glossary_terms(self):
-        for t in ('roll kiss', 'bending', 'tilt', 'crown', 'edge drop', 'screw load',
+        for t in ('roll kiss', 'bending', 'tilt', 'crown', 'edge drop', 'stand load',
                   'pinhole grade', 'pointwise level', 'kernel level'):
             self.assertIn(t, bpl.GLOSSARY)
 

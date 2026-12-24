@@ -354,12 +354,12 @@ class FlatRollsTest(unittest.TestCase):
         r['path'] = 'setup'
         v = bpl.setup_summary(r)['setup_view']
         f = v['flat_rolls']
-        self.assertEqual(f, {'line': 'Made with flat rolls (no ground camber entered)',
+        self.assertEqual(f, {'line': 'Made with flat rolls (no ground crown entered)',
                              'tip': bpl.FLAT_ROLLS_TIP})
-        self.assertEqual(f['tip'], 'No ground camber is entered, so the rolls are taken as '
-                                   'ground flat. A camber changes the bending, the roll kiss and '
-                                   'the flatness more than most inputs: enter it from the '
-                                   'grinding card. Published crowns for foil work rolls: 40 to 90 '
+        self.assertEqual(f['tip'], 'No ground crown is entered, so the rolls are taken as '
+                                   'ground flat. A crown changes the bending, the roll contact '
+                                   'and the flatness more than most inputs: '
+                                   'enter it from the grinding card. Published crowns for foil work rolls: 40 to 90 '
                                    'µm (diameter or radius not stated). A reference, not your '
                                    'rolls.')
         self.assertLessEqual(len(f['tip'].split()), 55)              # short: a tooltip
@@ -369,7 +369,7 @@ class FlatRollsTest(unittest.TestCase):
         self.assertTrue(flat)
         for x in flat:
             self.assertEqual(x['camber_basis'], {'entered': False, 'words': f['line']})
-            self.assertTrue(x['tip'].endswith('; made with flat rolls (no ground camber '
+            self.assertTrue(x['tip'].endswith('; made with flat rolls (no ground crown '
                                               'entered)'), x['tip'])
         # a set-up result without such a row has no line
         for p in r['setup_check']['passes']:

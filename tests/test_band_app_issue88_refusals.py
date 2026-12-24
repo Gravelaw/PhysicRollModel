@@ -384,7 +384,9 @@ class Waiting(unittest.TestCase):
 class RunLines(unittest.TestCase):
     """The result words of a set-up run; the whole line is measured on the page over the eleven
     examples (``tests_browser/test_refusals.py``). It has 18 words, 7 of them "Set-up check, what
-    moves it" with the time, so the result has 11."""
+    moves it" with the time, so the result has 11. ``LONGER``: that no gauge control is in the
+    number is said although a proposed pass, named by its two gauges, takes it over."""
+    LONGER = {'recipe-demo': 12}
 
     def test_the_result_of_every_set_up_example(self):
         for name, (_, way) in fixtures.DEMOS.items():
@@ -394,8 +396,9 @@ class RunLines(unittest.TestCase):
             text = bpl.run_result_words(view)
             with self.subTest(name=name, text=text):
                 self.assertTrue(text)
-                self.assertLessEqual(count(text), RUN_LINE - 7)
+                self.assertLessEqual(count(text), self.LONGER.get(name, RUN_LINE - 7))
                 self.assertIsNone(BAD.search(text))
+        self.assertEqual(len(self.LONGER), 1)
         self.assertEqual(bpl.run_result_words(None), '')
 
 

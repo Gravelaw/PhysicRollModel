@@ -25,7 +25,7 @@ MADE = (*fixtures.THIN_DEMOS, *fixtures.BETWEEN_DEMOS, *fixtures.HEADER_FEED_DEM
 LINE, TAG, CAVEATS, VISIBLE, FOLD = 18, 8, 2, 30, 45
 CODE = re.compile(r'\bverdict\b|\brejected\b|\b[a-z]+_[a-z_]+\b|\b[A-Z]+_[A-Z_]+\b|—|->', re.I)
 # a speed in m/s, a reel or roll force in the engine's unit, a second spelling of a unit
-OTHER_UNITS = re.compile(r'\d m/s(?![²2/\w])|\d MN\b|\d k?N m\b|W/m2K|W/m²K')
+OTHER_UNITS = re.compile(r'\d m/s(?![²2/\w])|\d MN\b|\d k?N m\b|W/m2K|W/m²K|per m/s(?![²2/\w])')
 OTHER_ENDS = ('friction does not change with speed', 'friction changes as', 'load-sharing law')
 
 
@@ -113,7 +113,7 @@ def check_card(test, r):
         test.assertIn(x['short']['setting'], x['short']['line'])
         test.assertIn(x['short']['margin_name'], x['short']['line'])
         if raw.get('end'):                    # which friction end: in the fold, marked on the line
-            test.assertIn('at one friction end', x['short']['tags'])
+            test.assertIn(bpl.END_TAGS[raw['end']], x['short']['tags'])
             test.assertTrue(any(brep.SC_END_WORDS[raw['end']] in t for t in x['fold']), x['fold'])
         if raw.get('estimate'):
             test.assertTrue(any(t.startswith('Estimate: ') for t in x['fold']))
@@ -131,7 +131,9 @@ def check_card(test, r):
     for p in v['windows']:
         for s in p['settings']:
             if 'tag' in s:
-                test.assertEqual(s['id'] == 'reduction', bool(s['tag']))
+                test.assertEqual(s['tag'], bpl.SETTING_TAGS.get(s['id'], s['tag']))
+                test.assertEqual(s['id'] == 'reduction' or s['id'] in bpl.SETTING_TAGS,
+                                 bool(s['tag']))
             for d in (d for q in s['rows'] for d in q['directions']):
                 line = f'{d["dir"]} {d["status_words"]} {d["amount"]}'       # a window's first line
                 test.assertLessEqual(words(line), LINE, line)

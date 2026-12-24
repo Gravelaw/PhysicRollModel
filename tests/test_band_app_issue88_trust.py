@@ -29,6 +29,14 @@ STATUS = re.compile(r'compared with (?:a mill|plant data)|screening (?:result|mo
                     r'not a finding', re.I)
 # not drawn as a note on any page (a rule-based result has no list of notes): the report's words
 STATUS_KEPT = {bfault.FLAG}
+# flag texts whose statement was corrected, not only cut (the process review: which numbers assume
+# an open gap and which include the contact of the rolls): {flag: the other words of old and new}
+CORRECTED = {
+    'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED': {'modelled', 'gauge', 'sensitivities', 'do'},
+    'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': set(
+        'tool assumes assume roll-gap its roll force torque power forward slip where stack entered '
+        'includes contact'.split())}
+CORRECTED_COUNT = 2
 # the words a sentence can lose or gain when it is cut in two: joints, articles, pronouns
 JOINTS = set('a an and are as because by comes depending depends does for from go hold held in is it '
              'neither not of on one ones reason recommend result same says share shown shows so such '
@@ -76,12 +84,12 @@ class FlagSentences(unittest.TestCase):
     def test_nothing_is_lost_from_a_changed_sentence(self):
         """The same numbers, the same "may", "only" and "at least", and no other word gone or
         added than the joints of a sentence that was cut in two."""
+        self.assertEqual(len(CORRECTED), CORRECTED_COUNT)
         for f, x in table().items():
             old, new = (tokens(' '.join(x[k])) for k in ('old', 'new'))
             with self.subTest(flag=f):
                 self.assertEqual(set((old - new) + (new - old)) - JOINTS - {
-                    'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'},
-                    set())
+                    'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'}, CORRECTED.get(f, set()))
                 for w in ('may', 'would', 'cannot', 'only', 'least', 'more', 'less', 'no', 'nobody',
                           'nothing', 'none', 'never', 'upper', 'rough', 'indicative'):
                     self.assertEqual(old[w], new[w], w)

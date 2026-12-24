@@ -466,7 +466,7 @@ questions (31 before).
     filled in: the question says which drawing to look them up on), the backup barrel length and
     diameter when they differ, how the work rolls are ground (a crown on the radius, or the
     measured profile of the grinder report) and the backup crown, where the benders push back,
-    the bending and tilt in use, what stays the same when the bender moves (the load, the screw
+    the bending and tilt in use, what stays the same when the bender moves (the load, the gap position
     position or the gauge), the profile, flatness and wedge of the incoming strip, and the roll
     ends (heat loss of the end faces, edge heaters, the largest edge tension you accept), under
     the plain sub-headings "The stand", "The grinding card: how the rolls in the mill today are
@@ -543,7 +543,7 @@ questions (31 before).
   Questions show only when they apply (the extra numbers of the Tome-Voce hardening law, the
   number of the stack law you chose, the regulator speed when a regulator acts).
   Not asked in the app (enter them in a case file if you have them): the roller tube of each
-  alignment span (outer diameter, wall, face length, modulus, wrap angle), the exit reel of the
+  alignment span (outer diameter, wall, face length, modulus, wrap angle), the rewind reel of the
   gauge control (only the entry coil is asked), and the air mode of the coil winding (the
   winding runs without air unless the case file says otherwise). Also not asked: a thickness scan
   of the incoming strip as its profile for the roll model (only a crown, or the entry strip crown
@@ -942,7 +942,7 @@ What the "Computed" lines are. None of them changes a standing:
   roughness of the two faces; and, for scale, the weight of 2 m of hanging foil. Outside 9 to 20 µm
   the line says that the stiffness of the coil stack has to be entered.
 - **Thickness, the exit gauge** (issue 101): how much it moves for 1 % in entry gauge, 2 % in hardness,
-  10 % in speed, 1 MPa in entry tension and 1 °C in oil temperature, with the screw held and no gauge
+  10 % in speed, 1 MPa in entry tension and 1 °C in oil temperature, with the gap position held and no gauge
   control. The lines on speed and oil say that the friction law behind them is not fitted to any mill.
 
 None of the lines of issue 101 is a limit, and each says so.
@@ -1217,15 +1217,15 @@ three). They use the same card pattern and are printed in a compact form (title 
 chart, caveat) by the browser's print command.
 - **Can the mill do these passes?** (under "The mill's data sheet"). One row per pass of the
   route, one column per limit that was entered (force, torque, power at the rolls, main-drive
-  power, roll speed, strip speed, unwind and rewind reel tension, and the screw load of the roll
+  power, roll speed, strip speed, unwind and rewind reel tension, and the stand load of the roll
   model on the pass where the bands show). Each cell is a bar from the column's middle line (the
   limit): to the right the room left, to the left how far the pass goes past it, as a share of
   the limit up to 100 % each side (a "‹" marks more). Blue: within; orange with a diamond: within
   with less than 10 % to spare; purple outline: outside; a grey dash: not checked (the tooltip
-  says why, for example "not checked: no limit entered"; the screw load of a pass the roll model
+  says why, for example "not checked: no limit entered"; the stand load of a pass the roll model
   does not cover is a dash too, its tooltip "not formed for this pass (the roll model covers the
   pass where the bands show)"). The tooltip gives the value, the limit
-  and the margin of every check of the cell; the screw load gives both levels of the roll model.
+  and the margin of every check of the cell; the stand load gives both levels of the roll model.
   The takeaway counts the checked values outside the data sheet and names the furthest (on the
   example: "9 of the 41 checked values lie outside the mill's data sheet; the furthest: on the
   pass 0.26 → 0.135 mm the rewind reel tension would be 5670 N, above the data sheet's 2485 N").
@@ -1955,7 +1955,7 @@ The product, a product-scope sentence and a doubled-pass sentence when they appl
 above, then one short sentence in bold: the margin closest to an entered or published limit on
 the last checked pass, at most 20 words (on the worked example "F2 (30 → 18 µm): thickness 3.76
 to 6.64 % against at most 3 %: outside."), with its conditions on a small line below ("at a held
-screw position, no gauge control credited"); the full sentence is in the report and in the
+gap position, no gauge control credited"); the full sentence is in the report and in the
 table's row. Then the closest over the whole route when it lies on another pass, the route as
 one line ("5 passes checked, 2 left out"; open it for the passes, those left out, whether the
 last pass is doubled and the rule the route follows), one line per checked pass with its
@@ -2006,7 +2006,7 @@ that has a margin (or a value to show beside a limit that does not apply), group
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report, in one word), the short name, a bar and the value against the limit with where the limit
 comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
-most 8 words where it changes how the row is read (a thickness row: "screw held, no gauge control").
+most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
 The full name and status, the margin and the condition are under "details". Three rows are not
 compared where their limit does not apply: herringbone for an alloy that is not a hard Al-Mg alloy,
 strength without a tensile strength entered, and skidding where the model overstates the slip.
@@ -2122,7 +2122,7 @@ took. When it is done it opens at "What moves the closest limits".
   the status in the report's words ("ends here (checked)", "none used up in range", "amount not
   known", "not established", "no link in the model", which reads "no window: a gap of the
   model"; "a limit drops out" where the report has a second "not established") with how far and what ends it. Speed, the oil inlet temperature and the roll roughness
-  have two named rows, "friction held" and "friction from the tool's unfitted placeholder law",
+  have two named rows, "friction held" and "friction falling with speed (assumed slope, not fitted)",
   never one without the other, and the box at the head of the first card says that the ends are the tool's two
   assumptions, not bounds of a mill.
 
@@ -2202,7 +2202,7 @@ Reel-drive limits not entered: the reel motors are not checked", and the slack s
 computed is in the opened row with its conditions); open, the report's whole sentence comes first, then the part's
 sentences, small tables
 (on a phone stacked blocks, the longer ones behind "The table, row by row"), the two readings
-(gauge held at the run gauge, screw held at its run position) always in separate tables, and a
+(gauge held at the run gauge, gap position held at its run value) always in separate tables, and a
 "Needs" line naming the question with "Go to this question" wherever a value is missing (no case
 key is shown). A row with no fact (a part not computed) shows its first sentence, on a phone
 cut at three lines.
@@ -2296,7 +2296,7 @@ friction used, the 5 % flow-stress ends as a line and the roll-contact range as 
 
 The worked example **the battery-foil route from logged roll forces** (set-up path, scenario
 `band_diagnosis_setup_check_forces.json`) has a force on every pass and no friction; the forces
-are synthetic (the screw loads the tool computes for the set-up example at friction 0.03,
+are synthetic (the stand loads the tool computes for the set-up example at friction 0.03,
 rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
 detailed one about 43 s on the engine (development machine).
 
@@ -2331,7 +2331,7 @@ product gauge per sheet or the route. Below 8 µm the product gauge follows the 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
 pass: thread speed, wraps on the rewind before tension, speed-up and slow-down rates, the entry
-coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the screw move
+coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the gap move
 at threading and at the run speed, and the bending at threading, at the end of speeding up, in
 the run and at the slow-down trigger, with one answer for where they come from (measured or read
 from the recipe sheet, or estimated). Its line says how many are filled in. Nothing is filled in

@@ -1055,7 +1055,7 @@ PASS_QUESTIONS = (
     _p('strip_width', 'pass.width_m', 'number', 'Strip width', 'Width of the strip rolled.',
        unit='mm', ask_first=True, group='The pass'),
     _p('exit_speed', 'pass.exit_speed_m_s', 'number', 'Exit speed',
-       'Steady exit speed of the pass.', unit='m_min', ask_first=True, group='The pass',
+       'Steady speed of the strip leaving the pass, not the roll speed.', unit='m_min', ask_first=True, group='The pass',
        hi_si=bsig.MAX_EXIT_SPEED_M_S),
     _p('flow_stress', 'pass.mean_flow_stress_pa', 'number', 'Mean flow stress in the pass',
        'From the setup model; the as-rolled tensile strength is a usable indicator.',
@@ -1132,7 +1132,7 @@ PASS_QUESTIONS = (
        'Relative variation of the flow stress along the incoming coil.', unit='percent',
        group='Incoming coil', hi_si=0.5),
     _p('incoming_once_per_turn', 'incoming_variation.coil_synchronous', 'yesno',
-       'Does that variation repeat once per decoiler turn?', YESNO_HELP.strip(),
+       'Does that variation repeat once per turn of the unwind reel?', YESNO_HELP.strip(),
        group='Incoming coil'),
     _p('bite_heat', 'width_model.bite_heat_per_width_w_m', 'number',
        'Heat made in the roll gap per metre of width',
@@ -1156,8 +1156,8 @@ PASS_QUESTIONS = (
        'Widths of narrower strip rolled earlier on the same work rolls',
        'Since the last work-roll change.', unit='mm', group='Case-specific width inputs'),
     _p('lateral_stress', 'width_model.lateral_compressive_stress_pa', 'number',
-       'Sideways compressive stress in the span', 'Needed for the trough check; negative is '
-       'compression.', unit='mpa', group='Case-specific width inputs'),
+       'Sideways compressive stress in the span', 'Needed for the trough check. Enter the '
+       'size of the compression as a positive number.', unit='mpa', group='Case-specific width inputs'),
     _p('shape_stiffness', 'width_model.shape_inputs.strip_stiffness_per_width_pa', 'number',
        'Plant model: strip stiffness per width',
        'From a plant foil model, when no roll-gap model solves the pass.', unit='gpa',
@@ -1302,7 +1302,8 @@ MILL_QUESTIONS = (
        'Exit coil diameter', 'Typical diameter of the coil being wound.', unit='mm',
        group='Drive and bearings'),
     _m('drive_inertias', 'drive.inertias_kg_m2', 'numbers', 'Drive-train inertias',
-       'Motor to roll, in order.', unit='kg_m2', group='Drive and bearings'),
+       'Motor to roll, in order, all referred to one shaft: the tool applies no gear ratio.',
+       unit='kg_m2', group='Drive and bearings'),
     _m('drive_stiffnesses', 'drive.stiffnesses_n_m_rad', 'numbers', 'Drive shaft stiffnesses',
        'One fewer than the inertias.', unit='knm_rad', group='Drive and bearings'),
     _m('barrel_length', 'width_model.roll.barrel_length_m', 'number', 'Work-roll barrel length',
@@ -1334,7 +1335,8 @@ MILL_QUESTIONS = (
        'Cooling between the sprays', 'Background heat-transfer coefficient.', unit='w_m2k',
        group='Spray header'),
     _m('coolant_temperature', 'width_model.coolant_temperature_k', 'number',
-       'Coolant temperature', 'At the nozzles.', unit='degc', group='Spray header'),
+       'Coolant temperature', 'At the nozzles. On an oil-cooled mill the coolant and the rolling '
+       'oil are one supply.', unit='degc', group='Spray header'),
     _m('cooling_zone_pitch', 'width_model.cooling_zone_pitch_m', 'number',
        'Width of one cooling zone', 'From the flatness-controller zone map.', unit='mm',
        group='Spray header'),
@@ -1491,7 +1493,8 @@ MILL_QUESTIONS = (
                Field('valley_film_over_roughness', 'Valley film / roughness', unit='ratio')),
        unknown='null', group='Rolling oil'),
     _m('oil_inlet_temperature', 'tribology.inlet_temperature_k', 'number',
-       'Oil temperature at the roll gap inlet', 'Battery foil plants report 40-45 °C.',
+       'Oil temperature at the roll gap inlet', 'Battery foil plants report 40-45 °C. On an '
+       'oil-cooled mill this is the coolant supply.',
        unit='degc', group='Rolling oil'),
     _m('strip_entry_temperature', 'tribology.strip_entry_temperature_k', 'number',
        'Strip temperature entering the pass', 'Coil temperature before the pass.', unit='degc',
@@ -1511,7 +1514,8 @@ MILL_QUESTIONS = (
        'Heat-transfer coefficient between strip and work roll in the roll gap',
        'Usually left empty: the tool then uses the oil film (oil conductivity over film '
        'thickness).',
-       help_more='Models use 25-40 kW/(m²·K); measured values span 7-800.', unit='w_m2k',
+       help_more='Models use 25,000 to 40,000 W/(m²·K); measured values span 7,000 to '
+                 '800,000.', unit='w_m2k',
        group='Heat', lo_si=1e3, hi_si=1e9),
     _m('use_computed_heat_partition', 'tribology.use_computed_heat_partition', 'yesno',
        'Use the heat share the tool computes instead of the entered one?',
@@ -1521,16 +1525,16 @@ MILL_QUESTIONS = (
        'Replace the friction typed in by the placeholder friction law?',
        'Normally no: the law is not fitted.', group='Rolling oil'),
     _m('agc_gain', 'gauge_control.compensation_gain', 'number', 'Gauge-control compensation gain',
-       'From the gauge-control commissioning sheet, 0 to 1.', unit='ratio',
+       'The mill-stretch compensation gain, from the gauge-control commissioning sheet, 0 to 1.', unit='ratio',
        group='Gauge control'),
     _m('agc_bandwidth', 'gauge_control.bandwidth_hz', 'number', 'Cylinder bandwidth',
        'From the gauge-control commissioning sheet.', unit='hz', group='Gauge control'),
     _m('agc_filter', 'gauge_control.force_filter_hz', 'number', 'Force filter',
        'Leave unknown if there is none.', unit='hz', group='Gauge control'),
     _m('coil_inner', 'width_model.coil.inner_radius_m', 'number', 'Wound coil inner radius',
-       'Sleeve or mandrel radius.', unit='mm', group='Coil and deflector'),
+       'Sleeve or mandrel: the radius, not the diameter.', unit='mm', group='Coil and deflector'),
     _m('coil_outer', 'width_model.coil.outer_radius_m', 'number', 'Wound coil outer radius',
-       'Full coil radius.', unit='mm', group='Coil and deflector'),
+       'Full coil: the radius, not the diameter.', unit='mm', group='Coil and deflector'),
     _m('winding_tension', 'width_model.coil.winding_tension_pa', 'number',
        'Winding tension (stress)',
        'Rewind tension divided by the strip cross-section.', unit='mpa',
@@ -1542,10 +1546,11 @@ MILL_QUESTIONS = (
        'Deflector (or ironing) roll diameter after the gap', 'For the wrinkle check.',
        unit='mm_dia', group='Coil and deflector'),
     _m('grinding_traverse', 'width_model.grinding.traverse_speed_m_s', 'number',
-       'Roll grinder traverse speed', 'From the grinder settings.', unit='mm_s',
+       'Roll grinder traverse speed', 'From the grinder settings, in mm per second, not mm '
+       'per minute.', unit='mm_s',
        group='Coil and deflector'),
     _m('grinding_rotation', 'width_model.grinding.roll_rotation_hz', 'number',
-       'Roll rotation on the grinder', 'Turns per second.', unit='hz', group='Coil and deflector'),
+       'Roll rotation on the grinder', 'Turns per second, not turns per minute.', unit='hz', group='Coil and deflector'),
     _m('bite_model', 'model_options.bite_model', 'choice', 'Roll-gap model',
        'Keep the starting point\'s choice unless you know why.',
        help_more='The reduced half-space foil model is an option, not checked on a mill: on the '
@@ -1600,7 +1605,7 @@ def _meas(id_, key, kind, wording, help_, **kw):
     return _q(id_, 'mill', MEASURE_GROUP, key, kind, wording, help_, **kw)
 
 
-SHAPEMETER_HELP = ' From the shapemeter data sheet or its configuration.'
+SHAPEMETER_HELP = ' From the flatness roll (shapemeter) data sheet or its configuration.'
 SHAPEMETER_MORE = ('Published examples: flatness rolls with zones of 26 or 52 mm, rotors of 25 to '
                    '100 mm (vendor figures, not checked by the tool).')
 MEASUREMENT_QUESTIONS = (
@@ -1884,7 +1889,7 @@ PHASE2_QUESTIONS = (
           'strip needs for it.', unit='m'),
     _meas('flatness_display_filter', 'width_model.flatness_control.display_time_constant_s',
           'number', 'Filter time of the flatness reading',
-          'From the shapemeter settings (0 if the reading is not filtered).', unit='s'),
+          'From the flatness roll settings (0 if the reading is not filtered).', unit='s'),
     _meas('step_test_nozzles', 'width_model.zone_step_test.nozzle_indices', 'numbers',
           'A test you ran: the nozzles of the spray zone you closed',
           'Nozzle numbers (1 = first nozzle).'
@@ -1897,7 +1902,7 @@ PHASE2_QUESTIONS = (
           'How long the zone stayed closed', 'From the test record.', unit='s'),
     _meas('step_test_filter', 'width_model.zone_step_test.display_time_constant_s', 'number',
           'Filter time of the flatness reading during the test',
-          'From the shapemeter settings at the time of the test.', unit='s'),
+          'From the flatness roll settings at the time of the test.', unit='s'),
     # the oil and the metal across the width (in the oil group)
     _meas('inlet_weight', 'width_model.local_coupling.inlet_roll_temperature_weight', 'number',
           'How much the roll warms the oil entering the roll gap',
@@ -1956,11 +1961,11 @@ PHASE2_QUESTIONS = (
           'core (taken as rigid).', unit='gpa'),
     _meas('winding_taper', 'width_model.coil_winding.tension_taper', 'list',
           'Winding tension against coil size (taper)',
-          'From the winder settings: the winding tension at two or more coil radii.',
+          'From the rewind reel settings: the winding tension at two or more coil radii.',
           fields=(Field('radius_m', 'Coil radius', unit='mm'),
                   Field('tension_pa', 'Winding tension', unit='mpa'))),
     _meas('ironing_roll_load', 'width_model.coil_winding.ironing_roll.load_per_width_n_m',
-          'number', 'Load of the ironing roll on the coil', 'From the winder settings: the '
+          'number', 'Load of the ironing roll on the coil', 'From the rewind reel settings: the '
           'force per metre of roll width.', unit='kn_per_m'),
     # issue 95: the published rule takes the friction between laps, not roll and foil
     _meas('ironing_roll_traction', 'width_model.coil_winding.ironing_roll.traction_coefficient',
@@ -2051,17 +2056,17 @@ PHASE2_QUESTIONS = (
     _meas('reel_core_radius', 'foil_gauge_control.reels.entry.core_radius_m', 'number',
           'Entry coil: core diameter', 'Of the coil being unwound.', unit='mm_dia'),
     _meas('reel_motor_inertia', 'foil_gauge_control.reels.entry.motor_inertia_kg_m2', 'number',
-          'Entry reel: motor and mandrel inertia', 'From the drive data sheet, at the motor '
+          'Unwind reel: motor and mandrel inertia', 'From the drive data sheet, at the motor '
           'shaft (the mandrel\'s own inertia divided by the gear ratio squared).',
           unit='kg_m2'),
     _meas('reel_runout', 'foil_gauge_control.reels.entry.runout_m', 'number',
           'Entry coil: run-out', 'How far the coil surface moves in and out per turn, from a '
           'dial gauge.', unit='mm'),
     _meas('reel_regulator', 'foil_gauge_control.reels.entry.regulator', 'choice',
-          'Entry reel: does a tension regulator act on the reel?', 'From the drive settings.',
+          'Unwind reel: does a tension regulator act on the reel?', 'From the drive settings.',
           choices=(('none', 'No'), ('direct', 'Yes'))),
     _meas('reel_regulator_bandwidth', 'foil_gauge_control.reels.entry.regulator_bandwidth_hz',
-          'number', 'Entry reel: how fast the tension regulator acts',
+          'number', 'Unwind reel: how fast the tension regulator acts',
           'From the drive settings (its bandwidth).', unit='hz',
           show_if=('reel_regulator', ('direct',))),
     _meas('ripple_pitches', 'foil_gauge_control.ripple_pitches_m', 'numbers',
@@ -2084,8 +2089,8 @@ ROW_ROLE_WORDS = {'basic': 'Basic row (stays on, follows the strip width)',
 ROW_SIDE_WORDS = {'not_stated': 'Not stated', 'entry': 'Entry side', 'exit': 'Exit side'}
 ROW_STAYS_ON = (('by_role', 'As its kind of row'), ('yes', 'Yes, stays on'),
                 ('no', 'No, closes with its zone'))
-HELD_WORDS = {'screw_load': 'The load (the screws hold the force)',
-              'screw_position': 'The screw position',
+HELD_WORDS = {'screw_load': 'The load (the gap control holds the force)',
+              'screw_position': 'The gap position',
               'centre_gauge': 'The gauge (the gauge control holds it)'}
 BENDING_REACTION_WORDS = {'housing': 'On the mill housing (the published model\'s layout)',
                           'backup_chock': 'On the backup-roll chocks'}
@@ -2161,7 +2166,7 @@ PHASE3A_QUESTIONS = (
                     'usually means per chock: check with the bender drawing. '
                     + ML_MORE, unit='kn_per_chock'),
     _meas('ml_tilt_range', 'mill_limits.screw_position_difference_range_m', 'numbers',
-          'Tilt: smallest and largest screw position difference',
+          'Tilt: smallest and largest gap position difference',
           RANGE_HELP
           + ' Far side minus near side.',
           help_more='The near side is the barrel end where nozzle 1 is; positive opens the far '
@@ -2260,12 +2265,12 @@ PHASE3A_QUESTIONS = (
           help_more='Per chock. "Don\'t know": no bending.', unit='kn_per_chock'),
     _meas('rs_tilt_in_use', 'width_model.roll_stack.screw_position_difference_m', 'number',
           'Tilt in use on this pass',
-          'Screw position of the far side minus the near side (at nozzle 1); positive opens the '
+          'Gap position of the far side minus the near side (at nozzle 1); positive opens the '
           'far end.',
           help_more='The near side is the barrel end where nozzle 1 is. A tilt needs the '
                     'full-length roll model, about 1 s more per roll state.', unit='um'),
     _meas('rs_held', 'width_model.roll_stack.held_when_actuator_moves', 'choice',
-          'When you move the bender, what stays the same: the load, the screw position, or the '
+          'When you move the bender, what stays the same: the load, the gap position, or the '
           'gauge?',
           'How the mill answers a bending change.',
           help_more='"Don\'t know": the tool takes it from how the roll gap is held (under '
@@ -2284,7 +2289,7 @@ PHASE3A_QUESTIONS = (
           'Flatness of the incoming strip across the width',
           'Position from the strip centre, then flatness (longer fibres positive), from the '
           'previous pass\'s record; at least two points.',
-          help_more='The record is a shapemeter reading of the incoming strip, from the strip '
+          help_more='The record is a flatness roll reading of the incoming strip, from the strip '
                     'centre to the edge.',
           fields=(Field('x_m', 'Position', unit='mm_from_centre'),
                   Field('i_units', 'Flatness', unit='i_units'))),
@@ -2829,12 +2834,12 @@ COIL_RUN_QUESTIONS = (
         unit='mm_dia', lo_si=1e-9),
     _ac('ac_entry_core', 'entry_core_radius_m', 'number', 'Entry spool core diameter',
         'The core the entry coil is wound on.',
-        help_more='"Don\'t know": the core of the entry reel under gauge control, if you '
+        help_more='"Don\'t know": the core of the unwind reel under gauge control, if you '
                   'entered it, and the result says so; else the coil run is not computed.',
         unit='mm_dia', lo_si=1e-9),
     _ac('ac_exit_core', 'exit_core_radius_m', 'number', 'Exit spool core diameter',
         'The core the exit coil is wound on.',
-        help_more='"Don\'t know": the core of the exit reel under gauge control, if one is '
+        help_more='"Don\'t know": the core of the rewind reel under gauge control, if one is '
                   'entered; else the coil run is not computed.', unit='mm_dia', lo_si=1e-9),
     # SPEC30 package 11: the coil's weight gives its packing (the share shown under the field)
     _ac('ac_coil_mass', COIL_MASS_KEY, 'number', 'Weight of a full entry coil, from the scale',
@@ -3124,10 +3129,10 @@ RECIPE_PLANT_CELLS = (
      'The exit strip speed while the end of the coil runs out.'),
     ('rv_heel_wraps', 'heel', 'heel_wraps', 'count', 'Wraps left on the entry spool',
      'The wraps of the entry coil left on its spool, not rolled.'),
-    ('rv_screw_threading', 'threading', 'screw_move', 'um', 'Screw move at threading',
-     'The screw position at threading against its run position (negative: closed further).'),
-    ('rv_screw_run', 'reach_run', 'screw_move', 'um', 'Screw move at the run speed',
-     'The screw position when the run speed is reached, against its run position.'),
+    ('rv_screw_threading', 'threading', 'screw_move', 'um', 'Gap move at threading',
+     'The gap position at threading against its run position (negative: closed further).'),
+    ('rv_screw_run', 'reach_run', 'screw_move', 'um', 'Gap move at the run speed',
+     'The gap position when the run speed is reached, against its run position.'),
     ('rv_bending_threading', 'threading', 'bending_cold', 'kn_per_chock',
      'Bending at threading', 'The work-roll bending force set while threading.' + RV_BENDING_SIGN),
     ('rv_bending_ramp_up', 'ramp_up', 'bending_cold', 'kn_per_chock',
@@ -5590,7 +5595,7 @@ CHOICE_NEED_LABELS = {'gap_mill_stiffness': 'the gauge control with a mill stiff
                       'flatness_target_edge': 'a flatness target with loose edges',
                       'rs_work_crown': 'a ground work-roll crown',
                       'rs_entry_crown': 'a crown of the incoming strip',
-                      'reel_regulator_bandwidth': 'a tension regulator on the entry reel'}
+                      'reel_regulator_bandwidth': 'a tension regulator on the unwind reel'}
 
 
 ALSO_WORDS = 28                      # the most words of "To use ..., also answer: ..."
@@ -6463,6 +6468,11 @@ def _engine_rule(rest, spot):
                            ', none below 0' if '0 <= min' in rest else '')
     if _CLASS_RE.match(rest):
         return f'{name}: this is not a class of the product. Choose one of the classes shown.'
+    if rest.startswith(' must be >= 0 and on the barrel'):      # its upper end, too
+        top = spot.others.get('barrel_length' if spot.file else 'strip_width')
+        if _isnum(top):
+            return (_file_range_words(spot.src, name, spot.raw, 0.0, top) if spot.file else
+                    _range_words(spot.src, name, spot.value, 0.0, top / 1e3))
     got = _engine_range(rest, spot)
     if got:
         return got
@@ -6510,7 +6520,7 @@ def _engine_sentence(text, values, case=None, file=False):
     if spot is not None:
         others = dict(values or {})
         if case is not None:
-            for qid in ('entry_gauge', 'exit_gauge'):
+            for qid in ('entry_gauge', 'exit_gauge', 'strip_width', 'barrel_length'):
                 raw = _case_at(case, QUESTION_BY_ID[qid].key)
                 others.setdefault(qid, raw if file else _shown_raw(QUESTION_BY_ID[qid], raw))
         spot = replace(spot, others=others, file=file)
@@ -7356,7 +7366,7 @@ CAUSES = {
     'fifth_octave_roll_stack_resonance': (
         'Roll-stack resonance (higher-pitched vibration)',
         'Both work rolls vibrate together between the backup rolls at a higher frequency '
-        '(600-1200 Hz class), kept going by marks printed on a backup roll; the thickness '
+        '(500-1200 Hz), kept going by marks printed on a backup roll; the thickness '
         'hardly changes.', 'stack_resonance'),
     'work_roll_borne_marks': (
         'Mark on a work roll',
@@ -7445,7 +7455,7 @@ CAUSES = {
 # model settings); the page reads these tables from ``/api/meta`` (``mill_places``) and
 # tests/test_band_app_3d.py checks they are complete.
 MILL_PLACES = (
-    ('unwind', 'Unwind reel and coil', 'The coil being rolled, on the entry reel.'),
+    ('unwind', 'Unwind reel and coil', 'The coil being rolled, on the unwind reel.'),
     ('entry_rolls', 'Entry rolls', 'The rolls the strip runs over before the roll gap.'),
     ('work_rolls', 'Work rolls', 'The two rolls that touch the strip.'),
     ('backup_rolls', 'Backup rolls', 'The large rolls that hold the work rolls straight.'),
@@ -7460,7 +7470,7 @@ MILL_PLACES = (
      'gap.'),
     ('exit_rolls', 'Exit rolls (deflector)', 'The rolls the strip runs over after the gap.'),
     ('ironing', 'Ironing roll', 'The roll pressed on the coil being wound.'),
-    ('rewind', 'Rewind reel and coil', 'The coil being wound, on the exit reel.'),
+    ('rewind', 'Rewind reel and coil', 'The coil being wound, on the rewind reel.'),
     ('drive', 'Main drive and spindles', 'The motor, the gears and the spindles that turn '
      'the work rolls, with their bearings.'),
     ('strip', 'The strip', 'The strip itself: its material, its targets and the free lengths '
@@ -7964,16 +7974,16 @@ MILL_VALUES = {
         'It pulls towards the rewind reel. In MPa it is usually near the entry tension.'),
     'speed_entry': _mval(
         'Strip speed, entry', 'Strip in', 'strip', 'arrow',
-        'Along the strip, into the roll gap.', 'm/s', 1.0, 'speed', True,
+        'Along the strip, into the roll gap.', 'm/min', 60.0, 'speed', True,
         'The strip should enter slower than it leaves: by the ratio of the two thicknesses.'),
     'speed_roll': _mval(
         'Roll surface speed', 'Roll surface', 'work_rolls', 'arrow',
-        'The way the roll surface moves at the roll gap: with the strip.', 'm/s', 1.0, 'speed',
+        'The way the roll surface moves at the roll gap: with the strip.', 'm/min', 60.0, 'speed',
         True, 'It should lie between the entry and the exit speed of the strip, close to the '
         'exit speed.'),
     'speed_exit': _mval(
         'Strip speed, exit', 'Strip out', 'strip', 'arrow',
-        'Along the strip, out of the roll gap.', 'm/s', 1.0, 'speed', True,
+        'Along the strip, out of the roll gap.', 'm/min', 60.0, 'speed', True,
         'The strip should leave a little faster than the roll surface.'),
     'forward_slip': _mval(
         'Forward slip', 'Slip', 'gap', 'arrow',
@@ -7983,7 +7993,7 @@ MILL_VALUES = {
     'roll_torque': _mval(
         'Torque per work roll', 'Torque', 'work_rolls', 'curved arrow',
         'Round the neck of each work roll, the way it turns; against it when the value is '
-        'negative.', 'kN m', 1e-3, 'torque', False,
+        'negative.', 'kN·m', 1e-3, 'torque', False,
         'The drive turns the rolls into the strip. It should fall when the reduction or the '
         'force falls.'),
     'drive_power': _mval(
@@ -8024,7 +8034,7 @@ MILL_VALUES = {
 # the values beside the published causes of the other kinds (issue 101), besides the pressure between
 # the laps above: a plate at the part when it is selected, never an arrow
 _NO_WAY = 'No direction. Above zero the strip leaves thicker, below zero thinner.'
-_HELD = 'How far the exit gauge follows, with the screw held and no gauge control.'
+_HELD = 'How far the exit gauge follows, with the gap position held and no gauge control.'
 MILL_FAULT_VALUES = {
     'lap_air': _mval(
         'Air between the laps, at most', 'Air at most', 'rewind', 'label',
@@ -8098,8 +8108,8 @@ MILL_VALUE_HINTS = {
         'zero the rolls slip over it.'),
     'slip_large': _mhint(
         'forward_slip', 'forward_slip', 'above', 0.15, None,
-        'Forward slip is above 15 %: the strip leaves much faster than the roll. Check the '
-        'friction and the tensions, and do not rely on the roll speed.',
+        'Forward slip is above 15 %: more than mills measure. Treat it as a limit of the foil '
+        'model, not as your mill.',
         'A few per cent is usual. A roll-gap model with one constant friction value gives more on '
         'foil than mill trials found. 15 % is our own mark.'),
     'torque_negative': _mhint(
@@ -8418,12 +8428,14 @@ NEXT_CHECK_MAP = (
 # stays in ``next_checks``. By cause id, and by the key phrase of a line that is no cause's own
 SHORT_CHECKS = {
     'third_octave_self_excited_chatter':
-        'Measure the mark spacing at two steady speeds: see whether it scales with speed.',
+        'Measure the mark spacing at two steady speeds within limits: does it scale with '
+        'speed?',
     'fifth_octave_roll_stack_resonance':
-        'Log chock accelerometers in a speed ramp: look for a resonance at 600-1200 Hz.',
+        'Log chock accelerometers in a speed ramp: look for a resonance at 500-1200 Hz.',
     'work_roll_borne_marks':
         'Compare the mark spacing with one turn of the work roll.',
-    'backup_roll_borne_marks': 'Inspect the backup-roll barrel.',
+    'backup_roll_borne_marks':
+        'Compare the mark spacing with one turn of the backup roll.',
     'order_locked_drive_or_bearing_excitation':
         'Log chock accelerometers in a speed ramp: look for a frequency that follows roll speed.',
     'torsional_or_low_frequency_drive_vibration':
@@ -8436,27 +8448,32 @@ SHORT_CHECKS = {
     'skidding_loss_of_forward_slip':
         'Measure forward slip from the roll and strip speed sensors.',
     'nozzle_thermal_stripe':
-        'Check the spray footprint of the header with pattern paper or water.',
+        'Check each nozzle\'s spray pattern at standstill with pattern paper and the mill\'s '
+        'own coolant.',
     'cooling_zone_switching_transient':
-        'Log the coolant valve states against the shapemeter zones and the band times.',
-    'roll_surface_band': 'Inspect the work-roll surface at the band positions.',
+        'Log the coolant valve states against the flatness-roll zones and the band times.',
+    'roll_surface_band':
+        'Inspect the work-roll surface at the band positions at the next roll change.',
     'grinding_feed_marks':
         'Compare the band spacing with the grinder traverse per revolution.',
     'incoming_ridge_coil_buildup':
         'Scan the profile of the incoming coil and of the wound coil.',
-    'tension_troughs_or_creases': 'Vary the span tension and watch the bands.',
+    'tension_troughs_or_creases':
+        'Change the entry or exit tension in small steps within limits and watch the bands.',
     'profile_flatness_mismatch': 'Measure the entry and exit profiles.',
     'heat_streak_or_film_variation':
         'Note the oil temperature and speed at which the band appears, moves or fades.',
     'oil_carryover_drips_or_stain': 'Anneal a sample and look for stain.',
     'foil_tension_lines':
-        'Raise the exit tension in steps: note where the lines vanish.',
+        'Raise the exit tension in small steps within your tension limits: note where the '
+        'lines vanish.',
 }
 SHORT_LINES = (
     ('two clearly different steady speeds',
-     'Measure the mark spacing at two steady speeds at least 20 % apart.'),
+     'Measure the mark spacing at two steady speeds at least 20 % apart, within limits.'),
     ('exit thickness gauge / X-ray',
-     'Check the exit gauge trace for a thickness variation at the mark frequency.'),
+     'Check a fast recording of the exit gauge for a thickness variation at the mark '
+     'frequency.'),
     ('both strip faces', 'Record whether the marks appear on both strip faces or only one.'),
     ('roll-change test',
      'Note whether the marks go after a work-roll change and after a backup-roll change.'),
@@ -8466,20 +8483,26 @@ SHORT_LINES = (
     ('band positions move after a work-roll change',
      'Note whether the band positions move after a work-roll change.'),
     ('coolant valve states',
-     'Log the coolant valve states against the shapemeter zones and the band times.'),
+     'Log the coolant valve states against the flatness-roll zones and the band times.'),
     ('Spray footprint check',
-     'Check the spray footprint of the header with pattern paper or water.'),
+     'Check each nozzle\'s spray pattern at standstill with pattern paper and the mill\'s '
+     'own coolant.'),
     ('outside-profile scan', 'Scan the profile of the incoming coil and of the wound coil.'),
-    ('span tension', 'Vary the span tension and note whether the bands change.'),
+    ('span tension',
+     'Change the entry or exit tension in small steps within limits: note whether the bands '
+     'change.'),
     ('Anneal a sample', 'Anneal a sample to check for stain.'),
-    ('Step the exit tension', 'Step the exit tension and note whether the bands fade.'),
-    ('Clean the roll wipers', 'Clean the roll wipers and note whether the bands change.'),
+    ('Step the exit tension',
+     'Change the exit tension in small steps within your limits: note whether the bands '
+     'fade.'),
+    ('Clean the roll wipers',
+     'Clean the roll wipers at the next stop and note whether the bands change.'),
     ('mill speed changes',
      'Note whether the bands appear, move or fade when the mill speed changes.'),
     ('wider coil followed a narrower one',
      'Record whether the bands started when a wider coil followed a narrower one.'),
     ('online shapemeter flatness',
-     'Compare the online shapemeter flatness with the sag of a sample laid flat.'),
+     'Compare the online flatness-roll reading with the sag of a sample laid flat.'),
     ('Log the coil temperature', 'Log the coil temperature before and after the final pass.'),
     ('Log the oil supply temperature', 'Log the oil supply temperature through the coil.'),
     ('Measure the dyne level', 'Measure the dyne level at 0 h and 24 h after rolling.'),
@@ -8487,8 +8510,9 @@ SHORT_LINES = (
 # a line that asks for two readings, each with its own question: two checks (one action each)
 SPLIT_LINES = (
     ('ironing-roll pressure', (
-        ('Change the ironing-roll pressure, per side, on its own.', ('ironing_roll',)),
-        ('Change the exit air blow-off on its own.', ('air_blowoff',)))),
+        ('Change the ironing-roll pressure in small steps, per side, on its own.',
+         ('ironing_roll',)),
+        ('Change the exit air blow-off in small steps, on its own.', ('air_blowoff',)))),
 )
 # a line without a question of the evidence: the cause whose own test asks for the same reading
 LINE_CAUSE = (('Log the oil supply temperature', 'heat_streak_or_film_variation'),)
@@ -8658,8 +8682,8 @@ FLAGS = {
         'any mill.',
         'Read it as what that law implies, not as this mill\'s speed effect.'),
     'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED': (
-        'At this gauge the work rolls may touch outside the strip. That contact is not '
-        'modelled and was taken as zero.',
+        'At this gauge the work rolls may touch outside the strip. The gauge sensitivities do '
+        'not model that contact: it was taken as zero.',
         'Read the gauge sensitivities as open-gap values.'),
     'STRIP_SHAPE_OUTSIDE_MODEL_RANGE': (
         'The strip shape and the parts that build on it were not assessed. The roll would '
@@ -8929,7 +8953,9 @@ FLAGS = {
         'Rely on the observations; check the pass inputs (gauges, friction).'),
     'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': (
         'At this gauge the work rolls may touch beside the strip (closed-gap rolling). The '
-        'tool does not model this: it assumes an open gap.',
+        'roll-gap model does not model this: its roll force, torque, power and forward slip '
+        'assume an open gap. Where a roll stack is entered, its roll model includes the '
+        'contact.',
         'Treat speed and gauge-control advice with caution at this gauge.'),
     'DOUBLED_FINAL_PASS_NOT_MODELLED': (
         'The thinnest pass is rolled doubled (two sheets), but the tool models one sheet.',
@@ -9455,7 +9481,7 @@ GLOSSARY = {
     # SPEC25 package 9: along the coil
     'threading': 'Leading the strip head through the roll gap to the rewind reel, at a low speed.',
     'ramp': 'The change of the rolling speed from thread speed to the run speed, or back.',
-    'tail-out': 'The end of the coil leaving the entry reel at the tail speed.',
+    'tail-out': 'The end of the coil leaving the unwind reel at the tail speed.',
     'heel': 'The wraps left on the entry spool at the end, not rolled.',
     'inertia compensation': 'The extra reel torque a drive adds to speed the coil up or slow it '
                             'down, so that the strip tension stays at its set value.',
@@ -9523,12 +9549,13 @@ GLOSSARY = {
                  'keeps them apart (at foil gauge).',
     'bending': 'Work-roll bending: cylinders push the work-roll ends apart (positive) or together '
                '(negative) to change the gauge across the width.',
-    'tilt': 'One side of the roll gap set more open than the other (the two screw positions '
+    'tilt': 'One side of the roll gap set more open than the other (the two gap positions '
             'differ).',
     'crown': 'How much thicker the strip, or a roll, is in the middle than near the edge.',
     'edge drop': 'How much thinner the strip gets close to its edge (here: 115 mm minus 15 mm from '
                  'the edge).',
-    'screw load': 'The total force the screws or hydraulic cylinders put on the roll stack.',
+    'stand load': 'The total force on the roll stack: the roll force on the strip plus the force '
+                  'where the work rolls touch.',
     'pinhole grade': 'The quality class of a foil standard (its pinhole class): a stricter grade '
                      'allows fewer pinholes per square metre.',
     'pointwise level': 'The roll model with strip tension acting at each place across the width '
@@ -11829,14 +11856,20 @@ def _feedback_check_view(result):
               ('the second estimate of the feedback', kl['peak_i_units']),
               ('roll stripe passed on in full (upper bound)',
                st.get('rigid_transfer_bound_i_units'))]
+    bound = st.get('rigid_transfer_bound_i_units')
+    rest = sorted(abs(b) for _, b in levels[1:3] if b is not None)
     levels = [(a, b) for a, b in levels if b is not None]
     vals = [abs(b) for _, b in levels]
     ratio = (abs(kl['peak_i_units']) / abs(used)) if used else None
     return {'available': True, 'levels': [{'label': a, 'i_units': b} for a, b in levels],
             'low': min(vals), 'high': max(vals), 'used': abs(used),
-            'text': (f'The largest band lies between {_f3(min(vals))} and {_f3(max(vals))} '
-                     f'I-units depending on how much of a roll stripe the strip tension hides; '
-                     f'the scores use {_f3(abs(used))}.'),
+            'text': (f'The largest band is {_f3(abs(used))} I-units, the value the scores use. '
+                     + (f'Other estimates of how much of a roll stripe the strip tension hides '
+                        + (f'lie between {_f3(rest[0])} and {_f3(rest[-1])}. '
+                           if _f3(rest[0]) != _f3(rest[-1]) else f'give {_f3(rest[0])}. '))
+                     + (f'Passed on in full, the stripe would give {_f3(abs(bound))}: an upper '
+                        'bound, not a flatness to expect.' if bound is not None else '')
+                     ).strip(),
             'second_text': (f'A second estimate of how strongly strip tension hides a roll '
                             f'stripe gives {_f3(1 / ratio) if ratio else "–"} of the value this '
                             f'tool uses; with it the band would read '
@@ -12216,14 +12249,17 @@ _NUM = r'\d[\d.]*(?:e[+-]?\d+)?'
 _TWO_SPEEDS = re.compile(rf'{_NUM} m/s \((\d[\d.,]* m/min)\)')
 # "0.3, 1 and 2 m/s", "0.3 to 35.8 m/s", "10 m/s": every number the unit belongs to
 _SPEEDS = re.compile(rf'((?:{_NUM}(?:, | and | or | to ))*{_NUM}) m/s(?![²2/\w])')
+# a slope against speed ('-0.00204 per m/s', '271 kN per m/s'), an acceleration's second spelling
+_PER_SPEED = re.compile(rf'(-?{_NUM})((?: k?N)?) per m/s(?![²2/\w])')
+_PER_SECOND = re.compile(r'(?<=\d) m/s2\b')
 _MEGANEWTONS = re.compile(rf'({_NUM}(?: to {_NUM})?) MN(?![/\w]| per )')
 _KILONEWTONS = re.compile(rf'({_NUM}(?: to {_NUM})?) kN(?![/·\w]| per | m\b)')
 _ROLL_TORQUE = re.compile(rf'(torque per work roll )({_NUM}(?: N m)?(?: to {_NUM})?) N m\b')
+# a core or coil radius of the engine: the form asks the diameter in mm
+_RADIUS_ENTERED = re.compile(rf'\b(core|coil) radius: ({_NUM}) m\b')
 _REEL_WORDS = re.compile(r'\b(?:reel|unwind|rewind)\b', re.I)
 # what is asked, and so shown, in m/s: a law of friction against speed, and the published one
 _LAW_IN_M_S = re.compile(r'e-folding|pilot mill')
-STRONG_LEVEL, WEAK_LEVEL = ('if strip tension acts strongly on the gauge',
-                            'if strip tension acts weakly on the gauge')
 
 
 def _times(factor, text, fmt):
@@ -12243,6 +12279,9 @@ def entered_units(text, reel=False):
         return text
     text = _TWO_SPEEDS.sub(r'\1', text)
     text = _SPEEDS.sub(lambda m: _times(60, m.group(1), lambda v: _fixed(v, 3)) + ' m/min', text)
+    text = _PER_SPEED.sub(lambda m: f'{_digits(float(f"{float(m.group(1)) / 60:.3g}"))}'
+                                    f'{m.group(2)} per m/min', text)
+    text = _PER_SECOND.sub(' m/s²', text)
     text = _MEGANEWTONS.sub(lambda m: _times(1000, m.group(1), _plain_g) + ' kN', text)
     text = ' '.join(
         _KILONEWTONS.sub(lambda m: _times(1000, m.group(1), _plain_g) + ' N', x)
@@ -12309,7 +12348,7 @@ ML_ROWS = (('force', 'roll force', 'force', ('separating_force_n',)),
            ('strip_speed', 'strip speed', 'strip speed', ('exit_speed_m_s',)),
            ('unwind', 'unwind reel tension', 'unwind', ('entry_reel_tension_n',)),
            ('rewind', 'rewind reel tension', 'rewind', ('exit_reel_tension_n',)),
-           ('screw', 'screw load of the roll model', 'screw load',
+           ('screw', 'stand load of the roll model', 'stand load',
             ('screw_load_from_roll_stack_n',)))
 ML_CASE_WORDS = {'work_roll_diameter_m': 'work roll diameter',
                  'backup_roll_diameter_m': 'backup roll diameter', 'strip_width_m': 'strip width',
@@ -12338,7 +12377,7 @@ ML_WITHIN = ('WITHIN_DECLARED_LIMIT', 'FITS_A_DECLARED_SPOOL')
 ML_OUTSIDE = ('OUTSIDE_DECLARED_LIMIT', 'BELOW_DECLARED_MINIMUM', 'NO_MATCHING_SPOOL')
 # SPEC23 package 7: the screw load of a case with a tilt, wedge or off-centre strip
 ML_FULL_LENGTH_WORDS = (' (the full-length roll model with your tilt, wedge or strip position; '
-                        'both screws together)')
+                        'both sides together)')
 ML_CLOSE_FRACTION = 0.10      # SPEC23 package 11: a margin under 10 % of the limit is "close"
 LEVEL_WORDS = {'pointwise': 'pointwise level', 'kernel': 'kernel level',
                'pointwise_with_entry_tension': 'with the entry-tension term'}
@@ -12572,14 +12611,15 @@ def _mill_limits_view(result):
 # the roll model at its feedback levels (SPEC23 packages 3, 4, 6, 7, 8)
 STACK_LEVELS = ('pointwise', 'kernel')
 STACK_CAVEAT = ('Both estimates are shown because the tool does not know which holds: strip '
-                'tension acts on the gauge, and nobody has measured how strongly for this case. '
+                'tension evens out the gauge across the width, and nobody has measured how '
+                'strongly for this case. '
                 'Read them together. The roll-stack result itself changes nothing in the '
                 'shortlist.')
 EDGE_STATUS_WORDS = {'TIGHT_EDGE': 'tight', 'TIGHT_EDGE_ABOVE_ENTERED_LIMIT':
                      'tight, above the limit you entered', 'EDGE_AT_MEAN_TENSION':
                      'at the mean tension', 'LOOSE_EDGE': 'loose'}
 # (the two outside-the-model words are worded in the edge sentence itself)
-HELD_RESULT_WORDS = {'screw_load': 'the screw load', 'screw_position': 'the screw position',
+HELD_RESULT_WORDS = {'screw_load': 'the stand load', 'screw_position': 'the gap position',
                      'centre_gauge': 'the centre gauge'}
 
 
@@ -12757,11 +12797,11 @@ def _flat_touch_words(lv, ok, bf):
 # SPEC30 package 10: results made with flat rolls say so once per table (a line in the table's
 # notes, its tooltip a short explanation), and on the roll-stack card. The full list of the
 # published crowns with their sources stays in the report and in docs/band-app.md.
-FLAT_ROLLS_LINE = 'Made with flat rolls (no ground camber entered)'
-FLAT_ROLLS_TIP = ('No ground camber is entered, so the rolls are taken as ground flat. A camber '
-                  'changes the bending, the roll kiss and the flatness more than most inputs: '
-                  'enter it from the grinding card. Published crowns for foil work rolls: 40 to '
-                  '90 µm (diameter or radius not stated). A reference, not your rolls.')
+FLAT_ROLLS_LINE = 'Made with flat rolls (no ground crown entered)'
+FLAT_ROLLS_TIP = ('No ground crown is entered, so the rolls are taken as ground flat. A crown '
+                  'changes the bending, the roll contact and the flatness more than '
+                  'most inputs: enter it from the grinding card. Published crowns for foil work '
+                  'rolls: 40 to 90 µm (diameter or radius not stated). A reference, not your rolls.')
 
 
 def flat_rolls_view(result):
@@ -13250,7 +13290,7 @@ def _roll_stack_view(result):
     details = [text]
     per = '; '.join(f'{_res(states[n][1]["kiss_force_n"] / 1e3, STEP_KN)} kN '
                     f'{names[n][1]}'
-                    + (f' ({_f3(states[n][1]["kiss_share_of_screw_load"] * 100)} % of the screw '
+                    + (f' ({_f3(states[n][1]["kiss_share_of_screw_load"] * 100)} % of the stand '
                        f'load, over {_f3(states[n][1]["kiss_length_per_side_m"] * 1e3)} mm at '
                        'each side)' if states[n][0] == 'half' else
                        f' ({_res(states[n][1]["kiss_force_near_side_n"] / 1e3, STEP_KN)} kN near '
@@ -14205,9 +14245,9 @@ def card_basis(card, origin, filled):
     group in step 3 has entries. '' where neither is known."""
     parts = []
     if origin and card['id'] not in CARDS_NOT_COMPUTED:
-        parts.append(f'Computed from {origin}' + (
-            ' and your entries for this card in step 3.' if filled and origin == 'typical values'
-            else '.'))
+        parts.append('Computed from your step 3 entries for this card; everything else is the '
+                     'starting point\'s typical values.' if filled and origin == 'typical values'
+                     else f'Computed from {origin}.')
     if card['id'] in CARDS_BESIDE_THE_SHORTLIST:
         parts.append(NO_CHANGE_SHORTLIST)
     return ' '.join(parts)
@@ -14857,8 +14897,100 @@ def screen_signs(text):
 
 
 def screen_text(text):
-    """Every on-screen string of a summary: passes in µm, signs and bare units in words."""
-    return screen_signs(um_pass_words(text))
+    """Every on-screen string of a summary: passes in µm, signs and bare units in words, and one
+    name for one thing (``mill_words``)."""
+    return mill_words(screen_signs(um_pass_words(text)))
+
+
+# One name for one thing on the pages. The engine's records, the stored results and the report
+# keep their own words; every string of a summary passes here last, so a text of the engine and a
+# text of the app name a thing alike. Order matters (the longer phrase first); a second pass
+# changes nothing.
+_FRICTION_FALLS = 'friction falling with speed (assumed slope, not fitted)'
+_MILL_WORDS = tuple((re.compile(a), b) for a, b in (
+    # the two estimates of the roll model: tension acts across the width, it is no gauge control
+    (r'\b([Ii])f strip tension acts (strongly|weakly) on the gauge\b',
+     r'\1f tension evens out the gauge across the width \2'),
+    # what is held: the gap position (a mill with hydraulic cylinders has no screws)
+    (r'\bif it acts weakly\b', 'if only weakly'),
+    (r'\bwith the screw held\b', 'with gap position held'),
+    (r'\bscrew stays at its run position\b', 'gap position stays at its run value'),
+    (r'\bscrew is taken to stay at its run position\b',
+     'gap position is taken to stay at its run value'),
+    (r'\bscrew at its run position\b', 'gap position at its run value'),
+    (r'\bscrew would close the gap by\b', 'gap setting would close by'),
+    (r'\bscrew closes the gap by\b', 'gap setting closes by'),
+    (r'\bscrew opens the gap by\b', 'gap setting opens by'),
+    (r'\bscrew would open the gap by\b', 'gap setting would open by'),
+    (r'\bno screw stroke limit is\b', 'no limit on the gap move is'),
+    (r'\bscrew stroke\b', 'gap move'),
+    (r'\bcarried on the screws\b', 'carried in the stand load'),
+    (r'\b([Ss])crew load', lambda m: ('S' if m[1] == 'S' else 's') + 'tand load'),
+    (r'\b([Ss])crew position', lambda m: ('G' if m[1] == 'S' else 'g') + 'ap position'),
+    (r'\b([Ss])crew move', lambda m: ('G' if m[1] == 'S' else 'g') + 'ap move'),
+    (r'\b([Ss])crew\b(?!-)', lambda m: ('G' if m[1] == 'S' else 'g') + 'ap position'),
+    # the friction ends
+    (r"\b([Ff])riction from the tool's unfitted placeholder law\b",
+     lambda m: m[1] + _FRICTION_FALLS[1:]),
+    (r'\((with )?friction falling with speed \(assumed slope, not fitted\)',      # no nested ones
+     lambda m: f'({m[1] or ""}friction falling with speed, assumed slope, not fitted'),
+    (r"\bslope of the tool's unfitted placeholder law\b",
+     'assumed slope of friction falling with speed (not fitted)'),
+    (r'\b([Tt])he placeholder law is not fitted\b', r'\1he assumed slope is not fitted'),
+    (r'"placeholder law"', '"falling"'),
+    (r'\ba placeholder friction law that is not fitted\b',
+     'an assumed friction law that is not fitted'),
+    # a roll is looked at when it is out of the mill
+    (r'\b([Ii]nspect (?:/ profile )?the (?:backup-roll barrel|work-roll surface|roll surface|'
+     r'work roll))\b(?! at the)', r'\1 at the next roll change'),
+    (r'\b([Ii]nspect the work-roll surface at the band positions)\b(?! at the)',
+     r'\1 at the next roll change'),
+    # the proposed passes
+    (r'\bwithin the blocking limits\b', 'within the limits that stop a pass'),
+    # reels
+    (r'\b([Rr])ewind \(exit reel\)', r'\1ewind reel'),
+    (r'\b([Uu])nwind \(entry reel\)', r'\1nwind reel'),
+    (r'\bentry reel\b', 'unwind reel'), (r'\bexit reel\b', 'rewind reel'),
+    (r'\bEntry reel\b', 'Unwind reel'), (r'\bExit reel\b', 'Rewind reel'),
+    # chatter of the stand (marks a grinder left are "grinder chatter marks")
+    (r'(?<!or )(?<!inder )\bchatter marks\b', 'gauge chatter'),
+    (r'\bChatter marks\b', 'Gauge chatter'),
+    # the roll gap
+    (r'\bBite-free thresholds \(no roll bite needed\)', 'Thresholds that need no roll-gap model'),
+    (r'\bbite-damping\b', 'roll-gap damping'), (r'\bbite heat\b', 'roll-gap heat'),
+    (r'\bbite force\b', 'roll-gap force'), (r'\bmattress bite\b', 'mattress roll-gap model'),
+    (r'\bwithout a roll bite\b', 'without a roll-gap result'),
+    (r'\bbite sensitivities\b', 'roll-gap sensitivities'),
+    (r'\bat bite exit\b', 'at the roll-gap exit'),
+    (r'\bfoil-model bites\b', 'foil-model passes'),
+    (r'(?<![\w.])(?:roll )?bite\b(?![\w.])', 'roll gap'),
+    # flatness roll
+    (r'\bonline shapemeter flatness\b', 'online flatness-roll reading'),
+    (r'\bshapemeter(?= (?:zone|map|record|threshold|part))', 'flatness-roll'),
+    (r'(?<!\()\bshapemeter\b(?!\s*\))', 'flatness roll (shapemeter)'),
+    (r'\bShapemeter\b', 'Flatness roll (shapemeter)'),
+    # a roll has a ground crown
+    (r'\bground camber\b', 'ground crown'), (r'\bthermal camber\b', 'thermal crown'),
+    (r'(?<!strip )\bcamber(s?)\b(?!-)', r'crown\1'),
+    # rolls touching
+    (r'(?<!\()\bthe roll kiss\b(?!\))', 'the touching of the work rolls'),
+    (r'\bacross the width, kiss and bending\b',
+     'across the width, work rolls touching and bending'),
+    (r'\bkiss stiffness\b', 'stiffness of the roll contact'),
+    # speeds
+    (r'\bexit strip speed\b', 'strip exit speed'),
+    (r'\bExit strip speed\b', 'Strip exit speed'),
+    (r'(?<!grinder )(?<!follows )\broll speed(?= (?:within|outside|not |[0-9]))', 'roll surface speed'),
+))
+
+
+def mill_words(text):
+    """``text`` with the names the pages use (``_MILL_WORDS``). An id (no space in it) stays."""
+    if not isinstance(text, str) or ' ' not in text.strip():
+        return text
+    for pattern, to in _MILL_WORDS:
+        text = pattern.sub(to, text)
+    return text
 
 
 SCREEN_RAW_KEYS = ('observed', 'expected', 'criterion', 'engine_text', 'engine_texts',
@@ -15992,8 +16124,17 @@ def _row_num(row):
 # issue 88, family 3: the first line of a row, at most ``ROW_WORDS`` words: what is checked, the
 # value against the limit with where it comes from, the status; everything else is in its fold
 ROW_WORDS, ROW_TAG_WORDS = 18, 8
-ROW_SHORT_NAMES = {'model_domain': 'Roll-gap model', 'roll_kiss': 'Work rolls touching',
-                   'strength_elongation': 'Strength'}
+ROW_SHORT_NAMES = {'model_domain': 'Roll-gap model\'s own range',
+                   'roll_kiss': 'Work rolls touching', 'strength_elongation': 'Strength',
+                   # the quantity the row states: a forward slip, a variation of the gauge
+                   'skidding': 'Forward slip', 'chatter_marks': 'Gauge chatter',
+                   'thickness': 'Thickness variation'}
+# a condition of the row's number, short, on its first line (at most ``ROW_TAG_WORDS`` words)
+NO_GAUGE_CONTROL = 'no gauge control'
+ROW_TAGS = {'thickness': 'gap position held, ' + NO_GAUGE_CONTROL,
+            'off_gauge_speed_change': 'gap position held, ' + NO_GAUGE_CONTROL,
+            'chatter_marks': 'damping not measured, not checked on a mill',
+            'fire': 'flash point itself, no safety margin'}
 ROW_ORIGINS = {'entered': 'entered', 'published': 'published', 'computed': 'computed',
                'tool_threshold': 'tool threshold'}
 # the speed row judges one of two speeds: its first line says which
@@ -16040,6 +16181,42 @@ def _in_entered_unit(row):
             + words_(lim, 6 if row.get('limit_origin') == 'entered' else 3))
 
 
+def _plus_minus(words_):
+    """'3.76 to 6.64 %' as '±3.76 to ±6.64 %', 'at most 3 %' as '±3 %': the thickness variation
+    is the sum of disturbances entered as plus or minus, against a plus or minus tolerance."""
+    return re.sub(rf'(?<![\w.±]){_NUM}', lambda m: '±' + m.group(0),
+                  words_.replace(breport.SC_LIMIT_KIND['maximum'], ''))
+
+
+def _row_known(row, value, limit):
+    """(value, limit, more for the fold) of a row whose words would not make a sentence: a
+    bending beyond the end of the range by an amount not known, rolls that touch (or stay clear)
+    at every bending searched, and the roll force that decides the roll-gap model's range."""
+    cid, st = row.get('class_id'), row.get('status')
+    if st not in breport.SC_MARGIN_STATUSES or st == scheck.RANGE_STATUS:
+        return value, limit, ''
+    beyond = row.get('outside_amount_not_known')
+    if beyond:
+        ends = list(dict.fromkeys(re.sub(r' \(the (top|bottom) of .*$', r', the \1 of the range',
+                                         b['short']) for b in beyond))
+        got = [breport._sc_value(row)] if row.get('value') is not None else []
+        return ' or '.join(got + ends), '', ''
+    if cid in breport.SC_KISS and not breport._sc_has_limit(row):
+        forces = [k for k in (row.get('kiss_force_n') or {}).values() if _isnum(k)]
+        if forces:
+            say = ('they touch' if all(forces) else 'they stay clear' if not any(forces) else
+                   'one of two estimates touches')
+            return f'{say} at {value}', '', ''
+    if cid == 'model_domain':
+        f = (row.get('force_records') or {}).get('force_per_width_n_m')
+        if not _isnum(f):
+            return '', '', ''
+        lo, hi = (js_sig(x / 1e6, 3) for x in bd.FOIL_LOAD_RANGE_N_M)
+        return (f'{js_sig(f / 1e6, 3)} kN/mm', f'{lo} to {hi} kN/mm for battery foil',
+                f'The roll force per width of the foil model is {js_sig(f / 1e6, 3)} kN/mm.')
+    return value, limit, ''
+
+
 def _row_short(row, origins=None):
     """The first line of a set-up row in parts, and as one text (``line``): from the row's own
     fields; every number of it is in the row's fold."""
@@ -16070,8 +16247,13 @@ def _row_short(row, origins=None):
     note = ROW_NOTES.get(st, '')
     if cid == 'herringbone' and not note:
         note = 'hard Al-Mg alloys'
+    if cid == 'thickness' and conv is None:
+        value, limit = _plus_minus(value), _plus_minus(limit)
     if not breport._sc_has_limit(row):
         limit = ''                                            # a check without a number
+    value, limit, more = _row_known(row, value, limit)
+    if cid == 'model_domain' and limit:
+        n, origin = 'Roll force per width', 'published'       # the range the status is read from
     joint = ('beside' if side else 'against') if limit else ''
     kind = breport.sc_status_kind(row)
     status = ROW_STATUS.get(st) or breport.SC_KINDS[kind]
@@ -16079,15 +16261,15 @@ def _row_short(row, origins=None):
     body = ' '.join(x for x in (value, joint, limit) if x) + (f' ({basis})' if basis else '')
     out = {'name': clean(n), 'value': clean(value), 'joint': joint, 'limit': clean(limit),
            'origin': origin, 'note': note, 'status': status}
-    out['line'] = clean(f'{n}: {body}: {status}')
+    out['line'] = clean(': '.join(x for x in (n, body, status) if x))
     ends = (row.get('friction_range') or {}).get('ends') if st == scheck.RANGE_STATUS else None
     out['tag'] = (', '.join(
         f'{breport.SC_KINDS[breport.sc_status_kind(e["row"])].split(" ")[0]} at '
         f'{_fric(e.get("friction"))}' for e in ends if e.get('row')) if ends else '')
-    if cid in breport.SC_BUDGET_CLASSES and st in breport.SC_MARGIN_STATUSES:
-        out['tag'] = 'screw held, no gauge control'           # its condition, short
+    if cid in ROW_TAGS and st in breport.SC_MARGIN_STATUSES and not out['tag']:
+        out['tag'] = ROW_TAGS[cid]
     out['units'] = (f'In the unit you enter it in: {conv[0]} against {conv[1]}.' if conv and
-                    not side else '')
+                    not side else more)
     return out
 
 
@@ -16208,7 +16390,7 @@ def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
         if st == 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT':
             why = ('part of your force went through the roll contact'
                    if rc.get('cause') == 'roll_contact' else
-                   'part of the bending force is carried on the screws')
+                   'part of the bending force is carried in the stand load')
             hi, lo = rc.get('upper_friction', used), rc.get('lower_friction')
             if lo is not None:
                 rng = [lo, hi]
@@ -17031,7 +17213,7 @@ def setup_view(result):
         'limitations': [clean(breport.sc_plain(t, names_case))
                         for t in sc_.get('limitations') or []],
         'gauge_note': ('The gauge variation of a thickness row is what the model expects at a '
-                       'held screw position from the stated disturbances, not a prediction of '
+                       'held gap position from the stated disturbances, not a prediction of '
                        'the mill\'s gauge performance.'),
         'estimate_note': _estimate_note(sc_, passes),
         # SPEC28 package 8 (A4): the whole route, checks as rows and passes as columns, from the
@@ -17310,13 +17492,28 @@ MOVE_WORDS, MOVE_TAG_WORDS, SENS_CAVEATS = 18, 8, 2
 MOVE_SETTINGS = {'reduction': 'the exit gauge', 'work_roll_camber': 'the added work-roll camber',
                  'spray_level': 'the spray level', 'work_roll_radius': 'the work-roll radius',
                  'coil_start_temperature': 'the entry coil temperature'}
+# what is no setting of a running mill, and the two temperatures of one fluid: a tag of at most
+# ``MOVE_TAG_WORDS`` words on the line of the move and on its window
+NOT_A_SETTING = {'work_roll_radius': 'roll change, not a setting',
+                 'work_roll_camber': 'regrind, not a setting',
+                 'roll_roughness': 'regrind, not a setting',
+                 'coil_start_temperature': 'incoming coil, not a setting',
+                 'spray_level': 'set by the coolant flow, not directly'}
+ONE_SUPPLY = 'one supply on an oil-cooled mill'
+SETTING_TAGS = {**NOT_A_SETTING, 'oil_inlet_temperature': ONE_SUPPLY,
+                'coolant_temperature': ONE_SUPPLY}
+# which assumption on friction a line rests on (``SC_END_WORDS`` in a few words)
+END_TAGS = {'friction_held': 'if friction does not change with speed',
+            'placeholder_law': 'if friction falls with speed',
+            'load_sharing_law': 'if friction follows the load-sharing law',
+            'entered_law': 'if friction follows the law you entered'}
 MOVE_MARGINS = {'bending_range': 'bending', 'roll_kiss': 'rolls touching', 'mill_torque': 'torque',
                 'mill_speed': 'speed', 'model_domain': 'roll-gap model',
                 'edge_tension': 'edge tension', 'troughs_creases': 'span troughs',
                 'coil_ridges': 'coil ridges', 'coil_locked_gauge_marks': 'gauge marks',
                 'off_gauge_speed_change': 'speed-change thickness',
                 'profile_flatness_mismatch': 'profile mismatch', 'strength_elongation': 'strength'}
-RADIUS_NOTE = 'You enter the diameter: it changes by twice this step.'
+RADIUS_NOTE = 'The diameter, as you enter it, changes by twice the step on the radius.'
 CHANGES_PRODUCT = 'changes the product gauge'
 CHANGES_NEXT = 'changes the gauge into the next pass'
 MOVES_CAVEAT = ('The model\'s own estimates, not compared with a mill: one setting moved at a time, '
@@ -17331,6 +17528,12 @@ WINDOW_AMOUNTS = {'CHECK_STATE_LOST_A_ROW': 'how far is not known', 'NOT_ESTABLI
 
 def _margin_name(cid, plain_name):
     return MOVE_MARGINS.get(cid) or _row_short_name(plain_name)
+
+
+def _diameter(name, step):
+    """(the setting, its step) of a move as it is entered: the work roll by its diameter."""
+    return (('the work-roll diameter', 2 * step if _isnum(step) else step)
+            if name == 'work_roll_radius' else (None, step))
 
 
 def _setting_short(s, name):
@@ -17349,10 +17552,11 @@ def _sens_amount(v, unit, cid=None):
     return _unit_words(entered_units(scheck.q(v, unit), _sens_reel(cid)))
 
 
-def _gauge_tag(name, ent):
-    """What a move of the exit gauge changes besides the margin: never a free setting."""
+def _setting_tag(name, ent):
+    """Why a move is no free setting ('' for one that is): what a move of the exit gauge changes
+    besides the margin, a roll or a coil that must be changed, two inputs of one fluid."""
     if name != 'reduction':
-        return ''
+        return SETTING_TAGS.get(name, '')
     return CHANGES_NEXT if (ent or {}).get('next_label') else CHANGES_PRODUCT
 
 
@@ -17374,7 +17578,7 @@ def _side_after(cells):
 def _move_short(sv, m, x, s, ent, unit):
     """The first line of one "what moves it" statement in parts, and as one text (``line``)."""
     c, cid, end = x.get('change_per_step'), m.get('class_id'), x.get('end')
-    step = (s.get('steps_si') or [None])[0]
+    diameter, step = _diameter(x.get('setting'), (s.get('steps_si') or [None])[0])
     step = _sens_amount(step, breport._sc_set_unit(s)) if _isnum(step) else ''
     amount = _sens_amount(abs(c), unit, cid) if _isnum(c) else ''
     if step.endswith(' per chock') and amount.endswith(' per chock'):
@@ -17383,12 +17587,13 @@ def _move_short(sv, m, x, s, ent, unit):
                         and k.get('pass_label') == m.get('label') == k.get('of_pass')
                         and k.get('class_id') == cid and k.get('setting') == x.get('setting')
                         and k.get('end') == end])
-    out = {'setting': _setting_short(s, x.get('setting')), 'step': step,
+    out = {'setting': diameter or _setting_short(s, x.get('setting')), 'step': step,
            'margin_name': _margin_name(cid, m.get('plain_name')), 'amount': amount,
            'effect': _arrow(c)['words'], 'side': side,
-           'tags': [t for t in (_gauge_tag(x.get('setting'), ent),
+           'tags': [t for t in (_setting_tag(x.get('setting'), ent),
                                 'not linear' if x.get('status') == 'NONLINEAR' else '',
-                                'at one friction end' if end else '') if t]}
+                                END_TAGS.get(end, 'at one friction end') if end else '')
+                    if t]}
     out['line'] = clean(f'Raising {out["setting"]} by {step}: {out["margin_name"]}, '
                         + ' '.join(t for t in (amount, out['effect']) if t)
                         + (f', {side}' if side else '')) + '.'
@@ -17400,20 +17605,23 @@ def _back_short(b, a, s, ent):
     move uses up before that."""
     es = [e for e in a.get('estimates') or [] if e]
     unit = breport._sc_set_unit(s)
+    diameter, change = _diameter(b.get('setting'), b['change'])
     out = {'line': clean(
         f'{"Lowering" if b.get("direction") == "lower" else "Raising"} '
-        f'{_setting_short(s, b.get("setting"))} by {_sens_amount(b["change"], unit)} brings '
+        f'{diameter or _setting_short(s, b.get("setting"))} by {_sens_amount(change, unit)} brings '
         f'{_margin_name(a.get("class_id"), a.get("plain_name"))} inside its limit'
         + (f' for one of {_COUNT_WORDS.get(len(es), str(len(es))).lower()} estimates'
            if b.get('estimate') and len(es) > 1 else '')) + '.', 'first': '',
-           'tags': [t for t in (_gauge_tag(b.get('setting'), ent),
-                                'at one friction end' if b.get('end') else '', 'not checked')
+           'tags': [t for t in (_setting_tag(b.get('setting'), ent),
+                                END_TAGS.get(b['end'], 'at one friction end') if b.get('end')
+                                else '', 'not checked')
                     if t]}
     f = b.get('ended_first_by')
     if f:
         n, d = _margin_name(f.get('class_id'), f.get('plain_name')), f.get('linear_change')
         out['first'] = clean(f'Before that it uses up the room for {n}' + (
-            f', after {_sens_amount(d, unit)}.' if _isnum(d) and d > 0 else
+            f', after {_sens_amount(_diameter(b.get("setting"), d)[1], unit)}.'
+            if _isnum(d) and d > 0 else
             ', which is at its limit now.' if d == 0 else '.'))
     return out
 
@@ -17717,7 +17925,7 @@ def _windows_view(sv, sc_, result):
                              'qualifier': clean(qual).replace('added, ', '') + (
                                  ', half the diameter you enter' if s['name'] == 'work_roll_radius'
                                  else ''),
-                             'tag': _gauge_tag(s['name'], p),
+                             'tag': _setting_tag(s['name'], p),
                              'now': _unit_words(scheck.q(s.get('value'), s.get('unit')))
                              if s.get('value') is not None else '',
                              'range_from': clean(s.get('range_from') or ''),
@@ -17783,7 +17991,7 @@ AC_CHART_HOW = {
     'crown': ('The bending that keeps the strip flat over time, one line per estimate of the '
               'roll model. Small panel: the roll crown.'),
     'tail': ('The exit gauge change as the entry tension falls from its run value (right) to '
-             'zero (left), at a held screw position.'),
+             'zero (left), at a held gap position.'),
 }
 AC_CHART_POINTS = {
     'timeline': ('The line is the exit strip speed against the time from the start of threading.',
@@ -17798,7 +18006,7 @@ AC_CHART_POINTS = {
               'The small panel below is the roll crown.',
               'Each friction end has its own chart.',
               'An end that is not formed is named, not drawn.'),
-    'tail': ('The line is the exit gauge change at a held screw position as the entry tension '
+    'tail': ('The line is the exit gauge change at a held gap position as the entry tension '
              'falls from its run value (right) to zero (left).',
              'One line per gauge response.',
              'Dotted: the gauge budget\'s linear estimate.',
@@ -18015,7 +18223,7 @@ def _ac_states_details(st):
     est = [names.get(e, cs.ESTIMATE_WORDS[e]) for e in cs.ESTIMATES]
     ends = [i.split(':')[0] for i in ids]
     return [{'title': breport._cap(cs.HELD_GAUGE_WORDS), 'table': _ac_rows(
-                ('Exit speed', 'Friction end', 'Roll force', 'Screw move'), g_rows,
+                ('Exit speed', 'Friction end', 'Roll force', 'Gap move'), g_rows,
                 'speed-states-held-gauge', (('exit_speed', 'm/s'), ('end', None),
                                             ('roll_force', 'N'), ('screw_move', 'm')),
                 ids, ends)},
@@ -18233,7 +18441,7 @@ def _ac_tail_details(tl):
            'x': [r6(100 * x['entry_tension_fraction']) for e in tl['ends']
                  for x in tl['states'][e]]}
     out = [{'title': breport._cap(tl.get('held_gauge_words') or cs.HELD_GAUGE_WORDS),
-             'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Screw move'),
+             'table': _ac_rows(('Entry tension', 'Friction end', 'Roll force', 'Gap move'),
                                g_rows, 'tail-held-gauge',
                                (('entry_tension', 'fraction'), ('end', None),
                                 ('roll_force', 'N'), ('screw_move', 'm')), ids, ends)},
@@ -18793,7 +19001,9 @@ def along_coil_view(result):
             for blk in ln['blocks']:
                 if blk.get('sentences'):
                     blk['sentences'] = fold_list(blk['sentences'])
-    inputs = fold_list([entered_units(x) for x in inputs])
+    inputs = fold_list([_RADIUS_ENTERED.sub(
+        lambda m: f'{m[1]} diameter: {_plain_g(_r12(float(m[2]) * 2000))} mm', entered_units(x))
+        for x in inputs])
     lims = fold_list([entered_units(x) for x in lims])
     out = {'available': True, 'failed': False,
            'statement': AC_CARD_STATEMENT.format(origin=origin or 'the values entered'),
@@ -18891,7 +19101,6 @@ _RC_KEY_WORDS = (
     (r'\(nominal roll-gap solves with the search\'s tiers\)',
      '(roll-gap runs at the values entered, with the search\'s limits)'),
     (r'\s*\(per_pass is "all" for the check of the proposal\)', ''),
-    (r'pointwise level', STRONG_LEVEL), (r'kernel level', WEAK_LEVEL),
     # read as a verdict out of context ("pass the ..."): the same sentence, said another way
     (r'On every proposed pass the set-up check', 'On every proposed pass, the set-up check'),
     (r'slowing down passes the speed-up states', 'slowing down goes through the speed-up states'),
@@ -18913,6 +19122,27 @@ def rc_plain(text):
     for a, b in _RC_KEY_WORDS:
         text = re.sub(a, b, text)
     return ac_plain(text)[0]
+
+
+def _rc_levels(result, labels=None):
+    """{'pointwise level': name, 'kernel level': name}: the two estimates of the roll model as the
+    set-up rows of the same passes name them (``estimate_names``, read from the result: which of
+    the two evens the gauge out more is never assumed). Passes that disagree get neutral names."""
+    got = {tuple((p.get('estimate_names') or {}).get(k) for k in STACK_LEVELS)
+           for p in ((result.get('setup_check') or {}).get('passes') or [])
+           if (labels is None or p.get('label') in labels) and p.get('estimate_names')}
+    names = next(iter(got)) if len(got) == 1 else (None, None)
+    return {LEVEL_WORDS[k]: n or f'estimate {i + 1} of the roll model'
+            for i, (k, n) in enumerate(zip(STACK_LEVELS, names))}
+
+
+def _name_levels(x, names):
+    """``x`` with the names of ``_rc_levels`` in every text."""
+    def put(t):
+        for a, b in names.items():
+            t = t.replace(a, b)
+        return t
+    return _screen_walk(x, put)
 
 
 def _rc_block(result):
@@ -19309,7 +19539,7 @@ def recipe_view(result):
                # SPEC29 package 18 (added keys): the doubled pass after the proposal, the
                # pinhole lines (by agreement; the context the rule does not use)
                doubled_row=recipe_doubled_row(rc), pinholes=pinhole_lines(result))
-    out = in_entered_units(out)
+    out = in_entered_units(_name_levels(out, _rc_levels(result)))
     json.dumps(out, allow_nan=False)
     return out
 
@@ -19547,7 +19777,7 @@ def recipe_states_view(result):
            'comparison': [rc_plain(t) for t in (cmp_.get('sentences') or [])
                           if t and not cmp_.get('not_supplied')],
            'statement': rc_plain(((rc.get('record') or {}).get('statement')) or rrec.STATEMENT)}
-    out = in_entered_units(out)
+    out = in_entered_units(_name_levels(out, _rc_levels(result, (lab,))))
     json.dumps(out, allow_nan=False)
     return out
 
@@ -19970,7 +20200,15 @@ def setup_screen_headline(final, rv, head):
                 f'{final["short"]}: no margin against a limit.', 'conditions': ''}
     nm = _row_short_name(c['name'])
     cands = []
-    if rv and re.search(r'\d', rv.get('value') or '') and rv.get('limit'):
+    s = (rv or {}).get('short') or {}
+    if (rv or {}).get('id') == 'thickness' and s.get('value') and s.get('limit'):
+        # what the number is; that no gauge control is in it stands in the line below
+        # (``conditions``), or here where the row has no such line
+        held = ('' if NO_GAUGE_CONTROL in (rv.get('condition') or '') else
+                f', {NO_GAUGE_CONTROL}')
+        cands += [f'{who}: modelled gauge variation {s["value"]} against {s["limit"]}{held}: '
+                  f'{c["words"]}.' for who in (pw, final['short'])]
+    elif rv and re.search(r'\d', rv.get('value') or '') and rv.get('limit'):
         cands.append(f'{pw}: {nm} {rv["value"]} against {rv["limit"]}: {c["words"]}.')
     cands += [f'{pw}: {nm}: {c["words"]}.', f'{final["short"]}: {nm}: {c["words"]}.',
               f'{final["short"]}: {c["words"]}.']
@@ -19980,7 +20218,7 @@ def setup_screen_headline(final, rv, head):
 
 def run_result_words(view):
     """The result of a set-up check in the few words "Previous runs" has room for: "Closest
-    limit on F2: thickness, outside". '' when the view could not be made."""
+    limit, F2: thickness, outside, no gauge control". '' when the view could not be made."""
     final = next((p for p in (view or {}).get('passes') or [] if p.get('is_last')), None)
     if final is None:
         return ''
@@ -19988,8 +20226,11 @@ def run_result_words(view):
         return (f'{final["short"]} not checked' if final.get('not_checked') else
                 f'{final["short"]}: no limit to compare with')
     # a pass named by its gauges ("35 → 18 µm") is said in words here: the line has no chart
-    return (f'Closest limit on {final["short"].replace(" → ", " to ")}: '
-            f'{_row_short_name(final["closest"]["name"])}, {final["closest"]["words"]}')
+    c = final['closest']
+    held = (f', {NO_GAUGE_CONTROL}' if NO_GAUGE_CONTROL in ROW_TAGS.get(c.get('id'), '') and
+            c.get('kind') in ('within', 'close', 'outside', 'depends') else '')
+    return (f'Closest limit, {final["short"].replace(" → ", " to ")}: '
+            f'{_row_short_name(c["name"])}, {c["words"]}{held}')
 
 
 MARKS_LINE = ('Each mark compares that pass with its closest limit; it does not say how likely a '

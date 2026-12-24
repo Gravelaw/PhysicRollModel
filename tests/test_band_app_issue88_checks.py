@@ -24,15 +24,16 @@ BANDS = [n for n, (_, way) in fixtures.DEMOS.items() if way == 'causes']
 TIED = ('dry-run-18um', 'dry-run-12um')
 VISIBLE = 5
 # the order of the checks of each worked example, by the first words of each
-BATTERY = ['Record whether the marks', 'Measure the entry', 'Vary the span', 'Step the exit',
+BATTERY = ['Record whether the marks', 'Measure the entry', 'Change the entry or exit',
+           'Change the exit tension',
            'Change the ironing-roll', 'Change the exit air', 'Log the oil', 'Scan the profile',
-           'Record whether the bands', 'Log the coil', 'Measure the dyne', 'Check the spray',
+           'Record whether the bands', 'Log the coil', 'Measure the dyne', "Check each nozzle's",
            'Compare the online', 'Log the coolant']
 ORDER = {
     'battery-foil-demo': BATTERY, 'realistic-header-demo': BATTERY, 'mill-data-demo': BATTERY,
     'bearing-order-demo': ['Log chock', 'Look at', 'Measure the mark'],
-    'lengthwise-bands-demo': ['Record whether the marks', 'Log the coolant', 'Vary the span',
-                              'Scan the profile', 'Check the spray'],
+    'lengthwise-bands-demo': ['Record whether the marks', 'Log the coolant', 'Change the entry or exit',
+                              'Scan the profile', "Check each nozzle's"],
     'thin-gauge-chatter-demo': ['Measure the mark spacing at two', 'Look at',
                                 'Measure the mark spacing at the start']}
 
@@ -164,7 +165,8 @@ class Checks(unittest.TestCase):
                 for c in s['causes']:
                     self.assertLessEqual(len(words(c['short_check'])), CHECK_WORDS)
                     self.assertIn(c['short_check'].split()[0], VERBS)
-                    self.assertEqual(c['how_to_check'], bpl.words(tests[c['id']]))
+                    self.assertEqual(c['how_to_check'], 
+                                     bpl.mill_words(bpl.words(tests[c['id']])))
                 for c in s['check_rows']:
                     if c['own']:
                         self.assertEqual(c['short'], short[c['cause_id']])
@@ -177,7 +179,7 @@ class Checks(unittest.TestCase):
         short, line = bpl.SHORT_CHECKS, dict(bpl.SHORT_LINES)
         for t, kept in (
                 (short['third_octave_self_excited_chatter'], 'two steady speeds'),
-                (short['foil_tension_lines'], 'in steps'),
+                (short['foil_tension_lines'], 'in small steps within your tension limits'),
                 (short['fifth_octave_roll_stack_resonance'], 'in a speed ramp'),
                 (short['order_locked_drive_or_bearing_excitation'], 'in a speed ramp'),
                 (short['coil_or_mandrel_locked_marks'], 'start and end'),

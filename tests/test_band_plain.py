@@ -1005,7 +1005,8 @@ class SummaryTest(unittest.TestCase):
                     self.assertEqual(c['score'], h['score'])
                     self.assertEqual(c['standing'], h['standing'])
                     self.assertEqual(c['rank'], h['rank'])
-                    self.assertEqual(c['how_to_check'], bpl.words(h['confirming_test']))
+                    self.assertEqual(c['how_to_check'],
+                                     bpl.mill_words(bpl.words(h['confirming_test'])))
                     n_sup = sum(e['verdict'] == 'SUPPORTS' for e in h['evidence'])
                     self.assertEqual(len(c['fits_because']), n_sup)
                     for item in c['fits_because'] + c['speaks_against']:
@@ -1504,7 +1505,7 @@ class ScreenSentencesTest(unittest.TestCase):
                                           '5 need no action')
         # the summary carries the notes; flags_plain stays whole for the report
         s = bpl.plain_summary(artifact('battery-foil-demo'))
-        self.assertEqual(s['notes_screen'], ns)
+        self.assertEqual(s['notes_screen'], bpl._screen_walk(ns, bpl.mill_words))
         self.assertEqual(len(s['flags_plain']), ns['flags'])
 
     def test_note_rank_pins_the_order(self):
