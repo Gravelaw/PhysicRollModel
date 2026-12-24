@@ -448,7 +448,8 @@
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
     rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
-    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml,
+    standmod: function () { return standLineHtml('modulus_line'); }, standhouse: function () { return standLineHtml('housing_line'); }};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;

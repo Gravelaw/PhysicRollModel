@@ -1249,6 +1249,14 @@ FAULT_QUESTIONS = (
 # is the top roll) and writes the mean of the two where the case carries one backup roll (one
 # source, SPEC30 R5)
 BUR_OTHER_KEY = 'backup_roll_diameter_other_m'
+# The mill modulus of the whole stand (a stretch test) is asked under an app-only key of
+# ``stand``; ``_stand_tidy`` turns it into the case's ``stand.housing_stiffness_n_m``. The housing
+# stiffness keeps its question id ``mill_modulus`` (its name when it was the only question), so
+# saved answers and data sheets keep their meaning.
+STRETCH_KEY = 'stretch_mill_modulus_n_m'
+STRETCH_ID, HOUSING_ID, CONTACT_ID = 'stretch_modulus', 'mill_modulus', 'roll_contact_stiffness'
+HOUSING_PATH = 'stand.housing_stiffness_n_m'
+STRETCH_AGREES = 1e-3       # analyst choice: both given and this close say the same stand
 ROLL_SET_PROVENANCE = 'entered in the band app'
 ROLL_SET_ONE_PLACE = 'Enter the backup rolls under Rolls and stand only'
 MILL_QUESTIONS = (
@@ -1260,9 +1268,24 @@ MILL_QUESTIONS = (
        help_more='No catalogue value exists. The demos use 0.03. The result depends strongly on '
                  'it.', unit='ratio',
        ask_first=True, group='Rolls and stand'),
-    _m('mill_modulus', 'stand.housing_stiffness_n_m', 'number', 'Mill modulus (housing stiffness)',
-       'From the mill-modulus (stretch) test or the gauge-control setup.', unit='kn_mm',
-       ask_first=True, group='Rolls and stand', lo_si=1e-9),
+    _m(STRETCH_ID, 'stand.' + STRETCH_KEY, 'number', 'Mill modulus of the whole stand',
+       'From the stretch test or gauge-control set-up: the extra roll force that opens the '
+       'loaded roll gap by 1 mm.',
+       help_more='Take the slope of the stretch curve near your rolling force: a mill is softer '
+                 'at low force. A value in t/mm: multiply by 9.81. The tool works out the housing '
+                 'stiffness from it, with the contact stiffness between work roll and backup '
+                 'roll. If you have the housing stiffness itself, enter only that, under More '
+                 'details.',
+       unit='kn_mm', ask_first=True, group='Rolls and stand', lo_si=1e-9),
+    _m(HOUSING_ID, HOUSING_PATH, 'number', 'Housing stiffness of one half stack',
+       'Only if you have it. Leave it when you enter the mill modulus of the whole stand.',
+       help_more='The tool\'s stand has two equal halves, each a work roll on a backup roll on a '
+                 'housing spring. This is the spring of one half: housing, gap adjustment, chocks '
+                 'and bearings. If you have one value for the whole housing, enter twice that '
+                 'value. The mill modulus is less than half of this one: the work roll and the '
+                 'backup roll also flatten against each other, and both halves give way.',
+       unit='kn_mm',
+       group='Rolls and stand', lo_si=1e-9),
     _m('roll_contact_stiffness', 'stand.work_backup_contact_stiffness_n_m', 'number',
        'Work-roll to backup-roll contact stiffness',
        'Stand designer\'s data or a roll-contact calculation.', unit='kn_mm',
@@ -2071,7 +2094,9 @@ PHASE2_QUESTIONS = (
           'The force needed to open the loaded roll gap by 1 mm: the mill builder\'s data or a '
           'stiffness test.',
           help_more='The stiffness test is one of your own mill. Needed when the gap is held '
-                    'with a mill stiffness you enter; it is not filled in for you.',
+                    'with a mill stiffness you enter; it is not filled in for you. Only the gauge '
+                    'control uses it: the stand itself is set by "Mill modulus of the whole '
+                    'stand".',
           unit='kn_mm', lo_si=0.0, hi_si=1e12,
           show_if=('gap_mode', ('supplied_modulus',))),
     _meas('gauge_distance', 'foil_gauge_control.gauge_distance_m', 'number',
@@ -3747,16 +3772,16 @@ def _implausible_words(name, key, si, value, unit):
     another unit; '' for a value inside the bounds or a key without any."""
     bound = plausible.bound_of(key)
     side = plausible.outside(bound, si) if bound is not None else 0
-    if not side:
+    if not side or (side > 0 and not bound.high):       # above: refused in the form's own words
         return ''
-    lab = unit_label(unit)
-    text = f'{name}: {_digits(value)} {lab} is {bound.low if side < 0 else bound.high}. '
+    lab = f' {unit_label(unit)}' if unit_label(unit) else ''
+    text = f'{name}: {_digits(value)}{lab} is {bound.low if side < 0 else bound.high}. '
     got = plausible.slip(bound, value, unit)
     if got is not None:
         return text + (f'Did you mean {_digits(value)} {got[0]} '
-                       f'({_digits(float(f"{from_si(got[1], unit):.6g}"))} {lab})?')
+                       f'({_digits(float(f"{from_si(got[1], unit):.6g}"))}{lab})?')
     lo, hi = (_digits(float(f'{from_si(x, unit):.4g}')) for x in (bound.lo_si, bound.hi_si))
-    return text + f'Check the unit, then enter {lo} to {hi} {lab}.'
+    return text + f'Check the unit, then enter {lo} to {hi}{lab}.'
 
 
 # A case file holds SI values, so its refusal states the file's own number and unit, and says
@@ -3860,12 +3885,13 @@ def _file_implausible_words(name, key, si, unit):
     file's number alone is hard to recognise as the unit slip it is."""
     bound = plausible.bound_of(key)
     side = plausible.outside(bound, si) if bound is not None else 0
-    if not side:
+    if not side or (side > 0 and not bound.high):
         return ''
     src = Field('value', 'value', unit=unit)
     shown = from_si(si, unit)
-    also = (f' ({_digits(float(f"{shown:.6g}"))} {unit_label(unit)}'
-            f'{" across" if unit == "mm_dia" else ""})' if 1e-3 <= abs(shown) < 1e7 else '')
+    lab = f' {unit_label(unit)}' if unit_label(unit) else ''
+    also = (f' ({_digits(float(f"{shown:.6g}"))}{lab}'
+            f'{" across" if unit == "mm_dia" else ""})' if 1e-3 <= abs(shown) < 1e7 and lab else '')
     return (f'{name}: {_file_holds(src, si)}{also}, {bound.low if side < 0 else bound.high}. '
             f'{_file_must(src, bound.lo_si, bound.hi_si)}.')
 
@@ -3944,8 +3970,6 @@ def check_plausible_case(case, way_in=None, file=False):
                 label += (f', pass "{who}"' if who else f', entry {n}') \
                     + f', {f.label[:1].lower()}{f.label[1:]}'
             for si in plausible.values_at(item, name.lstrip('.') if f else key):
-                if si <= 0:
-                    continue
                 words = (_file_implausible_words(label, key, si, unit) if file else
                          _implausible_words(label, key, si, from_si(si, unit), unit))
                 if words:
@@ -4733,6 +4757,7 @@ def case_from_answers(answers, preset):
         if lack:
             qs = _required_questions(path, lack)
             raise AnswerError(_also_answer(label, qs), (qs[0] if qs else QUESTIONS[0]).id)
+    from_modulus = _stand_tidy(case, base, values, origins, origin_by_key)
     _roll_set_tidy(case, base, values)           # SPEC30 package 10
     _phase2_to_case(case, flat_target)
     _tidy_optional(case, values)
@@ -4776,8 +4801,9 @@ def case_from_answers(answers, preset):
         name = 'Set-up check' + (f', {sentence_name(pname)}' if pname else '')
     case['name'] = name or base.get('name') or 'band app case'
     case['synthetic'] = not own
-    counts = {o: sum(1 for v in origin_by_key.values() if v == o) for o in ORIGINS}
-    who = [f'{k} ({o})' for k, o in sorted(origin_by_key.items()) if o != 'preset']
+    given = {k: o for k, o in origin_by_key.items() if not (from_modulus and k == HOUSING_PATH)}
+    counts = {o: sum(1 for v in given.values() if v == o) for o in ORIGINS}
+    who = [f'{k} ({o})' for k, o in sorted(given.items()) if o != 'preset']
     prov = [f'Built with the band app from the starting point "{pre["label"]}".',
             ('The person marked the mill values as their own mill\'s real values.' if own else
              'Not marked as the person\'s own mill values: the case is synthetic.'),
@@ -5762,6 +5788,118 @@ def _phase3a_tidy(case):
             del re_['end_htc_w_m2k']             # absent: the engine's adiabatic end
 
 
+def _whole_stand(housing, contact):
+    """The mill modulus [N/m] of the whole stand with these two springs of one half stack
+    (``chatter.StandModel.mill_modulus_n_m``, the engine's own formula)."""
+    return bd.StandModel(1.0, 1.0, contact, housing, 0.0, 0.0).mill_modulus_n_m
+
+
+def housing_from_modulus(modulus, contact):
+    """The housing spring [N/m] of one half stack that gives the whole stand this mill modulus
+    with this contact stiffness; None where there is none (twice the modulus is not below the
+    contact stiffness)."""
+    return 1 / (1 / (2 * modulus) - 1 / contact) if 2 * modulus < contact else None
+
+
+def stretch_modulus_of(case):
+    """(answer in the form's unit, origin) of the mill modulus of a case's whole stand: the
+    value as typed where the case notes that the person gave it, else worked out from the two
+    springs, to four figures, and marked "preset" (nobody typed it). A person who marked the
+    worked-out value as measured keeps the springs, so its long number is shown short too."""
+    st = case.get('stand') or {}
+    housing, contact = st.get('housing_stiffness_n_m'), st.get('work_backup_contact_stiffness_n_m')
+    if not (_isnum(housing) and _isnum(contact) and housing > 0 and contact > 0):
+        return None, 'preset'
+    origin = vorigin.noted(case.get('notes')).get('stand.' + STRETCH_KEY)
+    value = from_si(_whole_stand(housing, contact), 'kn_mm')
+    typed = origin and float(f'{value:.8g}') == value
+    return (value if typed else float(f'{value:.4g}')), origin or 'preset'
+
+
+def _housing_shown(case):
+    """The housing stiffness of a case in the form's unit: to four figures where it was worked
+    out from the mill modulus the person gave (the case keeps every digit)."""
+    v = answer_from_si(QUESTION_BY_ID[HOUSING_ID], case['stand']['housing_stiffness_n_m'])
+    return float(f'{v:.4g}') if stretch_modulus_of(case)[1] != 'preset' else v
+
+
+def _stand_tidy(case, base, values, origins, origin_by_key):
+    """The mill modulus of the whole stand (the app-only key ``STRETCH_KEY``) becomes the case's
+    housing stiffness, with the contact stiffness the case uses. True when it was used.
+
+    Without an answer to it the case is the one the answers made before the question existed.
+    Where both it and the housing stiffness are given, the one the person gave now is used; one
+    only carried over from an opened case gives way. Two given now must agree."""
+    key = 'stand.' + STRETCH_KEY
+    st = case['stand']
+    modulus = st.pop(STRETCH_KEY, None)
+    origin = origin_by_key.pop(key, None)
+    if modulus is None:
+        return False
+    contact = st['work_backup_contact_stiffness_n_m']
+    old = base['stand']
+    old_shown, old_origin = stretch_modulus_of(base)
+    same = values[STRETCH_ID] == old_shown
+    if same and (origins.get(STRETCH_ID) or 'preset') == 'preset' and old_origin == 'preset':
+        return False                             # the starting point's own value, shown
+    new = not same or origin not in ('preset', old_origin)
+    housing_same = values.get(HOUSING_ID) == _housing_shown(base)
+    housing_origin = origins.get(HOUSING_ID) or ('preset' if housing_same else 'estimated')
+    housing_noted = ('preset' if old_origin != 'preset' else
+                     vorigin.noted(base.get('notes')).get(HOUSING_PATH, 'preset'))
+    if (values.get(HOUSING_ID) is not None and housing_origin != 'preset'
+            and not (housing_same and housing_origin == housing_noted)):     # given now
+        gives = _whole_stand(st['housing_stiffness_n_m'], contact)
+        if new and abs(gives - modulus) > STRETCH_AGREES * modulus:
+            q = QUESTION_BY_ID[STRETCH_ID]
+            raise AnswerError(
+                f'{q.wording}: {_short_value(q, values[STRETCH_ID])} does not agree with the '
+                f'housing stiffness you entered, which gives {_short_value(q, from_si(gives, "kn_mm"))}'
+                '. Enter only one of the two and set the other back to its typical value.', q.id)
+        return False
+    if same and contact == old['work_backup_contact_stiffness_n_m']:
+        housing = old['housing_stiffness_n_m']                   # to the last digit
+    else:
+        housing = housing_from_modulus(modulus, contact)
+    if housing is None:                          # no housing spring is left beside the contact
+        q, c = QUESTION_BY_ID[STRETCH_ID], QUESTION_BY_ID[CONTACT_ID]
+        k = from_si(contact, 'kn_mm')
+        own = origin_by_key.get(c.key) != 'preset'
+        whose = '' if own else ' (the starting point\'s value)'
+        raise AnswerError(
+            f'{q.wording}: {_short_value(q, values[STRETCH_ID])} is too high beside the '
+            f'{c.wording[:1].lower()}{c.wording[1:]} of {_short_value(c, k)}{whose}. Enter less than '
+            f'{_short_value(q, k / 2)}, or {"check the" if own else "enter your own"} contact '
+            'stiffness.', q.id)
+    st['housing_stiffness_n_m'] = housing
+    origin_by_key[key] = origin_by_key[HOUSING_PATH] = origin
+    return True
+
+
+def _stand_model(case):
+    """What the page says under the two stiffness questions of the stand: the value of the one
+    that follows from the other ('' where nobody gave one)."""
+    given = vorigin.noted(case.get('notes'))
+    out = {'modulus_line': '', 'housing_line': ''}
+    if 'stand.' + STRETCH_KEY in given:
+        q = QUESTION_BY_ID[HOUSING_ID]
+        v = answer_from_si(q, case['stand']['housing_stiffness_n_m'])
+        out['housing_line'] = (f'Used: {_short_value(q, v)}, worked out from the mill modulus you '
+                               'entered.')
+        # in every stand of the project's notes the housing is the softer spring
+        if case['stand']['housing_stiffness_n_m'] > case['stand'][
+                'work_backup_contact_stiffness_n_m']:
+            out['housing_line'] += (' It is stiffer than the roll contact: check the mill modulus '
+                                    'and the contact stiffness.')
+    elif HOUSING_PATH in given or 'stand.work_backup_contact_stiffness_n_m' in given:
+        q = QUESTION_BY_ID[STRETCH_ID]
+        out['modulus_line'] = (f'Used: {_short_value(q, stretch_modulus_of(case)[0])}, worked out '
+                               'from the '
+                               + ('housing' if HOUSING_PATH in given else 'contact')
+                               + ' stiffness you entered.')
+    return out
+
+
 def _roll_set_tidy(case, base, values):
     """SPEC30 package 10: the other backup roll's answer (the app-only key ``BUR_OTHER_KEY``)
     becomes the case's ``roll_set``, the backup-roll diameter's answer being the top roll; the
@@ -6069,7 +6207,12 @@ def answers_from_case(case, unshown=None):
     origin = strip_edge_m(case)
     noted = vorigin.noted(case.get('notes'))
     values, origins = {}, {}
+    whole, whole_origin = stretch_modulus_of(case)
     for q in QUESTIONS:
+        if q.id == STRETCH_ID:
+            if whole is not None:
+                values[q.id], origins[q.id] = whole, whole_origin
+            continue
         if not _has_path(case, q.key) and q.unknown == 'preset':
             continue
         try:
@@ -6086,6 +6229,9 @@ def answers_from_case(case, unshown=None):
         values[q.id] = v
         if q.origin_tracked and v is not None:
             origins[q.id] = noted.get(q.key, 'preset')
+    if whole_origin != 'preset' and HOUSING_ID in origins:
+        origins[HOUSING_ID] = 'preset'           # worked out from the mill modulus: not given
+        values[HOUSING_ID] = _housing_shown(case)
     _fold_nozzle_answers(case, values, origin)
     for app_kind, kind in STACK_LAW_APP_KIND.items():      # SPEC29 package 19
         if values.get('stack_law_kind') == kind:
@@ -7187,6 +7333,7 @@ def drawing_model(case, starting_point=None):
                     'band_width_m': obs.get('band_width_m')}
     out['route'] = _route_model(case)
     out['side'] = _side_model(case, edge, starting_point)
+    out['stand'] = _stand_model(case)
     out['shapemeter'] = _shapemeter_layout(case)
     out['addons'] = addon_status(case)
     out['setup'] = setup_input_model(case)
@@ -7548,6 +7695,7 @@ MILL_QUESTION_PLACES = {
     'barrel_length': 'work_rolls', 'strip_centre': 'strip',
     # rolls and stand
     'wr_diameter': 'work_rolls', 'friction': 'gap', 'mill_modulus': 'stand',
+    'stretch_modulus': 'stand',
     'roll_contact_stiffness': 'backup_rolls', 'wr_mass': 'work_rolls', 'bur_mass': 'backup_rolls',
     'stand_damping': 'stand', 'roll_modulus': 'work_rolls', 'roll_poisson': 'work_rolls',
     'bur_diameter': 'backup_rolls', 'bur_diameter_other': 'backup_rolls',
@@ -10476,6 +10624,9 @@ def _trust(result, causes, origins, own_mill, asked, answered):
     if any(r.get('flow_stress_source') == 'estimated' for r in case_rows):
         cap('LOW', 'The flow stress behind the friction of the pass where the bands show is the '
                    'estimated figure (the finished strip\'s strength), not a value of your mill.')
+    # the mill modulus of the whole stand is given with the housing stiffness of the case
+    origins = dict(origins, **({'stand.' + STRETCH_KEY: origins[HOUSING_PATH]}
+                               if HOUSING_PATH in origins else {}))
     mill_first = [q for q in QUESTIONS if q.step == 'mill' and q.ask_first and q.origin_tracked
                   and q.key in origins
                   and not (backed and q.key == 'pass.friction_coefficient')]

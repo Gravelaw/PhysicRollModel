@@ -526,7 +526,7 @@ class Questions(unittest.TestCase):
             self.assertEqual(read, keys)
 
     def test_counts(self):
-        """73 / 44 / 232 (66 in step 1 before issue 101, 53 before); nothing is asked first that was not."""
+        """73 / 44 / 233 (66 in step 1 before issue 101, 53 before); nothing is asked first that was not."""
         self.assertEqual(sum(q.step == 'see' for q in bpl.QUESTIONS), 73)
         self.assertEqual(sum(q.ask_first for q in bpl.QUESTIONS), 29)
         self.assertEqual(len(bpl.SETUP_QUESTIONS), 23)         # 16 before rank 9

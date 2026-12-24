@@ -121,6 +121,11 @@
     var t = (model().route || {}).pass_friction_from_row;
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
+  // which of the two stiffnesses of the stand the check used where the person gave the other
+  function standLineHtml(k) {
+    var t = (model().stand || {})[k];
+    return t ? '<div class="typical">' + esc(t) + '</div>' : '';
+  }
   function typicalLine(q, ctx) {
     var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
     if (!q.origin_tracked || !ctx.origin) { return tf; }
@@ -140,7 +145,9 @@
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
+    var st = ctx.prefix !== 'f' ? '' : q.id === 'stretch_modulus' ? '<div data-view="standmod">' + standLineHtml('modulus_line') + '</div>' :
+      q.id === 'mill_modulus' ? '<div data-view="standhouse">' + standLineHtml('housing_line') + '</div>' : '';
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf + st;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row

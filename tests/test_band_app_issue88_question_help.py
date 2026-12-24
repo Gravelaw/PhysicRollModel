@@ -427,6 +427,11 @@ REWORDED = {
              'It is valid from 0.4 to 3.8 MPa of coil pressure, one measurement at one gauge; '
              'outside that range or gauge the result says so.'),
     },
+    # the stretch test gives the modulus of the whole stand, asked under its own name now
+    'mill_modulus': {
+        'From the mill-modulus (stretch) test or the gauge-control setup.':
+            ('Leave it when you enter the mill modulus of the whole stand.',),
+    },
     'gap_mill_stiffness': {
         'The force needed to open the loaded roll gap by 1 mm.':
             ('The force needed to open the loaded roll gap by 1 mm',),

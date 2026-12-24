@@ -1983,7 +1983,7 @@ class ChooseAndWait(BrowserCase):
         page.wait_for_selector('.m3d[data-m3d-place="work_rolls"]')
         page.evaluate("""() => { window.places = []; new MutationObserver(() => window.places.push(document.querySelector('.m3d').dataset.m3dPlace))
           .observe(document.querySelector('.m3d'), {attributes: true, attributeFilter: ['data-m3d-place']});
-          ['friction', 'mill_modulus', 'exit_span', 'nozzle_pitch'].forEach(q => document.getElementById('f-in-' + q).focus({preventScroll: true})); }""")
+          ['friction', 'stretch_modulus', 'exit_span', 'nozzle_pitch'].forEach(q => document.getElementById('f-in-' + q).focus({preventScroll: true})); }""")
         page.wait_for_selector('.m3d[data-m3d-place="sprays"]')
         self.assertEqual(set(page.evaluate('window.places')), {'sprays'})
         self.assert_clean()

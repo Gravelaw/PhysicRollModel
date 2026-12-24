@@ -47,7 +47,8 @@ STATEMENT = 'A margin from a screening model compared with a literature limit; n
 CAUSES_STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
                 ('mill', 'Your mill'))
 # issue 101: seven of line marks, bright spots and laps that stick: 66 -> 73
-CAUSES_COUNTS = {'see': 73, 'rolling': 44, 'mill': 232}
+# the mill modulus of the whole stand beside the housing stiffness: 232 -> 233
+CAUSES_COUNTS = {'see': 73, 'rolling': 44, 'mill': 233}
 CAUSES_ASK_FIRST = 29
 CAUSES_GROUP_QUESTIONS = 147
 TEXT_KEYS = ('text', 'name', 'status_words', 'condition', 'value', 'limit', 'margin', 'tip',

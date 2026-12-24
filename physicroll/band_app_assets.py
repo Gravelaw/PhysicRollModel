@@ -2112,6 +2112,18 @@ APP_JS = r''''use strict';
   function originFor(id, o) {
     return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
   }
+  // the mill modulus of the whole stand and the housing stiffness say the same stand twice: giving
+  // one sets the other back to the starting point's (the check says what follows from it)
+  var TWIN = {stretch_modulus: 'mill_modulus', mill_modulus: 'stretch_modulus'};
+  function onlyOne(id) {
+    var t = TWIN[id];
+    if (!t || !Q[t] || (S.answers.origins[t] || 'preset') === 'preset') { return; }
+    S.answers.values[t] = clone(pv(t)); S.answers.origins[t] = 'preset'; S.touched[t] = true;
+    if (S.provBack) { delete S.provBack[t]; }
+    var inp = document.getElementById('f-in-' + t);
+    if (inp) { inp.value = pv(t) === null ? '' : pv(t); }
+    paintProv(t); paintTypical(t);
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
@@ -2134,6 +2146,7 @@ APP_JS = r''''use strict';
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
         if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
+        if (!opts.both) { onlyOne(id); }
       }
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
@@ -2562,6 +2575,11 @@ APP_JS = r''''use strict';
     var t = (model().route || {}).pass_friction_from_row;
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
+  // which of the two stiffnesses of the stand the check used where the person gave the other
+  function standLineHtml(k) {
+    var t = (model().stand || {})[k];
+    return t ? '<div class="typical">' + esc(t) + '</div>' : '';
+  }
   function typicalLine(q, ctx) {
     var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
     if (!q.origin_tracked || !ctx.origin) { return tf; }
@@ -2581,7 +2599,9 @@ APP_JS = r''''use strict';
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
+    var st = ctx.prefix !== 'f' ? '' : q.id === 'stretch_modulus' ? '<div data-view="standmod">' + standLineHtml('modulus_line') + '</div>' :
+      q.id === 'mill_modulus' ? '<div data-view="standhouse">' + standLineHtml('housing_line') + '</div>' : '';
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf + st;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row
@@ -3221,7 +3241,8 @@ APP_JS = r''''use strict';
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
     rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
-    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml,
+    standmod: function () { return standLineHtml('modulus_line'); }, standhouse: function () { return standLineHtml('housing_line'); }};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;
@@ -5994,9 +6015,10 @@ APP_JS = r''''use strict';
     (dlg.querySelector('[data-sd-yes]') || dlg.querySelector('[data-sd-no]')).focus({preventScroll: true}); dlg.scrollTop = 0;
   }
   function applySheet(rv) {
+    var ids = rv.accepted.map(function (a) { return a.id; });
     rv.accepted.forEach(function (a) {
       if (!Q[a.id]) { return; }
-      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated'} : {});
+      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated', both: ids.indexOf(TWIN[a.id]) >= 0} : {});
     });
     if (rv.case_name) { S.answers.name = rv.case_name; }
     touch();
@@ -11824,6 +11846,7 @@ APP_JS = r''''use strict';
     // pull request 12 review: never "typical" on a value that is not the typical one
     n = originFor(id, n);
     S.answers.origins[id] = n; S.touched[id] = true;
+    if (n !== 'preset') { onlyOne(id); }
     touch(); paintProv(id); scheduleCheck();
     announce('Where this value comes from: ' + PROV_WORD[n]);
   }
@@ -11875,6 +11898,9 @@ APP_JS = r''''use strict';
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
       S.dependent = {}; S.provBack = {};
+      // a question asked since that run (the mill modulus of the whole stand): the run used the
+      // starting point's value, or what the housing stiffness of the run gives (said under it)
+      if (S.answers.values.stretch_modulus === undefined) { S.answers.values.stretch_modulus = clone(pv('stretch_modulus')); S.answers.origins.stretch_modulus = 'preset'; }
       // pull request 12 review: a stored "preset" on a value other than the starting point's
       // (possible in runs made before this fix) shows the value that run computed with
       Object.keys(S.answers.values).forEach(function (k) {

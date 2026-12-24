@@ -190,7 +190,10 @@ you gave ("Start a new screening? This clears 2 answers you gave.").
 force or temperature far outside anything rolled is refused beside its field, with the likely
 unit: "0.018 µm is thinner than any foil. Did you mean 0.018 mm (18 µm)?" The data sheet's review
 and an opened case file meet the same rule. The bounds are wide and are this tool's own choice
-(`physicroll/plausible.py`, register L-APP-48).
+(`physicroll/plausible.py`, register L-APP-48). The same holds for friction, the mill modulus, the
+reel tensions, the roll bending, the flow stress and the three shares in per cent (drive efficiency
+and the two of the roll-gap heat): "0.9 % is less than any drive passes on. Did you mean 0.9 as a
+fraction (90 %)?"
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -414,9 +417,20 @@ questions (31 before).
 - **"These are my mill's real values"**: tick it only when the mill values are your mill's.
   Without it the trust level stays low.
 - **The key mill values**, each with its mark (typical, estimated or measured):
-  work-roll diameter, friction in the roll gap, mill modulus, free strip length after the roll
+  work-roll diameter, friction in the roll gap, mill modulus of the whole stand, free strip length after the roll
   gap, barrel length, distance between nozzles, spray cooling strength and the share of the
   roll-gap heat that stays in the strip.
+- **The two stiffnesses of the stand.** "Mill modulus of the whole stand" is what a stretch test
+  gives, at the load and strip width of the test (take the slope near your rolling force; a value
+  in t/mm times 9.81 is kN/mm). The tool works out the housing stiffness of one half stack from it and from the contact
+  stiffness between work roll and backup roll: 1 / (1 / (2 x modulus) - 1 / contact stiffness).
+  A modulus of half the contact stiffness or more leaves no housing stiffness and is refused, with
+  both values named. The contact stiffness is typical unless you enter yours, and an error in it goes
+  into the housing stiffness (register L-APP-55). If you have the housing stiffness itself, enter only
+  that, under More details (the tool's stand has two equal halves: a value for the whole housing
+  is entered twice as large); giving one sets the other back to its typical value, and a line under
+  it says what follows, and says so when the housing comes out stiffer than the roll contact. "Mill stiffness for the gauge control" is a third value, used only for the gauge
+  control.
 - **The spray header**: the same strip drawing with the row of nozzles above it. Click a nozzle
   (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked; as on step
   1 the drawing is one Tab stop, the arrow keys go from nozzle to nozzle and Escape leaves it. The nozzle
@@ -634,6 +648,11 @@ the tool uses if you leave it empty. Take it as an Excel file, a JSON file, or a
 Fill in only what you know and mark what you measured. Back at the computer, choose "Fill in from
 a data sheet": the app shows what it read and what needs a look before it changes any answer.
 Write numbers in the unit shown; the app does not convert units or read handwriting.
+
+The sheet asks for "Mill modulus of the whole stand" (row `stretch_modulus`, the stretch test) and
+"Housing stiffness of one half stack" (row `mill_modulus`). Fill in one of them; if both are filled in
+they must agree. Sheets made before the first of these rows existed called the row `mill_modulus`
+"Mill modulus (housing stiffness)": a value there is still read as the housing stiffness.
 
 The two links sit on the first step of each way in ("What do you see?" when you look for causes,
 "What are you rolling?" when you check a set-up), on one line under the step's first sentence.
@@ -2153,7 +2172,8 @@ the four history questions and 230 in step 3 with the three ironing-roll questio
 step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
 since its rank 6, ten questions of the coil, thickness and scratches, 66 since its rank 8, thirteen
 questions of spots, wrinkles, the matt side and faults after annealing, 73 since issue 101, seven of line
-marks, bright spots and laps that stick, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+marks, bright spots and laps that stick, 232 in step 3 since its rank 4, the flatness target and how loose its edges are, 233 since the mill modulus
+of the whole stand is asked beside the housing stiffness; 29 asked first; 14
 groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked

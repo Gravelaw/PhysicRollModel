@@ -288,7 +288,7 @@ SWEEP = [
     ('foil_mill', 'causes', {'ml_width_range': [3.0, 1.0]}, 'ml_width_range',
      'Strip width: narrowest and widest the mill rolls: these are not a lowest and a highest '
      'value. Enter two, the lowest first, both more than 0.'),
-    ('foil_mill', 'causes', {'ml_unwind_range': [3.0, 1.0]}, 'ml_unwind_range',
+    ('foil_mill', 'causes', {'ml_unwind_range': [3000.0, 1000.0]}, 'ml_unwind_range',
      'Unwind reel: lowest and highest steady tension: these are not a lowest and a highest '
      'value. Enter two, the lowest first, none below 0.'),
     ('foil_mill', 'causes', {'ml_tilt_range': [3.0, 1.0]}, 'ml_tilt_range',
@@ -447,7 +447,7 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'see']), 73)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'rolling']), 44)
         self.assertEqual(len([q for q in bpl.QUESTIONS if q.step == 'mill'
-                              and q.id not in bpl.SETUP_ONLY_IDS]), 232)    # issue 95: +3, +2
+                              and q.id not in bpl.SETUP_ONLY_IDS]), 233)    # issue 95: +3, +2; stand +1
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
 
