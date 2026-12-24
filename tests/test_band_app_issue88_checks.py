@@ -27,7 +27,7 @@ VISIBLE = 5
 BATTERY = ['Record whether the marks', 'Measure the entry', 'Change the entry or exit',
            'Change the exit tension',
            'Change the ironing-roll', 'Change the exit air', 'Log the oil', 'Scan the profile',
-           'Record whether the bands', 'Log the coil', 'Measure the dyne', "Check each nozzle's",
+           'Record whether the bands', 'Log the coil', 'Measure the wetting', "Check each nozzle's",
            'Compare the online', 'Log the coolant']
 ORDER = {
     'battery-foil-demo': BATTERY, 'realistic-header-demo': BATTERY, 'mill-data-demo': BATTERY,

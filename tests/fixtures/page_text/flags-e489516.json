@@ -45,7 +45,7 @@
    "Enter both the rate and the temperature terms, or neither."
   ],
   "new": [
-   "The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites was measured about five decades below rolling rates. Two other published sources disagree with it by a factor of three to seven. None was measured on hard foil alloys at rolling rates.",
+   "The flow stress of every pass was multiplied by your strain-rate and temperature factor. The rate sensitivity it cites (0.027) was measured about five decades below rolling rates. A second source, at rates up to 1000 /s, finds a third to a seventh of it. Another, on foil stock, gives 0.017 and 0.031. None was measured on foil alloys in a hard temper (H18 or H19) at rolling rates.",
    "Enter both the rate and the temperature terms, or neither."
   ]
  },
@@ -55,7 +55,7 @@
    "No action."
   ],
   "new": [
-   "The hardening law softens at large strain (a negative late slope). This is reported for purified Al-Fe and high-purity grades beyond 80 % reduction.",
+   "The hardening law softens at large strain (a negative late slope). This is reported for Al-Fe alloys with a purified matrix (8021, 8079 type) and high-purity aluminium beyond 80 % reduction.",
    "No action."
   ]
  },
@@ -195,7 +195,7 @@
    "An ironing roll or a lower speed reduces it."
   ],
   "new": [
-   "At the outer wraps the air film the strip can carry into the coil is thicker than the strip itself. That film is an upper estimate.",
+   "At the outer laps the air film the strip can carry into the coil is thicker than the strip itself. That film is an upper estimate.",
    "An ironing roll or a lower speed reduces it."
   ]
  },
@@ -375,7 +375,7 @@
    "Read them as rough estimates beside the roll stripe."
   ],
   "new": [
-   "The oil film, friction, metal strength and strip temperature across the width were worked out as differences from a healthy spray header. They change no other result.",
+   "The oil film, friction, flow stress and strip temperature across the width were worked out as differences from a healthy spray header. They change no other result.",
    "Read them as rough estimates beside the roll stripe."
   ]
  },
@@ -937,6 +937,36 @@
   "new": [
    "The coil stack follows the one published stack law for wound aluminium foil: one measurement, one gauge. It was measured on 13 µm oily foil, from 0.4 to 3.8 MPa.",
    "A press test on a stack of your own foil replaces it."
+  ]
+ },
+ "WINDING_LANE_SLACK": {
+  "old": [
+   "In the lane-by-lane winding at least one lane is wound without tension (a long lane).",
+   "Look for loose wraps or telescoping at that place."
+  ],
+  "new": [
+   "In the lane-by-lane winding at least one lane is wound without tension (a long lane).",
+   "Look for loose laps or telescoping at that place."
+  ]
+ },
+ "CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE": {
+  "old": [
+   "The strength entered is below the published minimum for this gauge.",
+   "Check the alloy, temper and strength."
+  ],
+  "new": [
+   "The flow stress entered for a pass is below the standard's minimum tensile strength at that gauge. The two are not the same quantity.",
+   "Check the alloy, the temper and the flow stress."
+  ]
+ },
+ "COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE": {
+  "old": [
+   "The coil stays above 90 C, where published battery-foil elongation falls with time.",
+   "Cool the coil faster or lower its temperature, and test elongation some days after rolling."
+  ],
+  "new": [
+   "The coil stays above 90 °C. Two patents of one applicant report that battery-foil elongation then falls for weeks.",
+   "Cool the coil faster or lower its temperature, and test elongation some days after rolling."
   ]
  }
 }

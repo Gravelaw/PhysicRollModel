@@ -287,6 +287,8 @@ class Refusals(unittest.TestCase):
             with self.subTest(path=path, value=b, text=text):
                 self.assertNotRegex(text, r'\b[Ee]nter\b')
                 must = text.partition('The file must hold ')[2].split('"')[0]
+                # the magnesium content is held in weight per cent in the file too
+                must = must.replace(bpl.file_unit('wt_pct'), '')
                 units = {w.strip('().,;') for w in must.split()}
                 self.assertEqual(units & form, set())
                 m = re.search(r'the file holds (-?\d[\d.]*(?:e[-+]\d+)?)', text)

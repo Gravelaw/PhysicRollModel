@@ -29,18 +29,41 @@ STATUS = re.compile(r'compared with (?:a mill|plant data)|screening (?:result|mo
                     r'not a finding', re.I)
 # not drawn as a note on any page (a rule-based result has no list of notes): the report's words
 STATUS_KEPT = {bfault.FLAG}
-# flag texts whose statement was corrected, not only cut (the process review: which numbers assume
-# an open gap and which include the contact of the rolls): {flag: the other words of old and new}
-CORRECTED = {
-    'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED': {'modelled', 'gauge', 'sensitivities', 'do'},
-    'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': set(
-        'tool assumes assume roll-gap its roll force torque power forward slip where stack entered '
-        'includes contact'.split())}
-CORRECTED_COUNT = 2
 # the words a sentence can lose or gain when it is cut in two: joints, articles, pronouns
 JOINTS = set('a an and are as because by comes depending depends does for from go hold held in is it '
              'neither not of on one ones reason recommend result same says share shown shows so such '
              'that the therefore these they this to was which with'.split())
+
+
+# corrected in the two role reviews of 2026-12-23, not only reworded: the words gone and the words
+# new of each, beside the joints; its hedges ("none", "no", "may" ...) are still counted below
+CORRECTED = {
+    # one source is three to seven times lower, the other brackets the cited 0.027
+    'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
+        'disagree factor other published seven sources three two',
+        '0.017 0.027 0.031 1000 another at finds foil gives h18 h19 or rates s second seventh source '
+        'stock temper third to up'),
+    # which aluminium-iron alloys, and "high-purity aluminium" for "grades"
+    'NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING': (
+        'grades', '8021 8079 alloys aluminium matrix type'),
+    # what is compared: a pass's flow stress with the finished foil's minimum tensile strength
+    'CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE': (
+        'published strength', "at flow pass quantity standard's stress tensile two"),
+    # the unit, and what the claim rests on
+    'COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE': (
+        'c published time where', 'applicant patents report then two weeks °c'),
+    # one name per thing
+    'LOCAL_STATE_COMPUTED': ('metal strength', 'flow stress'),
+    'WINDING_LANE_SLACK': ('wraps', 'laps'),
+    'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS': ('wraps', 'film laps'),
+    # the process review: which numbers assume an open gap and which include the roll contact
+    'KISS_STIFFNESS_NOT_MODELLED_ZERO_USED': ('modelled', 'do gauge model sensitivities'),
+    'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED': (
+        'assumes tool',
+        'assume contact entered force forward includes its model power roll roll-gap slip stack '
+        'torque where'),
+}
+CORRECTED_COUNT = 9
 
 
 def table():
@@ -88,8 +111,14 @@ class FlagSentences(unittest.TestCase):
         for f, x in table().items():
             old, new = (tokens(' '.join(x[k])) for k in ('old', 'new'))
             with self.subTest(flag=f):
-                self.assertEqual(set((old - new) + (new - old)) - JOINTS - {
-                    'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'}, CORRECTED.get(f, set()))
+                if f in CORRECTED:
+                    self.assertEqual(
+                        tuple(set(x) - JOINTS for x in (old - new, new - old)),
+                        tuple(set(x.split()) - JOINTS for x in CORRECTED[f]))
+                else:
+                    self.assertEqual(set((old - new) + (new - old)) - JOINTS - {
+                        'disagree', 'effect', 'film', 'heat', 'second', 'model', 'models', 'lane'},
+                        set())
                 for w in ('may', 'would', 'cannot', 'only', 'least', 'more', 'less', 'no', 'nobody',
                           'nothing', 'none', 'never', 'upper', 'rough', 'indicative'):
                     self.assertEqual(old[w], new[w], w)

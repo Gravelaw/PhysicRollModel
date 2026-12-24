@@ -227,6 +227,7 @@ UNITS = {
     # SPEC30 package 11: how long the mill stood (shown in minutes, stored in seconds)
     'min': ('min', 60.0, 1.0, 0.0),
     'days': ('days', 86400.0, 1.0, 0.0),         # issue 95 rank 9: storage before coating
+    'wt_pct': ('wt %', 1.0, 1.0, 0.0),           # the magnesium content, stored in per cent
 }
 INTEGER_UNITS = ('count', 'nozzle_no')
 
@@ -551,7 +552,7 @@ OBSERVATION_QUESTIONS = (
          'Do the bands sit at the same places on the next coils?',
          'Compare three consecutive coils.',
          help_more='Bands that stay put point to the mill (nozzle, roll); bands that follow the '
-                   'mother coil point to the incoming strip.',
+                   'incoming coil point to the incoming strip.',
          ask_first=True, family='lengthwise', group='The marks'),
     _obs('positions_move_after_wr_change', 'positions_change_after_work_roll_change', 'yesno',
          'Did the bands move or go away after a work-roll change?',
@@ -681,7 +682,7 @@ OBSERVATION_QUESTIONS = (
          'fading.', unit='s', family='lengthwise'),
     _obs('worse_outer_wraps', 'worse_toward_outer_wraps', 'yesno',
          'Is the band stronger toward the outside of the wound coil?', 'Compare inner and outer '
-         'wraps.', family='lengthwise',
+         'laps.', family='lengthwise',
          kind_words=(('wrinkle', 'Are the wrinkles stronger toward the outside of the coil?',
                       'Compare the outer laps with those near the core.'),)),
     _obs('changes_with_tension', 'changes_with_tension', 'yesno',
@@ -992,6 +993,25 @@ def _and_words(parts):
     return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
 
 
+# the engine takes a uniaxial flow stress and makes the plane-strain one itself (2/sqrt(3) times,
+# ``band_process``): said wherever a flow stress is asked
+FLOW_STRESS_HELP = ('Uniaxial, as in a tensile test, not the plane-strain value (1.15 times '
+                    'higher) a set-up model may hold.')
+FLOW_STRESS_MORE = ('Take it from the set-up model, as the uniaxial value. The as-rolled tensile '
+                    'strength at the exit gauge is a usable indicator. The tool multiplies what '
+                    'you enter by 1.155 for plane strain.')
+# the laws as ``band_process.hardening_law`` / ``materials`` have them, in words
+HARDENING_MORE = ('Power law: stress = yield stress + coefficient × strain^exponent. Voce law: '
+                  'stress = initial + (saturation − initial) × (1 − exp(−strain ÷ characteristic '
+                  'strain)) + late slope × strain. Tome form: stress = (saturation scale + late slope × '
+                  'strain) × (1 − exp(−initial rate × strain ÷ saturation scale)). Strain = strain '
+                  'before the reference gauge + 1.155 × ln(reference gauge ÷ gauge). All stresses '
+                  'are uniaxial.')
+# what the check of the strength does not do, said at the question and at the row
+ELONGATION_LINE = 'Elongation is not computed; take it from the same tensile test.'
+# what the herringbone row leaves out (a published hot-oil study on 1145 foil and one on heat load)
+HERRINGBONE_FOIL_LINE = ('On foil, herringbone is published with hot oil (above 42 °C on one 1145 '
+                         'foil mill) and with heavy thermal load; this row does not assess that.')
 ROUTE_HINTS = {
     'label': 'Your name for the pass, for example F2.',
     'entry_thickness_m': 'From the pass schedule or the gauge readings before and after the '
@@ -999,9 +1019,9 @@ ROUTE_HINTS = {
     'exit_thickness_m': 'From the pass schedule or the gauge readings before and after the '
                         'stand.',
     'mean_flow_stress_pa': (
-        'The strip\'s resistance to rolling in this pass, as your set-up model (level 2) uses it; '
-        'not the roll force. Leave it empty if a work-hardening law is entered and used for '
-        'every pass. For orientation: the product list\'s as-rolled tensile strengths, where '
+        'The strip\'s resistance to rolling in this pass, from your set-up model (level 2); not '
+        'the roll force. ' + FLOW_STRESS_HELP + ' Leave it empty if a work-hardening law is '
+        'entered and used for every pass. For orientation: the product list\'s as-rolled tensile strengths, where '
         f'published, are {STRENGTH_LO_PA / 1e6:g} to {STRENGTH_HI_PA / 1e6:g} MPa '
         f'({_and_words(ROUTE_TAG_WORDS[t] for t in STRENGTH_TAGS)}); tensile strength is an '
         'indicator, not the flow stress.'),
@@ -1058,7 +1078,7 @@ PASS_QUESTIONS = (
        'Steady speed of the strip leaving the pass, not the roll speed.', unit='m_min', ask_first=True, group='The pass',
        hi_si=bsig.MAX_EXIT_SPEED_M_S),
     _p('flow_stress', 'pass.mean_flow_stress_pa', 'number', 'Mean flow stress in the pass',
-       'From the setup model; the as-rolled tensile strength is a usable indicator.',
+       FLOW_STRESS_HELP, help_more=FLOW_STRESS_MORE,
        unit='mpa', hi_si=bprod.MAX_FLOW_STRESS_PA),
     _p('entry_tension', 'pass.entry_tension_pa', 'number', 'Entry tension (stress)',
        'Back tension divided by the strip cross-section.', unit='mpa'),
@@ -1066,21 +1086,26 @@ PASS_QUESTIONS = (
        'Front tension divided by the strip cross-section.', unit='mpa'),
     _p('alloy', 'material.alloy', 'text', 'Alloy', 'For example 1235 or 8011. A prefix such as '
        'AA or EN AW- is fine.', group='Material'),
-    _p('temper', 'material.temper', 'text', 'Temper', 'For example H18 or O.', group='Material'),
+    _p('temper', 'material.temper', 'text', 'Temper', 'Temper the product is delivered '
+       'in, for example H18, or O after a final anneal.', group='Material'),
     _p('alloy_stated', 'material.alloy_temper_stated', 'yesno',
        'Are alloy and temper the plant\'s own statement?',
        '"No" means they are the literature suggestion for this product and gauge, still to be '
        'checked with the plant.', group='Material'),
-    _p('yield_stress', 'material.yield_stress_pa', 'number', 'Yield stress', 'Proof stress of '
-       'the strip.', unit='mpa', group='Material'),
+    _p('yield_stress', 'material.yield_stress_pa', 'number', 'Yield stress',
+       '0.2 % proof stress of the strip in this pass, from a tensile test.',
+       unit='mpa', group='Material'),
     _p('youngs_modulus', 'material.youngs_modulus_pa', 'number', 'Elastic modulus of the strip',
        'About 70 GPa for aluminium.', unit='gpa', group='Material'),
     _p('luders_strain', 'material.luders_strain', 'number', 'Yield-point (Lüders) strain',
        'Length of the yield plateau in a tensile test; 0 or unknown for cold-worked strip.',
        unit='percent', group='Material'),
     _p('magnesium', 'material.magnesium_wt_pct', 'number', 'Magnesium content',
-       'Weight per cent.', unit='ratio', group='Material'),
-    _p('grain_size', 'material.grain_size_m', 'number', 'Grain size', 'Mean grain size.',
+       'From the cast analysis or the alloy\'s standard range; it decides the herringbone and '
+       'yield-point rules for 5xxx alloys.', help_more='Enter it in weight per cent.',
+       unit='wt_pct', group='Material'),
+    _p('grain_size', 'material.grain_size_m', 'number', 'Grain size',
+       'Mean grain size of annealed stock; used only for the yield-point rule.',
        unit='um', group='Material'),
     _p('doubled', 'material.final_pass_doubled', 'yesno',
        'Is the thinnest pass rolled doubled (two sheets in one roll gap)?',
@@ -1093,43 +1118,55 @@ PASS_QUESTIONS = (
                  'checks.',
        fields=ROUTE_FIELDS, group='The route'),
     _p('hardening_law', 'hardening.law', 'choice', 'Work-hardening law',
-       'Only if you have a fitted hardening law for this alloy.',
+       'Only if you have a fitted hardening law for this alloy.', help_more=HARDENING_MORE,
        choices=_choices(tuple(bproc.HARDENING_LAW_KEYS), HARDENING_WORDS), group='Hardening'),
     _p('hardening_source', 'hardening.provenance', 'text', 'Where the hardening law comes from',
        'Paper, test report or supplier.', group='Hardening'),
     _p('hardening_prior_strain', 'hardening.prior_equivalent_strain', 'number',
-       'Strain before the reference gauge', 'Equivalent strain already in the strip at the '
-       'reference (annealed) gauge.', unit='ratio', group='Hardening'),
+       'Strain before the reference gauge',
+       '0 after a full anneal; otherwise 1.155 × ln(annealed gauge ÷ reference gauge).',
+       unit='ratio', group='Hardening'),
     _p('hardening_reference_gauge', 'hardening.reference_thickness_m', 'number',
-       'Reference (annealed) gauge', 'Gauge at which the strip was last annealed.', unit='um',
+       'Reference (annealed) gauge', 'Gauge at the last full anneal, or any gauge where the '
+       'strain is known, not thinner than the pass entry.', unit='um',
        group='Hardening'),
     _p('hardening_use', 'hardening.use_computed_flow_stress', 'yesno',
        'Use the hardening law instead of the flow stresses typed in?', YESNO_HELP.strip(),
        group='Hardening'),
-    _p('power_yield', 'hardening.yield_stress_pa', 'number', 'Power law: yield stress', 'MPa.',
+    _p('power_yield', 'hardening.yield_stress_pa', 'number', 'Power law: yield stress',
+       'The law\'s stress at zero strain (uniaxial), in MPa.',
        unit='mpa', group='Hardening'),
     _p('power_k', 'hardening.strength_coefficient_pa', 'number',
-       'Power law: strength coefficient', 'MPa.', unit='mpa', group='Hardening'),
-    _p('power_n', 'hardening.exponent', 'number', 'Power law: exponent', 'Dimensionless.',
+       'Power law: strength coefficient',
+       'The stress the law adds at a strain of 1, in MPa.', unit='mpa', group='Hardening'),
+    _p('power_n', 'hardening.exponent', 'number', 'Power law: exponent',
+       'The power of the strain in the law, from 0 to 1 (dimensionless).',
        unit='ratio', group='Hardening'),
     _p('voce_initial', 'hardening.initial_stress_pa', 'number', 'Voce law: initial stress',
-       'MPa.', unit='mpa', group='Hardening'),
+       'The law\'s stress at zero strain (uniaxial), in MPa.', unit='mpa', group='Hardening'),
     _p('voce_saturation', 'hardening.saturation_stress_pa', 'number',
-       'Voce law: saturation stress', 'MPa.', unit='mpa', group='Hardening'),
+       'Voce law: saturation stress',
+       'The stress the law levels off at, before the late slope is added, in MPa.',
+       unit='mpa', group='Hardening'),
     _p('voce_strain', 'hardening.characteristic_strain', 'number',
-       'Voce law: characteristic strain', 'Dimensionless.', unit='ratio', group='Hardening'),
+       'Voce law: characteristic strain',
+       'The strain over which hardening fades: after it about 63 % of the rise is done '
+       '(dimensionless).', unit='ratio', group='Hardening'),
     _p('voce_slope', 'hardening.stage_iv_slope_pa', 'number',
        'Voce law: late hardening slope (negative for work softening)',
-       'MPa. Also the late slope of the Tome form.', unit='mpa', group='Hardening'),
+       'Stress added per unit of strain at large strain, in MPa. Also the late slope of the '
+       'Tome form.', unit='mpa', group='Hardening'),
     _p('tome_scale', 'hardening.saturation_scale_pa', 'number',
-       'Voce law, Tome form: saturation scale', 'MPa.', unit='mpa', group='Hardening',
+       'Voce law, Tome form: saturation scale',
+       'The stress the Tome form levels off at, before the late slope is added, in MPa.', unit='mpa', group='Hardening',
        show_if=('hardening_law', ('tome_voce',))),
     _p('tome_rate', 'hardening.initial_hardening_rate_pa', 'number',
-       'Voce law, Tome form: initial hardening rate', 'MPa.', unit='mpa', group='Hardening',
+       'Voce law, Tome form: initial hardening rate',
+       'The slope of stress against strain at the start, in MPa per unit of strain.', unit='mpa', group='Hardening',
        show_if=('hardening_law', ('tome_voce',))),
     _p('incoming_hardness_variation', 'incoming_variation.flow_stress_variation_fraction',
        'number', 'Hardness variation of the incoming coil',
-       'Relative variation of the flow stress along the incoming coil.', unit='percent',
+       'Relative variation of the flow stress along the incoming coil, plus or minus.', unit='percent',
        group='Incoming coil', hi_si=0.5),
     _p('incoming_once_per_turn', 'incoming_variation.coil_synchronous', 'yesno',
        'Does that variation repeat once per turn of the unwind reel?', YESNO_HELP.strip(),
@@ -1731,6 +1768,11 @@ MEASUREMENT_QUESTIONS = (
           help_more='The drop is in % of the fed pressure.',
           unit='percent', show_if=('spray_feed_end', bsr.FEED_ENDS)),
 )
+# one published figure for both questions on how the metal softens with temperature
+SOFTENING_PUBLISHED = ('Published for 1100-H18 held long at temperature: about 0.15 to 0.19 % per '
+                       'kelvin up to 150 °C, worked out from published strengths. Our reading: '
+                       'long holding includes recovery, for which the milliseconds in a roll gap '
+                       'leave no time.')
 RATE_MORE = ' Enter both, or neither: one without the other biases every roll force.'
 PHASE1_QUESTIONS = (
     _meas('pass_records', 'measurement.pass_records', 'list',
@@ -1751,8 +1793,9 @@ PHASE1_QUESTIONS = (
           'From tensile tests of your alloy at two or more speeds. Enter it only with the '
           'temperature softening below.',
           help_more='One laboratory measurement on 16 µm foil gives 0.027, at speeds about five '
-                    'decades below rolling. Two other published sources disagree with it by a '
-                    'factor of three to seven. None was measured on hard foil alloys at rolling '
+                    'decades below rolling. A second source, at rates up to 1000 /s, finds a '
+                    'third to a seventh of it. Another, on foil stock, gives 0.017 and 0.031. '
+                    'None was measured on foil alloys in a hard temper (H18 or H19) at rolling '
                     'rates, so the effect is an extrapolation.'
                     + RATE_MORE,
           unit='ratio'),
@@ -1764,16 +1807,15 @@ PHASE1_QUESTIONS = (
           'number', 'How much the strength falls per degree of temperature',
           'From tensile tests of your alloy at two or more temperatures. Enter it only with the '
           'rate exponent above.',
-          help_more='Published hot strengths of foil alloys fall by about 0.15 to 0.19 % per '
-                    'kelvin between room temperature and 150 °C.'
-                    + RATE_MORE, unit='percent_per_k'),
+          help_more=SOFTENING_PUBLISHED + RATE_MORE, unit='percent_per_k'),
     _meas('rate_reference_temperature', 'hardening.rate_temperature.reference_temperature_k',
           'number', 'Temperature of the tests those values come from',
           'Usually room temperature.', unit='degc'),
     _meas('use_rate_temperature', 'hardening.rate_temperature.use_rate_temperature', 'yesno',
           'Apply the speed and temperature factor to the roll forces?',
           'Normally no: the factor is then shown beside the forces only.',
-          help_more='Yes needs "Use the computed flow stress" of the hardening law as well.'),
+          help_more='Yes also needs Yes at "Use the hardening law instead of the flow stresses '
+                    'typed in?".'),
     _meas('spray_arcs', 'width_model.circumferential_layout.spray_arcs', 'list',
           'Where around the roll the sprays hit',
           'From the header drawing: where each spray band starts, in degrees after the roll '
@@ -1914,7 +1956,7 @@ PHASE2_QUESTIONS = (
           'flow_stress_temperature_coefficient_per_k', 'number',
           'How much softer your foil gets per degree warmer',
           'From tensile tests of your alloy at two temperatures.',
-          help_more='Published: about 0.15 % per K for a 1100 alloy, derived from two strengths.',
+          help_more=SOFTENING_PUBLISHED,
           unit='percent_per_k'),
     _meas('oil_flow_per_nozzle', 'width_model.local_coupling.oil_flow_per_nozzle_m3_s', 'number',
           'Oil flow of one spray nozzle', 'From the spray header data or the pump flow divided '
@@ -2501,8 +2543,8 @@ SETUP_QUESTIONS = (
             unit='m', lo_si=1e-9,
             hi_si=stg.PIECE_LENGTH_MAX_M),
     _dist('disturbance_hardness', 'flow_stress_fraction', 'Hardness variation of the strip',
-          'How much the flow stress (hardness) of the incoming coil varies per turn of that '
-          'coil, plus or minus.'),
+          'How much the flow stress of the incoming coil varies per turn of that coil, plus or '
+          'minus.'),
     _dist('disturbance_friction', 'friction_fraction', 'Friction variation in the roll gap',
           'How much the friction in the roll gap varies along the coil, plus or minus.'),
     _dist('disturbance_entry_tension', 'entry_tension_fraction', 'Entry tension variation',
@@ -2560,15 +2602,15 @@ SETUP_QUESTIONS = (
             'From a tensile test after the last pass (after the pass before it when the last '
             'one is doubled).',
             help_more='Compared with the standard\'s minimum. "Don\'t know": no comparison; the '
-                      'flow stress is shown beside the minimum.',
+                      'flow stress is shown beside the minimum. ' + ELONGATION_LINE,
             unit='mpa', lo_si=1e3, hi_si=bprod.MAX_FLOW_STRESS_PA),
     _target('corona_treated', 'setup_check.after_mill.corona_at_slitter', 'yesno',
             'Corona treatment at the slitter?',
-            'Chooses which published lines on the wetting value the result shows. The tool does '
-            'not predict that value.', show_rule='battery_foil'),
+            'Chooses which published lines on the wetting tension the result shows. The tool '
+            'does not predict that value.', show_rule='battery_foil'),
     _target('days_to_coating', 'setup_check.after_mill.time_to_coating_s', 'number',
             'Days between rolling and coating',
-            'The wetting value falls in store. Chooses which published lines the result shows. '
+            'The wetting tension falls in store. Chooses which published lines the result shows. '
             '"Don\'t know": all of them.',
             unit='days', lo_si=0.0, hi_si=1.0e9, show_rule='battery_foil'),
     _target('oil_end_point', 'setup_check.after_mill.oil_distillation_end_point_k', 'number',
@@ -3102,7 +3144,7 @@ RECIPE_CHOOSE_QUESTIONS = (
         'Let the herringbone band stop a pass',
         'Yes stops a pass above the published band and usually needs more passes.',
         help_more='"Don\'t know" or No: the tool\'s choice, a pass above the published '
-                  'herringbone band (a screen for hard aluminium-magnesium alloys) is marked, '
+                  'herringbone band (a screen for Al-Mg alloys with 2 % Mg or more) is marked, '
                   'not stopped.', show_if=_PROPOSE),
 )
 # "Your recipe values": the cells a plant has on its recipe sheet (SPEC27 package 5's plant
@@ -7387,7 +7429,7 @@ CAUSES = {
         'speed and tension and prints marks far apart along the strip.', 'drive_twist'),
     'coil_or_mandrel_locked_marks': (
         'Mark from the coil or mandrel',
-        'A step, wrap or mandrel feature repeats once per coil turn, so the mark spacing equals '
+        'A step, lap or mandrel feature repeats once per coil turn, so the mark spacing equals '
         'the coil circumference and drifts as the coil grows or shrinks.', 'coil_mark'),
     'yield_point_bending_marks': (
         'Yield-point bending marks (Lüders lines, coil break)',
@@ -7400,7 +7442,7 @@ CAUSES = {
     'skidding_loss_of_forward_slip': (
         'Rolls skidding on the strip',
         'With a thick oil film, low friction or high speed the rolls slide on the strip, giving '
-        'irregular skid marks and matte patches.', 'skid'),
+        'irregular skid marks and matt patches.', 'skid'),
     'nozzle_thermal_stripe': (
         'Blocked or weak coolant nozzle',
         'A blocked, partly blocked or mis-aimed nozzle leaves a less-cooled stripe; the work '
@@ -7421,9 +7463,9 @@ CAUSES = {
         'roll turn.', 'grinder'),
     'incoming_ridge_coil_buildup': (
         'Ridge in the incoming strip, built up in the coil',
-        'A local high spot in the incoming strip stacks up wrap on wrap in the coil and '
+        'A local high spot in the incoming strip stacks up lap on lap in the coil and '
         'stretches that band, leaving a tight-then-loose band that is worse toward the outer '
-        'wraps.', 'coil_ridge'),
+        'laps.', 'coil_ridge'),
     'tension_troughs_or_creases': (
         'Tension troughs or creases',
         'Thin strip under tension buckles sideways into troughs in a free span between rolls; a '
@@ -7439,7 +7481,7 @@ CAUSES = {
         'oil_film'),
     'oil_carryover_drips_or_stain': (
         'Oil carry-over, drips or stain',
-        'Coolant carried past the wipers, or drips, leave stains that often show after '
+        'Rolling oil carried past the wipers, or drips, leave stains that often show after '
         'annealing.', 'drips'),
     'foil_tension_lines': (
         'Foil tension lines (published description, no model)',
@@ -8132,17 +8174,17 @@ MILL_VALUE_HINTS = {
         'our own mark.'),
     'entry_tension_above_strength': _mhint(
         'tension_entry', 'tension_entry_stress', 'above', 1.0, 'strength',
-        'The entry tension is above the strength of the strip used for this pass. Check the '
-        'tension and the strength.', 'The strip would stretch or break before it reaches the '
+        'The entry tension is above the flow stress of the strip used for this pass. Check the '
+        'tension and the flow stress.', 'The strip would stretch or break before it reaches the '
         'rolls.'),
     'exit_tension_above_strength': _mhint(
         'tension_exit', 'tension_exit_stress', 'above', 1.0, 'strength',
-        'The exit tension is above the strength of the strip used for this pass. Check the '
-        'tension and the strength.', 'The strip would stretch or break behind the rolls.'),
+        'The exit tension is above the flow stress of the strip used for this pass. Check the '
+        'tension and the flow stress.', 'The strip would stretch or break behind the rolls.'),
     'contact_longer_than_radius': _mhint(
         'contact_length', 'contact_length', 'above', 1.0, 'work_roll_radius',
         'The contact length is longer than the roll radius. Check the roll diameter and the '
-        'strength of the strip.', 'In cold rolling the contact is a small part of the roll '
+        'flow stress of the strip.', 'In cold rolling the contact is a small part of the roll '
         'radius; the roll-gap models assume it.'),
     'strip_colder_than_oil': _mhint(
         'temperature_strip', 'temperature_strip', 'below', 1.0, 'oil_temperature',
@@ -8388,7 +8430,7 @@ CRITERIA = {
     'worse at lower tension': ('whether the bands fade at higher tension',
                                ['worse_at_lower_tension']),
     'worse at thinner gauge': ('whether it is worse at thinner gauge', ['worse_at_thinner_gauge']),
-    'worse toward outer wraps': ('whether the band is worse toward the outer wraps',
+    'worse toward outer wraps': ('whether the band is worse toward the outer laps',
                                  ['worse_outer_wraps']),
 }
 
@@ -8463,7 +8505,8 @@ SHORT_CHECKS = {
     'profile_flatness_mismatch': 'Measure the entry and exit profiles.',
     'heat_streak_or_film_variation':
         'Note the oil temperature and speed at which the band appears, moves or fades.',
-    'oil_carryover_drips_or_stain': 'Anneal a sample and look for stain.',
+    'oil_carryover_drips_or_stain':
+        'Test the wetting tension across the width; for annealed products anneal a sample for stain.',
     'foil_tension_lines':
         'Raise the exit tension in small steps within your tension limits: note where the '
         'lines vanish.',
@@ -8491,7 +8534,7 @@ SHORT_LINES = (
     ('span tension',
      'Change the entry or exit tension in small steps within limits: note whether the bands '
      'change.'),
-    ('Anneal a sample', 'Anneal a sample to check for stain.'),
+    ('Anneal a sample', 'Anneal a sample to check for stain (annealed products only).'),
     ('Step the exit tension',
      'Change the exit tension in small steps within your limits: note whether the bands '
      'fade.'),
@@ -8505,7 +8548,7 @@ SHORT_LINES = (
      'Compare the online flatness-roll reading with the sag of a sample laid flat.'),
     ('Log the coil temperature', 'Log the coil temperature before and after the final pass.'),
     ('Log the oil supply temperature', 'Log the oil supply temperature through the coil.'),
-    ('Measure the dyne level', 'Measure the dyne level at 0 h and 24 h after rolling.'),
+    ('Measure the dyne level', 'Measure the wetting tension at 0 h and 24 h after rolling.'),
 )
 # a line that asks for two readings, each with its own question: two checks (one action each)
 SPLIT_LINES = (
@@ -8597,9 +8640,10 @@ FLAGS = {
         'Read forward slip as rough.'),
     'FLOW_STRESS_RATE_TEMPERATURE_FACTOR_APPLIED': (
         'The flow stress of every pass was multiplied by your strain-rate and temperature '
-        'factor. The rate sensitivity it cites was measured about five decades below rolling '
-        'rates. Two other published sources disagree with it by a factor of three to seven. '
-        'None was measured on hard foil alloys at rolling rates.',
+        'factor. The rate sensitivity it cites (0.027) was measured about five decades below '
+        'rolling rates. A second source, at rates up to 1000 /s, finds a third to a seventh of '
+        'it. Another, on foil stock, gives 0.017 and 0.031. None was measured on foil alloys in '
+        'a hard temper (H18 or H19) at rolling rates.',
         'Enter both the rate and the temperature terms, or neither.'),
     'STRAIN_RATE_FROM_UNDEFORMED_ARC': (
         'The strain rate of each pass uses the contact length of the undeformed roll.',
@@ -8615,7 +8659,8 @@ FLAGS = {
         'not used.', 'Check the factor numbers.'),
     'NEGATIVE_LATE_HARDENING_SLOPE_WORK_SOFTENING': (
         'The hardening law softens at large strain (a negative late slope). This is reported '
-        'for purified Al-Fe and high-purity grades beyond 80 % reduction.',
+        'for Al-Fe alloys with a purified matrix (8021, 8079 type) and high-purity aluminium '
+        'beyond 80 % reduction.',
         'No action.'),
     'STRIP_HEAT_FRACTION_COMPUTED_FROM_INTERFACE_MODEL': (
         'The strip\'s share of the roll-gap heat was computed by an interface model instead of '
@@ -8639,7 +8684,7 @@ FLAGS = {
         'Look for a long band after unwinding at that place.'),
     'WINDING_LANE_SLACK': (
         'In the lane-by-lane winding at least one lane is wound without tension (a long lane).',
-        'Look for loose wraps or telescoping at that place.'),
+        'Look for loose laps or telescoping at that place.'),
     'WINDING_DISAGREES_WITH_LINEAR_RIDGE_CRITERION': (
         'The lane-by-lane winding and the standard coil check disagree on whether a ridge '
         'stretches the strip in the coil. The shortlist uses the standard check.',
@@ -8723,7 +8768,7 @@ FLAGS = {
         'was capped there. The rule behind it is an upper limit, published for low nip loads.',
         'Check the ironing roll load and the friction between laps.'),
     'ENTRAINED_AIR_FILM_EXCEEDS_STRIP_THICKNESS': (
-        'At the outer wraps the air film the strip can carry into the coil is thicker than the '
+        'At the outer laps the air film the strip can carry into the coil is thicker than the '
         'strip itself. That film is an upper estimate.',
         'An ironing roll or a lower speed reduces it.'),
     'AIR_CASES_BRACKET_THE_NIP_EFFECT': (
@@ -8840,7 +8885,7 @@ FLAGS = {
         'missing band there does not mean the roll has none.',
         'Use a finer trace from the grinder if it has one.'),
     'LOCAL_STATE_COMPUTED': (
-        'The oil film, friction, metal strength and strip temperature across the width were '
+        'The oil film, friction, flow stress and strip temperature across the width were '
         'worked out as differences from a healthy spray header. They change no other result.',
         'Read them as rough estimates beside the roll stripe.'),
     'LOCAL_STATE_FROM_CIRCUMFERENTIAL_MEAN_SURFACE_TEMPERATURE': (
@@ -9136,8 +9181,9 @@ FLAGS = {
         'The final pass lies outside the published range for the chosen product.',
         'Check the pass values or the product; this never changes the shortlist.'),
     'CASE_STRENGTH_BELOW_STANDARD_MINIMUM_FOR_GAUGE': (
-        'The strength entered is below the published minimum for this gauge.',
-        'Check the alloy, temper and strength.'),
+        'The flow stress entered for a pass is below the standard\'s minimum tensile strength at '
+        'that gauge. The two are not the same quantity.',
+        'Check the alloy, the temper and the flow stress.'),
     'RIGID_BOUND_NOT_DEFINED_BUMP_REACHES_GAUGE': (
         'One comparison level of the flatness model is not defined because the roll bump '
         'reaches the gauge.', 'No action; the main result is unaffected.'),
@@ -9333,7 +9379,8 @@ FLAGS = {
         'softening temperatures and pinhole limits of the product standards.',
         'Read the recipe rules table; these are published limits, not a prediction.'),
     'COIL_ABOVE_ELONGATION_DECAY_TEMPERATURE': (
-        'The coil stays above 90 C, where published battery-foil elongation falls with time.',
+        'The coil stays above 90 °C. Two patents of one applicant report that battery-foil '
+        'elongation then falls for weeks.',
         'Cool the coil faster or lower its temperature, and test elongation some days after '
         'rolling.'),
     'COIL_ABOVE_PUBLISHED_SOFTENING_ONSET': (
@@ -9632,11 +9679,38 @@ def plain_sources(text):
     return t.strip() if text.strip() == text else t
 
 
+# One name per thing (issue 88, metallurgy review): engine wording that stands in committed results
+# and is said another way on the page. Words only: every number and hedge of the engine stays
+_ENGINE_NAMES = tuple((re.compile(a), b) for a, b in (
+    (r"\bshare of the strip's strength\b", "share of the strip's flow stress"),
+    (r"\bshare of the strength\b", "share of the flow stress"),
+    (r"(% of the strip's) strength\b", r'\1 flow stress'),
+    (r'\bhard (Al-Mg|aluminium-magnesium) alloys\b', r'\1 alloys with 2 % Mg or more'),
+    (r'\b([Mm])atte\b', r'\1att'),
+    (r'\b(outer|inner|loose|first) wraps\b', r'\1 laps'),
+    (r'\b(?:dyne level|wetting value)\b', 'wetting tension'), (r'(?<=\d )dyn\b', 'mN/m'),
+    (r'\btemper / light pre-stretch \(about 1-2 %\) before bending',
+     'light skin pass or stretch (about 1 to 2 %) before bending'),
+    (r'\braise lubricant viscosity / concentration', 'raise oil viscosity or additive level'),
+    (r'\badjust lubricant concentration or viscosity', 'adjust oil additive level or viscosity'),
+    (r'\braise friction \(lubricant change\)', 'raise friction (change of rolling oil)'),
+    (r'\ba more viscous lubricant\b', 'a more viscous rolling oil'),
+    (r'\bthe interface opens above\b', 'the particle-to-metal interface opens above'),
+    (r'\biron-bearing particles\b', 'Al-Fe particles'),
+    (r'\bafter a (?:above|>) 2 % reduction', 'after more than 2 % reduction'),
+    (r'\bLambda (?:= )?(?=\d|below|above|[<>])', 'oil film ÷ roughness '),
+    (r'\bthe standard minimum tensile strength of the (?:(?:above |> ?)([\d.]+)\D([\d.]+) \Sm|([^;.()]*?)) band\b',
+     lambda m: 'minimum tensile strength, GB/T 33143 Table 9, '
+               + (f'above {m.group(1)} up to {m.group(2)} µm' if m.group(1) else m.group(3)))))
+
+
 def clean(text):
     """Plain wording rules applied to text taken from the engine (words only)."""
     if not isinstance(text, str):
         return text
     out = text
+    for a, b in _ENGINE_NAMES:
+        out = a.sub(b, out)
     for a, b in _REWRITE:
         out = re.sub(r'\b' + re.escape(a) + r'\b', b, out, flags=re.IGNORECASE)
     return plain_sources(out)
@@ -9671,8 +9745,8 @@ def _choice_words(qs):
     out, clash = {}, set()
     for q in qs:
         for v, lab in list(q.choices) + [c for f in q.fields for c in f.choices]:
-            if not isinstance(v, str):
-                continue
+            if not isinstance(v, str) or v in ('yes', 'no'):     # "Yes, stays on" is one
+                continue                                         # list's word, not every yes
             lab = lab[0].lower() + lab[1:]
             if v in out and out[v] != lab:
                 clash.add(v)
@@ -9956,6 +10030,24 @@ def _multiples_words(m):
     return f'; the gaps are {_and_words(ks)} times the pitch'
 
 
+# criteria whose value is a bare fraction in the engine's text: said with its name, in per cent
+_FRACTION_CRITERIA = ('forward slip', 'pass reduction')
+_DECIMAL = re.compile(r'(?<![\w.%])-?\d+\.\d+(?![\w.%])|(?<=<= )0(?![\w.])')
+
+
+def _pct_words(m):
+    return f'{_fixed(float(m.group(0)) * 100, 3)} %'
+
+
+def _with_unit(crit, observed, expected):
+    """(observed, expected) of an evidence item with a bare fraction named and in per cent."""
+    if crit in _FRACTION_CRITERIA:
+        if _DECIMAL.fullmatch(observed.strip()):
+            observed = f'{crit} {_DECIMAL.sub(_pct_words, observed.strip())}'
+        expected = _DECIMAL.sub(_pct_words, expected)
+    return re.sub(r'(?<=with pass reduction )\d+\.\d+', _pct_words, observed), expected
+
+
 def evidence_sentences(e, qids=(), edge_m=None):
     """Plain sentences for one evidence item: a verdict, what the person saw, what the model
     computed (or which mill value was used) and what the cause expects. Built from the engine's
@@ -9963,7 +10055,8 @@ def evidence_sentences(e, qids=(), edge_m=None):
     on the barrel (``strip_edge_m``); given, band positions are quoted from the strip edge, as
     the person entered them and as the drawing shows them."""
     basis = e.get('basis', 'observation')
-    crit, obs, exp = e['criterion'], str(e['observed']), str(e['expected'])
+    crit, raw_obs, raw_exp = e['criterion'], str(e['observed']), str(e['expected'])
+    obs, exp = _with_unit(crit, raw_obs, raw_exp)
     obs = _MULTIPLES.sub(_multiples_words, obs)
     seen, model = obs, None
     pos = re.match(r'observed (.+?) on (?:model|events) (.+?)(?: \((.+)\))?$', obs)
@@ -10018,7 +10111,7 @@ def evidence_sentences(e, qids=(), edge_m=None):
     out = {'verdict_words': verdict, 'seen_words': screen_signs(seen_w),
            'model_words': screen_signs(model_w), 'expects_words': screen_signs(expects)}
     # interface review A7: a partial answer the engine counts as a match says why, in words
-    why = PARTIAL_MATCH_WHY.get((crit, obs.strip(), exp.strip()))
+    why = PARTIAL_MATCH_WHY.get((crit, raw_obs.strip(), raw_exp.strip()))
     if why and e['verdict'] == 'SUPPORTS':
         out['why_words'] = why
     return out
@@ -16140,7 +16233,7 @@ ROW_ORIGINS = {'entered': 'entered', 'published': 'published', 'computed': 'comp
 # the speed row judges one of two speeds: its first line says which
 ROW_SPEEDS = {'roll_surface_speed_m_s': 'Roll surface speed', 'exit_speed_m_s': 'Strip exit speed'}
 # a condition that decides whether the row applies stays on its first line
-ROW_NOTES = {'NO_COMPARISON_OTHER_ALLOY': 'hard Al-Mg alloys only',
+ROW_NOTES = {'NO_COMPARISON_OTHER_ALLOY': 'Al-Mg from 2 % Mg only',
              'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'enter the tensile strength',
              'FORWARD_SLIP_NOT_USED': 'the model overstates it'}
 ROW_STATUS = {scheck.RANGE_STATUS: 'depends on the friction'}
@@ -16246,7 +16339,7 @@ def _row_short(row, origins=None):
         limit, origin = limit[len('published '):], 'published'
     note = ROW_NOTES.get(st, '')
     if cid == 'herringbone' and not note:
-        note = 'hard Al-Mg alloys'
+        note = 'Al-Mg from 2 % Mg'
     if cid == 'thickness' and conv is None:
         value, limit = _plus_minus(value), _plus_minus(limit)
     if not breport._sc_has_limit(row):
@@ -16289,6 +16382,8 @@ def _row_view(row, sc_, label, names, weakest=None, value_from=None):
                        + (f'; {src["note"]}' if src.get('note') else '')
                        + (f'. Sources: {", ".join(src["sources"])}' if src.get('sources') else '')
                        + (f', read as {src["read_tag"]}' if src.get('read_tag') else '') + '.')
+    details += {'herringbone': [HERRINGBONE_FOIL_LINE],
+                'strength_elongation': [ELONGATION_LINE]}.get(row.get('class_id'), [])
     name = row.get('plain_name') or row.get('name') or ''
     margin = _sc_margin_plain(row)
     value, limit = _value_words(row), _limit_words(row)
@@ -17283,7 +17378,7 @@ def break_view(sc_, names, origin=''):
             banded = r['status'] == 'IN_A_PUBLISHED_BAND'
             lo_hi = r['share_range'] or [r['share'], r['share']]
             rows.append({
-                'id': r['id'], 'name': r['name'], 'status': r['status'],
+                'id': r['id'], 'name': clean(r['name']), 'status': r['status'],
                 'share': r['share'], 'share_range': r['share_range'],
                 'level': brk.BAND_IDS.index(r['band']) + 1 if banded else 0,
                 'text': (brk._share_words(*lo_hi) if banded else r.get('text') or
@@ -17354,7 +17449,7 @@ def coating_view(sc_):
                           'them.'}
     w, r = b['wetting'], b['roughness']
     return {'available': True, 'title': b['title'], 'statement': b['statement'],
-            'requirement': clean(w['requirement_sentence']), 'no_prediction': w['no_prediction'],
+            'requirement': clean(w['requirement_sentence']), 'no_prediction': clean(w['no_prediction']),
             'answers': w['answers_sentence'], 'lead': w['lead'],
             # ``parts``: a long line in several (issue 88, family 5), the reading on the last
             'lines': [{'id': m['id'], 'text': m['text'], 'read': m['read'],

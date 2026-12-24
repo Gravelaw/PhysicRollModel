@@ -126,6 +126,18 @@ RENAMED = {
         'Fits best: the highest score without one, at least 3.',
     'NOT_ASSESSABLE = no supporting or contradicting evidence.':
         'Cannot tell: no evidence for or against.'}
+# the metallurgy review of 2026-12-23: corrected or named the one way
+RENAMED.update({
+    'A 2 % swing in hardness gives about 1.7 % in exit gauge (2 % is one supplier\'s example).':
+        'A 2 % swing in flow stress gives about 1.7 % in exit gauge (2 % is one supplier\'s example '
+        'of hardness variation).',
+    'the strip strength': 'the flow stress',
+    'Uneven cooling and settling in casting leave bands':
+        'Segregation and settled grain refiner in the cast strip, or uneven cooling, leave bands',
+    'Work out coil width in m': 'Then work out coil width in m',
+    'the standard for annealed foil allows 2 m of hanging foil to pull the laps apart;':
+        'EN 546-4 passes fully annealed foil of 6 to 50 µm if at most 2 m of hanging foil unwinds '
+        'it;'})
 # a whole cell or heading
 RENAMED_WHOLE = {
     'Levers': 'What moves the chatter speed, and other checks',
