@@ -190,13 +190,22 @@ class Checks(unittest.TestCase):
             self.assertIn(kept, t)
 
     def test_no_long_text_holds_a_safety_condition_the_short_one_drops(self):
-        """None of the engine's checks says when the mill must stand or run slowly; one that did
-        would have to say it in its short form too."""
+        """One of the engine's checks says when the mill must stand: the spray footprint check, at
+        standstill (SPEC29 A8). Its short forms say it too; no other check has such a condition."""
+        condition = r'(?i)\bstopp|\bstandstill|\bstand still|lock(ed)? ?out|reduced speed|\bsafe'
+        spray, seen = 'Spray footprint check', set()
+        for short in (bpl.SHORT_CHECKS['nozzle_thermal_stripe'], dict(bpl.SHORT_LINES)[spray]):
+            self.assertIn('at standstill', short)
         for name, r in self.results.items():
             for t in ([h['confirming_test'] for h in r['hypotheses']]
                       + r['recommended_next_measurements']):
-                self.assertNotRegex(t, r'(?i)\bstopp|\bstandstill|\bstand still|lock(ed)? ?out|'
-                                       r'reduced speed|\bsafe', (name, t))
+                if t.startswith(spray):
+                    seen.add(name)
+                    self.assertIn('at standstill', t, name)
+                    self.assertNotRegex(t.replace('at standstill', ''), condition, (name, t))
+                else:
+                    self.assertNotRegex(t, condition, (name, t))
+        self.assertEqual(seen, set(self.results))
 
     def test_listed_in_the_verify_script(self):
         t = (ARTIFACTS.parents[1] / 'docs' / 'dev' / 'gap-implementation'

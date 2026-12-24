@@ -594,7 +594,7 @@ Maximum pinholes per m², as the standards state them: the limit the product mus
 - IS 16011:2012, aluminium foil for pharmaceutical packaging, 20-40 µm (a guideline): full text read; a guideline, the count itself is by agreement; the band above 40 µm (the 40 µm row is printed "> 0.040") is taken from 40 µm to 60 µm, the largest final gauge of the pharma products (cold-form foil) [derived]. Not covered: below 20 µm; between 20 and 25 µm, between 25 and 30 µm and between 30 and 40 µm (the guideline gives values at 20, 25 and 30 µm only); above 60 µm.
 - T/ZZB 1203-2019, foil for lithium-ion power batteries, 10-16 µm (a group standard): full text read (clause 6.8): at most 5 per m² below 15 µm, none at 15 µm and above; one limit for every grade. Not covered: below 10 µm; above 16 µm.
 - Missing in every source: any table relating pinhole count to gauge for a given stock, alloy or oil filtration grade, and any filtration-grade data. The rule states the applicable acceptance limit; it does not predict pinholes.
-- Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15]
+- Foreign particles of 10-70 µm perforate 40 µm foil; Al-Fe particles of 2-3 µm do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15]
 
 ### Softening onsets by alloy group
 
@@ -856,7 +856,7 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 
 | Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
 |---|---|---|---|---|---|---|
-| Thickness and areal weight | ±2 % of nominal; ±1.0 g/m² (T/ZZB 1203-2019, 6.3). Catalogue: ±3 to ±5 % (GB/T 33143) | not stated | rolling, final pass decides | excerpt | PQF-TZZB1203, BF-S2 | case pass only (no tolerance check) |
+| Thickness and areal weight | ±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143; for 10 to 16 µm only: ±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3) | not stated | rolling, final pass decides | excerpt | PQF-TZZB1203, BF-S2 | case pass only (no tolerance check) |
 | Pinholes | none at ≥ 15 µm; ≤ 5 per m² below (T/ZZB 1203, 6.8); ≤ 3 per m² (provincial list) | count per area | upstream; opened in rolling | excerpt | PQF-TZZB1203, PQF-HEN25 | rule only (limit, no margin) |
 | Wetting tension | ≥ 30 mN/m below 12 µm, ≥ 32 mN/m from 12 µm (T/ZZB 1203, 6.4) | by a test | final pass, mill exit; slitter (corona); storage | full_text | PQF-TZZB1203 | nothing |
 | Strength, elongation | 1070 / 1060 H18 ≥ 160 MPa, H19 ≥ 180 MPa, A100 ≥ 2.5 to 3.0 %; 1100 H18 ≥ 180, H19 ≥ 200 MPa, A ≥ 2.0 % (T/ZZB 1203, Table 3) | by a test | rolling: total reduction, coil temperature | excerpt | PQF-TZZB1203 | input check (final pass); coil temperature margin per pass |
@@ -1513,7 +1513,7 @@ Family: packaging_household. Rolled: doubled. Doubled; the final pass is the dou
 
 | Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
 |---|---|---|---|---|---|---|
-| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
+| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3; fully annealed foil, 6 to 50 µm) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
 | Burst strength | by agreement (EN 546-4, 8); ≥ 89.6 kPa at 15 µm (patent target) (EN 546-4: acceptance by agreement; the standard says no test standard exists for burst strength) | by a test | gauge; alloy; anneals | excerpt | PQF-EN5464, PQF-WO99 | not listed |
 | Dead fold | 180° fold without spring-back; no test standard (no test standard and no acceptance value found) | not stated | final anneal | excerpt | PQF-WO99 | not listed |
 | Wettability | index A to C acceptable; level by agreement (EN 546-4, 6) (droplet indices A to C are acceptable; the required level is agreed) | by agreement | final anneal | excerpt | PQF-EN5464 | nothing |
@@ -1572,7 +1572,7 @@ Family: packaging_household. Rolled: doubled. Doubled. [PK-S11, PK-S30]
 
 | Reject class | Limit as published | How judged | Where it arises | Read | Sources | What the tool has today |
 |---|---|---|---|---|---|---|
-| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
+| Stickiness | hanging length ≤ 2 m (EN 546-4, 7.3; fully annealed foil, 6 to 50 µm) | by a test; reel turned by hand on fully annealed foil; the hanging length in metres | final anneal; oil taken in | excerpt | PQF-EN5464 | nothing |
 | Burst strength | by agreement (EN 546-4, 8); ≥ 89.6 kPa at 15 µm (patent target) (EN 546-4: acceptance by agreement; the standard says no test standard exists for burst strength) | by a test | gauge; alloy; anneals | excerpt | PQF-EN5464, PQF-WO99 | not listed |
 | Dead fold | 180° fold without spring-back; no test standard (no test standard and no acceptance value found) | not stated | final anneal | excerpt | PQF-WO99 | not listed |
 | Wettability | index A to C acceptable; level by agreement (EN 546-4, 6) (droplet indices A to C are acceptable; the required level is agreed) | by agreement | final anneal | excerpt | PQF-EN5464 | nothing |
@@ -2539,7 +2539,7 @@ Family: other_strip. Rolled: not published.
 | Flatness | wave ≤3 mm, ≤3 per m; ≤10 I levelled (GB/T 40319); ≤3.2 mm and ≤1 % height to length (producer) | not stated; wave height free on a table; I-units off-line after tension levelling | R, then D | excerpt | PQS-GB40319, HX-S38 | case pass |
 | Strength | 5182-H19 Rm 400 to 480, Rp0.2 370 to 440 MPa; H48 370 to 420 and 320 to 380 MPa (T8) (row assignment as read) | by a test | R total reduction; D stabilise and coating cure | excerpt | PQS-GB40319 | per pass (final pass; entered value) |
 | Softening in storage or cure | covered by the H48 range (covered by the H48 range) | not stated | R and D | full_text | PQS-MOR13 | per pass (strip exit temperature only) |
-| Herringbone | slight only (T13) | by eye | R | abstract_or_snippet | PQS-GB40319, HX-S33 | per pass (reduction band; the band is for hard Al-Mg) |
+| Herringbone | slight only (T13) | by eye | R | abstract_or_snippet | PQS-GB40319, HX-S33 | per pass (reduction band; the band is for Al-Mg alloys with 2 % Mg or more) |
 | Chatter marks | slight only (T13) | by eye | R | excerpt | PQS-GB40319 | per pass |
 | Coating weight and adhesion | 2.5 to 22 g/m² ± 1.5 inner; adhesion grade ≥1 dry and wet (T12) (adhesion grade 1 or better (cross-cut test), dry and after retort) | by a test | D | excerpt | PQS-GB40319 | not listed |
 | Conversion layer, DOS | 7 to 30 mg/m²; DOS 2 to 20 (6.5, 6.6); 8.6 ± 4.3 mg/m² (producer) | by a test | D | excerpt | PQS-GB40319, HX-S38 | nothing |

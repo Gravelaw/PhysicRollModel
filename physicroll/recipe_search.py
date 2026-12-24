@@ -36,10 +36,10 @@ without an entered limit blocks nothing); P the published coil limit of a collec
 (80 °C, ``band_products.check_thermal``) against the strip exit temperature of the nominal state's
 power balance (``band_process.nominal_heating``); M the roll-gap model's reported range for a
 foil-model pass below 20 µm (0.9 to 2.3 kN/mm, ``band_diagnosis.bite_credibility``); H the
-herringbone onset band (0.40 reduction, a published screen for hard Al-Mg alloys). E and P block,
-M and H mark unless ``blocking`` names them. NOT a tier: the thickness tolerance (gauge budget),
-flatness, chatter, roll contact, bending and every other row of the set-up table (checked after,
-by the set-up check on a route; O14).
+herringbone onset band (0.40 reduction, a published screen for Al-Mg alloys with 2 % Mg or more). E
+and P block, M and H mark unless ``blocking`` names them. NOT a tier: the thickness tolerance
+(gauge budget), flatness, chatter, roll contact, bending and every other row of the set-up table
+(checked after, by the set-up check on a route; O14).
 
 Search: a log gauge grid (``schedule_search.log_gauge_grid``, exact endpoints and transfer
 gauges); a dynamic programme over pass counts keeps, for each gauge, the route reaching it in k
@@ -170,8 +170,9 @@ TIERS = (
      'origin': 'the model\'s reported range', 'blocks_by_default': False, 'blockable': True,
      'source': 'V S3, S4 (0.9 to 2.3 kN/mm for foil-model passes below 20 µm, as model_domain)'},
     {'id': 'herringbone_band', 'letter': 'H', 'name': 'the herringbone onset band',
-     'origin': 'a published screen for hard Al-Mg alloys', 'blocks_by_default': False,
-     'blockable': True, 'source': 'Szucs 2020; Alcoa citing Schey (CIT)'},
+     'origin': 'a published screen for Al-Mg alloys with 2 % Mg or more',
+     'blocks_by_default': False, 'blockable': True,
+     'source': 'Szucs 2020; Alcoa citing Schey (CIT)'},
 )
 TIER = {t['id']: t for t in TIERS}
 DEFAULT_BLOCKING = ('entered_mill_limits', 'published_product_limit')
@@ -1135,8 +1136,8 @@ def limit_words(c):
     if t == 'model_range':
         return 'the roll-gap model\'s reported range of 0.9 to 2.3 kN/mm (the model\'s range)'
     if t == 'herringbone_band':
-        return ('the herringbone band of 40 % reduction (a published screen for hard Al-Mg '
-                'alloys)')
+        return ('the herringbone band of 40 % reduction (a published screen for Al-Mg '
+                'alloys with 2 % Mg or more)')
     return c.get('words', '')
 
 
@@ -1353,7 +1354,8 @@ def headroom(ev, h0, block):
                 'what': f'{rule} (at most {_g(r_max)})',
                 'origin': 'entered' if rule == 'the rule you set' else 'the tool\'s rule',
                 'words': f'Up to {sc.q(r_max, "fraction")} reduction from this entry gauge is '
-                         f'within the blocking limits; {rule} (at most {_g(r_max)}) ends it.'}
+                         f'within the limits that stop a pass; {rule} (at most {_g(r_max)}) '
+                         'ends it.'}
     grid = [r_max - (r_max - r_min) * i / HEADROOM_SCAN_POINTS
             for i in range(1, HEADROOM_SCAN_POINTS + 1)]
     lo, hi = None, r_max
@@ -1368,7 +1370,7 @@ def headroom(ev, h0, block):
                 'origin': _origin_of(v_top),
                 'words': f'No reduction from {sc.q(r_min, "fraction")} to '
                          f'{sc.q(r_max, "fraction")} from this entry gauge is within the '
-                         f'blocking limits: {w}.'}
+                         f'limits that stop a pass: {w}.'}
     for _ in range(HEADROOM_BISECTIONS):
         mid = 0.5 * (lo + hi)
         if bad(mid):
@@ -1383,7 +1385,7 @@ def headroom(ev, h0, block):
               f'below, {STATE_MODEL_WORDS.get(above["model"])} above)')
     return {'value': lo, 'status': 'FOUND', 'by': 'limit', 'what': w, 'origin': _origin_of(v),
             'words': f'Up to {sc.q(lo, "fraction")} reduction from this entry gauge is within '
-                     f'the blocking limits; {w} ends it.'}
+                     f'the limits that stop a pass; {w} ends it.'}
 
 
 def _origin_of(v):
@@ -1470,7 +1472,7 @@ def speed_window(ev, h0, h1, block, ends=None):
                            dict.fromkeys(w for _, _, v in pts for _, w in v)),
                        words=f'At {SPEED_END_WORDS[end]}: no speed from '
                              f'{_g(SPEED_GRID_M_S[0])} to {_g(top_end)} m/s is within the '
-                             'blocking limits.')
+                             'limits that stop a pass.')
             out['ends'][end] = res
             continue
         top = max(inside)
@@ -1499,7 +1501,7 @@ def speed_window(ev, h0, h1, block, ends=None):
                              f'no entered or published limit down to {_g(SPEED_GRID_M_S[0])} '
                              'm/s, the start of the search range')
         res['friction_at_reference'] = f(u_ref)[0]
-        res['words'] = (f'At {SPEED_END_WORDS[end]}: within the blocking limits from '
+        res['words'] = (f'At {SPEED_END_WORDS[end]}: within the limits that stop a pass from '
                         f'{_g(low)} m/s ({res["below_ends"]} below it) up to '
                         f'{_g(res["highest_m_s"])} m/s exit speed ({res["above_ends"]}).')
         if end in ('placeholder_law', 'load_sharing_law'):
@@ -1801,7 +1803,7 @@ def search(case, rules, checked, nominal=None):
     if chosen['status'] == 'PROPOSED':
         g = chosen['proposal_gauges_m']
         split_words = ('equal reductions per segment between transfer gauges, within the '
-                       'blocking limits (the split rule)'
+                       'limits that stop a pass (the split rule)'
                        if chosen['split_used'] == 'equal_reductions' else
                        'the grid route with the largest smallest margin of the blocking tiers'
                        + (' (equal reductions are outside a blocking limit)'

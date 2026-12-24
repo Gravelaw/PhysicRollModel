@@ -2684,7 +2684,7 @@
   },
   "hypotheses": [
     {
-      "confirming_test": "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
+      "confirming_test": "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
       "evidence": [
         {
           "basis": "observation",
@@ -3311,7 +3311,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer wraps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -3393,7 +3393,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer wraps.",
+      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -3713,7 +3713,7 @@
       "title": "Foil tension lines (fine lengthwise stripes, worse at low tension)"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
       "evidence": [
         {
           "basis": "observation",
@@ -3751,7 +3751,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "substantial asperity contact (Lambda < 1)",
-          "observed": "Lambda = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
         }
@@ -3760,7 +3760,7 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise lubricant viscosity / concentration",
+        "raise oil viscosity or additive level",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -3944,7 +3944,7 @@
       "title": "Backup-roll-borne marks"
     },
     {
-      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (600-1200 Hz class) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
+      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (500-1200 Hz) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
       "evidence": [
         {
           "basis": "observation",
@@ -4365,7 +4365,7 @@
       "id": "third_octave_self_excited_chatter",
       "levers": [
         "reduce exit speed below the critical speed",
-        "raise friction / adjust lubricant concentration or viscosity",
+        "raise friction / adjust oil additive level or viscosity",
         "lower the pass reduction",
         "lower the entry tension",
         "lengthen or alter the free entry span",
@@ -4538,7 +4538,7 @@
       "title": "Work-roll-borne marks (damage, ovality, grinder chatter)"
     },
     {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matte patches.",
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
       "evidence": [
         {
           "basis": "model",
@@ -4552,7 +4552,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "hydrodynamic (Lambda > 3)",
-          "observed": "Lambda = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -4576,11 +4576,11 @@
       "family": "transverse",
       "id": "skidding_loss_of_forward_slip",
       "levers": [
-        "raise friction (lubricant change)",
+        "raise friction (change of rolling oil)",
         "lower speed",
         "raise reduction slightly"
       ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matte surface.",
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {
         "film_ratio": 0.38891497046994716,
         "forward_slip_fraction": 0.1896489804627004,
@@ -4656,7 +4656,7 @@
       "family": "transverse",
       "id": "yield_point_bending_marks",
       "levers": [
-        "temper / light pre-stretch (about 1-2 %) before bending",
+        "light skin pass or stretch (about 1 to 2 %) before bending",
         "change deflector / coil diameters out of the yield-point window",
         "raise strip tension at the bend"
       ],
@@ -12125,7 +12125,7 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
+            "text": "Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule.",
             "topic": "",
             "use": "context only, not used by the rule",
             "values": []
@@ -12137,12 +12137,12 @@
             "sources": [
               "TM-LB15"
             ],
-            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
+            "text": "On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil.",
             "topic": "pouch_foil",
             "use": "context only, not used by the rule"
           }
         ],
-        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while iron-bearing particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
+        "sentence": "Context, not used by the rule: Foreign particles of 10-70 \u00b5m perforate 40 \u00b5m foil; Al-Fe particles of 2-3 \u00b5m do not; the particle-to-metal interface opens above 38 % cumulative reduction (8021 pilot rolling). Context only, not used by the rule. [TM-LB15; excerpt] On 40 \u00b5m pouch foil (alloy 8021) the same study saw holes started by a silica particle of about 10 \u00b5m, a filter-aid particle of about 32 \u00b5m and melt inclusions of 55 x 83 \u00b5m and 61 x 71 \u00b5m, while Al-Fe particles of 2 to 3 \u00b5m did not perforate; one plant's counts fell from 70 to under 18 per 10 000 m\u00b2 with a second melt filter, then to under 1 per 10 000 m\u00b2. These are counts for 40 \u00b5m foil, not for thin foil. [TM-LB15; FT, text copy]",
         "use": "context only, not used by the rule"
       },
       "final_gauge": {
@@ -12309,11 +12309,11 @@
     "status": "RULE_CHECK_AGAINST_PUBLISHED_LIMITS_NOT_A_MODEL"
   },
   "recommended_next_measurements": [
-    "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
+    "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
     "Log the coolant valve states against the shapemeter zones and the band appearance times; compare the band duration with the valve-off intervals.",
     "Entry and exit profile measurements; shapemeter map; compare the relative crowns.",
     "Record whether the marks appear on both strip faces or only one.",
-    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer wraps?).",
+    "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil (ridges; worse toward the outer laps?).",
     "Vary the span tension and note whether the bands change.",
     "Step the exit tension and note whether (and at which tension) the bands fade.",
     "Change the ironing-roll pressure (per side) and, separately, the exit air blow-off, one at a time.",
@@ -13241,14 +13241,14 @@
       "contact_length_m": 0.002384269271575687,
       "flags": [],
       "limitations": [
-        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from hard Al-Mg.",
+        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from Al-Mg alloys with 2 % Mg or more.",
         "Herringbone has a chevron pattern; check the visual morphology."
       ],
       "observed_pitch_m": null,
       "pitch_consistent_with_contact_length": null,
       "pitch_to_contact_length_ratio": null,
       "reasons": [
-        "Reduction 0.400: herringbone risk ELEVATED (onset typically ~0.40-0.45 on hard Al-Mg)."
+        "Reduction 0.400: herringbone risk ELEVATED (onset typically ~0.40-0.45 on Al-Mg alloys with 2 % Mg or more)."
       ],
       "reduction_fraction": 0.4,
       "reduction_thresholds": {
@@ -13262,7 +13262,7 @@
         "Alcoa US 5,508,119 (1996) citing Schey (1983)"
       ],
       "status": "HERRINGBONE_RISK_ELEVATED",
-      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (hard Al-Mg); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
+      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (Al-Mg alloys with 2 % Mg or more); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
     },
     "luders_susceptibility": {
       "alloy": "AA1235",

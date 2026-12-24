@@ -266,7 +266,7 @@ NO_MODEL_CELLS = {
         'source': '[TR 1.1 (e)]'},
     'tension_on.span_build_up': {
         'status': 'NO_MODEL',
-        'reason': 'the build-up of tension in the spans and the first wraps needs a transient of '
+        'reason': 'the build-up of tension in the spans and the first laps needs a transient of '
                   'the span, reel and roll gap, a new solver: planned later',
         'source': '[TR rank 7]'},
     'ramp_up.gauge_loop': {
@@ -425,7 +425,7 @@ OUT_OF_SCOPE = (
     'without plant data (the foil roll-gap models stop at the friction of thread speed; no '
     'pinching model for cold strip or foil exists). They stay "no model" cells of the state '
     'table.',
-    'The build-up of tension in the spans with the first wraps, and the gauge loop with a delay '
+    'The build-up of tension in the spans with the first laps, and the gauge loop with a delay '
     'that changes with speed: each needs a new solver and is planned later. Both are "no model" '
     'cells.',
     'The profile handed from one pass to the next: each pass is computed on its own, from the '
@@ -926,8 +926,8 @@ def run_row(result, entry, p, search_pass=None, search_path=None):
     c = _row_value_cell(sid('herringbone'), hb, _p_row(label, 'herringbone'), None,
                         'the published herringbone band')
     if c['status'] == 'COMPUTED':
-        c.update(tier='marks', reason='a published screen for hard aluminium-magnesium alloys: '
-                                      'the recipe marks it, it does not block')
+        c.update(tier='marks', reason='a published screen for aluminium-magnesium alloys '
+                                      'with 2 % Mg or more: the recipe marks it, it does not block')
     cells.append(c)
     wk = (entry or {}).get('weakest') or {}
     if wk.get('class_id'):
@@ -967,8 +967,8 @@ def _headroom(sp):
         return {}
     return {'limit': hr, 'limit_kind': 'maximum', 'limit_origin': rb_.get('origin'),
             'margin': hr - sp['reduction'],
-            'limit_words': 'the largest reduction from this entry gauge within the blocking '
-                           f'limits is {_q(hr, "fraction")}'}
+            'limit_words': 'the largest reduction from this entry gauge within the limits '
+                           f'that stop a pass is {_q(hr, "fraction")}'}
 
 
 def _temperature_cell(result, entry, label):

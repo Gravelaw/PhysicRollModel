@@ -1897,7 +1897,7 @@
       "title": "Order-locked drive or bearing excitation"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
       "evidence": [
         {
           "basis": "observation",
@@ -1935,7 +1935,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "substantial asperity contact (Lambda < 1)",
-          "observed": "Lambda = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
         }
@@ -1944,7 +1944,7 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise lubricant viscosity / concentration",
+        "raise oil viscosity or additive level",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -2028,7 +2028,7 @@
       "title": "Coil- or mandrel-locked marks"
     },
     {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matte patches.",
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
       "evidence": [
         {
           "basis": "model",
@@ -2042,7 +2042,7 @@
           "basis": "model",
           "criterion": "film regime",
           "expected": "hydrodynamic (Lambda > 3)",
-          "observed": "Lambda = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
+          "observed": "oil film \u00f7 roughness = 0.142 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
         },
@@ -2066,11 +2066,11 @@
       "family": "transverse",
       "id": "skidding_loss_of_forward_slip",
       "levers": [
-        "raise friction (lubricant change)",
+        "raise friction (change of rolling oil)",
         "lower speed",
         "raise reduction slightly"
       ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matte surface.",
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {
         "film_ratio": 0.14236831514136594,
         "forward_slip_fraction": 0.042419216766307555,
@@ -2092,7 +2092,7 @@
       "title": "Skidding / loss of forward slip"
     },
     {
-      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (600-1200 Hz class) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
+      "confirming_test": "Chock accelerometers during a speed ramp: a resonance near the antisymmetric mode (500-1200 Hz) with the two work-roll chocks in phase; inspect the backup-roll barrel for a faint regular pattern.",
       "evidence": [
         {
           "basis": "observation",
@@ -2291,7 +2291,7 @@
       "id": "third_octave_self_excited_chatter",
       "levers": [
         "reduce exit speed below the critical speed",
-        "raise friction / adjust lubricant concentration or viscosity",
+        "raise friction / adjust oil additive level or viscosity",
         "lower the pass reduction",
         "lower the entry tension",
         "lengthen or alter the free entry span",
@@ -2544,7 +2544,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Spray footprint check (pattern paper or water test) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
+      "confirming_test": "Spray footprint check (pattern paper and the mill's own coolant, at standstill) and header inspection; compare the band positions on three consecutive coils with the nozzle positions on the barrel coordinate; shapemeter zone map.",
       "evidence": [
         {
           "basis": "observation",
@@ -2996,7 +2996,7 @@
       "title": "Grinding feed marks"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer wraps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -3078,7 +3078,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer wraps.",
+      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -3729,7 +3729,7 @@
         {
           "basis": "observation",
           "criterion": "first seen",
-          "expected": "not at bite exit after a > 2 % reduction",
+          "expected": "not at bite exit after more than 2 % reduction",
           "observed": "bite_exit with pass reduction 0.300",
           "verdict": "CONTRADICTS",
           "weight": "strong"
@@ -3754,7 +3754,7 @@
       "family": "transverse",
       "id": "yield_point_bending_marks",
       "levers": [
-        "temper / light pre-stretch (about 1-2 %) before bending",
+        "light skin pass or stretch (about 1 to 2 %) before bending",
         "change deflector / coil diameters out of the yield-point window",
         "raise strip tension at the bend"
       ],
@@ -4151,7 +4151,7 @@
   },
   "recommended_next_measurements": [
     "Chock accelerometer speed-ramp order map: a line at a fixed order of work-roll rotation matching the mark pitch; bearing inspection (inner/outer race) or gearbox check.",
-    "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous lubricant.",
+    "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
     "Measure the pitch at the start and end of the coil: it should follow the coil circumference; inspect the mandrel, sleeve and tail/lead steps."
   ],
   "schedule_sweep": null,
@@ -4650,14 +4650,14 @@
       "contact_length_m": 0.006994626314230842,
       "flags": [],
       "limitations": [
-        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from hard Al-Mg.",
+        "Alloy hardness, lubricant and roll roughness are not inputs; the reduction thresholds come from Al-Mg alloys with 2 % Mg or more.",
         "Herringbone has a chevron pattern; check the visual morphology."
       ],
       "observed_pitch_m": null,
       "pitch_consistent_with_contact_length": null,
       "pitch_to_contact_length_ratio": null,
       "reasons": [
-        "Reduction 0.300: herringbone risk LOW (onset typically ~0.40-0.45 on hard Al-Mg)."
+        "Reduction 0.300: herringbone risk LOW (onset typically ~0.40-0.45 on Al-Mg alloys with 2 % Mg or more)."
       ],
       "reduction_fraction": 0.30000000000000004,
       "reduction_thresholds": {
@@ -4671,7 +4671,7 @@
         "Alcoa US 5,508,119 (1996) citing Schey (1983)"
       ],
       "status": "HERRINGBONE_RISK_LOW",
-      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (hard Al-Mg); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
+      "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (Al-Mg alloys with 2 % Mg or more); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
     },
     "luders_susceptibility": {
       "alloy": "AA5052",

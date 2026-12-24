@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendment A7)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7 and A8)."""
 import importlib.util
 import json
 import unittest
@@ -9,6 +9,24 @@ TOOL = Path(__file__).resolve().parents[1] / 'docs/dev/gap-implementation/verify
 spec = importlib.util.spec_from_file_location('verify_additive', TOOL)
 va = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(va)
+ARTIFACTS = Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
+
+
+def at(value, path):
+    """The value at a path of ``walk``. A key may hold dots (a pass label), so the keys that are
+    there are tried, the longest first."""
+    if not path:
+        return value
+    if path[0] == '[':
+        i, rest = path[1:].split(']', 1)
+        return at(value[int(i)], rest)
+    for k in sorted(value, key=len, reverse=True):
+        rest = path[1 + len(k):]
+        if path[1:].startswith(k) and rest[:1] in ('', '.', '['):
+            return at(value[k], rest)
+    raise KeyError(path)
+
+
 OLD = {'rows': [{'id': 'a', 'status': 'x'}, {'id': 'b', 'status': 'x'}]}
 NEW = {'rows': [{'id': 'a', 'status': 'y'}, {'id': 'b', 'status': 'x'}]}
 PATH = '.rows[0].status'
@@ -43,6 +61,25 @@ class RecordedExceptions(unittest.TestCase):
         files = json.loads(va.EXCEPTIONS.read_text(encoding='utf-8'))['files']
         self.assertEqual(set(files), {f'{n}-demo.result.json' for n in (
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
+
+    def test_the_sixth_names_the_eleven_worked_examples(self):
+        fifth, sixth = va.recorded_blocks()
+        self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
+            'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
+            'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
+            'machine-today')})
+        twice = 0
+        for name, paths in sixth.items():
+            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            for path, (before, after) in paths.items():
+                self.assertNotEqual(before, after)
+                value = at(committed, path)
+                self.assertIsInstance(value, str, path)              # words only
+                self.assertEqual(va.digest(value), after, path)
+                if path in fifth.get(name, {}):                      # changed a second time
+                    twice += 1
+                    self.assertEqual(fifth[name][path][1], before, path)
+        self.assertGreater(twice, 0)
 
 
 if __name__ == '__main__':

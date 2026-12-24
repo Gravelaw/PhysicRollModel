@@ -154,9 +154,11 @@ class CausesAndRows(unittest.TestCase):
                     continue
                 self.assertNotRegex(t, shown, name)
 
-    def test_the_engine_texts_are_untouched(self):
+    def test_the_engine_texts_say_it_themselves(self):
+        # corrected at the source since 2026-12-24 (SPEC29 A8)
         raw = json.dumps(fixtures.committed('setup-check-demo'), ensure_ascii=False)
-        self.assertIn('hard Al-Mg alloys', raw)
+        self.assertIn('Al-Mg alloys with 2 % Mg or more', raw)
+        self.assertNotIn('hard Al-Mg', raw)
 
     def test_a_bare_fraction_has_its_name_and_unit(self):
         e = {'criterion': 'forward slip', 'observed': '0.1896', 'basis': 'model',

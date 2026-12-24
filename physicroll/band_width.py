@@ -8773,7 +8773,8 @@ LENGTHWISE_HYPOTHESES = (
      'A blocked, partly blocked or mis-aimed nozzle leaves an under-cooled stripe; the work '
      'roll grows locally and over-rolls the strip there, giving a loose band (latent under '
      'tension, manifest once it buckles).',
-     'Spray footprint check (pattern paper or water test) and header inspection; compare the '
+     'Spray footprint check (pattern paper and the mill\'s own coolant, at standstill) and header '
+     'inspection; compare the '
      'band positions on three consecutive coils with the nozzle positions on the barrel '
      'coordinate; shapemeter zone map.',
      ('clear or replace the blocked nozzle', 'check header pressure and filtration',
@@ -8801,9 +8802,9 @@ LENGTHWISE_HYPOTHESES = (
      ('change the grinding traverse / spark-out', 'regrind the work rolls')),
     ('incoming_ridge_coil_buildup', 'Incoming ridge, coil build-up',
      'A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches '
-     'the band beyond yield, and leaves a tight-then-loose band, worse toward the outer wraps.',
+     'the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.',
      'Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; '
-     'check whether the band is worse toward the outer wraps and follows the mother coil.',
+     'check whether the band is worse toward the outer laps and follows the mother coil.',
      ('oscillate the winding (tracking offset)', 'lower the winding tension',
       'correct the upstream profile')),
     ('tension_troughs_or_creases', 'Tension troughs or creases',
@@ -8899,10 +8900,11 @@ def lengthwise_next_measurements(obs, exit_thickness_m=None):
     if obs['changes_with_coolant_zone_switching'] is None:
         lines.append('Log the coolant valve states against the shapemeter zones and the times '
                      'the bands appear and fade.')
-    lines.append('Spray footprint check of the header (pattern paper or water test).')
+    lines.append('Spray footprint check of the header (pattern paper and the mill\'s own '
+                     'coolant, at standstill).')
     if obs['worse_toward_outer_wraps'] is None:
         lines.append('Entry profile scan of the incoming coil and an outside-profile scan of '
-                     'the wound coil (ridges; worse toward the outer wraps?).')
+                     'the wound coil (ridges; worse toward the outer laps?).')
     if obs['changes_with_tension'] is None:
         lines.append('Vary the span tension and note whether the bands change.')
     if obs['appearance'] in (None, 'stain'):

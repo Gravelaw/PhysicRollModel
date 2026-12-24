@@ -9679,8 +9679,10 @@ def plain_sources(text):
     return t.strip() if text.strip() == text else t
 
 
-# One name per thing (issue 88, metallurgy review): engine wording that stands in committed results
-# and is said another way on the page. Words only: every number and hedge of the engine stays
+# One name per thing (issue 88, metallurgy review): engine wording that is said another way on the
+# page. Words only: every number and hedge of the engine stays. Most of these texts are corrected in
+# the engine since 2026-12-24 (SPEC29 A8); the entries stay for results stored before, and change
+# nothing in the new texts (tests/test_engine_text_corrections.py)
 _ENGINE_NAMES = tuple((re.compile(a), b) for a, b in (
     (r"\bshare of the strip's strength\b", "share of the strip's flow stress"),
     (r"\bshare of the strength\b", "share of the flow stress"),
@@ -9698,7 +9700,7 @@ _ENGINE_NAMES = tuple((re.compile(a), b) for a, b in (
     (r'\bthe interface opens above\b', 'the particle-to-metal interface opens above'),
     (r'\biron-bearing particles\b', 'Al-Fe particles'),
     (r'\bafter a (?:above|>) 2 % reduction', 'after more than 2 % reduction'),
-    (r'\bLambda (?:= )?(?=\d|below|above|[<>])', 'oil film ÷ roughness '),
+    (r'\bLambda (= )?(?=\d|below|above|[<>])', r'oil film ÷ roughness \1'),
     (r'\bthe standard minimum tensile strength of the (?:(?:above |> ?)([\d.]+)\D([\d.]+) \Sm|([^;.()]*?)) band\b',
      lambda m: 'minimum tensile strength, GB/T 33143 Table 9, '
                + (f'above {m.group(1)} up to {m.group(2)} µm' if m.group(1) else m.group(3)))))
