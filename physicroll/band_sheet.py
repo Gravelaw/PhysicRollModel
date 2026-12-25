@@ -1870,6 +1870,13 @@ def _applied(answers, accepted, case_name, way):
     out.setdefault('values', {})
     out.setdefault('origins', {})
     out['way_in'] = way
+    # the mill modulus of the whole stand and the housing stiffness: one on the sheet takes the
+    # place of the other in the form (both on the sheet are checked against each other)
+    twins = (bpl.STRETCH_ID, bpl.HOUSING_ID)
+    for one, other in (twins, twins[::-1]):
+        if one in accepted and other not in accepted:
+            out['values'].pop(other, None)
+            out['origins'].pop(other, None)
     for rid, a in accepted.items():
         out['values'][rid] = a['value']
         if a['q'].origin_tracked:

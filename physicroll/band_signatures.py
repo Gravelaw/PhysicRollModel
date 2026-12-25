@@ -63,6 +63,7 @@ import json
 import math
 import re
 
+from . import after_mill
 from .bite_tribology import (REGIME_BOUNDARIES, _REGIME_WORDS, _regime,
                              in_common_industrial_window)
 
@@ -84,6 +85,25 @@ SOURCES = {
                      'Mater. Trans. A 42, doi:10.1007/s11661-011-0749-1 (5182-O band strain ~0.01)',
     'reynolds_patent': 'Reynolds US 4,081,294 (1978) (>= 2 % cold reduction suppresses Type A; '
                        '5182-O yield ~139 MPa)',
+    # a yield point in annealed strip outside 5xxx (1xxx, 3xxx, 8xxx)
+    'lloyd_1980': 'Lloyd (1980) Metal Sci. 14:193, doi:10.1179/msc.1980.14.5.193 (inhomogeneous '
+                  'yielding below about 3 um grain size, absent above; abstract)',
+    'mahmudi_1994': 'Mahmudi (1994) Mater. Lett. 19:243, doi:10.1016/0167-577X(94)90164-3 (AA8014: '
+                    'yield point below 2 um, recovered condition; abstract)',
+    'mahmudi_1998': 'Mahmudi (1998) J. Mater. Process. Technol. 82:46, '
+                    'doi:10.1016/S0924-0136(98)00017-X (partly annealed AA3003 and AA8014; '
+                    'introduction and conclusions)',
+    'nijs_2008': 'Nijs, Holmedal, Friis, Nes (2008) Mater. Sci. Eng. A 483-484:51, '
+                 'doi:10.1016/j.msea.2006.11.166 (introduction: sharp yield point below 10-15 um; '
+                 'own data on Al-1 % Mg)',
+    'terada_2010': 'Terada, Houda, Tsuji (2010) J. Phys. Conf. Ser. 240:012111, '
+                   'doi:10.1088/1742-6596/240/1/012111 (99 % Al: below 6 um yes, above 8 um no; '
+                   'grain size at 70 % of the cumulative volume, not the mean)',
+    'adachi_2019': 'Adachi, Terada, Tsuji (2019) J. JILM 69:555 (A1100: 2.0 um yes, 5.3 um no)',
+    'zhu_2026': 'Zhu et al. (2026) Metals 16:368 (annealed Al-Fe-Si pouch foil, grain 5.2-9.6 um: '
+                'uniform flow)',
+    'inagaki_1998': 'Inagaki, Komatsubara, Inagaki (1998) J. JILM 48:312, doi:10.2464/jilm.48.312 '
+                    '(the yield-point elongation rises with Mg from zero)',
     'li_2020': 'Li et al. (2020) (1 % pre-stretch removes the yield plateau)',
     'mucsi_2018': 'Mucsi (2018) Eng. Fail. Anal. 83, doi:10.1016/j.engfailanal.2017.09.022 '
                   '(coil breaks)',
@@ -129,7 +149,7 @@ def has_distinct_exit_speeds(speeds_m_s):
 MARGINAL_FORWARD_SLIP = 0.005
 HERRINGBONE_ELEVATED_REDUCTION = 0.40
 HERRINGBONE_HIGH_REDUCTION = 0.45
-# the alloys the herringbone band is published for, "hard Al-Mg": wrought alloys whose nominal
+# the alloys the tool applies the herringbone band to (its own reading): wrought alloys whose nominal
 # magnesium is at or above MG_SUSCEPTIBLE_WT_PCT. 5754 is the alloy of Szucs et al. 2020; 5182 by
 # alloy class [derived, product-requirements-strip.md]. The magnesium limits of all seventeen are
 # those of EN 573-3:2019, Table 5 (identical with the registration record, the "Teal Sheets"),
@@ -143,6 +163,15 @@ COLD_WORK_SUPPRESSION_FRACTION = 0.01
 FINE_GRAIN_LIMIT_M = 40e-6
 COARSE_GRAIN_RULE_LIMIT_M = 70e-6
 MG_SUSCEPTIBLE_WT_PCT = 2.0
+# annealed strip outside 5xxx: near the lower end (2 to 3 um) and the upper end (10 to 15 um) of a
+# published range that disagrees, and the magnesium from which the tool counts it (the published
+# effect rises from zero, Inagaki et al. 1998)
+YIELD_POINT_FINE_GRAIN_M = 3e-6       # analyst choice: below it a weak match
+YIELD_POINT_COARSE_GRAIN_M = 15e-6    # analyst choice: from it on no source read shows one
+YIELD_POINT_SOME_MG_WT_PCT = 0.5      # analyst choice: from it on never a strong mismatch
+# their nominal magnesium lies between that line and MG_SUSCEPTIBLE_WT_PCT: counted so while no
+# magnesium is entered
+SOME_MG_ALLOYS = ('3004', '3104')
 GAP_CLOSURE_NOTABLE_FRACTION = 1e-3
 MAX_EXIT_SPEED_M_S = 200.0  # input sanity envelope (analyst choice), far above real mills
 WILSON_WALOWIT_FLAG = 'FORMULA_QUOTED_FROM_MEMORY_VERIFY_BEFORE_USE'
@@ -899,7 +928,7 @@ def _alloy_series(alloy):
 
 
 def hard_al_mg(alloy, magnesium_wt_pct=None):
-    """Whether the herringbone band is published for this alloy: 'yes', 'no' or 'not_known'.
+    """Whether the tool applies the herringbone band to this alloy: 'yes', 'no' or 'not_known'.
 
     A 5xxx designation (any prefix or brackets around it): the magnesium entered decides (at or
     above ``MG_SUSCEPTIBLE_WT_PCT``), else the list ``HARD_AL_MG_ALLOYS``; a 5xxx alloy that is
@@ -918,9 +947,74 @@ def hard_al_mg(alloy, magnesium_wt_pct=None):
     return 'yes' if m is not None and m.group(1) in HARD_AL_MG_ALLOYS else 'not_known'
 
 
+# the temper answer names the delivered product, not the strip in the roll gap [JA-1, JA-2: O and
+# H2x are annealed after the last pass]; said with every status that rests on it
+DELIVERED_TEMPER_REASON = (
+    'The temper is that of the delivered product. Foil delivered annealed or partly annealed is '
+    'annealed after its last pass; in the pass it is strain hardened and has no yield point. So '
+    'this item applies to marks made after that anneal (separator, slitter, leveller, customer), '
+    'not to marks made in the pass. The tool cannot tell which.')
+# beside the words of ``after_mill``: a zero typed for the letter O, and words that do not say
+# whether the strip was only rolled (H14) or also partly annealed (H24). ``after_mill`` leaves the
+# second out on purpose (L-SET-23); here they stay open
+ZERO_FOR_O = '0'
+SEMI_HARD_WORDS = ('semi hard', 'half hard')
+
+
+def temper_state(temper):
+    """What the delivered temper says of a heating after the last pass: ``'annealed'`` (O),
+    ``'partly_annealed'`` (H21 to H28), ``'semi_hard'``, ``'lacquer_cured'`` (H41 to H48), or
+    None. The words are those of ``after_mill``."""
+    if not isinstance(temper, str):
+        return None
+    t = temper.strip().upper()
+    if t.startswith('O') or t == ZERO_FOR_O or after_mill.is_soft(temper):
+        return 'annealed'
+    if re.match(r'H[ -]?2[1-8]', t) or after_mill.is_partly_annealed(temper):
+        return 'partly_annealed'
+    if re.match(r'H[ -]?4[1-8]', t):
+        return 'lacquer_cured'
+    return 'semi_hard' if ' '.join(t.casefold().replace('-', ' ').split()) in SEMI_HARD_WORDS \
+        else None
+
+
+def _annealed_outside_5xxx(alloy, mg, gs):
+    """(status, reason) of annealed (O) strip outside 5xxx with less than 2 % magnesium, by its
+    grain size. The limits are compared with a relative tolerance: 15 um typed in the app is
+    1.4999999999999999e-05 m."""
+    m = re.search(r'(?<!\d)([1-8]\d{3})(?!\d)', alloy)
+    some_mg = (mg >= YIELD_POINT_SOME_MG_WT_PCT if mg is not None else
+               m is not None and m.group(1) in SOME_MG_ALLOYS)
+    if gs is None:
+        return ('UNLIKELY_GRAIN_SIZE_NOT_ENTERED',
+                'Annealed strip outside 5xxx: in the sources read a yield point appears only with '
+                'very fine grains or subgrains; no grain size is entered. Two answers would decide '
+                'it: the grain size, or the yield-point elongation from a tensile test.')
+    size = f'Annealed strip outside 5xxx with grain size {gs * 1e6:.3g} um: '
+    if gs < YIELD_POINT_FINE_GRAIN_M * (1 - 1e-9):
+        return 'POSSIBLE_VERY_FINE_GRAIN', size + (
+            'below 3 um a yield point is published for commercially pure aluminium and, in the '
+            'recovered state, for Al-Fe and Al-Fe-Mn (laboratory tests).')
+    if gs < YIELD_POINT_COARSE_GRAIN_M * (1 - 1e-9):
+        return 'UNLIKELY_FINE_GRAIN_SOURCES_DISAGREE', size + (
+            'between 3 and 15 um the published sources disagree; the one test on annealed Al-Fe-Si '
+            'foil in this range (5 to 10 um) showed none. A tensile test decides.')
+    size += 'from 15 um on no source read shows a yield point without magnesium '
+    if some_mg:
+        return 'UNLIKELY_SOME_MAGNESIUM', size + (
+            '(the 15 um line is this tool\'s choice); magnesium in solution adds to the effect '
+            '(from 0.5 wt% on, our reading).')
+    return 'NOT_SUSCEPTIBLE_ALLOY', size + '(the 15 um line is this tool\'s choice).'
+
+
 def luders_susceptibility(alloy, temper, magnesium_wt_pct=None, grain_size_m=None, *,
-                          prior_cold_work_fraction=None):
-    """Rule-based Type A Luders susceptibility of an aluminium sheet (no probabilities)."""
+                          prior_cold_work_fraction=None, luders_strain=None):
+    """Rule-based Type A Luders susceptibility of an aluminium sheet (no probabilities).
+
+    A yield-point strain above zero (``luders_strain``, a tensile test) decides for any alloy and
+    temper; zero may stand for "not known" and is not read. Outside 5xxx the grain size decides
+    in O temper; the partly annealed tempers H21 to H28 and the lacquer-cured H41 to H48 stay open
+    for every alloy (``temper_state``)."""
     alloy = _name('alloy', alloy)
     temper_raw = _name('temper', temper)
     t = temper_raw.upper()
@@ -930,12 +1024,25 @@ def luders_susceptibility(alloy, temper, magnesium_wt_pct=None, grain_size_m=Non
                                                  hi=5e-3)
     cw = None if prior_cold_work_fraction is None else _num(
         'prior_cold_work_fraction', prior_cold_work_fraction, nonnegative=True, hi=0.99)
+    el = None if luders_strain is None else _num('luders_strain', luders_strain,
+                                                 nonnegative=True, hi=0.1)
     series = _alloy_series(alloy)
     al_mg = series == 5 or (mg is not None and mg >= MG_SUSCEPTIBLE_WT_PCT)
     reasons, flags = [], []
     if series == 5 and mg is not None and mg < MG_SUSCEPTIBLE_WT_PCT:
         flags.append('LOW_MAGNESIUM_5XXX_RULE_APPLIED_BY_SERIES')
-    if t.startswith('H'):
+    state = temper_state(temper_raw)
+    soft = state == 'annealed'
+    # annealed strip outside 5xxx: by its grain size
+    annealed = (_annealed_outside_5xxx(alloy, mg, gs)
+                if soft and not al_mg and (series is not None or mg is not None)
+                else None)
+    if el:
+        status = 'SUSCEPTIBLE_MEASURED'
+        reasons.append(f'A yield-point elongation of {el:.4f} was entered from a tensile test: it '
+                       'decides for strip in the state that was tested, whatever the alloy and '
+                       'temper.')
+    elif t.startswith('H') and state is None:
         status = 'NOT_SUSCEPTIBLE_COLD_WORKED'
         reasons.append(f'Temper {temper_raw} is strain hardened; cold work of about 1-2 % '
                        'removes the yield plateau.')
@@ -944,15 +1051,35 @@ def luders_susceptibility(alloy, temper, magnesium_wt_pct=None, grain_size_m=Non
     elif cw is not None and cw >= COLD_WORK_SUPPRESSION_FRACTION:
         status = 'NOT_SUSCEPTIBLE_COLD_WORKED'
         reasons.append(f'Prior cold work/stretch {cw:.3f} >= 0.01 removes the yield plateau.')
+    elif state == 'lacquer_cured':
+        status = 'INDETERMINATE_LACQUER_CURED'
+        reasons.append(f'Temper {temper_raw} is strain hardened and then heated when the lacquer is '
+                       'cured, which can anneal it part of the way: the temper does not rule a '
+                       'yield point out (our reading). A tensile test decides.')
+        reasons.append('The lacquer is cured after the last pass: this does not apply to marks '
+                       'made in the pass.')
+    elif state in ('partly_annealed', 'semi_hard'):
+        status = 'INDETERMINATE_PARTLY_ANNEALED'
+        reasons.append((f'Temper {temper_raw} is strain hardened and partly annealed: '
+                        if state == 'partly_annealed' else
+                        f'Temper {temper_raw} does not say whether the strip was only rolled or '
+                        'also partly annealed; if partly annealed: ')
+                       + 'a stress drop at yield is published for partly annealed 3003 and 8014, '
+                       'and cited for 1100 and Al-Fe sheet, so the temper does not rule it out '
+                       '(for 5xxx and other alloys: our reading). A tensile test decides.')
+        reasons.append(DELIVERED_TEMPER_REASON)
     elif series is None and mg is None:
         status = 'INDETERMINATE_ALLOY'
         reasons.append(f'Alloy {alloy!r} not recognised as an AA four-digit designation and no '
                        'magnesium content given.')
+    elif annealed is not None:
+        status = annealed[0]
+        reasons += [annealed[1], DELIVERED_TEMPER_REASON]
     elif not al_mg:
         status = 'NOT_SUSCEPTIBLE_ALLOY'
         reasons.append('Not a 5xxx (Al-Mg) alloy and Mg below ~2 wt%: Type A Luders bands are '
                        'not expected.')
-    elif not t.startswith('O'):
+    elif not soft:
         status = 'INDETERMINATE_TEMPER'
         reasons.append(f'Temper {temper_raw} is neither O (annealed) nor H; the rule set does '
                        'not cover it.')
@@ -970,20 +1097,35 @@ def luders_susceptibility(alloy, temper, magnesium_wt_pct=None, grain_size_m=Non
                        'yield plateau is weakened.')
         if gs > COARSE_GRAIN_RULE_LIMIT_M:
             flags.append('GRAIN_SIZE_BEYOND_STATED_40_70_UM_RULE_RANGE')
+    if status in ('SUSCEPTIBLE', 'SUSCEPTIBLE_FINE_GRAIN', 'SUSCEPTIBLE_WEAKENED_COARSE_GRAIN'):
+        reasons.append(DELIVERED_TEMPER_REASON)
     if status.startswith('SUSCEPTIBLE') and cw is not None and cw > 0:
         reasons.append(f'Prior cold work {cw:.3f} is below the 0.01 suppression threshold.')
+    # what the new branches rest on, said on them alone
+    outside_5xxx = annealed is not None and status == annealed[0]
+    basis = (' Outside 5xxx: the 3 um and 15 um grain sizes and the 0.5 wt% Mg line are analyst '
+             'choices, the first two near the ends of a published range that disagrees; '
+             'laboratory tensile tests, several on severely deformed material.'
+             if outside_5xxx else '')
+    sources = ([SOURCES[k] for k in ('lloyd_1980', 'mahmudi_1994', 'mahmudi_1998', 'nijs_2008',
+                                     'terada_2010', 'adachi_2019')]
+               if outside_5xxx or status == 'INDETERMINATE_PARTLY_ANNEALED' else [])
+    sources += [SOURCES[k] for s, k in (('UNLIKELY_FINE_GRAIN_SOURCES_DISAGREE', 'zhu_2026'),
+                                        ('UNLIKELY_SOME_MAGNESIUM', 'inagaki_1998'))
+                if s == status]
     return _checked({
         'status': status, 'alloy': alloy, 'alloy_series': series, 'temper': temper_raw,
         'magnesium_wt_pct': mg, 'grain_size_m': gs, 'prior_cold_work_fraction': cw,
+        **({'luders_strain': el} if status == 'SUSCEPTIBLE_MEASURED' else {}),
         'reasons': reasons, 'flags': flags,
         'limitations': ['Rule-based screen for Type A (yield-point) Luders lines only; Type B '
                         '(serrated-flow) lines in Al-Mg are not covered.',
                         'Ageing, strain rate and temperature effects are not modelled.'],
         'threshold_basis': 'Mg >= 2 wt% and 1 % cold-work limits are analyst choices within '
                            'the cited ranges (Reynolds: >= 2 %; Li et al.: 1 % pre-stretch); '
-                           '40 um grain limit from Choi, Jin & Kang 1998.',
+                           '40 um grain limit from Choi, Jin & Kang 1998.' + basis,
         'sources': [SOURCES['choi_1998'], SOURCES['reynolds_patent'], SOURCES['li_2020'],
-                    SOURCES['aa_qca1']]})
+                    SOURCES['aa_qca1']] + sources})
 
 
 def pass_reduction_vs_luders(reduction_fraction, luders_strain):
@@ -1019,7 +1161,7 @@ def forward_slip_screen(forward_slip_fraction):
     if f <= 0:
         status = 'SKIDDING_NEUTRAL_POINT_AT_OR_BEYOND_EXIT'
         reasons = ['Forward slip <= 0: neutral point at or beyond the exit; roll skid marks, '
-                   'matte surface and loss of tension control are possible (full-film '
+                   'matt surface and loss of tension control are possible (full-film '
                    'lubrication can give negative forward slip).']
     elif f < MARGINAL_FORWARD_SLIP:
         status = 'MARGINAL_FORWARD_SLIP'
@@ -1139,7 +1281,7 @@ def film_ratio_regime(film_thickness_m, roll_roughness_rq_m, strip_roughness_rq_
                'friction shrinks the chatter margin.']
     flags = []
     if regime == 'HYDRODYNAMIC':
-        reasons.append('A thick film risks skidding (negative forward slip) and a matte '
+        reasons.append('A thick film risks skidding (negative forward slip) and a matt '
                        'surface.')
         flags.append('THICK_FILM_SKIDDING_MATTE_RISK')
     return _checked({

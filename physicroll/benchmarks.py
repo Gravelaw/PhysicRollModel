@@ -2785,8 +2785,8 @@ def _wan97_case(case_id):
         'The printed K is used as it is: rebuilt from the paper\'s flow law with the strain '
         'cumulative from the 1.5 mm stock it is 1.0665 times that law in all three passes, a '
         'factor the print does not explain (N.R6), so no strain, speed or temper is assumed.',
-        'Lambda 0.6 and the radii 100, 115, 130 and 140 mm are assumed [D, SPEC29: analyst '
-        'choice]; lambda 0.5 to 0.7 and the other tension order move Q by 2 to 7 % (N.R6).',
+        'The tension weight lambda of 0.6 and the radii 100, 115, 130 and 140 mm are assumed [D, '
+        'SPEC29: analyst choice]; lambda 0.5 to 0.7 and the other tension order move Q by 2 to 7 % (N.R6).',
         'Still missing to reproduce the pass: ' + '; '.join(WAN97_MISSING) + '.']
     flags = ['MEASUREMENT_REFERENCE_RECORD', 'RADIUS_AND_FRICTION_NOT_PRINTED',
              'A1_PRINTED_TWO_WAYS', 'NOT_A_BENCHMARK_THE_TOOL_IS_HELD_TO']

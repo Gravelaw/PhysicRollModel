@@ -1629,7 +1629,7 @@ def coil_ridge_buildup(ridge_height_m, thickness_m, inner_radius_m, outer_radius
     frac = (ro * ro - onset * onset) / (ro * ro - ri * ri) if yields else 0.0
     frac = min(1.0, max(0.0, frac))
     status = 'RIDGE_YIELDS_STRIP' if yields else 'ELASTIC_BUILD_UP'
-    reasons = [f'{wraps:.0f} wraps stack the {r:.2e} m ridge to {build:.3e} m radial build-up '
+    reasons = [f'{wraps:.0f} laps stack the {r:.2e} m ridge to {build:.3e} m radial build-up '
                f'(compaction {c:g}), hoop strain {strain:.3e} vs elastic margin {s:.3e}.',
                f'Critical ridge height at the outer radius {r_crit:.3e} m '
                f'({r_crit / h:.3e} x thickness).']

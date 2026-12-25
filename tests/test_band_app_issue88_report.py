@@ -167,6 +167,90 @@ ENGINE_TEXTS = {
     '(pattern paper or water test)': "(pattern paper and the mill's own coolant, at standstill)",
     '(600-1200 Hz class)': '(500-1200 Hz)',
     'within the blocking limits': 'within the limits that stop a pass'}
+# the last old words, renamed at the source (SPEC29 A9, the seventh recorded exception)
+SEVENTH_TEXTS = {
+    'Lambda < 1': 'oil film ÷ roughness below 1', 'Lambda > 3': 'oil film ÷ roughness above 3',
+    'Lambda = ': 'oil film ÷ roughness = ', ' um, Lambda ': ' um, oil film ÷ roughness ',
+    'no matte sheet': 'no matt sheet', 'bright/matte': 'bright/matt',
+    'wrap by wrap': 'lap by lap', 'fixed to the mother coil': 'fixed to the incoming coil',
+    'laps and follows the mother coil.': 'laps and follows the incoming coil.',
+    'first-wrap holding': 'how the first laps hold', '1.5 wraps': '1.5 laps',
+    ' wraps': ' laps', 'Wraps ': 'Laps ',
+    'Closest to a blocking limit:': 'Closest to a limit that stops a pass:',
+    'the blocking tiers': 'the limits that stop a pass',
+    'published product limit blocking:': 'published product limit stopping a pass:',
+    'H / phi a wrap [D': 'H / phi a lap [D', 'herringbone band (marks, does not block)': 'herringbone band',
+    ' (marks, does not block)': ' (only marks)',
+    'marks a pass and does not block it': 'marks a pass and does not stop it',
+    'A step, wrap or mandrel feature': 'A step, a lap or a mandrel feature',
+    # the herringbone band is the tool's reading, not a published limit
+    'the bands are for Al-Mg alloys with 2 % Mg or more, read as CIT':
+        'the tool applies the band only to Al-Mg alloys with 2 % Mg or more, read as FT',
+    'the published onset band, 40 to 45 % reduction, is for ':
+        'the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied only '
+        'to ',
+    'the published onset band of 0.40 to 0.45 reduction':
+        'the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series',
+    '2020 and Alcoa citing Schey;': '2020, 5754-O at sheet gauge;',
+    'the band is for Al-Mg': 'the tool applies the band only to Al-Mg',
+    'against the published bands)': "against the tool's band)"}
+# the herringbone band of the recipe search, not for the AA1235 of the example (SPEC29 A9): an old
+# sentence of the recipe part, and what stands there now
+_BAND = 'the herringbone band of 40 % reduction (a published screen for hard Al-Mg alloys)'
+_NO_COMPARISON = ('no comparison: the onset band, 40 to 45 % reduction (our reading of one laboratory '
+                  'series), is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 is not one.')
+_LIMITS = ('for an Al-Mg alloy with 2 % Mg or more, the herringbone band only mark it unless you make '
+           'them stop it')
+HERRINGBONE = {
+    'published band 40 to 45 % published': 'band 40 to 45 % our reading',
+    '38 with no window, 8 outside the window the tool computes, 24 inside the window the tool '
+    'computes (a comparison, not a verdict).':
+        '42 with no window, 6 outside the window the tool computes, 21 inside the window the tool '
+        'computes (a comparison, not a verdict).',
+    '8 with no window, 2 outside the window the tool computes, 4 inside the window the tool '
+    'computes.':
+        '9 with no window, 2 outside the window the tool computes, 3 inside the window the tool '
+        'computes.',
+    '8 with no window, 3 outside the window the tool computes, 3 inside the window the tool '
+    'computes.':
+        '9 with no window, 2 outside the window the tool computes, 3 inside the window the tool '
+        'computes.',
+    '8 with no window, 5 inside the window the tool computes, 1 outside the window the tool '
+    'computes.':
+        '9 with no window, 4 inside the window the tool computes, 1 outside the window the tool '
+        'computes.',
+    # your pass S3 has no proposed pass beside it: only values with a window are listed
+    '5 inside the window the tool computes, 1 outside the window the tool computes.':
+        '5 inside the window the tool computes.',
+    '41.2 %': '5 inside the window the tool computes.',
+    '4 marks outside a marking tier on the proposed passes (each pass says which);':
+        'The reduction is shown beside the herringbone band of 40 % and is not compared: the tool '
+        'applies the band only to Al-Mg alloys with 2 % Mg or more (its own reading), and AA1235 is '
+        'not one.',
+    'a marking tier does not block.':
+        'No published limit on the reduction per pass was found for foil alloys, so the search does '
+        'not judge it.',
+    'Outside a marking tier (it marks, it does not block):': _NO_COMPARISON,
+    _BAND + '.': _NO_COMPARISON,
+    'inside the window the tool computesfrom ' + _BAND: _NO_COMPARISON,
+    'outside the window the tool computesfrom ' + _BAND + ' (a marking tier:': _NO_COMPARISON,
+    'it marks, it does not block)': _NO_COMPARISON,
+    'a published screen for hard aluminium-magnesium alloys:': _NO_COMPARISON,
+    'the recipe marks it, it does not block.': _NO_COMPARISON,
+    'against the published herringbone band of 40 % (published);':
+        'beside the herringbone band of 40 % (our reading of one laboratory series);',
+    'The published herringbone band of 40 % (published)':
+        'eside the herringbone band of 40 % (our reading of one laboratory series)',
+    'Entered mill limits and the published product limit block;':
+        'Entered mill limits and the published product limit stop a pass;',
+    "the roll-gap model's range and the herringbone band mark unless you make them block;": _LIMITS,
+    'the count under each tier set the search ran is shown (L-RECIPE-04).':
+        'the count under each set of limits the search ran is shown (L-RECIPE-04).',
+    "the entered mill limits, the published product limit, the roll-gap model's range and the "
+    'herringbone band blocking:':
+        "the entered mill limits, the published product limit and the roll-gap model's range "
+        'stopping a pass:'}
+FILM_NOTE = re.compile(r'(?<= um, )Lambda (?=[\d.]+ \([A-Z_]+\))')
 FILM_RATIO = re.compile(r'\bLambda (?== [\d.]+ \(MIXED_SUBSTANTIAL_CONTACT\))')
 # the case's own note keeps its words
 NOT_THE_ENGINE = 'setup_check.recipe in propose mode'
@@ -194,9 +278,15 @@ def renamed(s):
     """The sentence with today's labels; a code of the result file in plain words."""
     if s in RENAMED_WHOLE:
         return RENAMED_WHOLE[s]
+    if s in HERRINGBONE:
+        return HERRINGBONE[s]
+    if FILM_NOTE.search(s):
+        return FILM_NOTE.sub('oil film ÷ roughness ', s)
     if FILM_RATIO.search(s):                              # the code of the regime stands as it was
         return FILM_RATIO.sub('oil film ÷ roughness ', s)
     for a, b in {**RENAMED, **({} if NOT_THE_ENGINE in s else ENGINE_TEXTS)}.items():
+        s = s.replace(a, b)
+    for a, b in ({} if NOT_THE_ENGINE in s else SEVENTH_TEXTS).items():
         s = s.replace(a, b)
     return CODE.sub(lambda m: brep._txt(m.group(0)), s)
 

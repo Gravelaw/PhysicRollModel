@@ -272,7 +272,7 @@ HYPOTHESES = (
      'mark pitch scales with speed.',
      ('retune drive speed / tension controllers', 'check couplings and spindle backlash')),
     ('coil_or_mandrel_locked_marks', 'Coil- or mandrel-locked marks',
-     'A step, wrap or mandrel feature repeats once per coil revolution, so the pitch equals '
+     'A step, a lap or a mandrel feature repeats once per coil revolution, so the pitch equals '
      'the coil circumference (drifting as the coil builds or pays off).',
      'Measure the pitch at the start and end of the coil: it should follow the coil '
      'circumference; inspect the mandrel, sleeve and tail/lead steps.',
@@ -1628,7 +1628,8 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
     red = (h0 - h1) / h0
     scr = {}
     scr['luders_susceptibility'] = bs.luders_susceptibility(
-        m['alloy'], m['temper'], m['magnesium_wt_pct'], m['grain_size_m'])
+        m['alloy'], m['temper'], m['magnesium_wt_pct'], m['grain_size_m'],
+        luders_strain=m['luders_strain'])
     el = m['luders_strain']
     el_used = 0.0 if el is None else el
     if el is None:
@@ -2818,13 +2819,37 @@ def _h_coil(ctx):
     return ev, pred
 
 
+# how the statuses beside the Al-Mg rule score: each named, none by its first letters
+LUDERS_EVIDENCE = {
+    'SUSCEPTIBLE_MEASURED': ('SUPPORTS', 'moderate'),
+    'POSSIBLE_VERY_FINE_GRAIN': ('SUPPORTS', 'weak'),
+    'UNLIKELY_FINE_GRAIN_SOURCES_DISAGREE': ('CONTRADICTS', 'weak'),
+    'UNLIKELY_GRAIN_SIZE_NOT_ENTERED': ('CONTRADICTS', 'weak'),
+    'UNLIKELY_SOME_MAGNESIUM': ('CONTRADICTS', 'weak'),
+    'INDETERMINATE_PARTLY_ANNEALED': ('NEUTRAL', None),
+    'INDETERMINATE_LACQUER_CURED': ('NEUTRAL', None),
+}
+# what the item shows in place of the status: marks made in a pass of strip that is heated only
+# after it, and annealed strip outside 5xxx ruled out by its grain size
+LUDERS_NOT_IN_THIS_PASS = 'NOT_APPLICABLE_IN_THIS_PASS'
+LUDERS_COARSE_GRAIN = 'NOT_SUSCEPTIBLE_COARSE_GRAIN'
+
+
 def _h_yield(ctx):
     o = ctx.obs
     scr = ctx.screens
     sus = scr['luders_susceptibility']['status']
-    if sus.startswith('NOT_SUSCEPTIBLE'):
-        ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', 'CONTRADICTS', 'strong',
-                  'input')]
+    state = bs.temper_state(scr['luders_susceptibility'].get('temper'))
+    if (state and sus != 'SUSCEPTIBLE_MEASURED' and o['first_seen'] == 'bite_exit'
+            and ctx.reduction > bs.LUDERS_SUPPRESSING_REDUCTION):
+        ev = [_ev('Lueders susceptibility', LUDERS_NOT_IN_THIS_PASS, 'SUSCEPTIBLE', 'NEUTRAL',
+                  basis='input')]
+    elif sus in LUDERS_EVIDENCE:
+        ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', *LUDERS_EVIDENCE[sus], 'input')]
+    elif sus.startswith('NOT_SUSCEPTIBLE'):
+        coarse = state == 'annealed' and sus == 'NOT_SUSCEPTIBLE_ALLOY'
+        ev = [_ev('Lueders susceptibility', LUDERS_COARSE_GRAIN if coarse else sus,
+                  'SUSCEPTIBLE', 'CONTRADICTS', 'strong', 'input')]
     elif sus.startswith('SUSCEPTIBLE'):
         ev = [_ev('Lueders susceptibility', sus, 'SUSCEPTIBLE', 'SUPPORTS', 'moderate',
                   'input')]
@@ -2914,12 +2939,12 @@ def _h_herringbone(ctx):
     reg = scr['film_regime']
     if reg is None:
         ev.append(_ev('film regime', 'no lubrication data',
-                      'substantial asperity contact (Lambda < 1)', 'NOT_OBSERVED',
+                      'substantial asperity contact (oil film ÷ roughness below 1)', 'NOT_OBSERVED',
                       basis='input'))
     else:
         lam = reg['film_ratio']
         ev.append(_ev('film regime', f'oil film ÷ roughness = {lam:.3g} ({reg["regime"]})',
-                      'substantial asperity contact (Lambda < 1)',
+                      'substantial asperity contact (oil film ÷ roughness below 1)',
                       'SUPPORTS' if lam < 1 else 'NEUTRAL', 'weak' if lam < 1 else None,
                       'model'))
     pred = {'contact_length_m': lc, 'reduction_fraction': red,
@@ -2952,12 +2977,12 @@ def _h_skid(ctx):
                   'contradicts', v, w, 'model')]
     reg = scr['film_regime']
     if reg is None:
-        ev.append(_ev('film regime', 'no lubrication data', 'hydrodynamic (Lambda > 3)',
+        ev.append(_ev('film regime', 'no lubrication data', 'hydrodynamic (oil film ÷ roughness above 3)',
                       'NOT_OBSERVED', basis='input'))
     else:
         lam = reg['film_ratio']
         ev.append(_ev('film regime', f'oil film ÷ roughness = {lam:.3g} ({reg["regime"]})',
-                      'hydrodynamic (Lambda > 3)', 'SUPPORTS' if lam > 3 else 'NEUTRAL',
+                      'hydrodynamic (oil film ÷ roughness above 3)', 'SUPPORTS' if lam > 3 else 'NEUTRAL',
                       'weak' if lam > 3 else None, 'model'))
     ori = o['orientation']
     if ori is None:
@@ -3746,7 +3771,7 @@ def _foil_regime(eff, bite, bite_error, result, flags):
                             '(material.final_pass_doubled false). ')
         implications.append(
             'Single-sheet final pass (stated in the case): both strip faces run against a work '
-            'roll (no matte sheet-to-sheet face), so observation.faces discriminates [D]: a '
+            'roll (no matt sheet-to-sheet face), so observation.faces discriminates [D]: a '
             'surface band printed by one work roll (wear band, pick-up, wiper debris) or a '
             'stain from one side can show on one face only, while a flatness or thickness '
             'band (such as a nozzle thermal stripe) shows on both.')
@@ -3764,7 +3789,7 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             'the bite, so every bite-dependent result for that pass describes a single sheet '
             'of the entered gauge, not two sheets in one bite with a sheet-to-sheet '
             'interface; read observation.faces knowing that one face of each sheet is the '
-            'matte sheet-to-sheet face.')
+            'matt sheet-to-sheet face.')
     # SPEC29 package 2: the floor of the case pass (thin_gauge.FLOORS) by kind of last pass
     kind, kind_from = case_last_pass_kind(eff)
     gauge_floor = thin_gauge.record(h1, kind, kind_from, 'case pass')

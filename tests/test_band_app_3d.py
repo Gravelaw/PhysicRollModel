@@ -288,7 +288,7 @@ class SetupMappingTest(unittest.TestCase):
 
     def test_the_worst_status_wins(self):
         kinds = [k[0] for k in bpl.MILL_ROW_KINDS]
-        self.assertEqual(kinds, ['outside', 'depends', 'close', 'within'])
+        self.assertEqual(kinds, ['outside', 'depends', 'close', 'within', 'state'])
         # every other kind of the check says nothing: such a part is neutral
         rest = set(breport.SC_KINDS) - set(kinds)
         self.assertEqual(rest, {'not_assessed', 'no_comparison'})
@@ -742,7 +742,8 @@ class OverlayDataTest(unittest.TestCase):
             c = p['mill3d']['chatter']
             row = next((r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks'),
                        None)
-            self.assertEqual(c['available'], bool(row) and row['kind'] != 'within')
+            self.assertEqual(c['available'], bool(row) and
+                             row['status'] == 'OUTSIDE_FOR_EVERY_ESTIMATE')
             if c['available']:
                 seen += 1
                 self.assertEqual((c['kind'], c['value'], c['limit'], c['margin']),

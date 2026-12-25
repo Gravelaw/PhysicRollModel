@@ -246,7 +246,8 @@ class Item2UnitSlip(unittest.TestCase):
         for b in plausible.BOUNDS:
             self.assertLess(b.lo_si, b.hi_si)
             self.assertGreater(b.hi_si / b.lo_si if b.id not in (
-                'oil_temperature', 'strip_temperature', 'hall_temperature') else 1000, 60, b.id)
+                'oil_temperature', 'strip_temperature', 'hall_temperature',
+                'roll_bending') else 1000, 60, b.id)
             self.assertTrue('docs/research/' in b.reason or 'ool\'s own' in b.reason
                             or 'stored as a radius' in b.reason, b.id)
             for m in re.findall(r'docs/research/\S+?\.md', b.reason):

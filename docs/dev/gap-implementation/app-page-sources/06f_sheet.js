@@ -170,9 +170,10 @@
     (dlg.querySelector('[data-sd-yes]') || dlg.querySelector('[data-sd-no]')).focus({preventScroll: true}); dlg.scrollTop = 0;
   }
   function applySheet(rv) {
+    var ids = rv.accepted.map(function (a) { return a.id; });
     rv.accepted.forEach(function (a) {
       if (!Q[a.id]) { return; }
-      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated'} : {});
+      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated', both: ids.indexOf(TWIN[a.id]) >= 0} : {});
     });
     if (rv.case_name) { S.answers.name = rv.case_name; }
     touch();

@@ -335,7 +335,9 @@ roll-stack mode at one speed, printing marks on the backup roll that then regene
   rule-based: susceptible only if 5xxx (or Mg >= ~2 wt%) **and** O temper (annealed);
   grain size < 40 µm strengthens (Choi, Jin & Kang 1998), 40–70 µm weakens; any H temper
   or >= ~1–2 % prior cold work/stretch → `'NOT_SUSCEPTIBLE_COLD_WORKED'` (Reynolds
-  US 4,081,294; Li et al. 2020). Return status + reasons list.
+  US 4,081,294; Li et al. 2020). Return status + reasons list. Changed since: a measured
+  yield-point strain, H21 to H28, H41 to H48, and O temper outside 5xxx have their own branches
+  (`docs/band-diagnosis.md` 6.3 row 8, `docs/limitations.md` L-MAT-12).
 - `pass_reduction_vs_luders(reduction_fraction, luders_strain)`: a rolling pass with
   thickness strain far above the Lüders strain (reduction > ~2 %) cannot leave Lüders
   bands in the bite; only skin passes/levelling/bending can.

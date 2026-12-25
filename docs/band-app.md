@@ -190,7 +190,10 @@ you gave ("Start a new screening? This clears 2 answers you gave.").
 force or temperature far outside anything rolled is refused beside its field, with the likely
 unit: "0.018 µm is thinner than any foil. Did you mean 0.018 mm (18 µm)?" The data sheet's review
 and an opened case file meet the same rule. The bounds are wide and are this tool's own choice
-(`physicroll/plausible.py`, register L-APP-48).
+(`physicroll/plausible.py`, register L-APP-48). The same holds for friction, the mill modulus, the
+reel tensions, the roll bending, the flow stress and the three shares in per cent (drive efficiency
+and the two of the roll-gap heat): "0.9 % is less than any drive passes on. Did you mean 0.9 as a
+fraction (90 %)?"
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -414,9 +417,20 @@ questions (31 before).
 - **"These are my mill's real values"**: tick it only when the mill values are your mill's.
   Without it the trust level stays low.
 - **The key mill values**, each with its mark (typical, estimated or measured):
-  work-roll diameter, friction in the roll gap, mill modulus, free strip length after the roll
+  work-roll diameter, friction in the roll gap, mill modulus of the whole stand, free strip length after the roll
   gap, barrel length, distance between nozzles, spray cooling strength and the share of the
   roll-gap heat that stays in the strip.
+- **The two stiffnesses of the stand.** "Mill modulus of the whole stand" is what a stretch test
+  gives, at the load and strip width of the test (take the slope near your rolling force; a value
+  in t/mm times 9.81 is kN/mm). The tool works out the housing stiffness of one half stack from it and from the contact
+  stiffness between work roll and backup roll: 1 / (1 / (2 x modulus) - 1 / contact stiffness).
+  A modulus of half the contact stiffness or more leaves no housing stiffness and is refused, with
+  both values named. The contact stiffness is typical unless you enter yours, and an error in it goes
+  into the housing stiffness (register L-APP-55). If you have the housing stiffness itself, enter only
+  that, under More details (the tool's stand has two equal halves: a value for the whole housing
+  is entered twice as large); giving one sets the other back to its typical value, and a line under
+  it says what follows, and says so when the housing comes out stiffer than the roll contact. "Mill stiffness for the gauge control" is a third value, used only for the gauge
+  control.
 - **The spray header**: the same strip drawing with the row of nozzles above it. Click a nozzle
   (or press Enter or Space on it) to cycle healthy, weak (flow level 0.5) and blocked; as on step
   1 the drawing is one Tab stop, the arrow keys go from nozzle to nozzle and Escape leaves it. The nozzle
@@ -634,6 +648,11 @@ the tool uses if you leave it empty. Take it as an Excel file, a JSON file, or a
 Fill in only what you know and mark what you measured. Back at the computer, choose "Fill in from
 a data sheet": the app shows what it read and what needs a look before it changes any answer.
 Write numbers in the unit shown; the app does not convert units or read handwriting.
+
+The sheet asks for "Mill modulus of the whole stand" (row `stretch_modulus`, the stretch test) and
+"Housing stiffness of one half stack" (row `mill_modulus`). Fill in one of them; if both are filled in
+they must agree. Sheets made before the first of these rows existed called the row `mill_modulus`
+"Mill modulus (housing stiffness)": a value there is still read as the housing stiffness.
 
 The two links sit on the first step of each way in ("What do you see?" when you look for causes,
 "What are you rolling?" when you check a set-up), on one line under the step's first sentence.
@@ -1534,7 +1553,8 @@ headline, in view while the table is read (beside it in a window of 1600 pixels 
 chooses the pass shown; it is the pass of "Pass by pass" and the other way round. Each part has the
 colour of its closest limit on that pass, with the table's own colours and marks: red for outside
 the limit, amber for within with less than 10 % left, striped amber for "depends on the estimate"
-(each also with its own mark), green for within, grey where nothing was assessed. A part takes the status of its worst
+(each also with its own mark), green for within, dark grey for a row that only says what the
+model gives, light grey where nothing was assessed. A part takes the status of its worst
 row; the entry side of the strip and the rolls outside the stand have no row and stay grey.
 **Colours** switches to the colours of the parts and back. Select a part, on the model or in the
 list beside it, to see its rows with their values and limits; each leads to its row in the table, and
@@ -2005,9 +2025,14 @@ within, 1 close, 3 outside". For the pass: its closest margin in one sentence, t
 that has a margin (or a value to show beside a limit that does not apply), grouped "What the product must meet", "The pass and the mill" and "Marks and
 defects on the strip": the status (word, mark and colour from the same status, the words of the
 report, in one word), the short name, a bar and the value against the limit with where the limit
-comes from (entered, typical, published, computed, tool threshold), in at most 18 words; a tag of at
+comes from (entered, typical, published, computed, tool threshold; "our reading" for the herringbone band), in at most 18 words; a tag of at
 most 8 words where it changes how the row is read (a thickness row: "gap position held, no gauge control").
-The full name and status, the margin and the condition are under "details". Three rows are not
+The full name and status, the margin and the condition are under "details". Two rows say what the
+model gives and carry a neutral mark, "not judged", counted apart from "outside": "Work rolls outside
+the strip" reads "touching" or "clear" (at foil gauges touching is how thin foil is rolled; above 200 µm exit gauge the row is counted
+like any other), and "Gauge chatter"
+reads "above" or "below the model's onset speed". A stand damping marked as measured changes the tag of the
+chatter row only. The technical report keeps its own words for both (L-SET-26). Three rows are not
 compared where their limit does not apply: herringbone for an alloy that is not an Al-Mg alloy
 with 2 % Mg or more, strength without a tensile strength entered, and skidding where the model overstates the slip.
 The bar is the margin as a share of the limit: the middle line is the limit, to the right the
@@ -2153,7 +2178,8 @@ the four history questions and 230 in step 3 with the three ironing-roll questio
 step 1 since its rank 2, the kind of fault and the seven questions of holes and edge faults, 53
 since its rank 6, ten questions of the coil, thickness and scratches, 66 since its rank 8, thirteen
 questions of spots, wrinkles, the matt side and faults after annealing, 73 since issue 101, seven of line
-marks, bright spots and laps that stick, 232 in step 3 since its rank 4, the flatness target and how loose its edges are; 29 asked first; 14
+marks, bright spots and laps that stick, 232 in step 3 since its rank 4, the flatness target and how loose its edges are, 233 since the mill modulus
+of the whole stand is asked beside the housing stiffness; 29 asked first; 14
 groups with 147 questions).
 
 - **How a coil is run**: which passes to follow (the last pass of the route, or every checked
@@ -2161,7 +2187,7 @@ groups with 147 questions).
   threading (m/min; the help names one foil-mill listing's 10 to 20 m/min and says it is not
   filled in), the strip run at thread speed before the tension comes on, the time while the
   tension builds, how fast the mill speeds up and slows down (a rate in m/s² or a time in s,
-  one of the two), the speed and the strip run at the tail, the wraps left on the spool, the
+  one of the two), the speed and the strip run at the tail, the laps left on the spool, the
   entry coil diameter and the two spool core diameters, and how warm the rolls are at the start
   (cold after a roll change, or already warm). "Don't know" stays empty; the line says what the
   timeline still needs (the cores fall back to the gauge-control reels and the entry coil to the
@@ -2315,8 +2341,10 @@ On the set-up path, "What are you rolling?" asks above the route **Where the pas
   split among the passes, what happens when a tension falls outside a reel's range, and whether
   the roll-gap model's range or the herringbone band may stop a pass. Each "Don't know" is the
   tool's own choice, stated in the question's help (at most 60 % per pass, equal reductions where
-  the limits allow, a tension moved onto the reel's limit, the model's range and the herringbone
-  band marking a pass without stopping it); none is a value of your mill.
+  the limits allow, a tension moved onto the reel's limit, the model's range and, for Al-Mg alloys with
+  2 % Mg or more, the herringbone band marking a pass without stopping it). The herringbone question
+  acts only for those alloys; for another alloy the proposal says that nothing is compared. None is a
+  value of your mill.
 
 The route question then reads **Your passes (optional: the tool compares them with its
 proposal)**. For a product whose last pass is rolled doubled (two sheets in one roll gap) the
@@ -2330,8 +2358,8 @@ product gauge per sheet or the route. Below 8 µm the product gauge follows the 
 
 **Your recipe values** is a fold of "Your mill" on the set-up path, outside the add-on groups: per
 state of the coil (threading to the heel) the values a plant has on its recipe sheet for the last
-pass: thread speed, wraps on the rewind before tension, speed-up and slow-down rates, the entry
-coil diameter at the slow-down trigger, tail speed, wraps left on the entry spool, the gap move
+pass: thread speed, laps on the rewind before tension, speed-up and slow-down rates, the entry
+coil diameter at the slow-down trigger, tail speed, laps left on the entry spool, the gap move
 at threading and at the run speed, and the bending at threading, at the end of speeding up, in
 the run and at the slow-down trigger, with one answer for where they come from (measured or read
 from the recipe sheet, or estimated). Its line says how many are filled in. Nothing is filled in

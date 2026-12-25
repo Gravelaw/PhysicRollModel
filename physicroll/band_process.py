@@ -3588,7 +3588,7 @@ FORCE_HELD_RESULTS = {
                            'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
     'reel_tension_exit': {'plain': 'Rewind reel tension against its range', 'held': True,
                           'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
-    'herringbone': {'plain': 'Herringbone (pass reduction against the published bands)',
+    'herringbone': {'plain': "Herringbone (pass reduction against the tool's band)",
                     'held': True, 'flow_stress_10pct': 0.0, 'flat_estimate': 0.0},
     'roll_kiss': {'plain': 'Work rolls touching outside the strip', 'held': False,
                   'flow_stress_10pct': 0.0452, 'flat_estimate': 0.0246},

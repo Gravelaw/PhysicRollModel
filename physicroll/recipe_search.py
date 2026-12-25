@@ -36,7 +36,10 @@ without an entered limit blocks nothing); P the published coil limit of a collec
 (80 °C, ``band_products.check_thermal``) against the strip exit temperature of the nominal state's
 power balance (``band_process.nominal_heating``); M the roll-gap model's reported range for a
 foil-model pass below 20 µm (0.9 to 2.3 kN/mm, ``band_diagnosis.bite_credibility``); H the
-herringbone onset band (0.40 reduction, a published screen for Al-Mg alloys with 2 % Mg or more). E
+herringbone onset band (0.40 reduction, our reading of one laboratory series, applied by the tool to
+Al-Mg alloys with 2 % Mg or more), a tier only where the case's alloy is one
+(``setup_check.herringbone_scope``, the rule of the set-up
+row); for another alloy, or one not known, the reduction stands beside the band, not compared. E
 and P block, M and H mark unless ``blocking`` names them. NOT a tier: the thickness tolerance
 (gauge budget), flatness, chatter, roll contact, bending and every other row of the set-up table
 (checked after, by the set-up check on a route; O14).
@@ -154,6 +157,9 @@ MAX_FLOW_STRESS_POINTS = 12
 SNAP_REL = 1e-12        # a fine-grid gauge equal to a coarse one within this is the coarse one
 REDUCTION_TOL = 1e-12   # reduction bounds compared with this slack (grid rounding)
 
+# the band and the alloys it is applied to are the tool's own (L-RECIPE-04), not a published limit
+HERRINGBONE_ORIGIN = ('our reading of one laboratory series, applied by the tool to Al-Mg alloys '
+                      'with 2 % Mg or more')
 # tiers (L28): id, short letter, plain name, origin word, default blocking, source
 TIERS = (
     {'id': 'roll_gap', 'letter': '-', 'name': 'the roll-gap models give a state',
@@ -170,13 +176,34 @@ TIERS = (
      'origin': 'the model\'s reported range', 'blocks_by_default': False, 'blockable': True,
      'source': 'V S3, S4 (0.9 to 2.3 kN/mm for foil-model passes below 20 µm, as model_domain)'},
     {'id': 'herringbone_band', 'letter': 'H', 'name': 'the herringbone onset band',
-     'origin': 'a published screen for Al-Mg alloys with 2 % Mg or more',
+     'origin': HERRINGBONE_ORIGIN,
      'blocks_by_default': False, 'blockable': True,
-     'source': 'Szucs 2020; Alcoa citing Schey (CIT)'},
+     'source': 'our reading of one laboratory series on 5754-O at sheet gauge (Szucs 2020); a '
+               'patent (US 5,508,119, Alcoa) says passes on "hard" alloys, by which it means all '
+               'alloys other than 1100, are usually held to about 45 %, and that 55 % or more '
+               'with ground rolls brings herringbone'},
 )
 TIER = {t['id']: t for t in TIERS}
 DEFAULT_BLOCKING = ('entered_mill_limits', 'published_product_limit')
 ALL_TIERS = DEFAULT_BLOCKING + ('model_range', 'herringbone_band')
+# what the search says once about the band, by the alloy. The numbers: product-requirements-strip.md
+# on HX-S33 (US 5,508,119). The foil sentence: plant-gaps-changes-breaks-yield.md (PK-S16 on oil
+# temperature and additive, PG-CAO06 on additive and a lower reduction), phase4-literature.md (local
+# lubrication breakdown), process-temperatures.md (T4, T28 on the heat load)
+HERRINGBONE_BASIS = (
+    'The herringbone band of 40 % reduction is our reading of one laboratory series on 5754-O at '
+    'sheet gauge; one patent gives, for alloys other than 1100, about 45 % per pass as the usual '
+    'limit and herringbone at 55 % or more with ground rolls. Applying the band to every Al-Mg '
+    'alloy with 2 % Mg or more is the tool\'s own step.')
+HERRINGBONE_NOT_APPLIED = (
+    'One patent says passes on all alloys other than 1100 are usually held to about 45 %, and that '
+    '55 % or more with ground rolls brings herringbone; the tool does not apply that.')
+HERRINGBONE_ON_FOIL = (
+    'No comparison is not a finding of no herringbone risk. On foil, herringbone is published as a '
+    'breakdown of the oil film: with the rolling oil (its temperature and additive level) and the '
+    'heat load of the pass, and a lower reduction is one of the published remedies. No published '
+    'limit on the reduction per pass was found for foil alloys, so the search does not judge it.')
+FOIL_GAUGE_M = 0.2e-3   # foil: this gauge or thinner (thin-foil-lowest-gauge.md, LG-HY)
 NOT_A_TIER = ('The product\'s thickness tolerance (the gauge budget), flatness, chatter, the roll '
               'contact outside the strip, the bending range and every other row of the set-up '
               'table are not tiers of the search: the set-up check checks them on a route (the '
@@ -207,21 +234,22 @@ STATE_MODEL_WORDS = {'hitchcock': 'the sheet model',
 SPEED_END_WORDS = dict(se.END_WORDS)
 
 BASIS = (
-    'A screening proposal: the passes are within the limits the tool knows of (the blocking '
-    'tiers), from nominal roll-gap solves on the rules stated; not a set-up for a mill and not '
-    'a verdict on any route.',
+    'A screening proposal: the passes are within the limits the tool knows of (the limits that '
+    'stop a pass), from nominal roll-gap solves on the rules stated; not a set-up for a mill and '
+    'not a verdict on any route.',
     'Grid search [derived in SPEC27]: gauges on a log grid (schedule_search.log_gauge_grid, exact '
     'endpoints and transfer gauges); for each pass count k = 1, 2, ... a dynamic programme keeps '
     'for each gauge the route reaching it in k passes with the largest smallest margin of the '
-    'blocking tiers (a max-min path); the first k that reaches the product gauge is the fewest '
-    'passes. Routes between grid gauges are not seen; a product gauge not reached is tried once '
-    'more on a grid twice as fine.',
+    'limits that stop a pass (a max-min path); the first k that reaches the product gauge is the '
+    'fewest passes. Routes between grid gauges are not seen; a product gauge not reached is tried '
+    'once more on a grid twice as fine.',
     'Margins compared across tiers: margin over the limit (SPEC24 R.5); a temperature by its '
     'room in K over the room from the strip entry temperature to the limit, for ranking only '
     '[D, SPEC27: analyst choice]; a temperature is shown with its room in K. A tension the rule '
     'moved onto a reel end has no margin by construction and is left out of every margin.',
     'The split among routes with the fewest passes (O2): equal reductions per segment between '
-    'transfer gauges when every pass of them is within the blocking tiers, else the grid route '
+    'transfer gauges when every pass of them is within the limits that stop a pass, else the grid '
+    'route '
     'with the largest smallest margin.',
     'Strip exit temperature: the power balance of the nominal state (band_process.'
     'nominal_heating: friction power = roll power + net tension power - plastic power, with the '
@@ -239,9 +267,11 @@ LIMITATIONS = (
     'at most 0.60 reduction from two mill listings (L-RECIPE-02).',
     'A gauge grid: a route between grid gauges is not seen; the count held at 24, 36 and 48 '
     'steps on the worked example, the smallest margin of the grid route moved (L-RECIPE-03).',
-    'Entered mill limits and the published product limit block; the roll-gap model\'s range and '
-    'the herringbone band mark unless you make them block; the count under each tier set the '
-    'search ran is shown (L-RECIPE-04).',
+    'Entered mill limits and the published product limit stop a pass; the roll-gap model\'s range '
+    'and, for an Al-Mg alloy with 2 % Mg or more, the herringbone band only mark it unless you '
+    'make them stop it (for another alloy, or one the tool does not know, the herringbone band is '
+    'not compared); the count under '
+    'each set of limits the search ran is shown (L-RECIPE-04).',
     'Speed windows are per friction end at a held gauge and tension; the placeholder law\'s end '
     'rests on an unfitted law; a window does not move the proposed speed and says nothing about '
     'plant speeds (L-RECIPE-05).',
@@ -761,7 +791,15 @@ def resolve(case, rc, checked, result=None):
     else:
         missing.append(('tensions (a route or tension_share)', 'setup_check.recipe.tension_share'))
     out['reel_range'] = rc['reel_range']
-    out['blocking'] = DEFAULT_BLOCKING + tuple(rc['blocking'])
+    # H is a limit of the search only for the alloys the tool applies the band to
+    applies, why = sc.herringbone_scope(case['material'])
+    out['herringbone'] = {'applies': applies, 'why': why,
+                          'asked': 'herringbone_band' in rc['blocking'],
+                          'foil': (out.get('final') or (math.inf,))[0]
+                          <= FOIL_GAUGE_M * (1 + 1e-9)}
+    out['tiers'] = tuple(t for t in ALL_TIERS if t != 'herringbone_band' or applies == 'yes')
+    out['blocking'] = tuple(t for t in DEFAULT_BLOCKING + tuple(rc['blocking'])
+                            if t in out['tiers'])
     out['split'] = rc['split']
     out['friction_levels_factors'] = rc['friction_levels']
     out['width'] = case['pass']['width_m']
@@ -1059,9 +1097,16 @@ class PassEvaluator:
             c['origin'] = TIER[c['tier']]['origin']
         return out
 
-    @staticmethod
-    def herringbone(r):
+    def herringbone(self, r):
         lim_h = bsig.HERRINGBONE_ELEVATED_REDUCTION
+        applies, why = sc.herringbone_scope(self.case['material'])
+        if applies != 'yes':             # beside the band, as the row of the set-up table
+            return dict(_check(
+                'herringbone_band', 'reduction', r, 'fraction', lim_h, 'maximum', None,
+                'NO_COMPARISON_OTHER_ALLOY',
+                f'reduction {sc.q(r, "fraction")} beside the herringbone onset band of '
+                f'{sc.q(lim_h, "fraction")}; no comparison: the tool applies the band only '
+                f'to Al-Mg alloys with 2 % Mg or more (its own reading), and {why}'), blocks=False)
         m, frac, fs, ref = sc.margin_of(r, lim_h, 'maximum')
         within = sc.is_within(m, ref)
         return _check('herringbone_band', 'reduction', r, 'fraction', lim_h, 'maximum',
@@ -1136,8 +1181,7 @@ def limit_words(c):
     if t == 'model_range':
         return 'the roll-gap model\'s reported range of 0.9 to 2.3 kN/mm (the model\'s range)'
     if t == 'herringbone_band':
-        return ('the herringbone band of 40 % reduction (a published screen for Al-Mg '
-                'alloys with 2 % Mg or more)')
+        return f'the herringbone band of 40 % reduction ({HERRINGBONE_ORIGIN})'
     return c.get('words', '')
 
 
@@ -1183,8 +1227,8 @@ class GridSearch:
                 r > self.rules['max_reduction'] + REDUCTION_TOL:
             return None, 'outside the reduction rule'
         if 'herringbone_band' in block:          # needs no solve
-            hb = PassEvaluator.herringbone(r)
-            if not hb['within']:
+            hb = self.ev.herringbone(r)
+            if hb['evaluated'] and not hb['within']:
                 return None, limit_words(hb)
         e = self.ev.evaluate(a, b)
         v = self.ev.violations(e, block)
@@ -1281,18 +1325,18 @@ class GridSearch:
         return not bad, marks, best, bad
 
 
-def tier_sets(chosen):
+def tier_sets(chosen, tiers=ALL_TIERS):
     """The tier sets a search runs (L28): the chosen one, and, where they differ, the default
-    one and every tier blocking."""
+    one and every tier blocking (``tiers``: those that apply to the case's alloy)."""
     out = [tuple(chosen)]
-    for s in (DEFAULT_BLOCKING, ALL_TIERS):
+    for s in (DEFAULT_BLOCKING, tiers):
         if set(s) != set(chosen) and all(set(s) != set(x) for x in out):
             out.append(tuple(s))
     return out
 
 
 def run_set(gs, rules, block):
-    marking = tuple(t for t in ALL_TIERS if t not in block)
+    marking = tuple(t for t in rules['tiers'] if t not in block)
     solves0 = gs.ev.nom.solves
     route = gs.route(rules['grid_steps'], block, marking)
     out = {'blocking': list(block), 'marking': list(marking), 'status': route['status'],
@@ -1522,7 +1566,7 @@ def describe_pass(ev, i, h0, h1, block, split_words, transfers, details=True):
     e = ev.evaluate(h0, h1)
     src = e['src']
     w = e['words']
-    marking = tuple(t for t in ALL_TIERS if t not in block)
+    marking = tuple(t for t in ev.rules['tiers'] if t not in block)
     tight = {}
     for t in ALL_TIERS:
         m = ev.margin(e, (t,))
@@ -1665,9 +1709,23 @@ def pass_sentences(p):
     if rb:
         s.append(rb['words'])
     if p['marks_outside']:
-        s.append('Outside a marking tier (it marks, it does not block): '
+        s.append('Outside a limit that only marks (it does not stop a pass): '
                  + '; '.join(p['marks_outside']) + '.')
     return s
+
+
+def herringbone_sentence(h):
+    """What the search did with the herringbone band, once per result: its basis where the tool
+    applies it to the alloy; else that nothing is compared, what a patent says of such alloys, and,
+    for a product of foil gauge, what is published on foil."""
+    if h['applies'] == 'yes':
+        return HERRINGBONE_BASIS
+    s = ('The reduction is shown beside the herringbone band of 40 % and is not compared: the tool '
+         'applies the band only to Al-Mg alloys with 2 % Mg or more (its own reading), and '
+         f'{h["why"]}.')
+    if h['asked']:
+        s += ' So it does not stop a pass here, though you asked for it.'
+    return f'{s} {HERRINGBONE_NOT_APPLIED}' + (f' {HERRINGBONE_ON_FOIL}' if h['foil'] else '')
 
 
 def search_sentences(search, rules):
@@ -1690,12 +1748,13 @@ def search_sentences(search, rules):
             mu = sm['margin_unit']
             room = (sc.q(sm['margin'], 'K difference') if mu == 'K' else
                     sc.q(sm['margin'], mu) if sm['margin'] is not None else '')
-            s.append(f'Closest to a blocking limit: pass {chosen["smallest_margin_pass"]}, '
+            s.append('Closest to a limit that stops a pass: '
+                     f'pass {chosen["smallest_margin_pass"]}, '
                      f'{sm["limit_words"]}, with {room} of room.')
         if chosen['marks_outside']:
-            s.append(f'{_count(chosen["marks_outside"], "mark", "marks")} outside a marking '
-                     'tier on the proposed passes (each pass says which); a marking tier does '
-                     'not block.')
+            n = chosen['marks_outside']
+            s.append(f'On the proposed passes, {_count(n, "value lies", "values lie")} outside a '
+                     'limit that only marks and does not stop a pass (each pass says which).')
     elif st == 'NOT_FOUND_ON_THE_GRID':
         s.append(f'No route of at most {_count(rules["max_passes"], "pass", "passes")} was '
                  f'found on a grid of '
@@ -1707,11 +1766,12 @@ def search_sentences(search, rules):
         w = '; '.join(dict.fromkeys(x['ended_by'] for x in ends)) or 'no candidate'
         s.append(f'No first pass from the stock gauge {sc.q(a, "m")} is within '
                  f'{_tier_set_words(search["blocking"])} on the grid: {w}.')
+    s.append(herringbone_sentence(rules['herringbone']))
     parts = []
     for c in search['counts_by_tiers']:
         n = (f'{c["passes"]}' if c['passes'] is not None else
              f'none found on a grid of {c["grid_steps"]} steps')
-        parts.append(f'{_tier_set_words(c["blocking"])} blocking: {n}')
+        parts.append(f'{_tier_set_words(c["blocking"])} stopping a pass: {n}')
     s.append('Fewest passes, ' + '; '.join(parts) + '.')
     fl = search.get('friction_levels')
     if isinstance(fl, dict) and fl.get('levels'):
@@ -1789,7 +1849,7 @@ def search(case, rules, checked, nominal=None):
     block = tuple(rules['blocking'])
     sets = []
     grid_of_chosen = None
-    for tiers in tier_sets(block):
+    for tiers in tier_sets(block, rules['tiers']):
         r = run_set(gs, rules, tiers)
         if set(tiers) == set(block):
             grid_of_chosen = r['_grid']
@@ -1797,7 +1857,7 @@ def search(case, rules, checked, nominal=None):
         sets.append(r)
     chosen = sets[0]
     out = {'status': chosen['status'], 'rules': rules_block(rules), 'tiers': tiers_block(block),
-           'blocking': list(block), 'marking': [t for t in ALL_TIERS if t not in block],
+           'blocking': list(block), 'marking': [t for t in rules['tiers'] if t not in block],
            'counts_by_tiers': sets, 'gauges_m': list(chosen['proposal_gauges_m']),
            'passes': [], 'not_a_tier': NOT_A_TIER}
     if chosen['status'] == 'PROPOSED':
@@ -1805,8 +1865,8 @@ def search(case, rules, checked, nominal=None):
         split_words = ('equal reductions per segment between transfer gauges, within the '
                        'limits that stop a pass (the split rule)'
                        if chosen['split_used'] == 'equal_reductions' else
-                       'the grid route with the largest smallest margin of the blocking tiers'
-                       + (' (equal reductions are outside a blocking limit)'
+                       'the grid route with the largest smallest margin of the limits that stop a '
+                       'pass' + (' (equal reductions are outside one of them)'
                           if rules['split'] == 'equal_reductions_else_margin' else ''))
         out['passes'] = [describe_pass(ev, i, a, b, block, split_words, rules['transfers'])
                          for i, (a, b) in enumerate(zip(g, g[1:]), 1)]
@@ -1832,7 +1892,7 @@ def friction_levels(case, rules, nom, block):
     for f in factors:
         ev = PassEvaluator(case, rules, nom, friction_factor=f)
         gs = GridSearch(ev, rules)
-        marking = tuple(t for t in ALL_TIERS if t not in block)
+        marking = tuple(t for t in rules['tiers'] if t not in block)
         r = gs.route(rules['grid_steps'], block, marking)
         levels.append({'factor': f, 'friction': ev.mu, 'status': r['status'],
                        'passes': r['passes'], 'grid_route_gauges_m': r['gauges_m'],

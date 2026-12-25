@@ -420,6 +420,7 @@
     // pull request 12 review: never "typical" on a value that is not the typical one
     n = originFor(id, n);
     S.answers.origins[id] = n; S.touched[id] = true;
+    if (n !== 'preset') { onlyOne(id); }
     touch(); paintProv(id); scheduleCheck();
     announce('Where this value comes from: ' + PROV_WORD[n]);
   }
@@ -471,6 +472,9 @@
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
       S.dependent = {}; S.provBack = {};
+      // a question asked since that run (the mill modulus of the whole stand): the run used the
+      // starting point's value, or what the housing stiffness of the run gives (said under it)
+      if (S.answers.values.stretch_modulus === undefined) { S.answers.values.stretch_modulus = clone(pv('stretch_modulus')); S.answers.origins.stretch_modulus = 'preset'; }
       // pull request 12 review: a stored "preset" on a value other than the starting point's
       // (possible in runs made before this fix) shows the value that run computed with
       Object.keys(S.answers.values).forEach(function (k) {

@@ -72,7 +72,7 @@ RANGES = {
     'ramp_down_time_s': (0.0, False, 1000.0, 'a time above 0 and at most 1000 s'),
     'tail_speed_m_s': (0.0, False, 5.0, 'a speed above 0 and at most 5 m/s'),
     'tail_length_m': (0.0, True, 5000.0, 'a length from 0 to 5000 m'),
-    'heel_wraps': (0.0, True, 1000.0, 'a number of wraps from 0 to 1000'),
+    'heel_wraps': (0.0, True, 1000.0, 'a number of laps from 0 to 1000'),
     'inertia_compensation_error_fraction': (0.0, True, 1.0, 'a share from 0 to 1'),
 }
 RADII = ('entry_coil_radius_m', 'entry_core_radius_m', 'exit_core_radius_m')
@@ -92,8 +92,8 @@ PACKING_BASIS = (
     'phi pi (R^2 - r^2) / H with the packing factor phi of the entry coil; the entry coil '
     'radius after a length x of exit strip is sqrt(R^2 - h x / (phi_in pi)), the exit coil '
     'radius sqrt(r_c^2 + h x / (phi_out pi)) with phi of the exit coil; the slow-down starts '
-    'at sqrt(r^2 + H L_left / (phi_in pi)); the heel of N wraps holds 2 pi N (r + N H / '
-    '(2 phi_in)) of entry strip, its radius growing by H / phi a wrap [D, SPEC30: analyst '
+    'at sqrt(r^2 + H L_left / (phi_in pi)); the heel of N laps holds 2 pi N (r + N H / '
+    '(2 phi_in)) of entry strip, its radius growing by H / phi a lap [D, SPEC30: analyst '
     'choice]. The reel inertia and the exit coil mass of the mill limits take phi of their '
     'coil.')
 # keys read by later parts of the block (SPEC25 packages 4 to 6), validated and kept here
@@ -120,7 +120,7 @@ NAMES = {
     'ramp_down_m_s2': 'the slow-down rate', 'ramp_down_time_s': 'the slow-down time',
     'tail_speed_m_s': 'the strip speed at the tail',
     'tail_length_m': 'the strip length run at tail speed',
-    'heel_wraps': 'the number of wraps left on the entry spool',
+    'heel_wraps': 'the number of laps left on the entry spool',
     'entry_coil_radius_m': 'the entry coil radius',
     'entry_core_radius_m': 'the entry spool core radius',
     'exit_core_radius_m': 'the exit spool core radius',
@@ -146,11 +146,11 @@ OUT_OF_SCOPE = (
 BASIS = (
     'Kinematics only, no physics [derived in SPEC25 from TR 1.3 (a)]: lengths and speeds are of '
     'the exit strip unless a key says entry. The entry strip on the spool is pi (R^2 - r^2) / H '
-    'with no packing factor (the wraps are taken as solid metal), the exit strip follows from the '
+    'with no packing factor (the laps are taken as solid metal), the exit strip follows from the '
     'mass balance at unchanged width, L_exit = L_entry H / h.',
     'Phases: threading (the thread length at the thread speed), tension coming on (the entered '
     'time at the thread speed), speeding up, the run at the pass\'s exit speed, slowing down, the '
-    'tail (the tail length at the tail speed) and the heel (N wraps on the entry core, '
+    'tail (the tail length at the tail speed) and the heel (N laps on the entry core, '
     '2 pi N (r + N H / 2) of entry strip, left on the spool and not rolled; its length in the '
     'phase list is given at the exit gauge for the mass balance, with no time and no speed).',
     'Ramps: constant acceleration of the exit strip from the rate entered, or from the time '
@@ -177,7 +177,7 @@ LIMITATIONS = (
     'The timeline is kinematics with a prescribed ramp shape (constant acceleration): no S-curve '
     'and no ramp limited by the tension or the gauge loop; nothing of the strip, the rolls or '
     'the reels is solved along it.',
-    'A coil wound with air between the wraps holds less strip than computed here (no packing '
+    'A coil wound with air between the laps holds less strip than computed here (no packing '
     'factor); trimming and strip lost at threading are not subtracted between passes.',
     'The gauge of the strip head at thread speed and tail pinching are not modelled; a time '
     'simulation of the span between reel and roll gap and a speed-dependent gauge loop delay '
@@ -622,7 +622,7 @@ def timeline(pass_row, inputs, coil, packing=None):
     heel_out = heel_in * H / h
     if heel_in > L_in:
         return _not('NOT_COMPUTED_COIL_TOO_SHORT',
-                    f'The coil timeline of {name} is not computed: the {sc._g(n)} wraps of the '
+                    f'The coil timeline of {name} is not computed: the {sc._g(n)} laps of the '
                     f'heel hold more strip ({length_words(heel_in)} at entry) than the coil '
                     f'({length_words(L_in)}).')
     L_th, t_on, L_tail = inputs['thread_length_m'], inputs['tension_on_time_s'], \
@@ -740,10 +740,10 @@ def _sentences(tl, name):
                f'{length_words(rp["down"]["exit_length_m"])}.')
     out.append(f'The slow-down starts when the entry coil is down to a radius of '
                f'{sc.q(tr["entry_coil_radius_m"], "m")}, {sc.q(tr["height_above_core_m"], "m")} '
-               f'above the core ({sc._g(tr["wraps_of_entry_strip"])} wraps of the entry strip), '
+               f'above the core ({sc._g(tr["wraps_of_entry_strip"])} laps of the entry strip), '
                f'at {time_words(tr["time_s"])}; then '
                f'{length_words(tr["exit_length_left_to_tail_end_m"])} of exit strip remain to '
-               f'the end of the tail and {sc._g(c["heel_wraps"])} wraps stay on the spool.')
+               f'the end of the tail and {sc._g(c["heel_wraps"])} laps stay on the spool.')
     out.append(f'On {name}, the exit coil ends at a radius of '
                f'{sc.q(c["exit_coil_radius_after_m"], "m")} on its '
                f'{sc.q(c["exit_core_radius_m"], "m")} core.')

@@ -172,7 +172,8 @@ class Rows(unittest.TestCase):
                     self.assertRegex(s['value'], r'^±')
                     self.assertRegex(s['limit'], r'^±')
                     self.assertIn('no gauge control', s['tag'])
-                if r['id'] == 'chatter_marks' and r['kind'] in ('within', 'close', 'outside'):
+                if r['id'] == 'chatter_marks' and r['kind'] in (
+                        'within', 'close', 'outside', bpl.SETUP_STATE_KIND):
                     seen.add('chatter')
                     self.assertIn('damping not measured', s['tag'])
                 if r['id'] == 'model_domain' and s['limit']:

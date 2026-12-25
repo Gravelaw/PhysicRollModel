@@ -25,7 +25,7 @@ Catalogue: 29 products, 1813 sourced facts, 388 sources, 183 acceptance-limit re
 
 | Product | Final gauge | Alloys | Temper | Single or doubled | Per-pass reduction | Key requirement |
 |---|---|---|---|---|---|---|
-| Li-ion cathode current-collector foil | 8–20 µm [BF-S1] | 1070, 1060, 1050, 1235, 1100, 8011, 1C30, 8A21, … [BF-S1, BF-S6, BF-S45, BF-S46, BF-S8, BF-S5, BF-S12, BF-S13, BF-S20] | H18, H19, O [BF-S1, BG-G4, BG-G14, BG-G15, BG-G17, BG-G18, BF-S48] | single or doubled | 29.4–63.6 % [computed from BF-S12, BF-S11, BF-S13, BF-S14, BF-S15, BF-S16, BF-S8, BF-S17] | Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, wettability ≥30 mN/m, pinhole limits by gauge (GB/T 33143). [BF-S1, BF-S2] |
+| Li-ion cathode current-collector foil | 8–20 µm [BF-S1] | 1070, 1060, 1050, 1235, 1100, 8011, 1C30, 8A21, … [BF-S1, BF-S6, BF-S45, BF-S46, BF-S8, BF-S5, BF-S12, BF-S13, BF-S20] | H18, H19, O [BF-S1, BG-G4, BG-G14, BG-G15, BG-G17, BG-G18, BF-S48] | single or doubled | 29.4–63.6 % [computed from BF-S12, BF-S11, BF-S13, BF-S14, BF-S15, BF-S16, BF-S8, BF-S17] | Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, wetting tension ≥30 mN/m, pinhole limits by gauge (GB/T 33143). [BF-S1, BF-S2] |
 | Battery pouch-laminate barrier foil | 35–55 µm [BF-S29] | 8021, 8A21, 8079 [BF-S29, BF-S28, BG-G15, BG-G17] | O [BF-S29] | single or doubled | 47.9–53.1 % [computed from BF-S34] | O temper with high elongation (cupping); local thickness ±4 %; wettability class A (GB/T 22648-2023). [BF-S29] |
 | Thick battery collector foil | 20–50 µm [BG-G24, BG-G35] | 1235, 1N30, 1085, 3003 [BG-G35, BG-G7] | H18 [BG-G35] | not published | not published (general foil span applies) | Supplied hard (H18): 170–200 MPa, A ≥1.6 % (vendor; weak evidence). [BG-G35] |
 | Carbon-coated collector base foil | 9–30 µm [BG-G38] | 1070, 1060, 1235 [BG-G38] | H18 [BG-G38] | not published | not published (general foil span applies) | Base foil supplied hard (H18), ≥140–180 MPa (vendor only). [BG-G38] |
@@ -201,7 +201,7 @@ Evidence ratings are the report's own (strong / medium / weak / vendor-level), k
 - Temper label: Temper as written: H18 in GB/T 33143, T/ZZB 2638 and JIS H 4160; "H18, H19" in T/ZZB 1203, Gränges, Symetal and Armor; "H19" at Innoval. "H18" on battery foil is a label for a strength table: the foil gets 97–99 % cold reduction after the last anneal, far above the about 75 % that defines H18, so European sources call the same product H19. Both labels are consistent with collector foil. [BG-G2, BG-G3, BG-G25, BG-G4, BG-G14, BG-G15, BG-G18, BG-G17, BG-G40]
 - Surface: Single-sheet two-side-bright foil is preferred. [BG-G17]
 - Surface: Sam-A rolls single-sheet down to 10 µm and says Japanese mills double at 10 µm. [BG-G11]
-- Surface: UACJ sells 10 µm 8021 as bright/matte (one-side-bright). [BF-S4]
+- Surface: UACJ sells 10 µm 8021 as bright/matt (one-side-bright). [BF-S4]
 - ≤10 µm: The ≤10 µm band first appeared in GB/T 33143-2022. [BG-G21]
 - >15–20 µm: The report rates the cell-type column vendor-level and gives no separate rating for the alloy column; the usual-choice rating is recorded as vendor_level. [BG-G19, BG-G42]
 - >20–30 µm: GB/T 33143 stops at 20 µm: no standard minima above it. [BG-G2]
@@ -239,7 +239,7 @@ Proposal rule: standard = the usual standard-strength choice of the gauge band (
 | 1050 | standard | H18/H19 | — | — | — | — | not_rated | GB/T 33143-2022 sets no minimum for this alloy in this band | BG-G2 |
 | 1060 | standard | H18/H19 | — | — | 62 | — | not_rated | GB/T 33143-2022 sets no minimum for this alloy in this band | BG-G2 |
 | 1235 | standard | H18/H19 | — | — | 58–60 | — | not_rated | GB/T 33143-2022 sets no minimum for this alloy in this band | BG-G2 |
-| 8021 | standard | H18/H19 | — | — | 58–59 | 8021 at 10 µm for one-side-bright foil (UACJ bright/matte). | medium | not a GB/T 33143-2022 alloy; usual only for one-side-bright foil | BF-S4, BF-S1 |
+| 8021 | standard | H18/H19 | — | — | 58–59 | 8021 at 10 µm for one-side-bright foil (UACJ bright/matt). | medium | not a GB/T 33143-2022 alloy; usual only for one-side-bright foil | BF-S4, BF-S1 |
 
 - Proposal, standard: **1070-H18**; Rm 185 MPa used (the standard minimum (a lower bound); range ≥185 MPa); Rp0.2 162.9 MPa (assumed: not published for 1070 in this band; assumed Rp0.2 = 0.881 x Rm, the median Rp0.2/Rm ratio of the hard-foil grades that publish both at 15 µm (span 0.862–0.924; computed); the range applies the ratio span to the tensile range); evidence weak. Rule: no usual choice of this grade is published for the band: the option of this grade with the highest standard minimum (ties: the report's order) is used, rated weak. [BG-G2]
 - Proposal, high-strength: **1100-H18**; Rm 262.5 MPa used (middle of the typical range 240–285 MPa; range 230–285 MPa); Rp0.2 231.2 MPa (assumed: not published for 1100 in this band; assumed Rp0.2 = 0.881 x Rm, the median Rp0.2/Rm ratio of the hard-foil grades that publish both at 15 µm (span 0.862–0.924; computed); the range applies the ratio span to the tensile range); evidence medium. Rule: the usual high-strength choice of the gauge band (first in the report's list). [BG-G2, BG-G21]
@@ -484,10 +484,10 @@ Literature statements, not model outputs: the tool has no roll-wear model and no
 | Surface striping; local buckle | Blocked filter or header gives differential oil plate-out and cooling; after a spray is turned down the roll first expands in a narrow band, which grows until a wave appears. | None | PT-T23 |
 | Rib (quarter) looseness after roughing | Roll hotter at 1/5–1/4 of the barrel; nozzles of twice the diameter there removed it. | None | PT-T38 |
 | Herringbone | Thermal runaway at the film-strength limit. | Thermal load above 167–209 kW/m² (computed by the report) | PT-T4, PT-T28 |
-| Wettability (dyne) | Set mainly by oil carried out; additive at 3.5 % gave 29–30 dyn, at 8 % gave 28 dyn; dyne can start above 32 and fall below 30 within 12–24 h as base oil evaporates. | 1–2 dyn | PT-T29, PT-T30 |
+| Wetting tension | Set mainly by oil carried out; additive at 3.5 % gave 29–30 mN/m, at 8 % gave 28 mN/m; it can start above 32 and fall below 30 within 12–24 h as base oil evaporates. | 1–2 mN/m | PT-T29, PT-T30 |
 
 - Spray footprint overlap should be 10–30 %, never above 50 %; zone pitch 25–100 mm. [PT-T22, PT-T21]
-- No source links oil, roll or strip temperature directly to dyne level, gloss bands or white streaks. [PT-T29, PT-T30]
+- No source links oil, roll or strip temperature directly to wetting tension, gloss bands or white streaks. [PT-T29, PT-T30]
 
 ### Numbers for simulation
 
@@ -515,7 +515,7 @@ Literature statements, not model outputs: the tool has no roll-wear model and no
 - Plant-identified time constants; Davies et al. describe three but only the abstract was reachable. [PT-T26]
 - A curve of strip temperature rise against reduction, speed and gauge; micrometres of gauge per kelvin of oil; oil-film thickness against temperature.
 - Oil flow per metre of barrel on a foil mill; roll-change and regrind intervals for finishing rolls.
-- A direct measurement of temperature against dyne, gloss or roll wear; property or thickness bands traced to a width-wise temperature difference.
+- A direct measurement of temperature against wetting tension, gloss or roll wear; property or thickness bands traced to a width-wise temperature difference.
 - Full texts on hosts outside the research session's allowed network domains: the heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis (read in part later, in the Phase 4 research: see PK-S16), engineeringmechanics.cz, alufoil.org, aluminium-guide.com.
 - A published heat partition or spray coefficient for sheet-gauge cold rolling: the survey has foil-mill data only.
 
@@ -615,12 +615,12 @@ Published onsets: the onsets come from heating tests, not from a coil cooling do
 
 ## 1. Li-ion cathode current-collector foil (`battery_collector_foil`)
 
-Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 µm 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9–20 µm; below 9 µm high-strength foil is "difficult" single, and pack rolling covers 5–20 µm. The Mino battery finishing mill minimum is 1×12 µm or 2×6 µm. [BF-S4, BF-S11, BF-S12, BF-S13, BF-S14, BF-S15, BF-S16, BF-S17, BF-S18, BF-S25]
+Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 µm 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9–20 µm; below 9 µm high-strength foil is "difficult" single, and pack rolling covers 5–20 µm. The Mino battery finishing mill minimum is 1×12 µm or 2×6 µm. [BF-S4, BF-S11, BF-S12, BF-S13, BF-S14, BF-S15, BF-S16, BF-S17, BF-S18, BF-S25]
 
 ### Gauge
 
 - Final gauge: 8–20 µm [BF-S1]. GB/T 33143-2022 scope; width ≤1600 mm; bare and coated.
-- UACJ offers 12, 15 and 20 µm bright/bright and 10 µm 8021 bright/matte. [BF-S4]
+- UACJ offers 12, 15 and 20 µm bright/bright and 10 µm 8021 bright/matt. [BF-S4]
 - Sam-A 12–20 µm; Dongwon 10, 12, 13.5, 15 and 20 µm. [BF-S45, BF-S46]
 - 9–10 µm is mature, 8 µm double-bright is in mass production, 7 µm is possible. [BF-S21]
 - Single-sheet final gauge: 9–20 µm [BF-S18]
@@ -825,7 +825,7 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - Finishing work-roll Ra 0.07–0.135 µm. [BF-S11, BF-S12, BF-S13, BF-S16]
 - Work-roll crown 0.035–0.06 mm; backup-roll Ra 0.60–0.65 µm; hardened rolls of 115–125 HSD improved shape stability on ≥250 MPa foil. [BF-S11, BF-S12, BF-S13, BF-S16]
 - Work-roll diameter 200–320 mm (catalogue) and 280 mm (one mill listing). [BF-S27]
-- Rolling oil: base oil 80#/82# (viscosity about 1.75) or 95# (2.05) with 3–11 % ester and alcohol additives; oil temperature 38–45 °C, or 50–65 °C in BF-S12. More additive lowers dyne. [BF-S12, BF-S13, BF-S16]
+- Rolling oil: base oil 80#/82# (viscosity about 1.75) or 95# (2.05) with 3–11 % ester and alcohol additives; oil temperature 38–45 °C, or 50–65 °C in BF-S12. More additive lowers the wetting tension. [BF-S12, BF-S13, BF-S16]
 - Foil Ra 0.07–0.22 µm both sides, side-to-side difference ≤0.03 µm, residual carbon <5 mg/m². [BF-S9]
 - Measured Ra 0.094 µm on 13 µm 1070-H18. [BF-S51]
 
@@ -841,14 +841,14 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - Wettability: Customers ≥32 mN/m. [BF-S12]
 - Wettability: Mino mill design ≥33 mN/m. [BF-S25]
 - Wettability: Speira corona-treated ≥34 mN/m. [BF-S10]
-- Wettability: Corona treatment at the slitter adds 1–3 dyn. [BF-S12]
+- Wettability: Corona treatment at the slitter adds 1–3 mN/m. [BF-S12]
 - Pinholes: GB/T 33143 maximum per m² at ≤10 µm: 15 (ultra-high) / 20 (high) / 30 (ordinary). [BF-S2]
 - Pinholes: GB/T 33143 maximum per m² at 10–13 µm: 6 / 10 / 15. [BF-S2]
 - Pinholes: GB/T 33143 maximum per m² at 13–15 µm: 3 / 5 / 10. [BF-S2]
 - Pinholes: GB/T 33143 maximum per m² at 15–20 µm: 0 / 3 / ordinary grade not captured in the report's read. [BF-S2]
 - Other: GB/T 33143: burr ≤150 / 100 / 50 µm, no splices, on-line pinhole and surface annexes. [BF-S1, BF-S2]
 - Other: Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m². [BF-S1]
-- Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64. [BF-S49]
+- Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, wetting tension ≥40–64 mN/m. [BF-S49]
 
 ### What the product is rejected on
 
@@ -890,7 +890,7 @@ Family: battery_electronics. Rolled: single or doubled. Two-side-bright (bright/
 - 8011 GB/T 33143-2022 minimum corrected: 180 MPa [BG-G2], not the "about ≥220–230 MPa" high-strength group the first survey read from the garbled draft translation [BF-S2]. The first-survey entry is kept for 1C30 and 1100 only; 8011 now carries 180 MPa. [BG-G2, BF-S2]
 - One-side-bright (doubled) collector foil: 6 µm [TF-CBEA23 VP]; 4.5 µm hard for a laminated composite collector [LG-CN45B EX]; 4.0 µm from a six-sheet pack [LG-CN6L AB]. [TF-CBEA23, LG-CN45B, LG-CN6L]
 
-Key requirement: Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, wettability ≥30 mN/m, pinhole limits by gauge (GB/T 33143). [BF-S1, BF-S2]
+Key requirement: Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, wetting tension ≥30 mN/m, pinhole limits by gauge (GB/T 33143). [BF-S1, BF-S2]
 
 Evidence: Gauge-by-gauge alloy and temper: see the battery grade table (minima strong; usual choice medium to strong by band, vendor-level at >15–20 µm, weak above 20 µm). [BG-G2, BG-G21, BG-G19, BG-G35]
 
@@ -1071,7 +1071,7 @@ Family: battery_electronics. Rolled: not published.
 ### Quality requirements
 
 - Other: Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m². [BF-S1]
-- Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64. [BF-S49]
+- Other: Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, wetting tension ≥40–64 mN/m. [BF-S49]
 
 ### What the product is rejected on
 
@@ -2837,7 +2837,7 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 - 1xxx strength: EN 546-2 H18 minima are 135–140 MPa, Speira standard ≥165 MPa, GB/T 175–190 MPa, UACJ typical 180–185 MPa. One vendor page claims 1060 at 230–250 MPa and 1100 above 270 MPa, which fits only the high-strength variants. [BF-S31, BF-S9, BF-S2, BF-S3, BF-S4, BF-S48]
 - Passes and reductions: three to six foil passes; 29–64 % per pass. BF-S12 says the industry norm is 5–6 passes from ≤0.24 mm stock. [BF-S11, BF-S12, BF-S13, BF-S14, BF-S15, BF-S16]
 - Final single-sheet speed: 450 m/min (thermal-softening argument) versus 1000–1200 m/min claimed. [BF-S11, BF-S12]
-- Minimum single-rolled gauge: about 9 µm, 12 µm on the Mino mill, UACJ sells 10 µm as bright/matte, yet 8 µm double-bright is reported in production. [BF-S18, BF-S25, BF-S4, BF-S21]
+- Minimum single-rolled gauge: about 9 µm, 12 µm on the Mino mill, UACJ sells 10 µm as bright/matt, yet 8 µm double-bright is reported in production. [BF-S18, BF-S25, BF-S4, BF-S21]
 - Rolling mode in BF-S13: the text says "doubled rolling" on the finishing mill while calling the product two-side-bright. [BF-S13]
 - Temper: H18 is the consensus; some vendor pages list O. [BF-S1, BF-S48]
 - BF-S17 doubled passes: the report lists them as 24×2→12×2 µm and 28×2→15×2 µm, yet reads the trade page's first-plant row "302→152" as 30×2→15×2 µm; which schedule the 28×2→15×2 µm pass belongs to is not stated. Both readings are carried. [BF-S17]

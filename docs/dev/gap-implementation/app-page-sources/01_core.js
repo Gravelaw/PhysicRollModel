@@ -530,6 +530,18 @@
   function originFor(id, o) {
     return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
   }
+  // the mill modulus of the whole stand and the housing stiffness say the same stand twice: giving
+  // one sets the other back to the starting point's (the check says what follows from it)
+  var TWIN = {stretch_modulus: 'mill_modulus', mill_modulus: 'stretch_modulus'};
+  function onlyOne(id) {
+    var t = TWIN[id];
+    if (!t || !Q[t] || (S.answers.origins[t] || 'preset') === 'preset') { return; }
+    S.answers.values[t] = clone(pv(t)); S.answers.origins[t] = 'preset'; S.touched[t] = true;
+    if (S.provBack) { delete S.provBack[t]; }
+    var inp = document.getElementById('f-in-' + t);
+    if (inp) { inp.value = pv(t) === null ? '' : pv(t); }
+    paintProv(t); paintTypical(t);
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
@@ -552,6 +564,7 @@
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
         if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
+        if (!opts.both) { onlyOne(id); }
       }
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)

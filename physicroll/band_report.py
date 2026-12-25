@@ -4435,8 +4435,8 @@ SETUP_STATUS_WORDS = {
     'NOT_ASSESSED_NEEDS_YOUR_VALUE': 'not assessed: needs your value',
     'DEPENDS_ON_THE_FRICTION_RANGE': 'depends on the friction within the range your force '
                                      'allows',
-    'NO_COMPARISON_OTHER_ALLOY': 'no comparison: the band is for Al-Mg alloys with 2 % '
-                                 'Mg or more',
+    'NO_COMPARISON_OTHER_ALLOY': 'no comparison: the tool applies the band only to '
+                                 'Al-Mg alloys with 2 % Mg or more',
     'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'no comparison: enter the tensile strength',
     'FORWARD_SLIP_NOT_USED': 'not assessed: the model overstates the forward slip'}
 # not compared, with a value and a limit to show side by side: drawn as a row of its group
@@ -4457,6 +4457,17 @@ SC_KIND_LEGEND = {'within': 'within the limit', 'close': 'within, less than 10 %
 SC_ORIGIN_WORDS = {'entered': 'entered', 'published': 'published',
                    'computed': 'computed by the tool',
                    'tool_threshold': 'threshold set by the tool', 'none': ''}
+
+
+def sc_origin_words(row, words=None):
+    """Where a row's limit comes from in words. The herringbone band is stored under 'published'
+    but is the tool's reading (``setup_check.HERRINGBONE_BASIS``)."""
+    o = row.get('limit_origin') or ''
+    if row.get('class_id') == 'herringbone' and o == 'published':
+        return 'our reading'
+    return (SC_ORIGIN_WORDS if words is None else words).get(o, '')
+
+
 SC_GROUPS = (('product', 'What the product must meet'), ('pass_and_mill', 'The pass and the mill'),
              ('marks', 'Marks and defects on the strip'))
 SC_COLUMNS = ('what is checked', 'value', 'limit', 'margin', 'status')
@@ -4627,7 +4638,7 @@ def _sc_limit(row):
     if row.get('class_id') in SC_KISS:
         pre = 'the rolls clear above '
     if row.get('status') == 'NO_COMPARISON_OTHER_ALLOY' and row.get('limit_band'):
-        return 'published band ' + _sc_span(*row['limit_band'], u)
+        return 'band ' + _sc_span(*row['limit_band'], u)
     if row.get('limit_range'):
         a, b = row['limit_range'][:2]
         return pre + (_q(a, u) if a == b else _sc_span(a, b, u))
@@ -4713,7 +4724,7 @@ def _sc_condition(row, sc, label):
     if st == 'NOT_ASSESSABLE':
         out.append(_sc_reason(row))
     if row.get('class_id') == 'herringbone' and st in SC_MARGIN_STATUSES:
-        out.append('the band is for Al-Mg alloys with 2 % Mg or more')
+        out.append('the tool applies the band to Al-Mg alloys with 2 % Mg or more')
     if row.get('target_note'):                                  # issue 95: a loose-edge target
         out.append('your target has loose edges on purpose')
     return '; '.join(x for x in out if x)
@@ -4765,7 +4776,7 @@ def _sc_limit_cell(row):
             words = SC_NO_LIMIT.get(st, 'not compared')
         return f'<span class="mute">{_e(words)}</span>'
     og = row.get('limit_origin')
-    word = SC_ORIGIN_WORDS.get(og, '')
+    word = sc_origin_words(row)
     chip = (f' <span class="og og-{_e(og)}" title="{_e(_sc_title(row))}">{_e(word)}</span>'
             if word else '')
     return f'{_e(lim)}{chip}'
@@ -4988,7 +4999,7 @@ def _sc_takeaway(row, sc, label, names):
     status in words with its condition."""
     kind, words = sc_status_words(row)
     lim = _sc_limit(row)
-    og = SC_ORIGIN_WORDS.get(row.get('limit_origin'), '')
+    og = sc_origin_words(row)
     val = _sc_value(row)
     t = row.get('plain_name') or ''
     if val and lim:
@@ -6362,7 +6373,8 @@ def _ac_inputs(ac):
     items = []
     for x in ac.get('inputs_used') or []:
         v = x.get('value')
-        val = (f'{_sc_g(v)} {x.get("unit") or ""}'.strip() if isinstance(v, (int, float))
+        unit = {'wraps': 'laps'}.get(x.get('unit'), x.get('unit') or '')
+        val = (f'{_sc_g(v)} {unit}'.strip() if isinstance(v, (int, float))
                and not isinstance(v, bool) else str(v))
         items.append(_e(f'{_cap(x.get("name") or "")}: {val} ({x.get("source") or ""})'))
     return items
@@ -7489,7 +7501,7 @@ def _rc_cmp_status(e):
             lims = [x for x in lims if not x.get('plant_within')] or lims
         why = 'from ' + ' and '.join(x.get('words') or '' for x in lims)
         if st == 'OUTSIDE_WINDOW' and lims and all(x.get('marks') for x in lims):
-            why += ' (a marking tier: it marks, it does not block)'
+            why += ' (a limit that only marks: it does not stop a pass)'
     else:
         why = e.get('reason') or ''
     return chip + (f'<span class="cond">{_e(why)}</span>' if why else '')
@@ -9284,7 +9296,7 @@ def _levers_blocks(r):
                                         if 'bending_surface_strain' in w else '')])
     if scr['film']:
         rows.append(['inlet film (formula quoted from memory)',
-                     f'{_n(scr["film"]["film_thickness_m"] * 1e6)} um, Lambda '
+                     f'{_n(scr["film"]["film_thickness_m"] * 1e6)} um, oil film ÷ roughness '
                      f'{_n(scr["film_regime"]["film_ratio"], 3)} '
                      f'({_e(scr["film_regime"]["regime"])})'])
     if scr.get('status') == 'FAILED':

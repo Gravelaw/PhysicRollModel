@@ -10,7 +10,7 @@ Pinned here: the rule rows, their sources and read levels; the standings (an una
 question never counts against a cause); the band path unchanged when the kind is absent or
 "bands" (the case, the validated case, one engine run, the summaries of the committed results);
 case validation; the engine bypass; the summary (revision 10), the report, the data sheet and
-its round trip; the counts of the cause-finding path (73 / 44 / 232, 66 in step 1
+its round trip; the counts of the cause-finding path (73 / 44 / 233, 66 in step 1
 before the names and gaps of issue 101, 53
 before the four kinds of rank 8, 43 before the three of rank 6, 35 before rank 2; 29
 ask-first, 14 groups, 147 group questions); one run of each kind through the app. Software
@@ -516,12 +516,12 @@ class Questions(unittest.TestCase):
         self.assertEqual(q.key, 'observation.pitch_observations')
 
     def test_counts_old_and_new(self):
-        """73 / 44 / 232 (66 in step 1 before issue 101, 53 before rank 8, 43 before rank 6, 35 before rank 2), 29 ask-first, 14 groups, 147 group questions,
+        """73 / 44 / 233 (66 in step 1 before issue 101, 53 before rank 8, 43 before rank 6, 35 before rank 2), 29 ask-first, 14 groups, 147 group questions,
         two ways in; the eleven worked examples unchanged."""
         setup_only = set(bpl.SETUP_ONLY_IDS)
         counts = {s: sum(1 for q in bpl.QUESTIONS if q.step == s and q.id not in setup_only)
                   for s, _ in bpl.STEPS}
-        self.assertEqual(counts, {'see': 73, 'rolling': 44, 'mill': 232})
+        self.assertEqual(counts, {'see': 73, 'rolling': 44, 'mill': 233})
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)
         self.assertEqual(len(bpl.ADDON_GROUPS), 14)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)

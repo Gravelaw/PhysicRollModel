@@ -339,7 +339,7 @@ class FlowStressTest(TimedTest):
 
 
 class MillModulusTest(TimedTest):
-    TEXT = 'Mill modulus (housing stiffness): {:g} kN/mm is too low. Enter more than 0 kN/mm.'
+    TEXT = 'Housing stiffness of one half stack: {:g} kN/mm is too low. Enter more than 0 kN/mm.'
 
     def test_at_and_beyond(self):
         for v in (0.0, -1.0):

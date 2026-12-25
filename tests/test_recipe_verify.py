@@ -273,7 +273,7 @@ class CheckEnteredTest(unittest.TestCase):
         # the no-model cell shows the value and compares nothing
         wraps = by[('tension_on', 'tension_on.wraps_before_tension')]
         self.assertEqual((wraps['readings'], wraps['window'], wraps['margin']), ([], None, None))
-        self.assertIn('your value 2 wraps is shown; the tool has no model for this',
+        self.assertIn('your value 2 laps is shown; the tool has no model for this',
                       wraps['sentence'])
         self.assertIn('so nothing is compared', wraps['sentence'])
         force = by[('threading', 'threading.roll_force')]
@@ -319,10 +319,13 @@ class CheckEnteredTest(unittest.TestCase):
                          [out, out, 'INSIDE_WINDOW', 'INSIDE_WINDOW', 'INSIDE_WINDOW'])
         self.assertEqual([st(x, 'exit_tension', 'reel_force_n') for x in rows],
                          [out, out, 'INSIDE_WINDOW', out, out])
-        self.assertEqual([st(x, 'herringbone') for x in rows],
-                         [out, 'INSIDE_WINDOW', out, 'INSIDE_WINDOW', 'INSIDE_WINDOW'])
+        # AA1235: the band is not for this alloy, so it is no window (SPEC29 A9)
+        self.assertEqual({st(x, 'herringbone') for x in rows},
+                         {'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL'})
         herring = next(e for e in rows[S1]['entries'] if e['row'] == 'herringbone')
-        self.assertIn('(a marking tier: it marks, it does not block)', herring['sentence'])
+        self.assertIn('no window: compared with the computed value only', herring['sentence'])
+        self.assertIn('is applied only to Al-Mg alloys with 2 % Mg or more, and AA1235 '
+                      'is not one', herring['sentence'])
         # no expected values in a check run: they are computed from your set-points
         for r in rows.values():
             self.assertFalse({e['row'] for e in r['entries']} & set(rr.EXPECTED_ROWS))
@@ -471,10 +474,10 @@ class ProposeTest(unittest.TestCase):
         self.assertEqual(both['status'], 'INSIDE_WINDOW')
         self.assertIn('inside the window the tool computes from the rewind minimum of 1.88 kN and '
                       'the rewind maximum of 2.48 kN', both['sentence'])
-        # the herringbone band marks, it does not block
+        # the herringbone band marks, it does not stop a pass (here of an alloy it is for)
         h = e('P1', 'herringbone')
         self.assertEqual(h['status'], 'OUTSIDE_WINDOW')
-        self.assertIn('(a marking tier: it marks, it does not block)', h['sentence'])
+        self.assertIn('(a limit that only marks: it does not stop a pass)', h['sentence'])
         # a value with no tier: no window, compared with the proposed value only
         fs = e('P1', 'flow_stress')
         self.assertEqual(fs['status'], 'NO_WINDOW_COMPARED_WITH_THE_PROPOSAL')

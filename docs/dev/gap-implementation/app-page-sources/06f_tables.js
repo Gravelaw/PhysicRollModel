@@ -283,8 +283,8 @@
     if (isNum(n.share_lo) && isNum(n.share_hi)) { return Math.min(n.share_lo, n.share_hi); }
     return isNum(n.share_lo) ? n.share_lo : isNum(n.share_hi) ? n.share_hi : null;
   }
-  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within'];
-  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', not_assessed: 'not assessed', no_comparison: 'no comparison'};
+  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within', 'state'];
+  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', state: 'not judged', not_assessed: 'not assessed', no_comparison: 'no comparison'};
   function limitsKinds(v) {
     var n = {};
     v.passes.forEach(function (p) { p.groups.forEach(function (g) { g.rows.forEach(function (r) { n[r.kind] = (n[r.kind] || 0) + 1; }); }); });
@@ -368,7 +368,7 @@
     var k = c.cell.kind, mk = '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>';
     if (c.row && c.row.ends && c.row.ends.length) { return mk + '<span class="nw">two ends</span>'; }
     if (c.row && c.row.bar) { return mk + marginBar(c.row); }
-    return mk + '<span class="nw">' + esc(KIND_SHORT[k] || '') + '</span>';
+    return mk + '<span class="nw">' + esc(k === 'state' && c.row && c.row.short ? c.row.short.status : KIND_SHORT[k] || '') + '</span>';
   }
   function passHeadWords(p) {
     var n = String(p.pass_name || ''), pre = p.short + ', ';

@@ -152,6 +152,11 @@ REWORDED = {
              'The as-rolled tensile strength at the exit gauge is a usable indicator.'),
     },
     'temper': {'For example H18 or O.': ('for example H18, or O after a final anneal.',)},
+    # a metallurgist's review of the yield-point rule: whose state the test piece must be in
+    'luders_strain': {
+        'Length of the yield plateau in a tensile test; 0 or unknown for cold-worked strip.':
+            ('Length of the yield plateau in a tensile test of the strip as it is where the marks '
+             'first appear.', '0 or unknown for cold-worked strip.')},
     'yield_stress': {
         'Proof stress of the strip.': ('0.2 % proof stress of the strip in this pass',)},
     'magnesium': {'Weight per cent.': ('Enter it in weight per cent.',)},
@@ -426,6 +431,11 @@ REWORDED = {
              'aluminium foil (13 µm oily foil, on loading).',
              'It is valid from 0.4 to 3.8 MPa of coil pressure, one measurement at one gauge; '
              'outside that range or gauge the result says so.'),
+    },
+    # the stretch test gives the modulus of the whole stand, asked under its own name now
+    'mill_modulus': {
+        'From the mill-modulus (stretch) test or the gauge-control setup.':
+            ('Leave it when you enter the mill modulus of the whole stand.',),
     },
     'gap_mill_stiffness': {
         'The force needed to open the loaded roll gap by 1 mm.':
@@ -738,11 +748,25 @@ REWORDED = {
             ('among the routes with the fewest passes.',),
     },
     'recipe_block_herringbone': {
-        'Yes usually needs more passes.':
-            ('usually needs more passes.',),
         '"Don\'t know" or No: the tool\'s choice, a pass above the published herringbone band (a '
         'screen for hard aluminium-magnesium alloys) is marked, not stopped.':
-            ('(a screen for Al-Mg alloys with 2 % Mg or more) is marked, not stopped.',),
+            ('"Don\'t know" or No: the tool\'s choice, such a pass is marked, not stopped.',
+             'Yes stops a pass above the band (40 % reduction, the tool\'s reading of one '
+             'laboratory series).',
+             'It acts only for Al-Mg alloys with 2 % Mg or more'),
+    },
+    'ac_thread_length': {
+        'The gap from the roll gap to the rewind reel plus the first wraps.':
+            ('The gap from the roll gap to the rewind reel plus the first laps on the rewind '
+             'spool.',),
+    },
+    'ac_heel_wraps': {
+        'The wraps of the entry coil left on its spool, not rolled.':
+            ('The laps of the entry coil left on its spool, not rolled.',),
+    },
+    'rv_heel_wraps': {
+        'The wraps of the entry coil left on its spool, not rolled.':
+            ('The laps of the entry coil left on its spool, not rolled.',),
     },
     'rv_bending_threading': {
         'Per chock; positive opens the roll gap at the barrel ends, negative closes it.':

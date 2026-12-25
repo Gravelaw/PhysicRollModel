@@ -46,6 +46,40 @@ class Refusals(BrowserCase):
         page.locator(f'#f-q-{qid} .err').evaluate("e => e.scrollIntoView({block: 'center'})")
         self.screenshot(page, f'i88-refusal-{qid}', full_page=False)
 
+    def test_the_two_stiffnesses_of_the_stand(self):
+        """The mill modulus of the whole stand: refused beside a contact stiffness it does not fit,
+        else the housing stiffness that follows is said; giving one sets the other back."""
+        self.allow_refusal(400, r'^/api/case/check$')
+        page = self.open_page()
+        self.goto(page)
+        page.click('[data-example="example_battery_foil"]')
+        page.wait_for_selector('.progress')
+        self._step(page, 'rolling')
+        self._step(page, 'mill')
+        self.assertEqual(page.input_value('#f-in-stretch_modulus'), '2308')
+        self._told(page, 'stretch_modulus', '12000', 'Mill modulus of the whole stand: 12000 kN/mm '
+                   'is too high beside the work-roll to backup-roll contact stiffness of 20000 kN/mm '
+                   '(the starting point\'s value). Enter less than 10000 kN/mm, or enter your own '
+                   'contact stiffness.')
+        self._type(page, 'stretch_modulus', '2500')
+        if not page.locator('#f-in-mill_modulus').is_visible():
+            page.click('details[data-more="mill:Rolls and stand"] > summary')
+        page.wait_for_selector('#f-in-mill_modulus')
+
+        def line(qid, text):
+            self.expect_js(page, "() => document.querySelector('#f-q-" + qid + "').innerText"
+                           ".indexOf(" + json.dumps(text) + ") >= 0", 20_000, text)
+        line('mill_modulus', 'Used: 6667 kN/mm, worked out from the mill modulus you entered.')
+        page.locator('#f-q-mill_modulus').evaluate("e => e.scrollIntoView({block: 'center'})")
+        self.screenshot(page, 'stand-stiffnesses', full_page=False)
+        self._type(page, 'mill_modulus', '7000')
+        self.assertEqual(page.input_value('#f-in-stretch_modulus'), '2308')
+        line('stretch_modulus', 'Used: 2593 kN/mm, worked out from the housing stiffness you '
+                                'entered.')
+        self.assertNotIn('worked out', page.inner_text('#f-q-mill_modulus'))
+        self.assertEqual(page.locator('#app .q.bad').count(), 0)
+        self.assertEqual(self.sideways_overflow(page), 0)
+
     def test_a_refusal_stands_under_its_question_as_written(self):
         self.allow_refusal(400, r'^/api/case/check$')
         page = self.open_page()

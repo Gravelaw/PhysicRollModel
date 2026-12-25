@@ -990,7 +990,7 @@
       "The local transfer of a roll stripe to the strip is by roll / strip compliance, which the shape chain models, but without the load shunted outside the strip where the rolls touch; the transfer may be misestimated.",
       "Online (shapemeter) and offline flatness diverge at foil gauge: front tension masks the true shape [V S17, S8]; the in-mill and after-release states of the shape chain are the tool's proxy for that difference.",
       "Foil band defects with no physical model in the tool (tension lines, hot spots from roll wipers, creasing from ironing rolls) are screened by rules only.",
-      "Single-sheet final pass (stated in the case): both strip faces run against a work roll (no matte sheet-to-sheet face), so observation.faces discriminates [D]: a surface band printed by one work roll (wear band, pick-up, wiper debris) or a stain from one side can show on one face only, while a flatness or thickness band (such as a nozzle thermal stripe) shows on both."
+      "Single-sheet final pass (stated in the case): both strip faces run against a work roll (no matt sheet-to-sheet face), so observation.faces discriminates [D]: a surface band printed by one work roll (wear band, pick-up, wiper debris) or a stain from one side can show on one face only, while a flatness or thickness band (such as a nozzle thermal stripe) shows on both."
     ],
     "kiss_onset_basis": "Whether the work rolls touch outside the strip depends on the ground camber, the bending and the strip width, not on the gauge alone; the 50-200 um range above is a trade-source statement (P3 1.2). width_model.roll_stack computes it for the entered mill.",
     "limitations": [
@@ -3181,7 +3181,7 @@
           "basis": "model",
           "criterion": "film ratio at the operating point (0.3-3: friction sensitive to local differences)",
           "expected": "0.3-3",
-          "observed": "Lambda = 0.38 (tribology inlet film at the operating point)",
+          "observed": "oil film \u00f7 roughness = 0.38 (tribology inlet film at the operating point)",
           "verdict": "SUPPORTS",
           "weight": "weak"
         },
@@ -3225,7 +3225,7 @@
       "title": "Heat streak / friction or oil-film band (no roll bump)"
     },
     {
-      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the mother coil.",
+      "confirming_test": "Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; check whether the band is worse toward the outer laps and follows the incoming coil.",
       "evidence": [
         {
           "basis": "observation",
@@ -3238,7 +3238,7 @@
         {
           "basis": "observation",
           "criterion": "positions repeat across coils",
-          "expected": "false (fixed to the mother coil, not the mill)",
+          "expected": "false (fixed to the incoming coil, not the mill)",
           "observed": "true",
           "verdict": "CONTRADICTS",
           "weight": "moderate"
@@ -3307,7 +3307,7 @@
         "lower the winding tension",
         "correct the upstream profile"
       ],
-      "mechanism": "A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
+      "mechanism": "A local high spot in the incoming profile stacks up lap by lap in the coil, stretches the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.",
       "model_prediction": {
         "ridges": []
       },
@@ -3438,7 +3438,7 @@
         "inspect the mandrel / sleeve and coil lead-end step",
         "adjust coiling tension"
       ],
-      "mechanism": "A step, wrap or mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
+      "mechanism": "A step, a lap or a mandrel feature repeats once per coil revolution, so the pitch equals the coil circumference (drifting as the coil builds or pays off).",
       "model_prediction": {
         "coil_pitches_m": {
           "entry coil": 5.235987755982988,
@@ -3664,7 +3664,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "substantial asperity contact (Lambda < 1)",
+          "expected": "substantial asperity contact (oil film \u00f7 roughness below 1)",
           "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "SUPPORTS",
           "weight": "weak"
@@ -4465,7 +4465,7 @@
         {
           "basis": "model",
           "criterion": "film regime",
-          "expected": "hydrodynamic (Lambda > 3)",
+          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
           "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
           "verdict": "NEUTRAL",
           "weight": null
@@ -9957,7 +9957,7 @@
           {
             "basis": "single-sheet rolling is consistent with the published mode",
             "item": "rolled_mode",
-            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
             "published_high": null,
             "published_low": null,
             "read_status": "vendor_or_trade_page",
@@ -10329,7 +10329,7 @@
           {
             "basis": "single-sheet rolling is consistent with the published mode",
             "item": "rolled_mode",
-            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matte and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
+            "note": "Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; the report's single-sheet schedules are two-side-bright. Doubled (pack) rolling gives one-side-bright foil: UACJ sells 10 \u00b5m 8021 as bright/matt and the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge is feasible for 9\u201320 \u00b5m; below 9 \u00b5m high-strength foil is \"difficult\" single, and pack rolling covers 5\u201320 \u00b5m. The Mino battery finishing mill minimum is 1\u00d712 \u00b5m or 2\u00d76 \u00b5m.",
             "published_high": null,
             "published_low": null,
             "read_status": "vendor_or_trade_page",

@@ -498,7 +498,7 @@ font-weight:600;white-space:normal;vertical-align:baseline}
 .mk .d{stroke-dasharray:2 1.6}.mk .dd{stroke-dasharray:1.5 1.5}
 .k-within{color:var(--ok);background:var(--ok-bg)}.k-close{color:var(--cl);background:var(--cl-bg)}
 .k-outside{color:var(--out);background:var(--out-bg)}.k-depends{color:var(--dep);background:var(--dep-bg)}
-.k-not_assessed,.k-no_comparison{color:var(--na);background:var(--na-bg)}.k-no_comparison{border-style:dashed}
+.k-not_assessed,.k-no_comparison,.k-state{color:var(--na);background:var(--na-bg)}.k-no_comparison{border-style:dashed}
 .ws{color:var(--na);background:var(--na-bg)}.ws.w-free{color:var(--free)}
 .ws.w-end,.ws.w-bracket{color:var(--cl);background:var(--cl-bg)}.ws.w-gap{border-style:dashed}
 .ws.w-none{border-style:dotted}.ws.w-out{color:var(--out);background:var(--out-bg)}
@@ -537,8 +537,8 @@ border-top:1px solid var(--line);padding:.15rem 0}
 .srow .rdet[open]{background:var(--paper);border-radius:6px;padding:.2rem .6rem}.srow .rdet p{font-size:.86rem;margin:.3rem 0}.srow .rfull p{margin:.1rem 0}
 .mbar2{width:200px;height:20px;display:block}
 .mbar2 .trk{fill:var(--track)}.mbar2 .lim{stroke:var(--now);stroke-width:1.5}
-.mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}
-.mbar2 .seg2{opacity:.38}.mbar2 .seg2.k-within{fill:var(--ok)}.mbar2 .seg2.k-close{fill:var(--cl)}.mbar2 .seg2.k-outside{fill:var(--out)}.mbar2 .seg2.k-depends{fill:var(--dep)}
+.mbar2 .seg.k-within{fill:var(--ok)}.mbar2 .seg.k-close{fill:var(--cl)}.mbar2 .seg.k-outside{fill:var(--out)}.mbar2 .seg.k-depends{fill:var(--dep)}.mbar2 .seg.k-state{fill:var(--na)}
+.mbar2 .seg2{opacity:.38}.mbar2 .seg2.k-within{fill:var(--ok)}.mbar2 .seg2.k-close{fill:var(--cl)}.mbar2 .seg2.k-outside{fill:var(--out)}.mbar2 .seg2.k-depends{fill:var(--dep)}.mbar2 .seg2.k-state{fill:var(--na)}
 .mbar2 .beyond{fill:var(--ink);font-weight:700}
 .nobar{display:block;font-style:italic}
 .cannot{margin:.9rem 0 .2rem;border-top:1px solid var(--line);padding-top:.4rem}
@@ -2112,6 +2112,18 @@ APP_JS = r''''use strict';
   function originFor(id, o) {
     return o === 'preset' && Q[id] && Q[id].origin_tracked && !same(val(id), pv(id)) ? 'estimated' : o;
   }
+  // the mill modulus of the whole stand and the housing stiffness say the same stand twice: giving
+  // one sets the other back to the starting point's (the check says what follows from it)
+  var TWIN = {stretch_modulus: 'mill_modulus', mill_modulus: 'stretch_modulus'};
+  function onlyOne(id) {
+    var t = TWIN[id];
+    if (!t || !Q[t] || (S.answers.origins[t] || 'preset') === 'preset') { return; }
+    S.answers.values[t] = clone(pv(t)); S.answers.origins[t] = 'preset'; S.touched[t] = true;
+    if (S.provBack) { delete S.provBack[t]; }
+    var inp = document.getElementById('f-in-' + t);
+    if (inp) { inp.value = pv(t) === null ? '' : pv(t); }
+    paintProv(t); paintTypical(t);
+  }
   function setVal(id, v, opts) {
     var q = Q[id];
     opts = opts || {};
@@ -2134,6 +2146,7 @@ APP_JS = r''''use strict';
         var o = S.answers.origins[id];
         S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
         if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
+        if (!opts.both) { onlyOne(id); }
       }
       // the "where this value comes from" control of the field follows at once (it was drawn
       // before the value changed; the side panel already counts the new origin)
@@ -2562,6 +2575,11 @@ APP_JS = r''''use strict';
     var t = (model().route || {}).pass_friction_from_row;
     return t ? '<div class="typical"><span class="badge fromforce">from the logged force</span> ' + esc(t) + '</div>' : '';
   }
+  // which of the two stiffnesses of the stand the check used where the person gave the other
+  function standLineHtml(k) {
+    var t = (model().stand || {})[k];
+    return t ? '<div class="typical">' + esc(t) + '</div>' : '';
+  }
   function typicalLine(q, ctx) {
     var tf = typicalFillLine(q, ctx);              // SPEC29 package 19: filled from a typical header
     if (!q.origin_tracked || !ctx.origin) { return tf; }
@@ -2581,7 +2599,9 @@ APP_JS = r''''use strict';
       out += '<span class="badge suggest">suggested — confirm</span> ' +
         'Typical value from the literature for this product and gauge. Change it or mark it to confirm it.';
     }
-    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf;
+    var st = ctx.prefix !== 'f' ? '' : q.id === 'stretch_modulus' ? '<div data-view="standmod">' + standLineHtml('modulus_line') + '</div>' :
+      q.id === 'mill_modulus' ? '<div data-view="standhouse">' + standLineHtml('housing_line') + '</div>' : '';
+    return (out ? '<div class="typical">' + out + '</div>' : '') + pf + pe + tf + st;
   }
   // SPEC26 review: the pass's flow stress is the route's estimated figure (taken by "Study this
   // pass", or the pass is its estimated route row in the built case), marked as on the route row
@@ -3221,7 +3241,8 @@ APP_JS = r''''use strict';
   var VIEWS = {bands: bandsView, nozzles: nozzlesView, blocked: blockedView, route: routeView,
     coverage: function () { return coverageView() || ''; }, covnote: coverageNote,
     rows: rowsView, rolloutline: rollOutlineView, tclass: tclassView, setupline: setupLineHtml,
-    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml};
+    routeest: routeEstimateHtml, passfric: passFricHtml, passest: passEstHtml,
+    standmod: function () { return standLineHtml('modulus_line'); }, standhouse: function () { return standLineHtml('housing_line'); }};
 
   // ------------------------------------------------------------------ tooltips
   var tipEl = null;
@@ -4926,6 +4947,7 @@ APP_JS = r''''use strict';
     close: '<path d="M6 1 11 10.6H1z"/>',
     outside: '<rect x="1" y="1" width="10" height="10" rx="1.5"/><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" class="k"/>',
     depends: '<circle cx="6" cy="6" r="4.8" class="o"/><path d="M6 1.2a4.8 4.8 0 0 1 0 9.6z"/>',
+    state: '<circle cx="6" cy="6" r="4.6" class="o"/><circle cx="6" cy="6" r="1.7"/>',
     not_assessed: '<circle cx="6" cy="6" r="4.6" class="o"/><path d="M3.4 6h5.2" class="k2"/>',
     no_comparison: '<circle cx="6" cy="6" r="4.6" class="o d"/>'};
   var SC_WMARK = {'w-end': '<path d="M1 6h7" class="k3"/><path d="M9 1.5v9" class="k3"/>',
@@ -5994,9 +6016,10 @@ APP_JS = r''''use strict';
     (dlg.querySelector('[data-sd-yes]') || dlg.querySelector('[data-sd-no]')).focus({preventScroll: true}); dlg.scrollTop = 0;
   }
   function applySheet(rv) {
+    var ids = rv.accepted.map(function (a) { return a.id; });
     rv.accepted.forEach(function (a) {
       if (!Q[a.id]) { return; }
-      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated'} : {});
+      setVal(a.id, a.value, Q[a.id].origin_tracked ? {origin: a.origin || 'estimated', both: ids.indexOf(TWIN[a.id]) >= 0} : {});
     });
     if (rv.case_name) { S.answers.name = rv.case_name; }
     touch();
@@ -6300,8 +6323,8 @@ APP_JS = r''''use strict';
     if (isNum(n.share_lo) && isNum(n.share_hi)) { return Math.min(n.share_lo, n.share_hi); }
     return isNum(n.share_lo) ? n.share_lo : isNum(n.share_hi) ? n.share_hi : null;
   }
-  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within'];
-  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', not_assessed: 'not assessed', no_comparison: 'no comparison'};
+  var LIMIT_KINDS = ['outside', 'close', 'depends', 'within', 'state'];
+  var KIND_SHORT = {outside: 'outside', close: 'close', depends: 'depends', within: 'within', state: 'not judged', not_assessed: 'not assessed', no_comparison: 'no comparison'};
   function limitsKinds(v) {
     var n = {};
     v.passes.forEach(function (p) { p.groups.forEach(function (g) { g.rows.forEach(function (r) { n[r.kind] = (n[r.kind] || 0) + 1; }); }); });
@@ -6385,7 +6408,7 @@ APP_JS = r''''use strict';
     var k = c.cell.kind, mk = '<span class="cmk k-' + esc(k) + '">' + scMark(k) + '</span>';
     if (c.row && c.row.ends && c.row.ends.length) { return mk + '<span class="nw">two ends</span>'; }
     if (c.row && c.row.bar) { return mk + marginBar(c.row); }
-    return mk + '<span class="nw">' + esc(KIND_SHORT[k] || '') + '</span>';
+    return mk + '<span class="nw">' + esc(k === 'state' && c.row && c.row.short ? c.row.short.status : KIND_SHORT[k] || '') + '</span>';
   }
   function passHeadWords(p) {
     var n = String(p.pass_name || ''), pre = p.short + ', ';
@@ -9446,7 +9469,7 @@ APP_JS = r''''use strict';
     var w = V3.sizeW, h = V3.sizeH, pl = V3.hover && m3dPlace(V3.hover) ? V3.hover : V3.hi;
     var pins = V3.mode === 'mill' ? M.mill_places.places.filter(function (p) { return m3dTypical(p.id); }).map(function (p) { return p.id; }) : [];
     // a set-up result: the parts that are not within their limits carry the mark of their status
-    var stat = V3.status && V3.by === 'limit' && !(V3.ov && V3.ov.pale) ? Object.keys(V3.status).filter(function (p) { return V3.status[p] && V3.status[p] !== 'within' && V3.anchors[p]; }) : [];
+    var stat = V3.status && V3.by === 'limit' && !(V3.ov && V3.ov.pale) ? Object.keys(V3.status).filter(function (p) { return V3.status[p] && ['within', 'state'].indexOf(V3.status[p]) < 0 && V3.anchors[p]; }) : [];
     var key = [w, h, pl, V3.hi, V3.mode, V3.name, pins.join(), stat.map(function (p) { return p + V3.status[p]; }).join(), V3.coils.unwind ? Math.round(V3.coils.unwind.R * 50) + '/' + Math.round(V3.coils.rewind.R * 50) : '', V3.bandKey, V3.ovKey, V3.tags.map(function (t) { return t.text; }).join(), V3.az.toFixed(4), V3.el.toFixed(4), V3.dist.toFixed(3), V3.target.x.toFixed(3), V3.target.y.toFixed(3), V3.target.z.toFixed(3)].join('|');
     if (lay.getAttribute('data-key') === key) { return; }
     lay.setAttribute('data-key', key);
@@ -10435,7 +10458,7 @@ APP_JS = r''''use strict';
     },
     chatter: function (sum, d) {
       var hz = m3dvHz(d), still = m3dReduce();
-      return '<p>' + (d.kind === 'outside' ? 'This pass runs faster than the speed at which chatter starts in the model.' : d.kind === 'close' ? 'This pass runs close to the speed at which chatter starts in the model.' : 'Whether this pass runs faster than the speed at which chatter starts depends on the estimate.') +
+      return '<p>' + (d.kind === 'outside' || m3dvAbove(d) ? 'This pass runs faster than the speed at which chatter starts in the model.' : d.kind === 'close' || d.kind === 'state' ? 'This pass runs close to the speed at which chatter starts in the model.' : 'Whether this pass runs faster than the speed at which chatter starts depends on the estimate.') +
         (still ? ' The stand is outlined; it does not move, as your computer asks for less motion.' : ' The upper and the lower rolls are drawn moving apart and together.') + '</p>' + m3dvList([
         ['Speed', esc(d.value)], ['Chatter limit', esc(d.limit)], d.margin ? ['Margin', esc(d.margin)] : null, hz ? ['Frequency', hz.text] : null,
         hz && !still ? ['Drawn', 'about ' + hz.slower + ' times slower'] : null]) + '<p class="small">' + esc(m3dWords().chatter_scale) + '</p>';
@@ -10443,6 +10466,8 @@ APP_JS = r''''use strict';
   };
 
   // ------------------------------------------------------------------ colours and shapes
+  // chatter as the row states it ("above it by ..."), where the row is not judged
+  function m3dvAbove(d) { return d.kind === 'state' && /^above/.test(d.margin || ''); }
   // the colour of a value: loose (or hot) one way, tight the other, the strip's own colour at 0
   function m3dvInk(most) {
     var T = window.THREE, mid = new T.Color(m3dTok('--m3-mid')), up = new T.Color(m3dTok('--m3-loose')), down = new T.Color(m3dTok('--m3-tight'));
@@ -10566,7 +10591,7 @@ APP_JS = r''''use strict';
         im.userData.noPick = true; ov.group.add(im);
       } else { ov.shake = V3.halves.map(function (h) { return {obj: h.obj, y: h.obj.position.y, s: h.s}; }); }
       ov.data = {hz: d.frequencies_hz.join(' '), drawnhz: still ? 0 : M3DV_HZ, still: still ? 'yes' : 'no'};
-      ov.key = '<b>' + esc(cap(M.mill_places.row_kinds.filter(function (k) { return k.id === d.kind; })[0].label)) + '</b><span>' + esc(d.value) + ', limit ' + esc(d.limit) + '</span><span>' + (still ? 'the stand is outlined' : 'drawn ' + (hz ? 'about ' + hz.slower + ' times slower' : 'slowed down') + ' and much larger') + '</span>';
+      ov.key = '<b>' + esc(d.kind === 'state' ? (m3dvAbove(d) ? 'Above' : 'Close to') + ' the model\'s onset speed' : cap(M.mill_places.row_kinds.filter(function (k) { return k.id === d.kind; })[0].label)) + '</b><span>' + esc(d.value) + ', limit ' + esc(d.limit) + '</span><span>' + (still ? 'the stand is outlined' : 'drawn ' + (hz ? 'about ' + hz.slower + ' times slower' : 'slowed down') + ' and much larger') + '</span>';
     }
   };
 
@@ -11824,6 +11849,7 @@ APP_JS = r''''use strict';
     // pull request 12 review: never "typical" on a value that is not the typical one
     n = originFor(id, n);
     S.answers.origins[id] = n; S.touched[id] = true;
+    if (n !== 'preset') { onlyOne(id); }
     touch(); paintProv(id); scheduleCheck();
     announce('Where this value comes from: ' + PROV_WORD[n]);
   }
@@ -11875,6 +11901,9 @@ APP_JS = r''''use strict';
       S.wayIn = ro.way_in || a.way_in || 'causes';
       S.touched = {}; Object.keys(S.answers.values).forEach(function (k) { S.touched[k] = true; });
       S.dependent = {}; S.provBack = {};
+      // a question asked since that run (the mill modulus of the whole stand): the run used the
+      // starting point's value, or what the housing stiffness of the run gives (said under it)
+      if (S.answers.values.stretch_modulus === undefined) { S.answers.values.stretch_modulus = clone(pv('stretch_modulus')); S.answers.origins.stretch_modulus = 'preset'; }
       // pull request 12 review: a stored "preset" on a value other than the starting point's
       // (possible in runs made before this fix) shows the value that run computed with
       Object.keys(S.answers.values).forEach(function (k) {

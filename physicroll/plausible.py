@@ -3,8 +3,8 @@
 They are wide on purpose: a value outside them is not a set-up anyone rolls, it is most likely a
 number typed in another unit (0.018 for 18 µm, 1.2 for 1200 mm). They say nothing about good
 practice, and a value inside them is not thereby right. Zero and negative values are left to the
-engine's own checks. Each bound says what it rests on: a source of the project's notes with how it
-was read, or "tool's own" where the number is the project's choice (``docs/limitations.md``,
+engine's own checks (except where a quantity has two directions, the roll bending). Each bound
+says what it rests on: a source of the project's notes with how it was read, or "tool's own" where the number is the project's choice (``docs/limitations.md``,
 L-APP-48). A value the check already refuses in its own words by another answer (the coil at the
 start against its core, the backup-roll barrel against the strip, the coil's temperature after
 rolling) has no bound here. Checked where an answer is taken (``band_plain.answer_to_si``), in
@@ -19,7 +19,7 @@ class Bound:
     lo_si: float
     hi_si: float
     low: str            # "<value> is <low>."
-    high: str
+    high: str           # '' where the form's own upper limit refuses a value above
     reason: str         # what the two numbers rest on
     keys: tuple         # case keys, "[]" for the entries of a list
 
@@ -119,6 +119,60 @@ BOUNDS = (
     Bound('hall_temperature', _K - 40, _K + 80, 'colder than any mill hall',
           'hotter than any mill hall', 'Tool\'s own: the air a coil stands in.',
           ('width_model.coil_thermal.ambient_temperature_k',)),
+    Bound('friction', 0.001, 0.5, 'lower than any friction in a roll gap',
+          'higher than any friction in a roll gap',
+          'Low: 0.002 is the lowest value found, calculated for foil in kerosene at 5 m/s (' + NOTES
+          + 'aluminium-friction-speed-data.md; AS-SUT89 FT); the lowest measured is 0.013 '
+          '(AS-MIZ68 FT). High: tool\'s own; between 0.5 and 0.58 the friction stress reaches the '
+          'shear strength of the strip, which then sticks to the roll and shears (a textbook '
+          'limit, not from the notes).',
+          ('pass.friction_coefficient', 'schedule[].friction_coefficient')),
+    Bound('mill_modulus', 1e8, 2e10, 'softer than any rolling stand',
+          'stiffer than any rolling stand',
+          'Low: a published stretch test of a four-high pilot mill rolling aluminium gives '
+          '417 kN/mm (docs/validation/published-cases.md, N-07); 100 is the tool\'s own and '
+          'leaves room for a laboratory mill. High: tool\'s own, about four times the tool\'s '
+          'typical sheet mill.',
+          ('stand.stretch_mill_modulus_n_m',)),
+    Bound('reel_tension', 20.0, 5e5, 'less than any mill reel holds',
+          'more than any mill reel pulls',
+          'Reels of foil mills hold 550 N to 22 kN (' + NOTES
+          + 'phase3-roll-stack-and-closed-gap.md, 1.6 VP). The room is the tool\'s own: 20 N is '
+          '6 µm by 300 mm of foil at 11 MPa; 500 kN is 6 mm by 2.5 m of sheet at 33 MPa.',
+          ('mill_limits.entry_reel_tension_range_n[]', 'mill_limits.exit_reel_tension_range_n[]')),
+    Bound('roll_bending', -3e6, 3e6, 'more than any bending cylinder gives',
+          'more than any bending cylinder gives',
+          'A computed foil-mill case uses bending of -40 to +20 tf (' + NOTES
+          + 'phase3-roll-stack-and-closed-gap.md, P3-MAS83 FT; per chock or in total is not '
+          'stated). Listings and mills in use give -250 to +608 kN per chock (the same note, 1.6: '
+          'P3-M1 VP; P3-IHI09 FT, assignment uncertain). The room for a sheet mill is the tool\'s '
+          'own.',
+          ('mill_limits.bending_force_range_n_per_chock[]',
+           'width_model.roll_stack.bending_n_per_chock',
+           'setup_check.recipe.plant.cells.threading.bending_cold',
+           'setup_check.recipe.plant.cells.ramp_up.bending_cold',
+           'setup_check.recipe.plant.cells.run.bending_hot',
+           'setup_check.recipe.plant.cells.slow_down.bending_hot')),
+    Bound('drive_efficiency', 0.015, 1.0, 'less than any drive passes on',
+          'more than a drive can pass on',
+          'Low: tool\'s own; it catches a share typed as 0.9 or 1 for 90 or 100 %.',
+          ('mill_limits.drive_efficiency',)),
+    Bound('strip_heat_share', 0.015, 1.0, 'less heat than any strip keeps',
+          'more than all of the heat',
+          'Measured on one foil mill: 11 to 33 %, a net balance after cooling (' + NOTES
+          + 'literature-second-pass.md, L2-YIN03 FT; register L-HEAT-02). Low: tool\'s own; it '
+          'catches a share typed as 0.2 for 20 %.', ('tribology.strip_heat_fraction',)),
+    Bound('roll_heat_share', 0.006, 1.0, 'less heat than any work roll takes',
+          'more than all of the heat',
+          'Low: tool\'s own; one roll takes at most half, so it catches a share typed as 0.4 or '
+          '0.5 for 40 or 50 %.', ('width_model.roll_heat_fraction_per_roll',)),
+    Bound('flow_stress', 10e6, 2000e6, 'softer than any aluminium strip', '',
+          'Low: tool\'s own. This is the mean over the pass, not the yield point: annealed 1350 '
+          'strip has a proof stress of 20 MPa or more (' + NOTES
+          + 'product-requirements-strip.md, PQS-EN14121 FT) and hardens in the pass. High: the '
+          'limit of the product check (``band_products.MAX_FLOW_STRESS_PA``), refused in its own '
+          'words.',
+          ('pass.mean_flow_stress_pa', 'schedule[].mean_flow_stress_pa')),
 )
 BY_KEY = {k: b for b in BOUNDS for k in b.keys}
 
@@ -136,6 +190,11 @@ SLIPS = {
     'mpa': (('GPa', 1e9, 0.0), ('kPa', 1e3, 0.0), ('Pa', 1.0, 0.0)),
     'kn': (('MN', 1e6, 0.0), ('N', 1.0, 0.0)),
     'degc': (('K', 1.0, 0.0),),
+    'ratio': (('%', 0.01, 0.0),),
+    'percent': (('as a fraction', 1.0, 0.0),),
+    'kn_mm': (('MN/mm', 1e9, 0.0), ('N/mm', 1e3, 0.0), ('N/m', 1.0, 0.0)),
+    'n': (('kN', 1e3, 0.0),),
+    'kn_per_chock': (('N per chock', 1.0, 0.0),),
 }
 
 
@@ -146,17 +205,19 @@ def bound_of(key):
 
 def outside(bound, si):
     """-1 below the bound, 1 above it, 0 inside. Zero and negative lengths, speeds, stresses and
-    forces are not judged here (the engine says what they must be)."""
-    if si <= 0:
+    forces are not judged here (the engine says what they must be), except where the bound itself
+    reaches below zero."""
+    if si <= 0 <= bound.lo_si:
         return 0
-    return -1 if si < bound.lo_si * (1 - 1e-9) else 1 if si > bound.hi_si * (1 + 1e-9) else 0
+    return (-1 if si < bound.lo_si - 1e-9 * abs(bound.lo_si) else
+            1 if si > bound.hi_si * (1 + 1e-9) else 0)
 
 
 def slip(bound, value, unit):
     """(label, SI value) of the first other unit in which the typed number is inside the bounds."""
     for label, factor, offset in SLIPS.get(unit, ()):
         si = value * factor + offset
-        if si > 0 and not outside(bound, si):
+        if (si > 0 or bound.lo_si < 0) and not outside(bound, si):
             return label, si
     return None
 

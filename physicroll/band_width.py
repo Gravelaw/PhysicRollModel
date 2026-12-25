@@ -8377,7 +8377,7 @@ def _h_ridge(f):
     o = f.obs
     e = [_orientation(o)]
     e.append(_rule(o, 'positions_repeat_across_coils', 'positions repeat across coils',
-                   'false (fixed to the mother coil, not the mill)', ('CONTRADICTS', 'moderate'),
+                   'false (fixed to the incoming coil, not the mill)', ('CONTRADICTS', 'moderate'),
                    ('SUPPORTS', 'moderate')))
     e.append(_rule(o, 'positions_change_after_work_roll_change',
                    'positions change after work-roll change', 'false',
@@ -8630,7 +8630,7 @@ def _h_heat_streak(f):
                     basis='input'))
     else:
         ok = 0.3 <= lam <= 3
-        e.append(ev(crit, f'Lambda = {lam:.3g} ({f.film_basis})', '0.3-3',
+        e.append(ev(crit, f'oil film ÷ roughness = {lam:.3g} ({f.film_basis})', '0.3-3',
                     'SUPPORTS' if ok else 'NEUTRAL', 'weak' if ok else None, 'model'))
     e.append(_rule(o, 'changes_with_exit_air_blowoff', 'changes with exit air blow-off',
                    'n/a', None, None))
@@ -8801,10 +8801,10 @@ LENGTHWISE_HYPOTHESES = (
      'the roll surface; roll-change test.',
      ('change the grinding traverse / spark-out', 'regrind the work rolls')),
     ('incoming_ridge_coil_buildup', 'Incoming ridge, coil build-up',
-     'A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches '
+     'A local high spot in the incoming profile stacks up lap by lap in the coil, stretches '
      'the band beyond yield, and leaves a tight-then-loose band, worse toward the outer laps.',
      'Entry profile scan of the incoming coil and an outside-profile scan of the wound coil; '
-     'check whether the band is worse toward the outer laps and follows the mother coil.',
+     'check whether the band is worse toward the outer laps and follows the incoming coil.',
      ('oscillate the winding (tracking offset)', 'lower the winding tension',
       'correct the upstream profile')),
     ('tension_troughs_or_creases', 'Tension troughs or creases',

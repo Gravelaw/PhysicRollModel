@@ -167,6 +167,9 @@ def _wording(q, way, fault):
     return next((k[1] for k in getattr(q, 'kind_words', ()) if k[0] == fault), q.wording)
 
 
+_TWIN_WORDS = {bpl.STRETCH_ID: 'mill modulus', bpl.HOUSING_ID: 'housing stiffness'}
+
+
 def _answers(result, unshown=None):
     """Every value of the case the form can show: [(question, words, value words, whose)], in the
     form's order. ``whose``: 'given' (the person's), 'start' (the starting point's) or 'case' (a
@@ -203,6 +206,11 @@ def _answers(result, unshown=None):
         whose = ('case' if not app else
                  'given' if origins.get(qid) in vorigin.GIVEN or qid in seen else
                  'start' if qid in origins or q.step == 'see' else 'case')
+        # the mill modulus of the whole stand and the housing stiffness are one spring said twice:
+        # where the person gave one, the other follows from it
+        twin = {bpl.STRETCH_ID: bpl.HOUSING_ID, bpl.HOUSING_ID: bpl.STRETCH_ID}.get(qid)
+        if app and whose == 'start' and origins.get(twin) in vorigin.GIVEN:
+            whose, words = 'case', f'{words}, worked out from the {_TWIN_WORDS[twin]}'
         out.append((q, _wording(q, way, fault).rstrip('?'), words, whose,
                     origins.get(qid) if origins.get(qid) in vorigin.GIVEN else ''))
     return out

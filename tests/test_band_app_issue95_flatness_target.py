@@ -219,10 +219,10 @@ class Questions(unittest.TestCase):
         self.assertEqual(g.index('flatness_target_edge'), g.index('flatness_target') + 1)
 
     def test_counts(self):
-        """232 mill questions (230 before), 147 group questions (145); 29 asked first."""
+        """233 mill questions (230 before; 232 before the mill modulus of the whole stand), 147 group questions (145); 29 asked first."""
         only = set(bpl.SETUP_ONLY_IDS)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.step == 'mill' and q.id not in only),
-                         232)
+                         233)
         self.assertEqual(sum(len(g[3]) for g in bpl.ADDON_GROUPS), 147)
         self.assertEqual(len(bpl.ADDON_QUESTIONS['flatness_control']), 14)
         self.assertEqual(sum(1 for q in bpl.QUESTIONS if q.ask_first), 29)

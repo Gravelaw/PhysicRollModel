@@ -192,7 +192,7 @@ foil [V S3]; this plant does not double. What follows from it:
   model: a single-sheet pass at this gauge is closed-gap rolling; trade sources state that the
   gauge is then set by tension, speed and lubrication rather than load [V S8, S16, S17], which
   is the limit of a long, hard kiss, not the rule (P3-MAS83 Fig. 18 [FT]; section 3.2);
-- both strip faces run against a work roll (no matte sheet-to-sheet face), so
+- both strip faces run against a work roll (no matt sheet-to-sheet face), so
   `observation.faces` is worth recording [D]: a surface band printed by one work roll or a
   stain from one side can show on one face only, a flatness or thickness band shows on both
   (the rules: `faces` one S moderate for `roll_surface_band` and
@@ -204,7 +204,7 @@ block records it, drops the question and adds the faces implication), `true` = d
 (flag `DOUBLED_FINAL_PASS_NOT_MODELLED` in `foil_regime.flags` and the top-level flags: the
 tool models one sheet in the bite, so every bite-dependent result for that pass describes a
 single sheet of the entered gauge, not the doubled pass, and one face of each sheet is the
-matte sheet-to-sheet face). "Final pass" is the thinnest pass of the case (the product check
+matt sheet-to-sheet face). "Final pass" is the thinnest pass of the case (the product check
 also applies the key to the last pass of every route in the schedule); the key has no
 effect without a `foil_regime` block. The foil demo sets it to `false`. The plant has not
 stated the alloy and temper; the demo uses the literature proposal 1235-H18 (standard grade
@@ -1556,8 +1556,8 @@ a limit; it gives the two numbers.
 show their value and the limit side by side, without a margin or a status against it, where the
 limit does not apply:
 
-- *Herringbone* (`NO_COMPARISON_OTHER_ALLOY`): the published band is for Al-Mg alloys with 2 % Mg
-  or more, here a 5xxx alloy (`band_signatures.hard_al_mg`: the magnesium entered
+- *Herringbone* (`NO_COMPARISON_OTHER_ALLOY`): the band is our reading of one laboratory
+  series; the tool applies it only to Al-Mg alloys with 2 % Mg or more, here a 5xxx alloy (`band_signatures.hard_al_mg`: the magnesium entered
   decides, else a list of designations). Any other alloy, and one the tool does not know, is not
   compared.
 - *Strength and elongation* (`NO_COMPARISON_NEEDS_TENSILE_STRENGTH`): the minimum is a tensile
@@ -1568,8 +1568,8 @@ limit does not apply:
 
 **Per pass.** Every checked pass gets the mill-limit rows (force, torque, power, speed, the two
 reel tensions, copied from the mill-limit check of section 3.13), chatter (operating speed
-against the critical speed, both estimates), herringbone (pass reduction against the published
-0.40 / 0.45 bands for Al-Mg alloys with 2 % Mg or more), skidding (forward slip against the screen's 0.005),
+against the critical speed, both estimates), herringbone (pass reduction against the
+0.40 / 0.45 bands, our reading of one laboratory series, applied to Al-Mg alloys with 2 % Mg or more), skidding (forward slip against the screen's 0.005),
 the strip exit temperature against the published coil limit and against the oil flash point,
 and the roll-gap model's range. The roll stack (bending for a flat strip against the bending
 range, the bending at which the work rolls touch, the edge tension), the heat stripes, the
@@ -2123,7 +2123,7 @@ Two blocks formed last, read by nothing else, each present only where it applies
 
 The table above is for one steady speed per pass. A coil is not rolled at one speed: it is
 threaded slowly, tension comes on, the mill speeds up, runs, slows down near the end of the
-entry coil and rolls the tail slowly, and a heel of a few wraps stays on the entry spool. The
+entry coil and rolls the tail slowly, and a heel of a few laps stays on the entry spool. The
 optional block `setup_check.along_coil` (SPEC25 package 2; inputs in section 5.3) follows a pass
 through these phases. **The timeline is kinematics only**: times and lengths that follow from
 the speeds, ramps and coil sizes you enter, not a record of the mill, and nothing of the strip,
@@ -2148,7 +2148,7 @@ of the pass before, wound on the entered entry core (trimming ignored).
 
 **The slow-down trigger.** The slow-down must start when the entry strip left on the spool is
 the strip of the slow-down and the tail (at the entry gauge) plus the heel; the block gives the
-entry coil radius at that moment, its height above the core and the number of wraps.
+entry coil radius at that moment, its height above the core and the number of laps.
 
 **A coil that is not solid (SPEC30 package 3).** Without `setup_check.along_coil.packing` the coil
 is solid metal, as before. With it, one of three forms: `packing_factor` (metal volume over coil
@@ -2414,13 +2414,13 @@ filled from another end, tension or model. Register rows L-COIL-16 and L-COIL-RU
 
 **The demo.** `scenarios/band_diagnosis_along_coil.json` is the set-up check demo with
 `along_coil` added for F2 (thread 12 m at 0.3 m/s, 20 s of tension coming on, 0.5 m/s2 up and
-down, tail 15 m at 0.3 m/s, 10 wraps of heel, entry coil 0.5 m on 0.15 m cores; assumed, not
+down, tail 15 m at 0.3 m/s, 10 laps of heel, entry coil 0.5 m on 0.15 m cores; assumed, not
 this mill) and the sensitivity run switched off (it takes about four minutes and has nothing to
 do with the timeline). `artifacts/band_diagnosis/along-coil-demo.result.json`: the coil holds
 39700 m of exit strip (23800 m at entry) and takes 4090 s (68.2 min) from threading to the end
 of the tail; speeding up from 0.3 m/s (18 m/min) to 10 m/s (600 m/min) takes 19.4 s and 99.9 m,
 the run 3950 s (65.8 min) and 39500 m (99.4 % of the coil); the slow-down starts when the entry
-coil is down to a radius of 152 mm, 2.47 mm above the core (82.5 wraps of the entry strip), at
+coil is down to a radius of 152 mm, 2.47 mm above the core (82.5 laps of the entry strip), at
 4030 s, with 115 m of exit strip to the end of the tail; the exit coil ends at 500 mm on its
 150 mm core. With 75 s ramps instead (one listing's normal stop) each ramp takes 386 m and the
 trigger is 7.76 mm above the core (`tests/test_coil_course.py`). Speed states of F2 (two ends;
@@ -2516,30 +2516,33 @@ mill listings) and at least 0.02. A rule that has no source (no route, nothing e
 **The tiers** (register L-RECIPE-04). The roll gap giving a state always blocks. The entered mill
 limits (force, torque, power curve, roll surface speed, reel ranges; with the entered drive
 efficiency) and the published product limit (the 80 °C coil limit of the battery collector
-foils) block by default. The roll-gap model's range (0.9 to 2.3 kN/mm on foil) and the
-herringbone band (0.40 reduction) mark: a pass outside them is listed with the mark, never
-hidden, unless `blocking` names them. The count is shown for the chosen tiers, the default and
-every tier together.
+foils) block by default. The roll-gap model's range (0.9 to 2.3 kN/mm on foil) and, for an Al-Mg
+alloy with 2 % Mg or more, the herringbone band (0.40 reduction) mark: a pass outside them is
+listed with the mark, never hidden, unless `blocking` names them. For another alloy, or one the
+tool does not know, the reduction stands beside the band and is not compared, as in the set-up
+table (`NO_COMPARISON_OTHER_ALLOY`): the band neither marks nor stops a pass there and is in no
+count (SPEC29 amendment A9). The count is shown for the chosen tiers, the default and every tier
+that applies to the alloy together.
 
 **The search** (register L-RECIPE-03). A log gauge grid (36 steps by default, with every
 transfer gauge you enter on it and never skipped); for each pass a nominal roll-gap solve
 (`band_diagnosis.NominalPassStates`, L-RECIPE-01); fewest passes first, then the largest
-smallest margin over the blocking tiers (a temperature ranked against the room from the strip's
+smallest margin over the limits that stop a pass (a temperature ranked against the room from the strip's
 entry temperature to the limit; the result gives the room in K). When no route is found the grid
 is refined once to twice its steps; "not found on the grid" is never "no route exists". The
 proposal is equal reductions per segment between the transfer gauges when every pass of that
-split is within the blocking tiers, else the grid route (`split`).
+split is within the limits that stop a pass, else the grid route (`split`).
 
 **What binds each value.** Every proposed value has `binds`: the gauges (the split rule, a
 transfer gauge you entered), the reduction headroom from the pass's entry gauge (the largest
-reduction within the blocking tiers and what ends it), the friction, the flow stress, each
+reduction within the limits that stop a pass and what ends it), the friction, the flow stress, each
 tension (the share rule or the reel end it was moved onto, with how far that lies from one
 plant's practice of 0.18 to 0.44 of the strength) and the speed. Each pass names its tightest
-check per tier and the marks outside a marking tier.
+check per tier and the marks outside a limit that only marks.
 
 **Speed windows** (register L-RECIPE-05). Per pass and per friction end of the sensitivity run
 (friction held; the placeholder law; an entered law) the lowest and highest exit speed from 0.3
-to 40 m/s within the blocking tiers, gauge and tensions held, and what ends each side. A window
+to 40 m/s within the limits that stop a pass, gauge and tensions held, and what ends each side. A window
 is reported, never used to move the speed, and says nothing about plant speeds: no quality limit
 on speed is modelled.
 
@@ -2550,8 +2553,10 @@ runs again at the friction times each factor and says the count rests on it.
 **Worked examples** (stock 260 µm, product 18 µm, the tension shares entered as 0.20 and 0.23;
 `tests/test_recipe_search.py`). Battery-foil example: 4 passes in equal reductions, 260 → 133.4 →
 68.4 → 35.1 → 18 µm, roll force 858, 921, 1291 and 2389 kN, strip exit 55.2, 59.4, 65.6 and
-75.3 °C, smallest margin 0.119 (the coil limit on pass 4, 4.7 K of room), the herringbone band
-marked on every pass; with every tier blocking 6 passes in equal reductions of 35.9 %. With
+75.3 °C, smallest margin 0.119 (the coil limit on pass 4, 4.7 K of room), no mark: the alloy is
+AA1235, so 48.7 % per pass stands beside the herringbone band without a comparison; with the
+model's range stopping a pass too, the same 4 passes. With the alloy set to AA5182 the band marks
+all four passes, and 6 passes in equal reductions of 35.9 % when it stops a pass. With
 friction held and no mill data sheet no window has an entered or published limit up to 40 m/s.
 Mill-data scenario: the same 4 passes, roll force 1017, 977, 1256 and 1557 kN, strip exit 55.8,
 59.8, 65.5 and 74.4 °C; the tensions of passes 1 and 2 moved onto the reel maxima and the exit
@@ -2562,7 +2567,8 @@ and 35.9 m/s on passes 2 to 4 (the entered 25 m/s roll surface speed, reached at
 speed through the forward slip). With the default tension shares (those of the nearest route
 row) the numbers differ. One search on the 36-step grid with its per-pass details took 795 nominal solves
 and 52 s on the battery-foil example and 1826 solves and 116 s on the mill-data scenario (where
-the 72-step retry runs for every tier blocking), measured on a 4-core machine busy with another
+the 72-step retry ran for every tier blocking; both before SPEC29 amendment A9, with the
+herringbone band among the tiers; the recipe demo now takes 782), measured on a 4-core machine busy with another
 run.
 
 **Propose, then check** (SPEC27 package 3; register L-RECIPE-06). In a run of the tool
@@ -2644,7 +2650,8 @@ solves nothing again; it is a screening record from a screening model, never a s
   reduction, the run speed, the entry and exit tension (stress and reel force), the mean flow
   stress and the friction with their sources, the expected roll force, the main-drive motor
   power, the roll surface speed, the strip exit temperature, the bending for a flat strip (hot
-  roll), the two marking tiers (the roll-gap model's range, the herringbone band) and the weakest
+  roll), the two limits that only mark (the roll-gap model's range; the herringbone band, compared only for
+  Al-Mg alloys with 2 % Mg or more) and the weakest
   margin of the pass in the set-up table. For a proposed pass (section 3.14.2) each value also
   says what bound it in the search (`binds`); for an entered pass it reads "entered".
 - `setup_check.recipe.states.<label>`, for the passes of the along-coil block (the last pass, or
@@ -2684,7 +2691,7 @@ the radii of the normal slow-down, by the reel arithmetic of section 3.14.1; a m
 Fixed cells with no model (`recipe_record.NO_MODEL_CELLS`, the same whatever else is entered,
 register L-RECIPE-08): the tensions while threading, the head gauge at thread speed, the coolant
 and spray setting per state, the tension build-up in the spans and first laps, the gauge loop
-through the ramps, tail pinching, the press board, and the wraps before tension is applied (plant
+through the ramps, tail pinching, the press board, and the laps before tension is applied (plant
 practice that no input of the tool sets: the plant's own value can be entered with the plant's
 recipe values, section 3.14.4, where it is shown and not compared). The columns `plant` and
 `comparison_status` of a run row or a cell are null unless a value of the plant's recipe reached
@@ -2733,8 +2740,8 @@ difference beyond rounding".
   pass (`"last"` for the last pass of your route), state and cell id, each with its provenance.
 
 The **window** exists only from an entered or published limit: the cell's own limit, or in a
-propose run the search's tiers on your pass (a marking tier says "it marks, it does not
-block"). A limit the tool computes (the draft drawn in, the search's reduction headroom) is not
+propose run the search's tiers on your pass (a limit that only marks says "it does not stop
+a pass"). A limit the tool computes (the draft drawn in, the search's reduction headroom) is not
 a window. Where the tool's value depends on the friction, your value is set beside each friction
 end, never beside a range; an end the roll gap refuses is named with its reason. Statuses, each
 with its sentence:
@@ -2744,7 +2751,7 @@ with its sentence:
 | `INSIDE_WINDOW` | "Bending for a flat strip, cold roll (threading), your pass F2 ...: your value 300 kN per chock is inside the window the tool computes from the entered bending range of -250 kN per chock to 400 kN per chock (entered); friction held: pointwise level the computed value 354 kN per chock, difference -54.4 kN per chock; ..." |
 | `OUTSIDE_WINDOW` | "Expected roll force, gauge held (threading), your pass F2 ...: your value 6.5 MN is outside the window the tool computes from the mill's maximum roll force of 5.97 MN (entered); friction held: the computed value 1.84 MN, difference 4.66 MN; friction from the tool's unfitted placeholder law: no value at this end (...)." |
 | `NO_WINDOW_COMPARED_WITH_THE_PROPOSAL` | "Strip speed while threading (threading), your pass F2 ...: your value 0.25 m/s; no window: compared with the computed value only (the computed value 0.3 m/s, difference -0.05 m/s); the tool has no entered or published limit for this value." |
-| `NOT_COMPARED_NO_MODEL` | "Wraps on the rewind before tension (tension coming on), your pass F2 ...: your value 2 wraps is shown; the tool has no model for this (...), so nothing is compared." |
+| `NOT_COMPARED_NO_MODEL` | "Laps on the rewind before tension (tension coming on), your pass F2 ...: your value 2 laps is shown; the tool has no model for this (...), so nothing is compared." |
 | `NOT_COMPARED_NO_VALUE` | "Roll force at no entry tension, gauge held (the tail), your pass S1 ...: your value 2 MN is shown; the tool has no value to compare it with (the state table is formed for the passes of the along-coil block only ...)." |
 
 Each comparison is also written beside the tool's value: `plant` and `comparison_status` (lists,
@@ -2934,7 +2941,7 @@ In order of how much they separate the lengthwise hypotheses (section 6.2):
    header start (0 = start of the coolant header), after removing the strip tracking
    offset. A position on a weak nozzle or on a modelled stripe is strong support for the
    nozzle hypothesis; positions that stay put from coil to coil point to the mill (nozzle,
-   roll), positions that follow the mother coil point to incoming ridges.
+   roll), positions that follow the incoming coil point to incoming ridges.
 2. **Do the positions move after a work-roll change?**
    (`positions_change_after_work_roll_change`). Moving or vanishing points to the roll
    surface (wear band, pick-up, grinding); staying put points to the coolant header.
@@ -3042,7 +3049,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `pass.friction_coefficient` | Coulomb friction in the roll bite; no catalogue value exists, the demos use 0.03 | – | back-calculated from measured roll force and forward slip, or the mill's setup model; enter measured passes in `measurement.pass_records` and the tool reports the friction they imply (section 8.5); or leave it null and enter the roll force you logged (`measured_roll_force_n`): the tool backs the friction out of it and uses it (section 8.5.1) |
 | `stand.work_roll_mass_kg`, `stand.backup_roll_mass_kg` | moving mass of one work-roll and one backup-roll assembly (roll, necks, chocks, bearings) | kg | roll and chock drawings |
 | `stand.work_backup_contact_stiffness_n_m` | stiffness of the work-roll / backup-roll contact | N/m | stand designer's data, or a roll-contact calculation |
-| `stand.housing_stiffness_n_m` | stiffness of housing, screws or cylinders: the mill modulus | N/m | mill-modulus (stretch) test at commissioning, the AGC setup |
+| `stand.housing_stiffness_n_m` | stiffness of housing, screws or cylinders of one half stack; not the mill modulus of the whole stand, which is `K = 1/(2*(1/k_contact + 1/k_housing))` | N/m | the stand designer, or backed out of the mill-modulus (stretch) test: `1/(1/(2K) - 1/k_contact)`, as the app does |
 | `stand.modal_damping_ratio` | damping of the stand vibration modes | – | modal or tap test; 0.03 is the demo value |
 | `stand.roll_youngs_modulus_pa`, `stand.roll_poisson_ratio` | roll material elasticity | Pa, – | roll supplier certificate (forged steel about 210 GPa, 0.3) |
 | `spans.entry_span_length_m`, `spans.exit_span_length_m` | free strip length from the bite to the first roll on each side | m | line layout drawing |
@@ -3528,7 +3535,7 @@ the nozzle pitch (analyst choice). "S" = supports, "C" = contradicts, with the w
 | `cooling_zone_switching_transient` | Zone cooling valves or an intermittently blocking nozzle switch a zone off and on; each switch grows a stripe for tens of seconds and it fades over about a minute: short-lived bands. | continuity intermittent or both (S str); changes with zone switching (S str); observed duration within 0.3-3 x the model visible time (S mod, model; without events, 0.3-3 x the 20-120 s literature range, S weak); position on an event nozzle or event stripe (S str); gaps multiples of the zone pitch (S weak); positions do not repeat (S weak); loose_or_buckle or tight (S weak); worse at thinner gauge (S weak); tension-release rules as above | only continuous (C mod); does not change with zone switching (C str); tension-release disagreement (C weak) | log valve states against shapemeter zones and band times; compare band duration with valve-off intervals |
 | `roll_surface_band` | A wear band, pick-up streak or two-tone step at the edges of earlier narrower strip prints at a fixed width position until the rolls are changed; in foil also wiper debris, a wide coil after a narrow one and backup-roll lines printed through the work roll [V S25, S17]. | positions change (or band disappears) after a work-roll change (S str); follows previous strip edges or on a two-tone position (S str); repeat across coils (S mod); continuous (S mod); gloss_or_shade (S mod); one face (S mod); changes after roll wiper cleaning (S str); appeared after a narrower coil (S str); disappears after a backup-roll change (S mod) | positions stay after a work-roll change (C str; "does not disappear" C mod; both only C weak when the band disappeared after a backup-roll change, see below); intermittent (C mod); loose_or_buckle (C weak); changes with zone switching (C mod); does not change after wiper cleaning (C weak) | roll-surface inspection at the band positions; work-roll change test; compare with earlier narrower widths |
 | `grinding_feed_marks` | Helical feed lines from the roll grinder; the lateral pitch is the traverse per roll revolution. | every gap within 10 % of 1-3 x the feed pitch (S str); regular spacing (CV < 0.15) below 60 mm (S weak; SPEC20: printed final-pass feeds are 9-25 mm on an aluminium cold-mill roll [RG5] and 24-53 mm on a foil roll [RG7, computed from the printed settings], so the ceiling sits just above the largest, an analyst choice [D]; the prediction's `feed_range_note` says so and that a wide, irregular spiral from table float does not follow the feed law and belongs with `roll_surface_band` [RG8 FT]); positions change after a work-roll change (S mod); gloss_or_shade (S mod); continuous (S weak) | gaps not matching (C mod); positions stay after a work-roll change (C str) | measure the spacing against the grinder traverse per revolution; roll inspection; roll change |
-| `incoming_ridge_coil_buildup` | A local high spot in the incoming profile stacks up wrap by wrap in the coil, stretches the band beyond yield and leaves a tight-then-loose band, worse toward the outer laps. | positions do not repeat across coils (S mod); worse toward outer wraps (S str); position on a supplied ridge (S str); model ridge yields the strip (S mod, model); intermittent with 5-95 % of the coil length affected (S weak); worse at thinner gauge (S mod); visible only after release (S weak) | positions repeat (C mod); positions change after a work-roll change (C weak); not worse toward outer wraps (C mod); model ridge does not yield (C weak, model) | entry profile scan of the incoming coil and outside-profile scan of the wound coil |
+| `incoming_ridge_coil_buildup` | A local high spot in the incoming profile stacks up lap by lap in the coil, stretches the band beyond yield and leaves a tight-then-loose band, worse toward the outer laps. | positions do not repeat across coils (S mod); worse toward outer wraps (S str); position on a supplied ridge (S str); model ridge yields the strip (S mod, model); intermittent with 5-95 % of the coil length affected (S weak); worse at thinner gauge (S mod); visible only after release (S weak) | positions repeat (C mod); positions change after a work-roll change (C weak); not worse toward outer wraps (C mod); model ridge does not yield (C weak, model) | entry profile scan of the incoming coil and outside-profile scan of the wound coil |
 | `tension_troughs_or_creases` | Lateral buckling of thin strip under tension in a free span (troughs), which a roll can iron into a crease. | spacing 0.5-2 x the computed trough wavelength of either span (S str when the spacing is established: a stated `band_spacing_m` or at least two regular gaps, CV <= 0.1; S weak for one gap or irregular gaps, with the text "cannot establish a spacing"); crease_or_flute (S str); changes with tension (S str); model troughs expected (S mod, model; needs `lateral_compressive_stress_pa`; rule extended in SPEC19: from a stress computed from `width_model.span_alignment` S weak, model, "(lateral stress computed from the entered roller alignment)"); intermittent or both (S weak); worse at thinner gauge (S mod); changes with ironing-roll pressure (S mod); exit gauge below 50 um, creasing possible [V S25] (S weak, input, gated) | spacing outside 0.25-4 x both wavelengths (C mod, only for an established spacing); stain (C mod); does not change with tension (C str); model below the trough threshold (C weak; supplied stress only: below from a computed stress is NEUTRAL, since the computed stress covers only misalignment and taper); positions change after a work-roll change (C weak); worse at lower tension (C weak: troughs need tension; a crease from a loose band is the exception, so it stays weak) | vary the span tension and watch the bands; check deflector / idler alignment and crown; measure the trough spacing |
 | `profile_flatness_mismatch` | Relative crown change between entry and exit outside the Shohet-Townsend dead band: smooth edge waves or a centre buckle rather than narrow stripes. | crown change outside the dead band (S str, model); all positions within 15 % of the width of an edge or of the centre (S mod); band width > 150 mm (S weak); loose_or_buckle (S mod); visible only after release (S weak); worse at thinner gauge (S mod) | crown change inside the dead band (C mod, model); two or more interior positions (C mod); band width < 60 mm (C weak) | entry and exit profile measurements; shapemeter map; compare relative crowns |
 | `heat_streak_or_film_variation` (title "Heat streak / friction or oil-film band (no roll bump)") | Local oil-film or friction variation across the width: milky heat streaks that wander in width and position (QCA-1), or, in foil where the oil film is comparable to the roughness, a cross-width difference in roughness or oil film that gives a flatness band without a geometric roll bump and tracks speed changes [V S11, S17; mechanism D]. | gloss_or_shade (S mod); no gauge variation (S weak); positions do not repeat (S mod); intermittent or both (S mod); worse at higher speed (S mod); tracks speed changes (S str); exit temperature above a supplied limit (S weak, model, gated; otherwise NEUTRAL: since SPEC17 the film-ratio label no longer counts, a film ratio below 1 being normal mixed-regime operation [BT-S3 EX, BT-S9 EX]; the film-collapse test of the gap study is not built, it needs BT-G3 / BT-G11); film ratio 0.3-3 at the operating point, from `tribology` or else the phase-1 lubrication screen (S weak, model, gated); exit air blow-off NEUTRAL | crease_or_flute (C mod); positions repeat (C weak); positions change after a work-roll change (C weak); does not track speed changes (C weak) | compare band appearance with oil temperature and speed (does the band appear, move or fade with a speed change?); check whether the bands wander between coils; measure the work-roll roughness across the barrel |
@@ -3587,7 +3594,7 @@ Notation: `f_obs = u/p` per pitch observation (plus `measured_vibration_hz` when
 | 5 | `order_locked_drive_or_bearing_excitation` | law SPEED_INDEPENDENT S str, FIXED_FREQUENCY C str. best gear / bearing / spindle source within 5 % S str (named). The spindle / coupling candidate `work_roll_2x` is scored whether or not gear or bearing geometry is supplied: with no gear and no bearing supplied, a spindle match S str (the text says only the spindle was checked) and no match NOT_OBSERVED; with geometry supplied but no match C weak. No pitch and no vibration frequency observed: NOT_OBSERVED. persists after both roll changes S weak. faces both S weak. longitudinal C str. |
 | 6 | `torsional_or_low_frequency_drive_vibration` | `f_obs` 5-30 Hz S str, above 60 Hz C str. **Phase 2:** with a `drive` section, within +-15 % of ONE computed torsional mode (the best single fit to every observed frequency) S str, above max(60 Hz, 1.5 x highest mode) C str. pitch 0.1-3 m S weak. law FIXED_FREQUENCY S mod. longitudinal C str. **Phase 3:** when it leads and torsional modes are computed, the strip map draws the pitch `u_op / f` with `f` the computed mode that best matches the observed frequencies (else the lowest mode) [D]. |
 | 7 | `coil_or_mandrel_locked_marks` | One coil for all pitches (review fix): the coil with the smallest worst-case mismatch over the observed pitches is chosen first (`matched_coil`, `matched_coil_worst_relative_mismatch`, also drawn in the strip map), then every pitch is judged against it: within 10 % of `pi*D_exit_coil` or `pi*D_entry_coil*h0/h1` S str; coil diameters not supplied NOT_OBSERVED; supplied but no match C weak (gap filled, 6.4). When different pitches would have matched different coils, the text says the same coil is applied to every pitch. The entry-coil pitch uses the case pass's h0/h1: the pitch observations are assumed to be taken on the case pass's exit strip. first seen incoming S weak. law FIXED_FREQUENCY C mod. |
-| 8 | `yield_point_bending_marks` | not susceptible C str, susceptible S mod, unknown NOT_OBSERVED. diagonal/irregular S mod, chevron/longitudinal C mod. a regular law C mod. first seen incoming or after bending/levelling S str; at bite exit with `red > 0.02` C str. a deflector/coil in the yield-point window S mod, none C weak. worse at thinner gauge C mod (`t/D` falls with gauge). |
+| 8 | `yield_point_bending_marks` | not susceptible C str, susceptible S mod, unknown NOT_OBSERVED. An entered yield-point strain above zero S mod for any alloy and temper; H21 to H28 and H41 to H48 NEUTRAL for any alloy. The temper is the delivered one: for O, H2x and H4x with marks first seen at bite exit and `red > 0.02` the item is NEUTRAL (NOT_APPLICABLE_IN_THIS_PASS). O temper outside 5xxx with Mg below 2 %, by grain size: below 3 µm S weak, 3 to below 15 µm C weak, from 15 µm on C str (C weak with 0.5 % Mg or more, or 3004 / 3104), not entered C weak (L-MAT-12). diagonal/irregular S mod, chevron/longitudinal C mod. a regular law C mod. first seen incoming or after bending/levelling S str; at bite exit with `red > 0.02` C str. a deflector/coil in the yield-point window S mod, none C weak. worse at thinner gauge C mod (`t/D` falls with gauge). |
 | 9 | `herringbone_lubricant_film_breakdown` | chevron S str, diagonal S weak, longitudinal C str. `red >= 0.40` S mod, `red < 0.25` C mod. pitch 0.5-2 x contact length S str, > 5 x C mod. gauge variation not detected S weak. film ratio < 1 S weak. |
 | 10 | `skidding_loss_of_forward_slip` | forward slip <= 0 S str, < 0.005 S mod, >= 0.02 C mod. film ratio > 3 S weak. irregular S weak, longitudinal C str. a regular law C weak. |
 
@@ -3694,7 +3701,7 @@ backup-roll barrel inspection; tensile test for a yield plateau; ...).
   `heat_streak_or_film_variation` 4 -> 3 (rank 4 -> 5, `tension_troughs_or_creases` moves up),
   lengthwise demo 4 -> 3 (rank 4 -> 5, `profile_flatness_mismatch` moves up); leaders, every
   other score and every standing are unchanged. The herringbone rule keeps its film-ratio
-  `Lambda < 1` item (weak support) with the wording "substantial asperity contact" (section
+  item "oil film ÷ roughness below 1" (weak support) with the wording "substantial asperity contact" (section
   14).
 - **A hypothesis that cannot be evaluated does not stop the diagnosis.** A domain error
   (`ValueError`) raised while one hypothesis is evaluated makes that hypothesis
@@ -4188,7 +4195,7 @@ crown used is the supplied mechanical gap crown minus 2 x the healthy thermal cr
 classification needs `gap_crown_m`, `entry_crown_m` and `heredity_coefficient`.
 
 **Coil ridge build-up** [D criterion; V mechanism: Zhang et al. 2016, Sun et al. 2016, Melfo
-2006]: `N(R) = (R - R_i)/h` wraps; build-up `dRad = c*N*r`; yield when
+2006]: `N(R) = (R - R_i)/h` laps; build-up `dRad = c*N*r`; yield when
 `dRad/R > (sigma_y - sigma_T)/E`; critical ridge height
 `r_crit(R) = h*R*(sigma_y - sigma_T)/(E*c*(R - R_i))`; onset radius
 `R_on = c*r*R_i/(c*r - s*h)` with `s = (sigma_y - sigma_T)/E`. The compaction factor `c` is an
@@ -5600,7 +5607,7 @@ result. Section: lanes, wound-on tension, hoop stress, pressure and plastic stra
 to 60 radii, per lane the largest wound-on tension, lowest hoop stress, largest pressure, first
 yield radius and laps, yielding and slack length shares, outer radius deviation and the
 EFFECTIVE COMPACTION FACTOR (radius deviation over laps x thickness deviation, beside the present
-0.5); `after_unwinding` (the plastic stretch of the outer wraps and its length mean per lane, and
+0.5); `after_unwinding` (the plastic stretch of the outer laps and its length mean per lane, and
 the mechanical lane profile plus it: an ADDITIONAL profile, not read by the shapemeter section,
 which describes the strip in the mill); `beside_linear_criterion` (for each incoming ridge and the
 largest model band: the linear status, critical height and factor beside the lane model's

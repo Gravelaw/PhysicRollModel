@@ -101,8 +101,8 @@ RUN_ROWS = (
     ('roll_speed', 'roll surface speed', 'm/s'),
     ('strip_exit_temperature', 'strip exit temperature', 'K'),
     ('bending_hot', 'bending for a flat strip, hot roll', 'N per chock'),
-    ('model_range', 'roll-gap model inside its range (marks, does not block)', ''),
-    ('herringbone', 'reduction against the herringbone band (marks, does not block)', 'fraction'),
+    ('model_range', 'roll-gap model inside its range (only marks)', ''),
+    ('herringbone', 'reduction against the herringbone band', 'fraction'),
     ('weakest', 'the closest margin of the pass in the set-up table', ''),
 )
 
@@ -156,7 +156,7 @@ CELLS = (
      'NO_MODEL', None),
     ('tension_on', 'tension_on_time', None, None, 'time with tension coming on', 's', 'TODAY',
      None),
-    ('tension_on', 'wraps_before_tension', None, None, 'wraps on the rewind before tension',
+    ('tension_on', 'wraps_before_tension', None, None, 'laps on the rewind before tension',
      'wraps', 'NO_MODEL', None),
     ('tension_on', 'span_build_up', None, None, 'tension build-up in the spans', 's',
      'NO_MODEL', None),
@@ -223,7 +223,7 @@ CELLS = (
     ('tail', 'press_board', None, None, 'press board before tension is lost', '', 'NO_MODEL',
      None),
 ) + tuple(_reel_cells('tail', 'tailout', ('end',), False)) + (
-    ('heel', 'heel_wraps', None, None, 'wraps left on the entry spool', 'wraps', 'TODAY', None),
+    ('heel', 'heel_wraps', None, None, 'laps left on the entry spool', 'wraps', 'TODAY', None),
     ('heel', 'heel_length', None, None, 'heel length (entry strip; exit-gauge equivalent)', 'm',
      'TODAY', None),
 )
@@ -258,8 +258,8 @@ NO_MODEL_CELLS = {
         'source': 'no model'},
     'tension_on.wraps_before_tension': {
         'status': 'NO_MODEL',
-        'reason': 'plant practice the tool has no model for (no model of first-wrap holding): '
-                  'about 1.5 wraps with a gripper and 2 to 3 under a belt wrapper in the '
+        'reason': 'plant practice the tool has no model for (no model of how the first laps hold): '
+                  'about 1.5 laps with a gripper and 2 to 3 under a belt wrapper in the '
                   'sources; no input of the tool sets it, and the plant\'s own value can be '
                   'entered with the plant\'s recipe values (setup_check.recipe.plant), where it '
                   'is shown and not compared',
@@ -765,9 +765,10 @@ def _entered(result, label, is_case_alone, key, value):
     return None, 'as the tool used it (the effective case)'
 
 
-def _row_value_cell(spec_id, row, path, quantity=None, name='', key=None):
+def _row_value_cell(spec_id, row, path, quantity=None, name='', key=None, origin_words=None):
     """A run-row cell read from a set-up row: the value of its check of ``quantity`` (or the
-    row's value), the limit, its origin and the margin."""
+    row's value), the limit, its origin (``origin_words``: said instead of its code's words) and
+    the margin."""
     if row is None:
         return _cell(spec_id, status='NOT_COMPUTED',
                      reason='the set-up table has no row for it for this product')
@@ -793,7 +794,14 @@ def _row_value_cell(spec_id, row, path, quantity=None, name='', key=None):
     return _cell(spec_id, value=v, source=src, limit=lim, limit_kind=kind if lim is not None
                  else None, limit_origin=origin, margin=margin if lim is not None else None,
                  check_status=row.get('status'),
-                 limit_words=_limit_words(name, lim, unit, origin, kind, key))
+                 limit_words=_limit_words(name, lim, unit, origin_words or origin, kind, key))
+
+
+def _made_to_stop(search_pass, tier):
+    """Whether the search was asked to let this limit, one that only marks by default, stop a
+    pass (the checks of its pass say so)."""
+    return any(c.get('tier') == tier and c.get('blocks')
+               for c in (search_pass or {}).get('checks') or [])
 
 
 def run_row(result, entry, p, search_pass=None, search_path=None):
@@ -915,19 +923,30 @@ def run_row(result, entry, p, search_pass=None, search_path=None):
         cells.append(_cell(sid('model_range'), value=mr['status'],
                            value_words=MODEL_RANGE_WORDS.get(mr['status'], 'not known'),
                            source=f'{_p_pass(label)}.model_range.status',
-                           check_status=(mrow or {}).get('status'), tier='marks',
-                           limit_words='the roll-gap model\'s range marks a pass and does not '
-                                       'block it',
+                           check_status=(mrow or {}).get('status'),
+                           **({'plain_name': 'roll-gap model inside its range',
+                               'limit_words': 'you let the roll-gap model\'s range stop a pass'}
+                              if _made_to_stop(search_pass, 'model_range') else
+                              {'tier': 'marks',
+                               'limit_words': 'the roll-gap model\'s range marks a pass and does '
+                                              'not stop it'}),
                            reason=_strip((mrow or {}).get('sentence_short') or '')))
     else:
         cells.append(_cell(sid('model_range'), status='NOT_COMPUTED',
                            reason='the set-up table has no model range for this pass'))
     hb = _row(entry, 'herringbone')
     c = _row_value_cell(sid('herringbone'), hb, _p_row(label, 'herringbone'), None,
-                        'the published herringbone band')
-    if c['status'] == 'COMPUTED':
-        c.update(tier='marks', reason='a published screen for aluminium-magnesium alloys '
-                                      'with 2 % Mg or more: the recipe marks it, it does not block')
+                        'the herringbone band', origin_words=sc.HERRINGBONE_BASIS)
+    if c['status'] == 'COMPUTED' and hb.get('status') == NOT_COMPARED:
+        c.update(limit_words=c['limit_words'].replace('against ', 'beside ', 1),
+                 reason=_strip((hb.get('sentence') or '').partition('; ')[2]))
+    elif c['status'] == 'COMPUTED':
+        stops = _made_to_stop(search_pass, 'herringbone_band')
+        c.update({} if stops else {'tier': 'marks'},
+                 reason='the tool applies it only to aluminium-magnesium alloys with 2 % Mg '
+                        'or more; '
+                        + ('you let it stop a pass' if stops else
+                           'the recipe marks it, it does not stop a pass'))
     cells.append(c)
     wk = (entry or {}).get('weakest') or {}
     if wk.get('class_id'):
@@ -2053,7 +2072,7 @@ def state_table(ctx):
         c.update(height_above_core_m=tr.get('height_above_core_m'),
                  wraps_of_entry_strip=tr.get('wraps_of_entry_strip'),
                  reason=f'{_q(tr.get("height_above_core_m"), "m")} above the core, '
-                        f'{sc._g(tr.get("wraps_of_entry_strip"))} wraps of entry strip')
+                        f'{sc._g(tr.get("wraps_of_entry_strip"))} laps of entry strip')
     cells += [c, _tl_value(ctx, 'slow_down.trigger_time', 'slow_down_trigger.time_s'),
               _bending_cell(ctx, 'slow_down.bending_hot', 'steady', 'end')]
     # ramp down
@@ -2309,6 +2328,7 @@ NOT_COMPARABLE = {
     'tail.tail_tolerance': 'a share of the entry tension stated in words',
     'tail.trough_threshold': 'a list of shares at several entry tensions',
 }
+NOT_COMPARED = 'NO_COMPARISON_OTHER_ALLOY'      # the herringbone band, of another alloy
 # a limit of the cell that is not a window for a plant value: the tool's own headroom of the
 # reduction (computed by the search) and the pass's draft (a reference of the formula)
 NO_WINDOW_CELLS = ('run.reduction', 'threading.draw_in_max_draft')
@@ -2515,6 +2535,8 @@ def _cell_window(c, part):
     origin is entered or published; None otherwise (with the reason)."""
     if c is None or c.get('limit') is None:
         return None, 'the tool has no entered or published limit for this value'
+    if c.get('check_status') == NOT_COMPARED:
+        return None, c['reason']
     if c['id'] in NO_WINDOW_CELLS or c.get('limit_origin') not in WINDOW_ORIGINS:
         return None, ('the limit beside it is computed by the tool, not entered or published '
                       f'({_strip(_lower(c.get("limit_words") or ""))})'.replace(' ()', ''))
@@ -2702,7 +2724,7 @@ def entry_sentence(e, end_words=None):
         return f'{head}: {yours} is inside the window the tool computes from {w}; {rd}.'
     outs = [x for x in lims if not x['plant_within']]
     w = ' and '.join(x['words'] for x in outs)
-    marks = (' (a marking tier: it marks, it does not block)'
+    marks = (' (a limit that only marks: it does not stop a pass)'
              if outs and all(x['marks'] for x in outs) else '')
     return f'{head}: {yours} is outside the window the tool computes from {w}{marks}; {rd}.'
 

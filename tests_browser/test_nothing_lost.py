@@ -86,7 +86,7 @@ REPEATS = {
         'flat strip against the bending range',
     'outside the limit for each estimate Work rolls touching outside the strip rests '
     'on the flow stress':
-        'outside the limit for each estimate Work rolls touching outside the strip',
+        'touching Work rolls outside the strip rests on the flow stress',
     'no published limit or no model':
         'no limit that applies, or no model',
     # issue 88, family 8: a run whose values a person entered is not called synthetic
@@ -97,53 +97,55 @@ REPEATS = {
 # to them. The owner decided on 2026-12-22 that they are not compared; what the page says instead.
 NOT_COMPARED = {
     'outside S3 Herringbone (pass reduction against the published bands):':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside 260 → 133 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside 133 → 68.4 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside 68.4 → 35.1 µm (proposed) Herringbone (pass reduction against the '
     'published bands):':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside by 1.18 percentage points (2.94 % of the limit)':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside by 8.71 percentage points (21.8 % of the limit)':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'Outside the limit by 8.71 percentage points, 21.8 % of the limit.':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'at the limit, which counts as within it Herringbone (pass reduction against the '
     'published bands)':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'outside the limit Herringbone (pass reduction against the published bands)':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'none:':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'at the limit':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     'At the limit, which counts as within it.':
-        'no comparison: the band is for Al-Mg alloys with 2 % Mg or more Herringbone '
-        '(pass reduction against the published bands)',
+        'no comparison: the tool applies the band only to Al-Mg alloys with 2 % Mg or more '
+        "Herringbone (pass reduction against the tool's band)",
     '40 % against at most 40 % published':
         '40 % beside band 40 to 45 %',
     '48.7 % against at most 40 % published':
         '48.7 % beside band 40 to 45 %',
     'limit at most 40 %, published:':
-        'the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more',
+        'the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied '
+        'only to Al-Mg alloys with 2 % Mg or more',
     'the published onset band of 0.40 to 0.45 reduction.':
-        'the published onset band, 40 to 45 % reduction, is for Al-Mg alloys with 2 % Mg or more',
+        'the onset band, 40 to 45 % reduction (our reading of one laboratory series), is applied '
+        'only to Al-Mg alloys with 2 % Mg or more',
     "within the limit Skidding (forward slip against the screen's threshold)":
         'not assessed: the model overstates the forward slip Skidding (forward slip '
         "against the screen's threshold)",
@@ -423,19 +425,19 @@ COMPUTED = {
     'what binds (stops a pass going further):': 'What binds (stops a pass going further):',
     'the coil limit (80 °C) ends it.': 'What ends it: the coil limit (80 °C).',
     'Closest to a blocking limit:': 'Closest to a limit that stops a pass:',
+    # SPEC29 A9: the herringbone band of the search is not for the example's AA1235, so no mark
     '4 marks outside a marking tier on the proposed passes (each pass says which);':
-        'On the proposed passes, 4 values lie outside a limit that only marks',
-    'a marking tier does not block.':
-        'a limit that only marks and does not stop a pass (each pass says which).',
+        'The reduction is shown beside the herringbone band of 40 % and is not compared:',
+    'a marking tier does not block.': 'so the search does not judge it.',
     'Fewest passes, the entered mill limits and the published product limit blocking:':
         'Fewest passes, the entered mill limits and the published product limit stopping a pass:',
     "the entered mill limits, the published product limit, the roll-gap model's range and the "
     'herringbone band blocking:':
-        "the entered mill limits, the published product limit, the roll-gap model's range and the "
-        'herringbone band stopping a pass:',
+        "the entered mill limits, the published product limit and the roll-gap model's range "
+        'stopping a pass:',
     '38 with no window, 8 outside the window the tool computes, 24 inside the window the tool '
     'computes (a comparison, not a verdict).':
-        '38 with no window, 8 outside the window the tool computes, 24 inside the window the tool '
+        '42 with no window, 6 outside the window the tool computes, 21 inside the window the tool '
         'computes (a comparison, not a judgement).',
     "Your route is evaluated here at the search's level only (nominal roll-gap solves with the "
     "search's tiers).":
@@ -771,6 +773,47 @@ def named(s):
     return s
 
 
+# SPEC29 A9: the turns of a coil are laps, one name for them
+REPEATS.update({s: s.replace('wraps', 'laps').replace('Wraps', 'Laps') for s in (
+    *(f'The slow-down starts when the entry coil is down to a radius of {x} of the entry strip), at '
+      f'{t};' for x, t in (('152 mm, 2.47 mm above the core (82.5 wraps', '4030 s (67.1 min)'),
+                           ('153 mm, 2.52 mm above the core (71.9 wraps', '4020 s (67.1 min)'),
+                           ('153 mm, 2.52 mm above the core (84.1 wraps', '3950 s (65.8 min)'))),
+    'then 115 m of exit strip remain to the end of the tail and 10 wraps stay on the spool.',
+    'The number of wraps left on the entry spool:', '10 wraps (entered)', '10 wraps', '5 wraps',
+    'Wraps on the rewind before tension:', 'Wraps left on the entry spool:',
+    'A coil wound with air between the wraps holds less strip than computed here (no packing '
+    'factor);')})
+# SPEC29 A9: the count with every limit stopping a pass, without the herringbone band (AA1235)
+REPEATS.update({
+    "Your mill's limits, the product's published limits, the roll-gap model's range and the "
+    'herringbone band stop a pass':
+        "Your mill's limits, the product's published limits and the roll-gap model's range stop a "
+        'pass',
+    '6 passes': '4 passes',
+    'the herringbone band of 40 % reduction (a published screen for hard aluminium-magnesium '
+    'alloys)': 'The reduction is shown beside the herringbone band of 40 % and is not compared:',
+    '72 gauge steps (twice as fine, as the first grid found none)': '36 gauge steps',
+    "pass 6, the roll-gap model's reported range of 0.9 to 2.3 kN/mm (the model's range)":
+        'pass 4, the coil limit (80 °C, published)',
+    'Reduction against the herringbone band (marks, does not block):':
+        'Reduction against the herringbone band:',
+    'Roll-gap model inside its range (marks, does not block):':
+        'Roll-gap model inside its range (only marks):',
+    # the herringbone band is the tool's reading, no longer called published
+    'Herringbone (pass reduction against the published bands)':
+        "Herringbone (pass reduction against the tool's band)",
+    'Herringbone (pass reduction against the published bands) on F2, 30 → 18 µm:':
+        "Herringbone (pass reduction against the tool's band) on F2, 30 → 18 µm:",
+    'Herringbone (pass reduction against the published bands) on 35.1 → 18 µm (proposed):':
+        "Herringbone (pass reduction against the tool's band) on 35.1 → 18 µm (proposed):",
+    'the published onset band of 0.40 to 0.45 reduction;':
+        'the onset band of 0.40 to 0.45 reduction, our reading of one laboratory series;',
+    '2020 and Alcoa citing Schey;': '2020, 5754-O at sheet gauge;',
+    'the bands are for hard Al-Mg alloys, seen only as a citation in another source.':
+        'the tool applies the band only to Al-Mg alloys with 2 % Mg or more, from the full text.'})
+
+
 REPEATS.update({s: named(s) for s in (
     'worse toward the outer wraps?).',
     'Measure the dyne level at 0 h and 24 h after rolling:',
@@ -779,15 +822,12 @@ REPEATS.update({s: named(s) for s in (
     'the interface opens above 38 % cumulative reduction (8021 pilot rolling).',
     "Share of the strip's strength:",
     'The tool does not predict the wetting value.',
-    'the bands are for hard Al-Mg alloys, seen only as a citation in another source.',
     'the standard minimum tensile strength of the above 15–20 µm band.',
     "Entry tension 38 MPa, 21.1 % of the strip's strength:",
     "Exit tension 42 MPa, 23.3 % of the strip's strength:",
     'Tension at the strip edge, share of the strength:',
     'Highest tension in a speed change, share of the strength:',
     "Highest tension while speeding up or slowing down, 24 to 42.1 % of the strip's strength:",
-    'the herringbone band of 40 % reduction (a published screen for hard aluminium-magnesium '
-    'alloys)',
     "Exit tension 86.8 MPa, 48.2 % of the strip's strength:",
     "Highest tension while speeding up or slowing down, 49.7 to 67 % of the strip's strength:",
     "Highest tension while speeding up or slowing down, 24 to 41.8 % of the strip's strength:",
@@ -905,6 +945,44 @@ CORRECTED = {
     '±3 to ±5 % (GB/T 33143).':
         '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;'}
 REPEATS.update(CORRECTED)
+# two rows of the set-up check carry their own word and no pass or fail: the rolls touching outside
+# the strip (normal at foil gauges) and the chatter onset speed (docs/limitations.md, L-SET-26)
+_KINDS = 'within the limit within, less than 10 % of the limit left outside the limit depends on the estimate'
+_STATE = ' what the model gives: not a fault by itself, so not counted as outside not assessed:'
+_FRICTION = ', or on the friction within the range your logged roll force allows'
+_EACH, _ONSET = 'outside the limit for each estimate ', "above the model's onset speed "
+STATE_ROWS = {
+    _KINDS + ' not assessed:': _KINDS + _STATE,
+    _KINDS + _FRICTION + ' not assessed:': _KINDS + _FRICTION + _STATE,
+    _EACH + 'Work rolls touching outside the strip': 'touching Work rolls touching outside the strip',
+    _EACH + 'Work rolls touching outside the strip on F2 241 to 244 kN per chock short':
+        'touching Work rolls touching outside the strip on F2 241 to 244 kN per chock short',
+    **{_EACH + p + ':': _ONSET + p + ':' for p in (
+        'S1', 'S2', 'S3', '260 → 133 µm (proposed)', '133 → 68.4 µm (proposed)')},
+    _EACH + '68.4 → 35.1 µm (proposed):': 'touching 68.4 → 35.1 µm (proposed):',
+    'Outside the limit for both estimates.': "Above the model's onset speed for both estimates.",
+    **{f'Outside the limit by {a} m/s to {b} m/s.': f'Above it by {a} m/s to {b} m/s.' for a, b in (
+        ('6.05', '8.94'), ('3.88', '8.5'), ('1.67', '6.4'), ('6.04', '8.94'), ('3.86', '8.49'),
+        ('1.65', '6.37'), ('4.94', '8.69'), ('3.58', '8.45'))},
+    **{f'Outside the limit by {a} kN per chock to {b} kN per chock.':
+       f'Short by {a} kN per chock to {b} kN per chock.' for a, b in (
+           ('241', '244'), ('160', '163'), ('4.37', '6.4'), ('176', '178'))},
+    **{f'at {mu}, outside the limit for both estimates, by {a} kN per chock to {b} kN per chock{end}':
+       f'at {mu}, touching for both estimates, short by {a} kN per chock to {b} kN per chock{end}'
+       for mu, a, b, end in (('0.0283', '198', '201', ';'), ('0.0334', '345', '348', '.'))},
+}
+REPEATS.update(STATE_ROWS)
+# the mill modulus of the whole stand is asked first, where the housing stiffness was asked under
+# the name "Mill modulus (housing stiffness)" (docs/limitations.md, L-APP-55): the trust note that
+# lists the values asked first names it
+_FIRST = 'Which ones Work-roll diameter, Friction coefficient in the roll gap, '
+STAND_ASKED_FIRST = {
+    _FIRST + 'Mill modulus (housing stiffness)' + rest: _FIRST + 'Mill modulus of the whole stand' + rest
+    for rest in (', Free strip length after the roll gap.',
+                 ', Free strip length after the roll gap, Work-roll barrel length, Distance between '
+                 'nozzles, Spray cooling strength (heat-transfer coefficient), Share of the roll-gap '
+                 'heat that stays in the strip.')}
+REPEATS.update(STAND_ASKED_FIRST)
 
 
 def in_entered_units(text):

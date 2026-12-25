@@ -2597,7 +2597,7 @@ SURFACE_SINGLE = _s('Single-sheet two-side-bright foil is preferred.', 'BG-G17',
                     topic='surface')
 SURFACE_SAMA = _s('Sam-A rolls single-sheet down to 10 µm and says Japanese mills double at '
                   '10 µm.', 'BG-G11', topic='surface')
-SURFACE_8021 = _s('UACJ sells 10 µm 8021 as bright/matte (one-side-bright).', 'BF-S4',
+SURFACE_8021 = _s('UACJ sells 10 µm 8021 as bright/matt (one-side-bright).', 'BF-S4',
                   topic='surface')
 
 _T15 = 'BG-G5 BG-G6 BG-G8 BG-G9'
@@ -2646,7 +2646,7 @@ def _o(alloy, grade, gb=None, typical=(), usual=None, surface=None, names=(), no
 # ---- ≤10 µm
 _U_LE10 = _s('1100-type or 1C30-type is the usual choice at ≤10 µm (energy-dense EV and '
              'consumer cells).', 'BG-G21', topic='usual_choice')
-_U_8021 = _s('8021 at 10 µm for one-side-bright foil (UACJ bright/matte).', 'BF-S4',
+_U_8021 = _s('8021 at 10 µm for one-side-bright foil (UACJ bright/matt).', 'BF-S4',
              topic='usual_choice')
 BAND_LE10 = GaugeBand(
     'le10', '≤10 µm', 8e-6, 10e-6, True, '8, 9, 10',
@@ -3332,16 +3332,16 @@ PT_SURFACE = (
                   'nozzles of twice the diameter there removed it.', 'None', ('PT-T38',)),
     ThermalDefect('Herringbone', 'Thermal runaway at the film-strength limit.', 'Thermal load above '
                   '167–209 kW/m² (computed by the report)', ('PT-T4', 'PT-T28')),
-    ThermalDefect('Wettability (dyne)', 'Set mainly by oil carried out; additive at 3.5 % gave '
-                  '29–30 dyn, at 8 % gave 28 dyn; dyne can start above 32 and fall below 30 within '
-                  '12–24 h as base oil evaporates.', '1–2 dyn', ('PT-T29', 'PT-T30')),
+    ThermalDefect('Wetting tension', 'Set mainly by oil carried out; additive at 3.5 % gave '
+                  '29–30 mN/m, at 8 % gave 28 mN/m; it can start above 32 and fall below 30 within '
+                  '12–24 h as base oil evaporates.', '1–2 mN/m', ('PT-T29', 'PT-T30')),
 )
 SPRAY_OVERLAP = _s('Spray footprint overlap should be 10–30 %, never above 50 %; zone pitch '
                    '25–100 mm.', 'PT-T22 PT-T21', _r(10, 30, '%', 'PT-T22 PT-T21', 'overlap'),
                    _max(50, '%', 'PT-T22 PT-T21', 'overlap never above'),
                    _r(25, 100, 'mm', 'PT-T22 PT-T21', 'zone pitch'), topic='spray_overlap')
-PT_SURFACE_NOTE = _s('No source links oil, roll or strip temperature directly to dyne level, gloss '
-                     'bands or white streaks.', 'PT-T29 PT-T30', topic='surface_not_linked')
+PT_SURFACE_NOTE = _s('No source links oil, roll or strip temperature directly to wetting tension, '
+                     'gloss bands or white streaks.', 'PT-T29 PT-T30', topic='surface_not_linked')
 PT_SIMULATION = (
     _s('Heat partition, foil mill: strip 0.11–0.33, rolls 0.67–0.89; the roll share rises with '
        'cooling. Basis: measured strip surface temperature, three nozzle states. Abstract only; '
@@ -3391,8 +3391,8 @@ PT_NOT_FOUND = (
         'per kelvin of oil; oil-film thickness against temperature.'),
     _nf('Oil flow per metre of barrel on a foil mill; roll-change and regrind intervals for '
         'finishing rolls.'),
-    _nf('A direct measurement of temperature against dyne, gloss or roll wear; property or '
-        'thickness bands traced to a width-wise temperature difference.'),
+    _nf('A direct measurement of temperature against wetting tension, gloss or roll wear; '
+        'property or thickness bands traced to a width-wise temperature difference.'),
     _nf('Full texts on hosts outside the research session\'s allowed network domains: the '
         'heat-partition paper, the Collins thesis (measured thermal cambers), the Mansell thesis '
         '(read in part later, in the Phase 4 research: see PK-S16), engineeringmechanics.cz, '
@@ -3412,7 +3412,7 @@ BATTERY_COLLECTOR = Product(
     final_gauge_m=_r(8, 20, 'um', 'BF-S1', 'GB/T 33143-2022 scope; width ≤1600 mm; bare and '
                      'coated'),
     common_gauges=(
-        _s('UACJ offers 12, 15 and 20 µm bright/bright and 10 µm 8021 bright/matte.', 'BF-S4'),
+        _s('UACJ offers 12, 15 and 20 µm bright/bright and 10 µm 8021 bright/matt.', 'BF-S4'),
         _s('Sam-A 12–20 µm; Dongwon 10, 12, 13.5, 15 and 20 µm.', 'BF-S45 BF-S46'),
         _s('9–10 µm is mature, 8 µm double-bright is in mass production, 7 µm is possible.',
            'BF-S21'),
@@ -3487,7 +3487,7 @@ BATTERY_COLLECTOR = Product(
     rolled_mode='either',
     mode_note=_s('Two-side-bright (bright/bright) foil is rolled single-sheet to final gauge; '
                  'the report\'s single-sheet schedules are two-side-bright. Doubled (pack) '
-                 'rolling gives one-side-bright foil: UACJ sells 10 µm 8021 as bright/matte and '
+                 'rolling gives one-side-bright foil: UACJ sells 10 µm 8021 as bright/matt and '
                  'the BF-S17 schedules finish with a doubled pass. Single rolling to final gauge '
                  'is feasible for 9–20 µm; below 9 µm high-strength foil is "difficult" single, '
                  'and pack rolling covers 5–20 µm. The Mino battery finishing mill minimum is '
@@ -3557,7 +3557,7 @@ BATTERY_COLLECTOR = Product(
            _r(200, 320, 'mm', 'BF-S27')),
         _s('Rolling oil: base oil 80#/82# (viscosity about 1.75) or 95# (2.05) with 3–11 % '
            'ester and alcohol additives; oil temperature 38–45 °C, or 50–65 °C in BF-S12. More '
-           'additive lowers dyne.', 'BF-S12 BF-S13 BF-S16'),
+           'additive lowers the wetting tension.', 'BF-S12 BF-S13 BF-S16'),
     ),
     surface=(
         _s('Foil Ra 0.07–0.22 µm both sides, side-to-side difference ≤0.03 µm, residual carbon '
@@ -3583,7 +3583,7 @@ BATTERY_COLLECTOR = Product(
         _s('Customers ≥32 mN/m.', 'BF-S12', _min(32, 'mN/m', 'BF-S12')),
         _s('Mino mill design ≥33 mN/m.', 'BF-S25', _min(33, 'mN/m', 'BF-S25')),
         _s('Speira corona-treated ≥34 mN/m.', 'BF-S10', _min(34, 'mN/m', 'BF-S10')),
-        _s('Corona treatment at the slitter adds 1–3 dyn.', 'BF-S12'),
+        _s('Corona treatment at the slitter adds 1–3 mN/m.', 'BF-S12'),
     ),
     pinholes=(
         _s('GB/T 33143 maximum per m² at ≤10 µm: 15 (ultra-high) / 20 (high) / 30 (ordinary).',
@@ -3598,7 +3598,8 @@ BATTERY_COLLECTOR = Product(
            'annexes.', 'BF-S1 BF-S2'),
         _s('Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m².', 'BF-S1',
            _r(0.30, 2.00, 'g/m2', 'BF-S1'), topic='carbon_coated'),
-        _s('Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64.',
+        _s('Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, wetting tension '
+           '≥40–64 mN/m.',
            'BF-S49', topic='carbon_coated'),
     ),
     named_defects=tuple(
@@ -3624,7 +3625,7 @@ BATTERY_COLLECTOR = Product(
            'number.', 'PQF-JIS4160'),
     ),
     key_requirement=_s('Thickness ±3–5 % by precision class, wave height ≤2–5 mm at 1.0 m span, '
-                       'wettability ≥30 mN/m, pinhole limits by gauge (GB/T 33143).',
+                       'wetting tension ≥30 mN/m, pinhole limits by gauge (GB/T 33143).',
                        'BF-S1 BF-S2'),
     caveats=(
         BATTERY_SCHEDULE_CAVEAT,
@@ -3650,7 +3651,7 @@ BATTERY_COLLECTOR = Product(
         _s('Final single-sheet speed: 450 m/min (thermal-softening argument) versus '
            '1000–1200 m/min claimed.', 'BF-S11 BF-S12'),
         _s('Minimum single-rolled gauge: about 9 µm, 12 µm on the Mino mill, UACJ sells 10 µm '
-           'as bright/matte, yet 8 µm double-bright is reported in production.',
+           'as bright/matt, yet 8 µm double-bright is reported in production.',
            'BF-S18 BF-S25 BF-S4 BF-S21'),
         _s('Rolling mode in BF-S13: the text says "doubled rolling" on the finishing mill while '
            'calling the product two-side-bright.', 'BF-S13'),
@@ -3794,7 +3795,8 @@ CARBON_COATED_BASE = Product(
     other_requirements=(
         _s('Carbon-coated foil: GB/T 33143 coating areal-density class 0.30–2.00 g/m².', 'BF-S1',
            _r(0.30, 2.00, 'g/m2', 'BF-S1'), topic='carbon_coated'),
-        _s('Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, dyne ≥40–64.',
+        _s('Carbon-coated foil vendors: 0.6–2 µm per side on 12–16 µm base, wetting tension '
+           '≥40–64 mN/m.',
            'BF-S49', topic='carbon_coated')),
     key_requirement=_s('Base foil supplied hard (H18), ≥140–180 MPa (vendor only).', 'BG-G38'),
     evidence=(_s('Vendor only.', 'BG-G38'),),
@@ -5145,7 +5147,7 @@ REJECT_MATRIX = (
         'nothing',
         src='PQF-TAB22', kind='window', judged='test', lim=(
         _r(0.15, 0.30, 'um', 'PQF-TAB22', 'Ra as rolled'),
-        _min(35, 'mN/m', 'PQF-TAB22', 'wetting tension, printed 35 dyn (1 dyn/cm = 1 mN/m)'))),
+        _min(35, 'mN/m', 'PQF-TAB22', 'wetting tension 35 mN/m (printed as 35 dyn)'))),
     _ML('foil', ('battery_tab_foil',),
         'Resistivity',
         '≤ 2.8 x 10⁻⁸ Ω·m (patent); ≥ 58 to 61 % IACS (vendor)',

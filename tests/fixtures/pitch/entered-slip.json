@@ -1,5 +1,5 @@
 {
- "about": "Evidence of a case with an entered roll-gap response (forward slip 0.19), made by the code before issue 100 item 14 (commit b207915); tests/test_band_app_issue100_pitch.py makes the same case and compares.",
+ "about": "Evidence of a case with an entered roll-gap response (forward slip 0.19), made by the code before issue 100 item 14 (commit b207915); tests/test_band_app_issue100_pitch.py makes the same case and compares. Two ranks are one place lower than that code gave (17 to 18, 18 to 19): the case enters a yield-point strain of 1 %, which the yield-point rule reads since the rule of L-MAT-12, so the yield-point cause moved from place 19 to 14 and passed them. Evidence, score and standing of the four causes are as stored.",
  "hypotheses": [
   {
    "evidence": [
@@ -262,7 +262,7 @@
     "pitch_two_marks_m": 2.1496347732188155,
     "roll_diameter_m": 1.15
    },
-   "rank": 17,
+   "rank": 18,
    "score": -3,
    "standing": "CONTRADICTED"
   },
@@ -345,7 +345,7 @@
      }
     ]
    },
-   "rank": 18,
+   "rank": 19,
    "score": -4,
    "standing": "CONTRADICTED"
   }
