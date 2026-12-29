@@ -64,6 +64,9 @@ CORRECTED = {
         'torque where'),
 }
 CORRECTED_COUNT = 9
+# sentences whose statement was wrong, not its words: the one published foil torque is higher than
+# the model's, so the power is no upper estimate (council review of 2026-12-29, finding 8)
+FACT_CHANGED = {'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP'}
 
 
 def table():
@@ -109,6 +112,8 @@ class FlagSentences(unittest.TestCase):
         added than the joints of a sentence that was cut in two."""
         self.assertEqual(len(CORRECTED), CORRECTED_COUNT)
         for f, x in table().items():
+            if f in FACT_CHANGED:
+                continue
             old, new = (tokens(' '.join(x[k])) for k in ('old', 'new'))
             with self.subTest(flag=f):
                 if f in CORRECTED:

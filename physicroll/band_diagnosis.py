@@ -297,7 +297,9 @@ HYPOTHESES = (
      'the rolls skid on the strip, giving irregular skid marks and a matt surface.',
      'Measure forward slip from roll and strip speed sensors; look for irregular skid marks '
      'and matt patches.',
-     ('raise friction (change of rolling oil)', 'lower speed', 'raise reduction slightly')),
+     ('raise friction (change of rolling oil)', 'lower speed',
+      'lower the reduction, or raise the exit tension or lower the entry tension (on a foil '
+      'mill tension and speed also move the exit gauge)')),
 )
 TRANSVERSE_HYPOTHESES = HYPOTHESES
 HYPOTHESES = (tuple(h + ('transverse',) for h in TRANSVERSE_HYPOTHESES)
@@ -2178,6 +2180,24 @@ def _speed_margin_outside_scan(ctx, u):
                'CONTRADICTS', 'moderate', 'model')
 
 
+SPEED_MARGIN_GATE_NOTE = ('; counted only with a supporting observation besides the orientation: '
+                          'a computed speed margin with marks across the strip alone does not '
+                          'single out chatter')
+
+
+def _gate_speed_margin(ev, item):
+    """Council review of 2026-12-29 (finding 5): a SUPPORTS of the computed speed margin counts
+    only when a plant observation other than the orientation (which every cause of marks across
+    the strip shares) also supports chatter; else it is NEUTRAL. The rule the lengthwise causes
+    have (``band_width._gate_gauge_support``). A contradiction is kept."""
+    if item['verdict'] != 'SUPPORTS' or any(
+            e['verdict'] == 'SUPPORTS' and e.get('basis', 'observation') == 'observation'
+            and e['criterion'] != 'orientation' for e in ev):
+        return item
+    return _ev(item['criterion'], item['observed'] + SPEED_MARGIN_GATE_NOTE, item['expected'],
+               'NEUTRAL', basis=item['basis'])
+
+
 def _h_chatter(ctx):
     o = ctx.obs
     ev = [_orientation_chatter(o['orientation']),
@@ -2240,6 +2260,7 @@ def _h_chatter(ctx):
         ev.append(_ev('onset speed', f'{on:.4g} m/s', 'a speed threshold (characteristic); '
                       'not within 0.6-1.6 x u_crit(beta)' if ctx.ucrit else
                       'a speed threshold (characteristic)', 'SUPPORTS', 'weak'))
+    margin = next(i for i, e in enumerate(ev) if e['criterion'] == 'speed margin')
     wr, br = o['disappears_after_work_roll_change'], o['disappears_after_backup_roll_change']
     if wr is None and br is None:
         ev.append(_ev('roll-change test', 'not observed', 'persists', 'NOT_OBSERVED'))
@@ -2250,6 +2271,7 @@ def _h_chatter(ctx):
         ev.append(_ev('roll-change test', f'work-roll change: {wr}; backup-roll change: {br}',
                       'persists', 'NEUTRAL'))
     ev.append(_worse_thin(o, 'SUPPORTS', 'weak'))
+    ev[margin] = _gate_speed_margin(ev, ev[margin])
     pred = {'critical_exit_speed_m_s': ctx.ucrit, 'critical_exit_speed_without_bite_damping_m_s':
             ctx.ucrit0, 'speed_ratio': ctx.speed_ratio, 'onset_frequency_hz': ctx.onset_hz,
             'dominant_frequency_at_operating_speed_hz': ctx.dominant_hz,
@@ -2351,7 +2373,8 @@ ROLL_MARK_TOLERANCE = 0.03       # the rule's existing tolerance (3 %)
 ORDER_TOLERANCE = 0.05           # the gear / bearing / spindle rule's existing tolerance (5 %)
 # Issue 100 (item 14, the owner's decision): where the forward slip comes from the foil roll-gap
 # model with its large-slip flag, a spacing between zero slip and that slip still fits a turning
-# part, with less weight than a match within the tolerance of the one expected spacing.
+# part, with less weight than a match within the tolerance of the one expected spacing. Council
+# review of 2026-12-29 (finding 3): a match at the untrusted slip itself has that weight too.
 SLIP_RANGE_WEIGHT = 'weak'       # analyst choice: the lowest level of the scale
 
 
@@ -2387,6 +2410,11 @@ def _slip_range(ctx, part, zero_m, n, tol, fits, vibration_hz=None):
             'vibration_hz': vibration_hz}
 
 
+def _slip_needed(zero_m, pitches_m):
+    """The largest share by which a spacing differs from the one without slip."""
+    return max(abs(p / zero_m - 1) for p in pitches_m)
+
+
 def _grinder_counts(ctx, roll):
     """[(count, how obtained, basis)] of the grinder_marks entries of ``roll`` (SPEC20)."""
     return [bs.grinder_mark_count(g, i)
@@ -2418,14 +2446,11 @@ def _mark_count(ctx, diameter, roll):
     w = {n: worst(n) for n in ns}
     key = w
     if getattr(ctx, 'slip_basis', None) is not None:
-        # issue 100: the count under which the least favourable spacing fits best: sharply, else
-        # within the slip range, else nearest to it
+        # issue 100: the count under which the least favourable spacing fits best: within the
+        # slip range, else nearest to it. Of several counts in the range the smaller one needs
+        # the least slip and is taken (council review, finding 3).
         fits = {n: [_mark_fit(ctx, circ, n, p, roll) for p in ctx.pitches] for n in ns}
-        rank = {n: max(bs.FIT_RANK[f['fit']] for f in fits[n]) for n in ns}
-        best = min(rank.values())
-        ns = [n for n in ns if rank[n] == best]
-        if best:
-            key = {n: max(f['deviation'] for f in fits[n]) for n in ns}
+        key = {n: max(f['deviation'] for f in fits[n]) for n in ns}
     lo = min(key[n] for n in ns)
     tied = [n for n in ns if key[n] <= lo * (1 + 1e-9) + 1e-15]
     pref = [n for n in tied if n in marks]
@@ -2485,7 +2510,7 @@ def _roll_mark(ctx, diameter, roll, label):
         if mixed:
             note += '; the pitches fit different counts separately, one count is applied to all'
         fit = _mark_fit(ctx, circ, n, p, roll)['fit']
-        if fit == bs.FIT_SHARP:
+        if fit == bs.FIT_SHARP:             # only with a slip that is trusted
             return ('SUPPORTS', 'strong', note)
         if fit == bs.FIT_RANGE:
             return ('SUPPORTS', SLIP_RANGE_WEIGHT, note + ' to the spacing with the model slip; '
@@ -2538,11 +2563,11 @@ def _fifth_marked(ctx, db):
         if k <= hi and all(b - a + 0.1 < 1 for a, b in ends):
             n_range = k
 
-    sharp = all(x >= 0.95 and abs(x - n_one) <= 0.05 for x in ratios)
+    sharp = basis is None and all(x >= 0.95 and abs(x - n_one) <= 0.05 for x in ratios)
 
     def near_int(p):
         n = math.pi * db * (1 + ctx.kin_slip) / p['pitch_m']
-        ok = n >= 0.95 and abs(n - n_one) <= 0.05
+        ok = basis is None and n >= 0.95 and abs(n - n_one) <= 0.05
         if not sharp and n_range is not None:
             return ('SUPPORTS', SLIP_RANGE_WEIGHT, f'pi*D_b*(1+f)/p = {n:.3f}; the count '
                     f'{n_range} lies between zero slip and the model slip')
@@ -2558,7 +2583,8 @@ def _fifth_marked(ctx, db):
 
 
 # SPEC30 package 9: the order in which the mark-count evidence of two rolls ranks (the better
-# roll of a pair that differs is kept; tie: the smaller worst mismatch, then the top roll)
+# roll of a pair that differs is kept; tie: the smaller worst mismatch, with an untrusted slip the
+# least slip needed, then the top roll)
 VERDICT_RANK = {'SUPPORTS': 0, 'NEUTRAL': 1, 'NOT_OBSERVED': 2, 'CONTRADICTS': 3}
 
 
@@ -2577,9 +2603,11 @@ def _h_roll(ctx, which):
         ctx.grinder_chatter_not_excluded = flag0
         ev, pred = _h_roll_one(ctx, which, d)
         worst = pred.get('mark_count_worst_relative_mismatch')
-        ranged = (ev[1].get('slip_range') or {}).get('fit') == bs.FIT_RANGE
-        rows.append((VERDICT_RANK[ev[1]['verdict']] + 0.5 * ranged,
-                     9.0 if worst is None else worst, i, name,
+        sr = ev[1].get('slip_range')        # an untrusted slip: the roll that needs least slip
+        rows.append((VERDICT_RANK[ev[1]['verdict']],
+                     9.0 if worst is None else worst if sr is None else
+                     _slip_needed(sr['pitch_zero_slip_m'],
+                                  [o['pitch_m'] for o in sr['observations']]), i, name,
                      d, ev, pred, ctx.grinder_chatter_not_excluded))
     best = min(rows, key=lambda r: r[:3])
     _, _, _, name, d, ev, pred, flag = best
@@ -2661,13 +2689,16 @@ def _h_order(ctx):
                     for p in ctx.pitches]
             if fm is not None:          # the vibration as the spacing it leaves at this speed
                 fits.append(bs.spacing_fit(e, _slip_of(ctx), ctx.u_op / fm, ORDER_TOLERANCE))
-            ranged = (basis is not None and max(mis) > ORDER_TOLERANCE
-                      and all(f['fit'] != bs.FIT_NONE for f in fits))
-            scored.append((max(mis), e['id'], e, ranged, fits))
-        # sharp matches first, then those within the slip range, then the rest
-        scored.sort(key=lambda t: (0 if t[0] <= ORDER_TOLERANCE else 1 if t[3] else 2, t[0],
-                                   t[1]))
-        mis, _, e, ranged, fits = scored[0]
+            ranged = basis is not None and all(f['fit'] != bs.FIT_NONE for f in fits)
+            # with an untrusted slip: nearest to the range, then the least slip needed
+            seen = [p['pitch_m'] for p in ctx.pitches] + ([] if fm is None else [ctx.u_op / fm])
+            key = (max(mis),) if basis is None else (
+                max(f['deviation'] for f in fits),
+                _slip_needed(e['strip_pitch_m'] / (1 + basis['used']), seen))
+            scored.append((key, max(mis), e['id'], e, ranged, fits))
+        scored.sort(key=lambda t: (t[0], t[2]))
+        _, mis, _, e, ranged, fits = scored[0]
+        matched = mis <= ORDER_TOLERANCE if basis is None else ranged
         best = {'id': e['id'], 'description': e['description'],
                 'order_of_work_roll_rotation': e['order_of_work_roll_rotation'],
                 'strip_pitch_m': e['strip_pitch_m'], 'frequency_at_operating_speed_hz':
@@ -2675,7 +2706,7 @@ def _h_order(ctx):
         txt = (f'{e["id"]} (order {e["order_of_work_roll_rotation"]:.4g}, pitch '
                f'{e["strip_pitch_m"] * 1e3:.4g} mm, {e["frequency_hz"]:.4g} Hz at u_op), '
                f'mismatch {mis:.2%}')
-        if mis <= ORDER_TOLERANCE or ranged:
+        if matched:
             if no_geometry:
                 txt += ('; no drive/bearing geometry supplied, so only the spindle / coupling '
                         'candidate was checked')
@@ -2696,9 +2727,6 @@ def _h_order(ctx):
             ev[-1]['slip_range'] = _slip_range(
                 ctx, e['id'], e['strip_pitch_m'] / (1 + basis['used']), 1, ORDER_TOLERANCE, fits,
                 fm)
-            # the row's own decision (a vibration is held against the frequency when sharp)
-            ev[-1]['slip_range']['fit'] = (bs.FIT_SHARP if mis <= ORDER_TOLERANCE else
-                                           bs.FIT_RANGE if ranged else bs.FIT_NONE)
     wr, br = o['disappears_after_work_roll_change'], o['disappears_after_backup_roll_change']
     if wr is None and br is None:
         ev.append(_ev('roll-change test', 'not observed', 'persists after both',
@@ -2722,9 +2750,28 @@ def _h_order(ctx):
     return ev, pred
 
 
+def _one_roll_turn(ctx):
+    """The roll of the gap ('work roll' or 'backup roll') whose ONE turn explains every measured
+    spacing, else None (council review of 2026-12-29, finding 4). The same rule as the roll-mark
+    causes use, so an untrusted slip counts from zero to the model's slip."""
+    if not ctx.pitches:
+        return None
+    pairs = roll_pairs(ctx.case)
+    for kind, group, d in (('work', 'work_roll', ctx.dw), ('backup', 'backup_roll', ctx.db)):
+        for diameter in ([d] if pairs[kind] is None else [x for _, x in pairs[kind]]):
+            circ = math.pi * diameter * (1 + ctx.kin_slip)
+            if all(_mark_fit(ctx, circ, 1, p, group)['fit'] != bs.FIT_NONE
+                   for p in ctx.pitches):
+                return f'{kind} roll'
+    return None
+
+
 def _h_torsional(ctx):
     o = ctx.obs
     modes = [m['frequency_hz'] for m in ctx.drive_modes]
+    # a mark once per turn of a roll passes at a few to some tens of Hz at every mill speed: the
+    # generic band and the generic spacing then say nothing about the drive
+    turn = None if modes else _one_roll_turn(ctx)
     if modes:
         # SPEC6 6.2: computed torsional modes replace the generic 5-30 Hz band
         top = max(TORSIONAL_GENERIC_BAND_HZ[1] * 2, 1.5 * max(modes))
@@ -2747,16 +2794,19 @@ def _h_torsional(ctx):
     else:
         def rule(f):
             if 5 <= f <= 30:
-                return ('SUPPORTS', 'strong')
+                return ('SUPPORTS', 'strong') if turn is None else ('NEUTRAL', None)
             if f > 60:
                 return ('CONTRADICTS', 'strong')
             return ('NEUTRAL', None)
         expected = '5-30 Hz; above 60 Hz contradicts'
+        if turn is not None:
+            expected += f' (not counted: the spacing is one turn of the {turn})'
     ev = [_per_freq(ctx, 'observed frequency u/p', expected, rule),
           _per_pitch(ctx, 'pitch 0.1-3 m', '0.1-3 m',
                      lambda p: ('SUPPORTS', 'weak', '') if 0.1 <= p['pitch_m'] <= 3
-                     else ('NEUTRAL', None, '')),
-          _law_ev(ctx, {'FIXED_FREQUENCY': 'moderate'}, {})]
+                     and turn is None else ('NEUTRAL', None, '')),
+          _law_ev(ctx, {'FIXED_FREQUENCY': 'moderate'},
+                  {'SPEED_INDEPENDENT_PITCH': 'moderate'})]
     ori = o['orientation']
     ev.append(_ev('orientation', 'not observed' if ori is None else ori, 'not longitudinal',
                   'NOT_OBSERVED' if ori is None else
@@ -2972,7 +3022,11 @@ def _h_skid(ctx):
     o = ctx.obs
     scr = ctx.screens
     if scr['forward_slip'] is None:
-        ev = [_ev('forward slip', f'NOT_ASSESSABLE: {ctx.bite_error}', '<= 0 or < 0.005',
+        why = ''
+        if 'neutral point' in str(ctx.bite_error):  # council review, finding 10
+            why = ('; the model finds no neutral point in the roll gap at these inputs, which can '
+                   'mean that the rolls skid')
+        ev = [_ev('forward slip', f'NOT_ASSESSABLE: {ctx.bite_error}{why}', '<= 0 or < 0.005',
                   'NEUTRAL', basis='model')]
     elif scr['forward_slip']['status'] == 'NOT_ASSESSABLE':
         ev = [_ev('forward slip', f'{ctx.slip:.4f}; not assessable: '
@@ -2984,11 +3038,14 @@ def _h_skid(ctx):
             v, w = 'SUPPORTS', 'strong'
         elif f < 0.005:
             v, w = 'SUPPORTS', 'moderate'
-        elif f >= 0.02:
+        elif f >= 0.02 and getattr(ctx, 'slip_basis', None) is None:
             v, w = 'CONTRADICTS', 'moderate'
-        else:
+        else:               # council review, finding 10: an untrusted slip clears nothing
             v, w = 'NEUTRAL', None
-        ev = [_ev('forward slip', f'{f:.4f}', '<= 0 (strong), < 0.005 (moderate); >= 0.02 '
+        seen = f'{f:.4f}'
+        if getattr(ctx, 'slip_basis', None) is not None:
+            seen += ' (from the foil model, larger than mill trials found: not counted)'
+        ev = [_ev('forward slip', seen, '<= 0 (strong), < 0.005 (moderate); >= 0.02 '
                   'contradicts', v, w, 'model')]
     reg = scr['film_regime']
     if reg is None:

@@ -65,7 +65,8 @@ def main(argv=None):
         run = None
         if args.run_record:
             from .band_app import _now, engine_version
-            run = {'date': _now(), 'version': engine_version()['package']}
+            made = engine_version()
+            run = {'date': _now(), 'version': made['package'], 'code': made['code']}
         html = render_band_report(result, run)
         content = result_json(result)
     except (ValueError, TypeError, OSError) as exc:

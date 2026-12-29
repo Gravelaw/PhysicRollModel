@@ -88,8 +88,9 @@ NUMBERS = {
 # case, run, outcome, [(entry, place, level with places from, to)], what the tool puts first
 FAULTS = [
     ('F-01', '', 'no entry in the tool',
+     # marks across the strip and nothing else: chatter no longer leads on its computed margin
      [('work_roll_borne_marks', 7, 4, 7), ('backup_roll_borne_marks', 9, 9, 18)],
-     'third_octave_self_excited_chatter'),
+     'fifth_octave_roll_stack_resonance'),
     ('F-02', '', 'no entry in the tool',
      [('backup_roll_borne_marks', 3, 3, 4)],
      'herringbone_lubricant_film_breakdown'),

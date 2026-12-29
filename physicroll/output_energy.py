@@ -97,8 +97,9 @@ LIMITATIONS = (
     'Drive energy only: not in it are the annealing, the oil and coolant pumps, the fume and oil '
     'cleaning, slitting, the losses of the reel drives and the energy of scrap rolled. The '
     'published plant totals count them, so the two are not like for like.',
-    'At foil gauge the roll-gap model has a large forward slip that overstates the friction power: '
-    'the mill drive is an upper estimate there.',
+    'At foil gauge the roll-gap model has a large forward slip, which overstates the friction '
+    'power, but on the one published foil pass with a measured torque the model gives less than '
+    'was measured: the mill drive may be too high or too low there.',
     'The coil mass is taken the same on every pass: edge trim, strip lost at the head and tail and '
     'breaks are not taken off. The rolling time has no stops, and the output none but the handling '
     'time you enter.')

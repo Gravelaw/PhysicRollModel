@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 388 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1813 sourced facts, 389 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -3184,6 +3184,7 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | PQF-EP1902 | EP 1902149 B1, Aluminium alloy foil and its production process | excerpt | EX | <https://patents.google.com/patent/EP1902149B1/en> | abstract and background (prior art) |
 | PQF-LACQ | Vendor page, lacquered container foil | vendor_or_trade_page | VP | <https://www.tomorrowal.com/news/aluminium-lacquered-container-foil> | — |
 | PQF-CONTV | Vendor article on evaluating container foil quality | vendor_or_trade_page | VP | <https://www.lumsourcing.com/test-aluminum-foil-quality/> | — |
+| PQF-AZ1199 | Materials data page, aluminium 1199 (99.99 % Al): 1199-H18 tensile strength 115 MPa, yield strength 110 MPa | vendor_or_trade_page | VP | <https://www.azom.com/article.aspx?ArticleID=8699> | property table; 1.6 mm sheet |
 | PQS-GB40319 | GB/T 40319-2021, Aluminium alloy sheets, strips and foils for drawn cans | excerpt | EX | <https://www.renrendoc.com/paper/529272397.html> | clauses 1 to 10 and Annex A machine-extracted from a document-share preview; Tables 2, 5 to 16 |
 | PQS-YS91 | YS/T 91-2020, Aluminium and aluminium alloy sheets, strips and foils for twist caps | excerpt | EX | <https://www.duodown.com/biaozhun/2048184.html> | foreword, clauses 1 to 5, Tables 1 to 6 (Tables 4 to 6 scrambled) |
 | PQS-YS421 | YS/T 421-2017, Aluminium sheets, strips and foils for indirect offset plate; YS/T 421-2007, clause 3 | excerpt | EX | <https://max.book118.com/html/2023/0802/6104154224005205.shtm><br><https://www.antpedia.com/standard/2053301443-10.html><br><https://www.renrendoc.com/paper/240603178.html> | 2017: foreword, clause 4, Tables 1 to 9 in part; 2007: foreword and definitions |

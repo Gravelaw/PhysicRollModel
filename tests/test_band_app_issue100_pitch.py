@@ -3,7 +3,9 @@
 At foil gauge the forward slip of the roll-gap model can be far too large (the page says "Do not
 use the forward slip"). A spacing then fits a turning part anywhere between no slip and that slip,
 with less weight than a spacing at the one expected value (``band_signatures.spacing_fit``). With a
-slip that is trusted nothing changes: compared with evidence stored from the code before.
+slip that is trusted nothing changes: compared with evidence stored from the code before. Since the
+council review of 2026-12-29 (finding 3) a spacing at the untrusted slip itself has that lower
+weight too: such a slip gives no one expected value.
 """
 import copy
 import gzip
@@ -81,7 +83,8 @@ class TheRule(unittest.TestCase):
         return bs.spacing_fit(source(TURN * (1 + slip['used']), group), slip, mm / 1e3, tol)
 
     def test_untrusted_slip(self):
-        for mm, want in ((1009, 'sharp'), (1035, 'sharp'), (848, 'within_slip_range'),
+        for mm, want in ((1009, 'within_slip_range'), (1035, 'within_slip_range'),
+                         (848, 'within_slip_range'),
                          (933, 'within_slip_range'), (825, 'within_slip_range'),
                          (800, 'none'), (1100, 'none')):
             with self.subTest(mm=mm):
@@ -135,7 +138,8 @@ class OneCountForEverySpacing(unittest.TestCase):
 
     def test_least_favourable_of_two_decides(self):
         sharp, inside, out = TURN * (1 + F), TURN * 1.1, TURN * 1.4
-        self.assertEqual(self.verdict(sharp, sharp), ('SUPPORTS', 'strong'))
+        self.assertEqual(self.verdict(sharp, sharp), ('SUPPORTS', 'weak'))
+        self.assertEqual(self.verdict(sharp, sharp, trusted=True), ('SUPPORTS', 'strong'))
         self.assertEqual(self.verdict(sharp, inside), ('SUPPORTS', 'weak'))
         self.assertEqual(self.verdict(inside, out), ('CONTRADICTS', 'moderate'))
         # two spacings that fit two different counts have no common source
@@ -155,7 +159,7 @@ class OneCountForEverySpacing(unittest.TestCase):
     def test_the_backup_roll(self):
         turn = math.pi * 0.75
         for k, want in ((1.0, ('SUPPORTS', 'weak')), (1.1, ('SUPPORTS', 'weak')),
-                        (1 + F, ('SUPPORTS', 'strong')), (1.3, ('CONTRADICTS', 'moderate'))):
+                        (1 + F, ('SUPPORTS', 'weak')), (1.3, ('CONTRADICTS', 'moderate'))):
             self.assertEqual(self.verdict(turn * k, d=0.75, roll='backup_roll'), want)
         self.assertEqual(self.verdict(turn, d=0.75, roll='backup_roll', trusted=True),
                          ('CONTRADICTS', 'moderate'))
@@ -166,7 +170,8 @@ class OneCountForEverySpacing(unittest.TestCase):
         def got(p, **kw):
             e = bd._fifth_marked(ctx(p, p, **kw), 0.75)
             return e['verdict'], e['weight']
-        self.assertEqual(got(turn * (1 + F) / 3), ('SUPPORTS', 'moderate'))
+        self.assertEqual(got(turn * (1 + F) / 3), ('SUPPORTS', 'weak'))
+        self.assertEqual(got(turn * (1 + F) / 3, trusted=True), ('SUPPORTS', 'moderate'))
         self.assertEqual(got(turn * 1.08 / 3), ('SUPPORTS', 'weak'))
         self.assertEqual(got(turn * 1.08 / 3, trusted=True), ('NEUTRAL', None))
         # 100 marks per turn: the range spans 19 counts, every spacing lies in it, no sign
@@ -192,7 +197,7 @@ class OrderLocked(unittest.TestCase):
         return next(e for e in ev if e['criterion'].startswith('best gear')), pred
 
     def test_a_gear_mesh(self):
-        for k, want in ((1 + F, ('SUPPORTS', 'strong')), (1.0, ('SUPPORTS', 'weak')),
+        for k, want in ((1 + F, ('SUPPORTS', 'weak')), (1.0, ('SUPPORTS', 'weak')),
                         (1.1, ('SUPPORTS', 'weak')), (1.4, ('CONTRADICTS', 'weak'))):
             e, pred = self.evidence(self.PINION * k)
             self.assertEqual((e['verdict'], e['weight']), want, k)
@@ -249,10 +254,10 @@ class TheTable(unittest.TestCase):
         cls.s = {k: bpl.plain_summary(r) for k, r in cls.r.items()}
 
     def test_the_outcomes(self):
-        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 4, 'CONTRADICTS', 'moderate'),
-                '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (6, 1, 'SUPPORTS', 'strong'),
-                '933': (4, 2, 'SUPPORTS', 'weak'), '800': (1, 4, 'CONTRADICTS', 'moderate'),
-                '1100': (1, 4, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
+        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 3, 'CONTRADICTS', 'moderate'),
+                '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (4, 1, 'SUPPORTS', 'weak'),
+                '933': (4, 1, 'SUPPORTS', 'weak'), '800': (1, 3, 'CONTRADICTS', 'moderate'),
+                '1100': (1, 3, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
         for name, w in want.items():
             with self.subTest(run=name):
                 h, e = hyp(self.r[name], WORK), spacing_ev(self.r[name], WORK)
@@ -281,8 +286,8 @@ class TheTable(unittest.TestCase):
                 self.assertEqual(*({h['id']: (h['score'], h['standing'], h['tallies'])
                                     for h in x} for x in (a, b)))
                 same = [h['id'] for h in a] == [h['id'] for h in b]
-                self.assertEqual(same, name != '848')
-                self.assertEqual(any('order_tie_break' in h for h in a), name == '848')
+                self.assertEqual(same, name == '1100')
+                self.assertEqual(any('order_tie_break' in h for h in a), name != '1100')
 
     def test_the_sentence_on_the_page_and_in_the_report(self):
         causes = self.s['848']['causes']
@@ -291,7 +296,7 @@ class TheTable(unittest.TestCase):
         self.assertNotRegex(TIE, RAW)
         html = brep.render_band_report(self.r['848'])
         self.assertEqual(html.count(TIE), 2)            # the leading list and the table
-        for name in ('933', '1009'):
+        for name in ('1100', '1009'):
             self.assertFalse(any('tie_break_words' in c for c in self.s[name]['causes']))
             self.assertNotIn('Listed before', brep.render_band_report(self.r[name]))
 
@@ -323,9 +328,9 @@ class TheTable(unittest.TestCase):
         self.assertEqual(e['verdict_words'], 'Does not match')
         self.assertTrue(e['model_words'].endswith(
             'Your spacings lie outside 848 mm to 1,009 mm, by more than 3 %.'))
-        self.assertIn('within 3 % of the spacing with the model\'s slip: matches.',
+        self.assertIn('Your spacings lie in between: partly matches.',
                       self.row('1009')['model_words'])
-        self.assertIn('The spacing that fits least lies in between: partly matches.',
+        self.assertIn('Your spacings lie in between: partly matches.',
                       self.row('mixed')['model_words'])
 
     def test_one_measurement(self):
@@ -511,12 +516,12 @@ class RuleBasedLine(unittest.TestCase):
         self.assertNotIn('the work roll', self.line(1009)['lines'][0])
 
     def test_with_the_slip_of_the_model(self):
-        for mm in (848, 933):
+        for mm in (848, 933, 1009):
             out = self.line(mm, UNTRUSTED)
             self.assertIn('the work roll (848.2 mm without forward slip to 1009 mm with the '
                           'model\'s slip', out['lines'][0])
             self.assertIn('(19 %) is not reliable', out['note'])
-        self.assertIn('1009 mm with 19.0 % forward slip', self.line(1009, UNTRUSTED)['lines'][0])
+            self.assertNotIn('% off', out['short'])         # never against an untrusted slip
         t = self.line(848, dict(UNTRUSTED, trusted=True))
         self.assertNotIn('the work roll', t['lines'][0])
         self.assertIn('Forward slip 19.0 %', t['note'])

@@ -370,7 +370,7 @@ class SummaryAndReport(unittest.TestCase):
         schemas = ROOT / 'physicroll' / '_resources' / 'schemas'
         schema = json.loads((schemas / 'band-app-summary-v1.schema.json')
                             .read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 16)          # same shape: not raised
+        self.assertEqual(schema['x-schema-revision'], 17)          # same shape: not raised
         for name in ('summary', 'run', 'runs'):
             text = (schemas / f'band-app-{name}-v1.schema.json').read_text(encoding='utf-8')
             for kind in KINDS:
@@ -386,7 +386,7 @@ class SummaryAndReport(unittest.TestCase):
                 r = bd.diagnose(case_of(**given))
                 s = bpl.plain_summary(r)
                 self.assertEqual((s['schema_revision'], s['fault_kind'], s['fault_kind_words']),
-                                 (16, kind, bf.KIND_WORDS[kind]))
+                                 (17, kind, bf.KIND_WORDS[kind]))
                 self.assertEqual(s['fault_view']['best_id'], best)
                 self.assertEqual(s['trust']['level'], 'LOW')
                 self.assertEqual([x['text'] for x in s['trust']['reasons']],

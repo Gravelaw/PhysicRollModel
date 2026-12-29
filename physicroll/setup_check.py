@@ -910,6 +910,15 @@ def _with_waits(ctx, row, p, v):
     return v + off
 
 
+# council review of 2026-12-29 (finding 9). That a mist of an oil ignites below its flash point:
+# Gant et al. (Health and Safety Executive and Cardiff University), Hazards 26 (2016), paper 38.
+FIRE_NOTE = ('Oil spray and mist can ignite below the flash point: this row is not a fire '
+             'clearance')
+# Somentor 29 [PT-T9] and grades 80 and 110, open cup [PT-T10]: docs/thin-gauge-products.md
+FLASH_POINT_PUBLISHED = ('data sheets of three foil-rolling oils give 74 to 110 °C; take the value '
+                         'from the data sheet of your oil')
+
+
 def _fill_fire(ctx, row, p):
     why = thin_not_used(ctx, p)
     if why:          # SPEC29 package 11 (ruling B): shown, not used
@@ -922,7 +931,8 @@ def _fill_fire(ctx, row, p):
                       else None, p)
         if t is not None and t.get('value') is not None:
             row.update(value=_with_waits(ctx, row, p, t['value'] + 273.15), value_unit='K')
-        row.update(status='LIMIT_NOT_ENTERED', _why='no oil flash point entered')
+        row.update(status='LIMIT_NOT_ENTERED', _why='no oil flash point entered '
+                   f'({FLASH_POINT_PUBLISHED})')
         row['limit_source'] = _source('the oil flash point entered', (), 'entered', '')
         return row
     fr = next((x for x in fl.get('rows') or [] if x.get('item') == 'strip_exit_temperature'
@@ -939,25 +949,29 @@ def _fill_fire(ctx, row, p):
                limit_unit='K', margin=m, margin_fraction=f, margin_fraction_status=fs,
                status='WITHIN_LIMIT' if below else 'OUTSIDE_LIMIT',
                limit_source=_source('the oil flash point entered', (), 'entered',
-                                    'a value at the flash point counts as reached'))
+                                    'a value at the flash point counts as reached. '
+                                    + FIRE_NOTE))
     return row
 
 
 # ---- model range
+NO_ROLL_GAP_RESULT = 'the roll-gap model gave no result for this pass'
+
+
 def model_range(ctx, p):
     """INSIDE_MODEL_RANGE or OUTSIDE_MODEL_RANGE_RESULT_DOUBTFUL with plain reasons and the
     engine's own text."""
     reasons, engine = [], []
     if p['row_index'] == 0:
         if ctx.result.get('bite') is None:
-            reasons.append('the roll-gap model gave no result for this pass')
+            reasons.append(NO_ROLL_GAP_RESULT)
             engine.append(ctx.result.get('bite_fallback_reason') or ctx.result.get(
                 'bite_error') or '')
         mark = _get(ctx.result, 'case_bite_credibility', 'mark')
     else:
         sw = _by_label(_get(ctx.result, 'schedule_sweep', 'rows'), p)
         if sw is None or 'rejected' in sw:
-            reasons.append('the roll-gap model gave no result for this pass')
+            reasons.append(NO_ROLL_GAP_RESULT)
             engine.append((sw or {}).get('rejected') or 'no row in the per-pass scan')
         ebd = _by_label(_get(ctx.result, 'foil_regime', 'extended_bite_domain', 'passes'), p)
         mark = (ebd or {}).get('bite_credibility') or (sw or {}).get('bite_credibility')
@@ -969,6 +983,12 @@ def model_range(ctx, p):
             'bite_credibility': mark}
 
 
+def not_calculated(p):
+    """True when the roll-gap model gave no result for a checked pass (its ``model_range``): only
+    rows that need no roll gap, such as the speed, are then compared."""
+    return NO_ROLL_GAP_RESULT in ((p.get('model_range') or {}).get('reasons') or ())
+
+
 def _fill_model_domain(ctx, row, p):
     mr = ctx.model_ranges[p['label']]
     if mr['status'] == MODEL_RANGE[0]:
@@ -976,8 +996,8 @@ def _fill_model_domain(ctx, row, p):
                    'range' + (' (its force lies inside the range reported for battery-foil '
                               'passes; the foil model is not validated there)'
                               if mr['bite_credibility'] else ''))
-    elif 'the roll-gap model gave no result for this pass' in mr['reasons']:
-        _not_assessable(row, 'the roll-gap model gave no result for this pass',
+    elif NO_ROLL_GAP_RESULT in mr['reasons']:
+        _not_assessable(row, NO_ROLL_GAP_RESULT,
                         '; '.join(mr['engine_reasons']))
     else:
         row.update(status='OUTSIDE_LIMIT', _why='; '.join(mr['reasons']))

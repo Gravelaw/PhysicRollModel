@@ -123,8 +123,8 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertGreater(shift['dforce_dfriction_n'], 0)
 
 
-def _margin_case(damping, speed):
-    c = v2(orientation='transverse')
+def _margin_case(damping, speed, **observed):
+    c = v2(orientation='transverse', **observed)
     c['stand']['modal_damping_ratio'] = damping
     c['pass']['exit_speed_m_s'] = speed
     r = diagnose(c)
@@ -138,7 +138,8 @@ class SpeedMarginScanRangeTests(unittest.TestCase):
 
     def test_above_the_scan_unstable_at_the_operating_point_supports(self):
         # reviewer's reproducer: supplied baseline bite, damping 0.21, 100 m/s
-        r, h, e = _margin_case(0.21, 100.0)
+        # (the gauge variation: a computed margin counts only beside another observation, L-DYN-15)
+        r, h, e = _margin_case(0.21, 100.0, gauge_variation_detected=True)
         ch = r['chatter']
         self.assertEqual(ch['critical_speed']['status'], 'STABLE_OVER_SCANNED_RANGE')
         self.assertFalse(ch['with_bite_damping']['stable_at_operating_speed'])
@@ -148,7 +149,7 @@ class SpeedMarginScanRangeTests(unittest.TestCase):
         self.assertIn('operating-point stability', e['expected'])
         self.assertEqual(ch['operating_speed_outside_scanned_range']['side'], 'above')
         self.assertIn('OPERATING_SPEED_OUTSIDE_SCANNED_RANGE', r['flags'])
-        self.assertEqual(h['score'], 5)          # was 0 with the contradiction (-2 -> +3)
+        self.assertEqual(h['score'], 8)          # 2 orientation, 3 gauge variation, 3 margin
         html = render_band_report(r)
         self.assertIn('does not mean stable at the operating speed', html)
 

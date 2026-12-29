@@ -283,7 +283,7 @@
     var moved = cmp.changes.length - main.length;
     var line = cmp.line ? '<p class="cline"><strong>' + esc(cmp.line) + '</strong> <span class="small soft">(' + esc((S.run.changes || []).join(', ')) + ')</span></p>' :
       '<strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')';
-    return '<div class="change" role="status" id="changeline">' + line + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
+    return '<div class="change" role="status" id="changeline">' + line + (cmp.version_note ? '<p class="banner">' + esc(cmp.version_note) + '</p>' : '') + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
       (main.length ? '<ul>' + main.map(function (c) {
         return '<li><strong>' + esc(c.name) + '</strong>: ' + (c.standing_before !== c.standing_after ? esc(standingWordsOf(c.standing_before)) + ' → <strong>' + esc(standingWordsOf(c.standing_after)) + '</strong>, ' : esc(standingWordsOf(c.standing_after)) + ', ') +
           'score ' + c.score_before + ' → ' + c.score_after + ', place ' + c.rank_before + ' → ' + c.rank_after + '</li>';
@@ -544,7 +544,7 @@
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
-      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p>' +
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p><p class="small soft standstill">Check a roll, nozzle, wiper or coil by hand only with the mill stopped, locked out and secured.</p>' +
         (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
     });
     part('How far to trust this', function () {
@@ -619,7 +619,7 @@
       });
     }
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
-    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><p class="small soft standstill">Check a roll, nozzle, wiper or coil by hand only with the mill stopped, locked out and secured.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
     part('The printed cards', function () { h += phase3aPrint(sum); });

@@ -4500,6 +4500,15 @@ def sc_unsaid(p):
                for x in p.get('rows') or [])
 
 
+SC_NO_RESULT = 'the roll-gap model gave no result for this pass'
+
+
+def sc_not_calculated(p):
+    """True when the roll-gap model gave no result for a checked pass: a row that needs none (the
+    speed) is then not named as its closest limit (``setup_check.not_calculated``)."""
+    return SC_NO_RESULT in ((p.get('model_range') or {}).get('reasons') or ())
+
+
 SC_FROM_WORDS = {'main_result': 'the main result (the pass under study)',
                  'setup_lean': 'this pass computed as the pass under study of its own case'}
 SC_LOOP_WORDS = {'CREDITED': 'the gauge loop credited for the once-per-revolution part only',
@@ -5031,6 +5040,10 @@ def _sc_summary(sc, r):
                         else '')
         row = next((x for x in p.get('rows') or [] if x.get('class_id') == w.get('class_id')),
                    None)
+        if sc_not_calculated(p):
+            out.append(f'<li>{_sc_chip("no_comparison", "not calculated")}<b>{who}</b>: '
+                       f'{SC_NO_RESULT}. Its roll force, slip and thickness are not checked.</li>')
+            continue
         if row is None and sc_unsaid(p):
             out.append(f'<li>{_sc_chip("no_comparison", "not checked")}<b>{who}</b>: '
                        f'{SC_NOT_CHECKED}. Each row says what it would be if the pass is rolled '
@@ -5134,7 +5147,8 @@ def _sc_pass(p, sc, r, is_open):
     fric = ''.join(f'<p class="note">{_e(sc_plain(fs[k], names))}</p>'
                    for k in ('words', 'held_words') if fs.get(k))
     return (f'<details class="pass"{" open" if is_open else ""}>{summ}{doubt}{fric}'
-            + _sc_table(rows, sc, p['label'], names, p.get('weakest'),
+            + _sc_table(rows, sc, p['label'], names,
+                        None if sc_not_calculated(p) else p.get('weakest'),
                         rests=fs.get('rests_on_flow_stress') or ()) + '</details>')
 
 
@@ -9004,7 +9018,8 @@ def _next_blocks(r):
                         r['recommended_next_measurements'])
     nm = ''.join(f'<li>{_e(x)}{_read_as(x)}</li>'
                  for x in list(r['recommended_next_measurements']) + more)
-    return [f'<h2>What to check next</h2><ol>{nm}</ol>']
+    return [f'<h2>What to check next</h2><p class="note">{_e(bfault.STANDSTILL_LINE)}</p>'
+            f'<ol>{nm}</ol>']
 
 
 def _history_block(r):

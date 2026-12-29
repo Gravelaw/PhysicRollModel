@@ -115,10 +115,12 @@ def run_date(iso):
     return t.strftime('%Y-%m-%d %H:%M') + f' (UTC{off[:3]}:{off[3:5]})'
 
 
-def _version(v):
+def _version(v, code=None):
     if not v:
         return NO_VERSION
-    return f'{APP_NAME} ' + ('from a source checkout, no version' if v == 'source checkout'
+    return f'{APP_NAME} ' + ('from a source checkout, no version'
+                             + (f', code state {code}' if code else '')
+                             if v == 'source checkout'
                              else str(v))
 
 
@@ -303,7 +305,7 @@ def _checks(summary):
     cs = cs[:MAX_CHECKS]
     if not cs:
         return ''
-    return '<h2>Check first</h2><ol>' + ''.join(
+    return f'<h2>Check first</h2><p class="soft">{_e(bfault.STANDSTILL_LINE)}</p><ol>' + ''.join(
         f'<li>{_e(c["short"])} <span class="soft">{_e(c["cause"])}'
         + (', answered' if c.get('answered') else '') + '</span></li>' for c in cs) + '</ol>'
 

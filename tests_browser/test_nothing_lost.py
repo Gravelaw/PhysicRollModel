@@ -577,7 +577,6 @@ CUT = (
     'that lane stops with the cooling:',
     'the two bounds (oil held, oil following the valves) give opposite signs.',
     'The power of this foil pass comes from a roll-gap model that overstates the slip;',
-    'read it as an upper estimate.',
     'with the strip tension included it changes a band little.',
     'Within a small step of load or bending, the length over which the work rolls touch changed;',
     'that value is an average over the step.',
@@ -846,6 +845,25 @@ REPEATS.update({
     'repeat the pass at lower reduction or with a more viscous lubricant.':
         'repeat the pass at lower reduction.',
     '-3': '-5'})
+# SPEC29 A11 (council review of 2026-12-29): a slip that is not reliable no longer speaks against
+# skidding (-8 to -6), the power of a foil pass is no upper estimate, checks by hand name the
+# stopped mill
+REPEATS.update({
+    '-8': '-6',
+    'read it as an upper estimate.':
+        'It may be too high or too low: on one published foil pass the measured torque was higher '
+        'than the model gives.',
+    'Step the ironing-roll load, then the speed, one at a time, and feel the coil.':
+        'Step the ironing-roll load, then the speed, one at a time; feel the coil once the reel '
+        'stands still.',
+    'Strike a straight line from core to outside on the coil end while winding;':
+        'Stop the reel part-way, strike a straight line from core to outside on the coil end and '
+        'wind on;',
+    'Walk the line at that place across the width;':
+        'With the mill stopped and locked out, walk the line at that place across the width;',
+    'Look at the guides and wipers for black deposits, clean them, and look again.':
+        'Look at the guides and wipers for black deposits, clean them with the mill stopped and '
+        'locked out, and look again.'})
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}
@@ -870,6 +888,17 @@ REPEATS_ROWS.update({
         "That is at most 1.3 % of the strip's yield stress, far below",
     'pressure of this size does not weld laps, so look for heavy oil or sliding too.':
         'far below what joins aluminium cold (our reading), so look for heavy oil or sliding too.'})
+REPEATS_ROWS.update({                       # SPEC29 A11: checks by hand with the mill stopped
+    'Step the ironing-roll load and feel the coil.':
+        'Step the ironing-roll load and feel the coil once the reel stands still.',
+    'Strike a straight line across the coil end while winding:':
+        'Strike a line across the stopped coil end:',
+    'see later whether it bent.': 'see whether it bends as winding goes on.',
+    'Feel each guide and each roll at that place across the width.':
+        'Feel each guide and roll at that place with the mill stopped and locked out.',
+    'Feel the coil edge;': 'Feel the edge of the standing coil;',
+    'Feel the coil edge and measure the burr.':
+        'Feel the edge of the standing coil and measure the burr.'})
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out
 BLOCKS_JS = r"""root => {

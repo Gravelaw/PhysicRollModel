@@ -1615,7 +1615,8 @@ class ScreenSentencesTest(unittest.TestCase):
             self.assertNotRegex(t, r'(<=|>=|(?<![-\w])[<>](?=\s?\d))|\d\s?(C|um)\b', t)
         self.assertIn('at most 75 °C entering', ' '.join(shown))
         self.assertTrue(any('<=' in str(e['expected']) for c in s['causes']
-                            for k in ('fits_because', 'speaks_against') for e in c[k]))
+                            for k in ('fits_because', 'speaks_against', 'neutral')
+                            for e in c[k]))
         self.assertTrue(any('<= 75 C' in x for x in r['recommended_next_measurements']))
 
     def test_passes_in_micrometres(self):

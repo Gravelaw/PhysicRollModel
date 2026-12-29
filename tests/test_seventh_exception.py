@@ -324,7 +324,7 @@ class TheRecordedPlaces(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.fifth, cls.sixth, cls.seventh, cls.eighth = va.recorded_blocks()
+        cls.fifth, cls.sixth, cls.seventh, *cls.later = va.recorded_blocks()
 
     def test_each_place_holds_the_recorded_value(self):
         self.assertEqual(set(self.seventh), {f'{n}-demo.result.json' for n in DEMOS}
@@ -334,7 +334,7 @@ class TheRecordedPlaces(unittest.TestCase):
             committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
-                if changed_again(name, path, after, [self.eighth]):
+                if changed_again(name, path, after, self.later):
                     continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)

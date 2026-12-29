@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A10)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A11)."""
 import importlib.util
 import json
 import unittest
@@ -76,7 +76,7 @@ class RecordedExceptions(unittest.TestCase):
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
 
     def test_the_sixth_names_the_eleven_worked_examples(self):
-        fifth, sixth, seventh, eighth = va.recorded_blocks()
+        fifth, sixth, seventh, eighth, ninth = va.recorded_blocks()
         self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
             'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
             'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
@@ -94,8 +94,9 @@ class RecordedExceptions(unittest.TestCase):
                 elif any(path.startswith((p + '[', p + '.')) for p in moved.get(name, ())):
                     under += 1
                     self.assertIn('.setup_check.recipe.', path)
-                elif changed_again(name, path, after, [eighth]):
-                    self.assertRegex(path, r'^\.(?:hypotheses\[|screens\.herringbone\.|recommended_next)')
+                elif changed_again(name, path, after, [eighth, ninth]):
+                    self.assertRegex(path, r'^\.(?:hypotheses\[|screens\.herringbone\.|recommended_next|'
+                                           r'setup_check\.(?:passes\[|output_energy\.limitations))')
                 else:
                     value = at(committed, path)
                     self.assertIsInstance(value, str, path)          # words only

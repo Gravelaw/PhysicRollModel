@@ -6033,6 +6033,70 @@
       "title": "Order-locked drive or bearing excitation"
     },
     {
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
+      "evidence": [
+        {
+          "basis": "model",
+          "criterion": "forward slip",
+          "expected": "<= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts",
+          "observed": "0.3079 (from the foil model, larger than mill trials found: not counted)",
+          "verdict": "NEUTRAL",
+          "weight": null
+        },
+        {
+          "basis": "model",
+          "criterion": "film regime",
+          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
+          "observed": "oil film \u00f7 roughness = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
+          "verdict": "NEUTRAL",
+          "weight": null
+        },
+        {
+          "basis": "observation",
+          "criterion": "orientation",
+          "expected": "irregular",
+          "observed": "longitudinal",
+          "verdict": "CONTRADICTS",
+          "weight": "strong"
+        },
+        {
+          "basis": "observation",
+          "criterion": "pitch-speed law",
+          "expected": "no regular pitch law",
+          "observed": "pitch not observed at two distinct speeds",
+          "verdict": "NOT_OBSERVED",
+          "weight": null
+        }
+      ],
+      "family": "transverse",
+      "id": "skidding_loss_of_forward_slip",
+      "levers": [
+        "raise friction (change of rolling oil)",
+        "lower speed",
+        "lower the reduction, or raise the exit tension or lower the entry tension (on a foil mill tension and speed also move the exit gauge)"
+      ],
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
+      "model_prediction": {
+        "film_ratio": 0.3634885226869215,
+        "forward_slip_fraction": 0.3078665799118516,
+        "forward_slip_status": "NORMAL"
+      },
+      "rank": 16,
+      "score": -6,
+      "standing": "CONTRADICTED",
+      "tallies": {
+        "contradiction_points": 6,
+        "contradicts": 1,
+        "neutral": 2,
+        "not_observed": 1,
+        "observation_supports": 0,
+        "strong_contradictions": 1,
+        "support_points": 0,
+        "supports": 0
+      },
+      "title": "Skidding / loss of forward slip"
+    },
+    {
       "computed_lever_directions": [
         "friction: not assessable (both variants rejected or outside the scan)",
         "pass reduction: not assessable (both variants rejected or outside the scan)",
@@ -6136,7 +6200,7 @@
         "predicted_pitch_at_operating_speed_m": 0.03743726984467892,
         "speed_ratio": null
       },
-      "rank": 16,
+      "rank": 17,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -6204,7 +6268,7 @@
           40.056761784814455
         ]
       },
-      "rank": 17,
+      "rank": 18,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -6277,7 +6341,7 @@
         "pitch_two_marks_m": 0.554685845309102,
         "roll_diameter_m": 0.27
       },
-      "rank": 18,
+      "rank": 19,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -6291,70 +6355,6 @@
         "supports": 0
       },
       "title": "Work-roll-borne marks (damage, ovality, grinder chatter)"
-    },
-    {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
-      "evidence": [
-        {
-          "basis": "model",
-          "criterion": "forward slip",
-          "expected": "<= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts",
-          "observed": "0.3079",
-          "verdict": "CONTRADICTS",
-          "weight": "moderate"
-        },
-        {
-          "basis": "model",
-          "criterion": "film regime",
-          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
-          "observed": "oil film \u00f7 roughness = 0.363 (MIXED_SUBSTANTIAL_CONTACT)",
-          "verdict": "NEUTRAL",
-          "weight": null
-        },
-        {
-          "basis": "observation",
-          "criterion": "orientation",
-          "expected": "irregular",
-          "observed": "longitudinal",
-          "verdict": "CONTRADICTS",
-          "weight": "strong"
-        },
-        {
-          "basis": "observation",
-          "criterion": "pitch-speed law",
-          "expected": "no regular pitch law",
-          "observed": "pitch not observed at two distinct speeds",
-          "verdict": "NOT_OBSERVED",
-          "weight": null
-        }
-      ],
-      "family": "transverse",
-      "id": "skidding_loss_of_forward_slip",
-      "levers": [
-        "raise friction (change of rolling oil)",
-        "lower speed",
-        "raise reduction slightly"
-      ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
-      "model_prediction": {
-        "film_ratio": 0.3634885226869215,
-        "forward_slip_fraction": 0.3078665799118516,
-        "forward_slip_status": "NORMAL"
-      },
-      "rank": 19,
-      "score": -8,
-      "standing": "CONTRADICTED",
-      "tallies": {
-        "contradiction_points": 8,
-        "contradicts": 2,
-        "neutral": 1,
-        "not_observed": 1,
-        "observation_supports": 0,
-        "strong_contradictions": 1,
-        "support_points": 0,
-        "supports": 0
-      },
-      "title": "Skidding / loss of forward slip"
     },
     {
       "confirming_test": "Tensile test of the incoming strip for a yield-point plateau; check where the marks first appear (incoming coil, deflector roll, leveller).",
@@ -13892,7 +13892,7 @@
     "Anneal a sample to check for stain.",
     "Step the exit tension and note whether (and at which tension) the bands fade.",
     "Change the ironing-roll pressure (per side) and, separately, the exit air blow-off, one at a time.",
-    "Clean the roll wipers and note whether the bands change.",
+    "Clean the roll wipers with the mill stopped and locked out, and note whether the bands change.",
     "Note whether the bands appear, move or fade when the mill speed changes.",
     "Record whether the bands started when a wider coil followed a narrower one.",
     "Compare the online shapemeter flatness with the offline sag of a sample laid flat (front tension masks the true shape at foil gauge).",
@@ -22677,7 +22677,7 @@
       "handling_time_s": null,
       "limitations": [
         "Drive energy only: not in it are the annealing, the oil and coolant pumps, the fume and oil cleaning, slitting, the losses of the reel drives and the energy of scrap rolled. The published plant totals count them, so the two are not like for like.",
-        "At foil gauge the roll-gap model has a large forward slip that overstates the friction power: the mill drive is an upper estimate there.",
+        "At foil gauge the roll-gap model has a large forward slip, which overstates the friction power, but on the one published foil pass with a measured torque the model gives less than was measured: the mill drive may be too high or too low there.",
         "The coil mass is taken the same on every pass: edge trim, strip lost at the head and tail and breaks are not taken off. The rolling time has no stops, and the output none but the handling time you enter."
       ],
       "not_supplied": false,
@@ -23760,7 +23760,7 @@
             "plain_name": "Strip exit temperature against the oil's flash point",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Strip exit temperature against the oil's flash point on S1, 0.26 \u2192 0.135 mm: 54.8 \u00b0C; no limit entered, so it is not checked: no oil flash point entered.",
+            "sentence": "Strip exit temperature against the oil's flash point on S1, 0.26 \u2192 0.135 mm: 54.8 \u00b0C; no limit entered, so it is not checked: no oil flash point entered (data sheets of three foil-rolling oils give 74 to 110 \u00b0C; take the value from the data sheet of your oil).",
             "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_EVERY",
             "value": 327.92187219412375,
@@ -25029,7 +25029,7 @@
             "plain_name": "Strip exit temperature against the oil's flash point",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Strip exit temperature against the oil's flash point on S2, 0.135 \u2192 0.085 mm: 51.5 \u00b0C; no limit entered, so it is not checked: no oil flash point entered.",
+            "sentence": "Strip exit temperature against the oil's flash point on S2, 0.135 \u2192 0.085 mm: 51.5 \u00b0C; no limit entered, so it is not checked: no oil flash point entered (data sheets of three foil-rolling oils give 74 to 110 \u00b0C; take the value from the data sheet of your oil).",
             "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_EVERY",
             "value": 324.6982570278882,
@@ -26271,7 +26271,7 @@
             "plain_name": "Strip exit temperature against the oil's flash point",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Strip exit temperature against the oil's flash point on S3, 85 \u2192 50 \u00b5m: 57.1 \u00b0C; no limit entered, so it is not checked: no oil flash point entered.",
+            "sentence": "Strip exit temperature against the oil's flash point on S3, 85 \u2192 50 \u00b5m: 57.1 \u00b0C; no limit entered, so it is not checked: no oil flash point entered (data sheets of three foil-rolling oils give 74 to 110 \u00b0C; take the value from the data sheet of your oil).",
             "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_EVERY",
             "value": 330.2614456097226,
@@ -27491,7 +27491,7 @@
             "plain_name": "Strip exit temperature against the oil's flash point",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Strip exit temperature against the oil's flash point on F1, 50 \u2192 30 \u00b5m: 60.3 \u00b0C; no limit entered, so it is not checked: no oil flash point entered.",
+            "sentence": "Strip exit temperature against the oil's flash point on F1, 50 \u2192 30 \u00b5m: 60.3 \u00b0C; no limit entered, so it is not checked: no oil flash point entered (data sheets of three foil-rolling oils give 74 to 110 \u00b0C; take the value from the data sheet of your oil).",
             "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_EVERY",
             "value": 333.4311536187264,
@@ -28740,7 +28740,7 @@
             "plain_name": "Strip exit temperature against the oil's flash point",
             "reason": "",
             "scope": "this_pass",
-            "sentence": "Strip exit temperature against the oil's flash point on F2, 30 \u2192 18 \u00b5m: 66.1 \u00b0C; no limit entered, so it is not checked: no oil flash point entered.",
+            "sentence": "Strip exit temperature against the oil's flash point on F2, 30 \u2192 18 \u00b5m: 66.1 \u00b0C; no limit entered, so it is not checked: no oil flash point entered (data sheets of three foil-rolling oils give 74 to 110 \u00b0C; take the value from the data sheet of your oil).",
             "status": "LIMIT_NOT_ENTERED",
             "treatment": "EXIST_EVERY",
             "value": 339.21281022810695,
