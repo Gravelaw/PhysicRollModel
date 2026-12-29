@@ -2,7 +2,8 @@
 
 For every artifacts/band_diagnosis/*.result.json: every path present at HEAD must still hold the
 same value; a list may gain elements (the old list must be a subsequence of the new one); new
-dict keys are counted. Hypothesis scores, order and standings are printed if they differ.
+dict keys are counted. Moved hypothesis scores, order or standings are printed; they pass only when
+every changed place of them is a recorded exception.
 Run from the repository root.
 
 A change that the owner allowed is a recorded exception (SPEC29, amendments): it is accepted only
@@ -25,10 +26,10 @@ def digest(value):
 
 def recorded_blocks():
     """The recorded exceptions, one {file: {path: [before, after]}} per block: ``files`` (the
-    fifth), ``sixth`` and ``seventh``. A path in more than one changed each time, so each block
-    names its own two digests."""
+    fifth), ``sixth``, ``seventh`` and ``eighth``. A path in more than one changed each time, so
+    each block names its own two digests."""
     data = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))
-    return [data['files'], data['sixth'], data['seventh']]
+    return [data['files'], data['sixth'], data['seventh'], data['eighth']]
 
 
 def not_recorded(name, values, recorded):
@@ -98,7 +99,9 @@ def main():
         if '-v' in sys.argv:
             for x in out['added'] + out['list_grew']:
                 print('    +', x)
-        bad = bad or out['changed'] or out['removed'] or moved
+        # a move shows as changed places, judged above; only a hypothesis put in or taken out does not
+        listed = len(old.get('hypotheses', [])) == len(new.get('hypotheses', []))
+        bad = bad or out['changed'] or out['removed'] or (moved and not listed)
     print('RESULT:', 'NOT ADDITIVE' if bad else 'additive only')
 
 

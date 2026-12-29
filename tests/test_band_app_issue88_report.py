@@ -139,6 +139,20 @@ RENAMED.update({
         'EN 546-4 passes fully annealed foil of 6 to 50 µm if at most 2 m of hanging foil unwinds '
         'it;'})
 # engine texts corrected at the source (owner's decision of 2026-12-24, SPEC29 A8): words only
+# SPEC29 A10: outside Al-Mg alloys with 2 % Mg or more the reduction is no longer set beside the
+# herringbone band, so its reading, its count of evidence and its rank words are other ones
+_NOT_SET_BESIDE = 'not compared: the tool applies its band only to Al-Mg alloys with 2 % Mg or more;'
+TENTH_CELLS = {
+    '3 / 6': '1 / 6', 'ELEVATED': _NOT_SET_BESIDE, 'HIGH': _NOT_SET_BESIDE,
+    '>= 0.40 (< 0.25 contradicts)': _NOT_SET_BESIDE,
+    'evidence (2 supports, 1 contradicts, 0 neutral, 2 not observed)':
+        'evidence (1 supports, 1 contradicts, 1 neutral, 2 not observed)',
+    'raise lubricant viscosity / concentration;':
+        'raise the oil additive level; change the oil viscosity (sources disagree on the direction '
+        'for foil);',
+    'repeat the pass at lower reduction or with a more viscous lubricant.':
+        'repeat the pass at lower reduction.'}
+TENTH_SCREEN = re.compile(r'^HERRINGBONE_RISK_(?:LOW|ELEVATED|HIGH)(?=, contact length (?!6\.995 ))')   # 6.995 mm: AA5052, still compared
 ENGINE_TEXTS = {
     '±2 % of nominal;': '±2 % of nominal and ±1.0 g/m² (T/ZZB 1203-2019, 6.3)',
     'Catalogue:': '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143;',
@@ -280,6 +294,10 @@ def renamed(s):
         return RENAMED_WHOLE[s]
     if s in HERRINGBONE:
         return HERRINGBONE[s]
+    if s in TENTH_CELLS:
+        return TENTH_CELLS[s]
+    if TENTH_SCREEN.search(s):
+        return TENTH_SCREEN.sub('no comparison other alloy', s)
     if FILM_NOTE.search(s):
         return FILM_NOTE.sub('oil film ÷ roughness ', s)
     if FILM_RATIO.search(s):                              # the code of the regime stands as it was

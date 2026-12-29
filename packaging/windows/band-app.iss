@@ -69,6 +69,11 @@ AppMutex=BandScreening-2A96F7EC-F5DD-41F2-96A9-5B99410DE9DA
 ; %LOCALAPPDATA%\Band Screening for a person who used 0.3.0rc1: physicroll.band_desktop) and are
 ; never touched by this installer or its uninstaller
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the licence, the author notice and the third-party notices, where a person looks for them: the
+; top of the installed folder (LICENSE and NOTICE also travel inside the package data)
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\..\NOTICE"; DestDir: "{app}"; DestName: "NOTICE.txt"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; DestName: "THIRD-PARTY-NOTICES.txt"; Flags: ignoreversion
 
 [InstallDelete]
 ; the Start menu entry of 0.3.0rc1 (the installer never made one on the desktop)

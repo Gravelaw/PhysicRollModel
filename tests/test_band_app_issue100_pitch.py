@@ -249,10 +249,10 @@ class TheTable(unittest.TestCase):
         cls.s = {k: bpl.plain_summary(r) for k, r in cls.r.items()}
 
     def test_the_outcomes(self):
-        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 5, 'CONTRADICTS', 'moderate'),
+        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 4, 'CONTRADICTS', 'moderate'),
                 '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (6, 1, 'SUPPORTS', 'strong'),
-                '933': (4, 2, 'SUPPORTS', 'weak'), '800': (1, 5, 'CONTRADICTS', 'moderate'),
-                '1100': (1, 5, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
+                '933': (4, 2, 'SUPPORTS', 'weak'), '800': (1, 4, 'CONTRADICTS', 'moderate'),
+                '1100': (1, 4, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
         for name, w in want.items():
             with self.subTest(run=name):
                 h, e = hyp(self.r[name], WORK), spacing_ev(self.r[name], WORK)

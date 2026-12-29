@@ -8,9 +8,9 @@ reports, the coil transitions, the aluminium friction-against-speed data, what e
 could simulate, final gauges of 4 to 8 µm, the lowest foil gauge by kind of last pass, the second
 literature pass through open research data bases, spray headers by product, the re-read of
 five sources for the engine build, the audit of idealisations against real mills, the two
-reports on plant-level gaps, the report on other defects and nip defects, and the note on two
-judgements of the set-up check: annealed tempers and the last pass's roll roughness),
-thirty-one in all. They are kept as they were
+reports on plant-level gaps, the report on other defects and nip defects, the note on two
+judgements of the set-up check: annealed tempers and the last pass's roll roughness, and the note on
+herringbone on foil), thirty-two in all. They are kept as they were
 delivered: only file names in cross-references were changed when they were moved here. They are
 working research notes, not maintained documents. Where a later check corrected a statement,
 the maintained documents below carry the correction and the report does not.
@@ -59,6 +59,7 @@ Maintained documents built from these reports:
 | [other-defects-and-nip.md](other-defects-and-nip.md) (2026-12-22) | Defects the cause finder cannot start from (holes, edges, wrinkles, scratches, smudge and streaks, thickness variation, the coil, after the anneal, the matt side of doubled foil) with the published causes and what separates them, from four public defect catalogues; nip defects at rolls outside the roll gap (ironing, pinch, bridle, deflector), with two published nip air film formulas and the wound-on tension rule, and in the roll gap itself; every defect sorted into computed, rule only or too little published; a proposal for one front question "What kind of fault is it?" with questions and rule rows per kind. Issue 95 | `OD-` |
 | [anneal-tempers-and-last-pass-roughness.md](anneal-tempers-and-last-pass-roughness.md) (2026-12-22) | Two judgements in "Check a set-up": which tempers show "After the mill: final anneal" (what O, H1, H2, H3 and H4 mean, partial against full anneals, whether the oil concern applies to a partial anneal, the scope of the one patent with a time rule, low-temperature holds of hard battery foil), and which roll the foil takes its roughness from (roll roughness by pass, foil against roll, along against across rolling, the matt face, Rq against Ra, roll wear); the recommendation and the words for the app for each, and what stays open. Issue 95 | `JA-` |
 | [defect-names-and-gaps.md](defect-names-and-gaps.md) (2026-12-22) | The words a plant uses (line mark, bright spots, off-gauge, sticky coil, blocking) against the tool's causes, laps that stick in an as-rolled coil, bright spots on a single surface, and other catalogue names the tool did not carry; proposed rule rows and computed lines, and what was built from them (issue 101) | `DG` |
+| [herringbone-on-foil.md](herringbone-on-foil.md) (2026-12-29) | Whether a limit on the reduction per pass is published for herringbone on foil alloys, what a foil producer names as conditions and remedies, the mark spacing against the contact length, and the sources that disagree on the oil temperature | `WE-` |
 
 Inside each report the sources carry the report's own numbering (for example `S12`, `G7`,
 `T25`). The maintained documents put the prefix above in front of that number.

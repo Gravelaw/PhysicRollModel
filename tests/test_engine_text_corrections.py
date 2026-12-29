@@ -159,10 +159,9 @@ class TheEngineSaysIt(unittest.TestCase):
     def test_the_causes(self):                                                          # 7, 9 to 11
         self.assertIn('light skin pass or stretch (about 1 to 2 %) before bending',
                       self.cause('yield_point_bending_marks')[4])
-        self.assertIn('raise oil viscosity or additive level',
-                      self.cause('herringbone_lubricant_film_breakdown')[4])
-        self.assertIn('more viscous rolling oil',
-                      self.cause('herringbone_lubricant_film_breakdown')[3])
+        herringbone = self.cause('herringbone_lubricant_film_breakdown')       # SPEC29 A10
+        self.assertIn('raise the oil additive level', herringbone[4])
+        self.assertNotIn('viscous', herringbone[3])            # a remedy of sheet mills only
         self.assertIn('raise friction / adjust oil additive level or viscosity',
                       self.cause('third_octave_self_excited_chatter')[4])
         skid = self.cause('skidding_loss_of_forward_slip')
@@ -215,7 +214,8 @@ class TheStoredResults(unittest.TestCase):
         for n in DEMOS:
             has(n, "(pattern paper and the mill's own coolant, at standstill)", '(500-1200 Hz)',
                 'worse toward the outer laps', 'raise friction (change of rolling oil)',
-                f'(onset typically ~0.40-0.45 on {AL_MG})')
+                f'(onset typically ~0.40-0.45 on {AL_MG})' if n == 'bearing-order'    # AA5052
+                else f'The tool applies the band only to {AL_MG}.')     # SPEC29 A10
         has('setup-check', '±3 % (ultra-high precision), ±4 % (high) or ±5 % (ordinary), GB/T 33143',
             'Wetting tension asked for by one group standard for 10 to 16 µm foil',
             'does not predict the wetting tension', 'oil film ÷ roughness = ',
@@ -264,8 +264,6 @@ class AResultStoredBefore(unittest.TestCase):
                 ('the particle-to-metal interface opens', 'the interface opens'),
                 ('while Al-Fe particles', 'while iron-bearing particles'),
                 ('raise friction (change of rolling oil)', 'raise friction (lubricant change)'),
-                ('raise oil viscosity or additive level',
-                 'raise lubricant viscosity / concentration'),
                 ('light skin pass or stretch (about 1 to 2 %)',
                  'temper / light pre-stretch (about 1-2 %)'),
                 ('oil film ÷ roughness = ', 'Lambda = '), ('outer laps', 'outer wraps'))

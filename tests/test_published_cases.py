@@ -109,8 +109,8 @@ FAULTS = [
      [('inclusion', 2, 1, 6)],
      'roll_hole'),
     ('F-07', 'roll marks', 'in the top three',
-     [('work_roll_borne_marks', 2, 1, 2)],
-     'herringbone_lubricant_film_breakdown'),
+     [('work_roll_borne_marks', 1, 1, 1)],     # SPEC29 A10: 1145 foil, herringbone no longer leads
+     'work_roll_borne_marks'),
     ('F-08', '', 'listed lower',              # issue 101: its entry was written after the case
      [('oil_residue', 4, 1, 4)],
      'drips'),

@@ -1897,7 +1897,7 @@
       "title": "Order-locked drive or bearing excitation"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction.",
       "evidence": [
         {
           "basis": "observation",
@@ -1944,7 +1944,8 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise oil viscosity or additive level",
+        "raise the oil additive level",
+        "change the oil viscosity (sources disagree on the direction for foil)",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -4151,7 +4152,7 @@
   },
   "recommended_next_measurements": [
     "Chock accelerometer speed-ramp order map: a line at a fixed order of work-roll rotation matching the mark pitch; bearing inspection (inner/outer race) or gearbox check.",
-    "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
+    "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction.",
     "Measure the pitch at the start and end of the coil: it should follow the coil circumference; inspect the mandrel, sleeve and tail/lead steps."
   ],
   "schedule_sweep": null,

@@ -288,8 +288,9 @@ HYPOTHESES = (
      'Periodic lubricant-film failure at heavy reduction repeats about once per arc of '
      'contact, giving chevron-shaped marks.',
      'Inspect the mark morphology (chevron); compare the pitch with the arc of contact; '
-     'repeat the pass at lower reduction or with a more viscous rolling oil.',
-     ('lower the pass reduction', 'raise oil viscosity or additive level',
+     'repeat the pass at lower reduction.',
+     ('lower the pass reduction', 'raise the oil additive level',
+      'change the oil viscosity (sources disagree on the direction for foil)',
       'adjust roll roughness')),
     ('skidding_loss_of_forward_slip', 'Skidding / loss of forward slip',
      'With a thick film, low friction or high speed the neutral point moves to the exit and '
@@ -1658,7 +1659,9 @@ def _section_screens(case, bite, slip, contact_length, contact_radius_ratio, fla
         contact_basis = 'undeformed_roll_estimate_sqrt_R_draft'
     pitches = case['observation']['pitch_observations']
     hb = bs.herringbone_screen(red, contact_length,
-                               pitches[0]['pitch_m'] if len(pitches) == 1 else None)
+                               pitches[0]['pitch_m'] if len(pitches) == 1 else None,
+                               band_applies=bs.hard_al_mg(m.get('alloy'),
+                                                          m.get('magnesium_wt_pct')))
     hb['contact_length_basis'] = contact_basis
     scr['herringbone'] = hb
     if bite is None:
@@ -2902,6 +2905,12 @@ def _h_yield(ctx):
     return ev, pred
 
 
+# what the reduction is set beside for an alloy the band is not applied to (L-FRIC-11)
+HERRINGBONE_NOT_COMPARED = (
+    'not compared: the tool applies its band only to Al-Mg alloys with 2 % Mg or more; '
+    'on foil herringbone follows the rolling oil, which this item does not judge')
+
+
 def _h_herringbone(ctx):
     o = ctx.obs
     scr = ctx.screens
@@ -2917,9 +2926,15 @@ def _h_herringbone(ctx):
     else:
         ev = [_ev('orientation', ori, 'chevron', 'NEUTRAL')]
     red = ctx.reduction
-    ev.append(_ev('pass reduction', f'{red:.3f}', '>= 0.40 (< 0.25 contradicts)',
-                  'SUPPORTS' if red >= 0.40 else ('CONTRADICTS' if red < 0.25 else 'NEUTRAL'),
-                  'moderate' if (red >= 0.40 or red < 0.25) else None, 'input'))
+    # one rule with the set-up row and the pass search (``setup_check.herringbone_scope``)
+    if scr['herringbone']['status'] == 'NO_COMPARISON_OTHER_ALLOY':
+        ev.append(_ev('pass reduction', f'{red:.3f}', HERRINGBONE_NOT_COMPARED, 'NEUTRAL',
+                      basis='input'))
+    else:
+        ev.append(_ev('pass reduction', f'{red:.3f}', '>= 0.40 (< 0.25 contradicts)',
+                      'SUPPORTS' if red >= 0.40 else
+                      ('CONTRADICTS' if red < 0.25 else 'NEUTRAL'),
+                      'moderate' if (red >= 0.40 or red < 0.25) else None, 'input'))
     lc = scr['herringbone']['contact_length_m']
 
     def rule(p):

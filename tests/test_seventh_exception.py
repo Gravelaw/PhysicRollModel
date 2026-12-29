@@ -17,7 +17,7 @@ from physicroll import recipe_record as rec
 from physicroll import recipe_search as rs
 from physicroll import setup_check as sc
 from tests.test_engine_text_corrections import ARTIFACTS, DEMOS, demo, page, shown, strings
-from tests.test_verify_additive import at, va
+from tests.test_verify_additive import at, changed_again, va
 
 ROOT = Path(__file__).resolve().parents[1]
 BAND = 'herringbone_band'
@@ -324,7 +324,7 @@ class TheRecordedPlaces(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.fifth, cls.sixth, cls.seventh = va.recorded_blocks()
+        cls.fifth, cls.sixth, cls.seventh, cls.eighth = va.recorded_blocks()
 
     def test_each_place_holds_the_recorded_value(self):
         self.assertEqual(set(self.seventh), {f'{n}-demo.result.json' for n in DEMOS}
@@ -334,6 +334,8 @@ class TheRecordedPlaces(unittest.TestCase):
             committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
+                if changed_again(name, path, after, [self.eighth]):
+                    continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)
                     not_words.add((name, path))

@@ -1877,11 +1877,30 @@ date.
 - **Results stored before** read the same on the page as new ones (`tests/test_seventh_exception.py`),
   but for one part of the source line of the herringbone row: "seen only as a citation" stands as
   stored, where a new result says the text was read.
-- **Left: the diagnosis screen.** The diagnosis screen and the herringbone hypothesis still read the
-  reduction against 0.40 and 0.45 for any alloy; for an alloy the band is not applied to, the screen
-  can say "risk high" where the set-up row and the search say "no comparison". A change would move
-  scores of committed results, which this exception does not cover.
+- **Left: the diagnosis screen.** It still read the reduction against 0.40 and 0.45 for any alloy;
+  changed by A10.
 - **Left as they were.** Formulas in Lambda; the unit code `wraps` of an input (its words are laps);
   "worse toward outer wraps" and "Measure the dyne level ...", looked up as strings; the wettability
   classes of the standards and the class name `surface_oil_wettability`; titles of sources; the
   mother coil of a cast streak (several coils of one cast); a strip that wraps a roll.
+
+### A10 — The herringbone band in "Find causes" only where it applies, and the eighth recorded exception (2026-12-29)
+
+Owner's word of 2026-12-29 ("complete pending tasks"), on the proposal of 2026-12-25. It closes the
+point A9 left open. Basis: `docs/research/band-screening-2026-11/herringbone-on-foil.md`.
+
+- **The rule.** `screens.herringbone` and the item "pass reduction" of the herringbone cause compare the
+  reduction with the band only where `band_signatures.hard_al_mg` says "yes". Else the screen's status
+  is `NO_COMPARISON_OTHER_ALLOY` with no risk level, and the item is neutral at every reduction: it
+  neither supports (from 0.40) nor contradicts (below 0.25). The band and its numbers did not move.
+- **The cause stays for every alloy**, judged by the shape of the marks, their spacing against the
+  contact length, the gauge and the film ratio.
+- **The oil.** The set-up row's sentence on foil names both published directions of the oil
+  temperature. The cause no longer advises a more viscous oil: that is a remedy of sheet mills, and a
+  foil producer gives the opposite for a mill that holds the gauge by speed.
+- **The eighth recorded exception to "additive only"**: `recorded_exceptions.json`, `eighth`. The
+  score of the herringbone cause falls by 2 (from -3 to -5) in the eight examples on AA1235, all at 40 %
+  reduction or more; it stayed "does not fit" in each, since the marks there run along the strip. In
+  three of them it changes places with the grinding feed marks, so every field of both is listed. The
+  two examples on AA3104 keep their scores and lose the comparison; the one on AA5052 keeps both. The
+  words of the remedies change in all eleven.

@@ -1181,20 +1181,31 @@ def forward_slip_screen(forward_slip_fraction):
         'sources': [SOURCES['reid_schey_1978']]})
 
 
-def herringbone_screen(reduction_fraction, contact_length_m, observed_pitch_m=None):
-    """Herringbone (periodic lubricant-film breakdown) risk and pitch-vs-contact-arc check."""
+def herringbone_screen(reduction_fraction, contact_length_m, observed_pitch_m=None,
+                       band_applies='yes'):
+    """Herringbone (periodic lubricant-film breakdown) risk and pitch-vs-contact-arc check.
+
+    ``band_applies`` (``hard_al_mg``: 'yes', 'no' or 'not_known'): only for 'yes' is the reduction
+    compared with the band; else there is no risk level, and the pitch check stands alone."""
     r = _num('reduction_fraction', reduction_fraction, positive=True, hi=0.95)
     lc = _num('contact_length_m', contact_length_m, positive=True, hi=1.0)
     p = None if observed_pitch_m is None else _num('observed_pitch_m', observed_pitch_m,
                                                     positive=True, hi=100.0)
-    if r >= HERRINGBONE_HIGH_REDUCTION:
+    if band_applies not in ('yes', 'no', 'not_known'):
+        raise ValueError("band_applies must be 'yes', 'no' or 'not_known'")
+    if band_applies != 'yes':
+        risk = None
+    elif r >= HERRINGBONE_HIGH_REDUCTION:
         risk = 'HIGH'
     elif r >= HERRINGBONE_ELEVATED_REDUCTION:
         risk = 'ELEVATED'
     else:
         risk = 'LOW'
     reasons = [f'Reduction {r:.3f}: herringbone risk {risk} (onset typically ~0.40-0.45 on '
-               'Al-Mg alloys with 2 % Mg or more).']
+               'Al-Mg alloys with 2 % Mg or more).' if risk else
+               f'Reduction {r:.3f}: not compared with the 0.40-0.45 band. The tool applies the band '
+               'only to Al-Mg alloys with 2 % Mg or more. This is not a finding of no herringbone '
+               'risk.']
     ratio = consistent = None
     if p is not None:
         ratio = p / lc
@@ -1203,7 +1214,8 @@ def herringbone_screen(reduction_fraction, contact_length_m, observed_pitch_m=No
                        + ('within' if consistent else 'outside') + ' the 0.5-2 band expected '
                        'for film breakdown repeating once per arc of contact.')
     return _checked({
-        'status': f'HERRINGBONE_RISK_{risk}', 'risk_level': risk, 'reduction_fraction': r,
+        'status': f'HERRINGBONE_RISK_{risk}' if risk else 'NO_COMPARISON_OTHER_ALLOY',
+        'risk_level': risk, 'reduction_fraction': r,
         'contact_length_m': lc, 'observed_pitch_m': p, 'pitch_to_contact_length_ratio': ratio,
         'pitch_consistent_with_contact_length': consistent,
         'reduction_thresholds': {'elevated': HERRINGBONE_ELEVATED_REDUCTION,

@@ -22,12 +22,14 @@ LAPTOP = {'width': 1366, 'height': 900}
 # DejaVu Sans. The headroom on top is one line of text, for a font that breaks one line more.
 # Holes: 1.987 until the metallurgy review of 2026-12-23, whose correction of an answer ("at the
 # holes looked at", not "at the hole": a magnifier shows some of them) breaks a line more in rows.
-TALLEST = {'holes': 2.042, 'edge': 2.016, 'matt_side': 1.910, 'coil': 2.226, 'wrinkle': 2.211,
-           'stuck_laps': 2.393, 'stuck_laps-15um': 2.419, 'after_anneal': 2.464,
-           'thickness': 2.602, 'scratch': 2.570, 'spots': 2.983}
+# Every kind but one grew by up to 0.058 on 2026-12-29: one line on the card of the checks says to
+# check a roll, nozzle or wiper by hand only with the mill stopped and secured.
+TALLEST = {'holes': 2.086, 'edge': 2.034, 'matt_side': 1.928, 'coil': 2.283, 'wrinkle': 2.269,
+           'stuck_laps': 2.451, 'stuck_laps-15um': 2.476, 'after_anneal': 2.464,
+           'thickness': 2.660, 'scratch': 2.589, 'spots': 3.001}
 LINE = 24 / 900
 # The target is 2 screens. Only the matt side keeps it in every font with the headroom. Holes
-# (1.94 to 2.04) and edge faults (1.94 to 2.02) are "about 2", not "at most 2"; the others are over
+# (1.94 to 2.09) and edge faults (1.94 to 2.03) are "about 2", not "at most 2"; the others are over
 # it in every font.
 AT_MOST_2 = {'matt_side'}
 # fonts the page is also measured in when the machine has them: then the wrapping, and so the
