@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendments A7, A8 and A9)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A10)."""
 import importlib.util
 import json
 import unittest
@@ -25,6 +25,19 @@ def at(value, path):
         if path[1:].startswith(k) and rest[:1] in ('', '.', '['):
             return at(value[k], rest)
     raise KeyError(path)
+
+
+def changed_again(name, path, after, later):
+    """True when a later block changed the place once more: it starts from ``after`` there, or it
+    changed a whole list or object that holds the place."""
+    for block in later:
+        paths = block.get(name, {})
+        if path in paths:
+            return paths[path][0] == after
+        if any(path.startswith((p.removesuffix(' (list)') + '[', p + '.')) for p in paths
+               if p.endswith(' (list)') or paths[p][1] is None):
+            return True
+    return False
 
 
 OLD = {'rows': [{'id': 'a', 'status': 'x'}, {'id': 'b', 'status': 'x'}]}
@@ -63,7 +76,7 @@ class RecordedExceptions(unittest.TestCase):
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
 
     def test_the_sixth_names_the_eleven_worked_examples(self):
-        fifth, sixth, seventh = va.recorded_blocks()
+        fifth, sixth, seventh, eighth = va.recorded_blocks()
         self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
             'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
             'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
@@ -81,6 +94,8 @@ class RecordedExceptions(unittest.TestCase):
                 elif any(path.startswith((p + '[', p + '.')) for p in moved.get(name, ())):
                     under += 1
                     self.assertIn('.setup_check.recipe.', path)
+                elif changed_again(name, path, after, [eighth]):
+                    self.assertRegex(path, r'^\.(?:hypotheses\[|screens\.herringbone\.|recommended_next)')
                 else:
                     value = at(committed, path)
                     self.assertIsInstance(value, str, path)          # words only

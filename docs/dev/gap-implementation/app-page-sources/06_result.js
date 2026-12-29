@@ -544,7 +544,7 @@
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
-      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p>' +
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p>' +
         (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
     });
     part('How far to trust this', function () {
@@ -619,7 +619,7 @@
       });
     }
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
-    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
     part('The printed cards', function () { h += phase3aPrint(sum); });

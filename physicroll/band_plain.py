@@ -1009,9 +1009,11 @@ HARDENING_MORE = ('Power law: stress = yield stress + coefficient × strain^expo
                   'are uniaxial.')
 # what the check of the strength does not do, said at the question and at the row
 ELONGATION_LINE = 'Elongation is not computed; take it from the same tensile test.'
-# what the herringbone row leaves out (a published hot-oil study on 1145 foil and one on heat load)
-HERRINGBONE_FOIL_LINE = ('On foil, herringbone is published with hot oil (above 42 °C on one 1145 '
-                         'foil mill) and with heavy thermal load; this row does not assess that.')
+# what the herringbone row leaves out (PK-S16 on 1145 foil against WE-HB12, a foil producer)
+HERRINGBONE_FOIL_LINE = ('On foil, herringbone follows the oil film. Sources disagree on the oil '
+                         'temperature: one 1145 foil mill saw it above 42 °C; one foil producer sees '
+                         'it more in the cold season and warms the oil against it. This row does not '
+                         'assess the oil.')
 ROUTE_HINTS = {
     'label': 'Your name for the pass, for example F2.',
     'entry_thickness_m': 'From the pass schedule or the gauge readings before and after the '

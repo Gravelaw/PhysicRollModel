@@ -292,6 +292,13 @@ class LubricationTests(unittest.TestCase):
     def test_herringbone(self):
         self.assertEqual(herringbone_screen(0.3, 0.008)['risk_level'], 'LOW')
         self.assertEqual(herringbone_screen(0.42, 0.008)['status'], 'HERRINGBONE_RISK_ELEVATED')
+        for applies in ('no', 'not_known'):                                     # L-FRIC-11
+            s = herringbone_screen(0.6, 0.008, 0.01, band_applies=applies)
+            self.assertEqual((s['status'], s['risk_level']), ('NO_COMPARISON_OTHER_ALLOY', None))
+            self.assertTrue(s['pitch_consistent_with_contact_length'])          # the pitch counts
+            self.assertIn('not a finding of no herringbone risk', s['reasons'][0])
+        with self.assertRaises(ValueError):
+            herringbone_screen(0.5, 0.008, band_applies='maybe')
         hit = herringbone_screen(0.5, 0.008, observed_pitch_m=0.01)
         self.assertEqual(hit['risk_level'], 'HIGH')
         self.assertAlmostEqual(hit['pitch_to_contact_length_ratio'], 1.25)

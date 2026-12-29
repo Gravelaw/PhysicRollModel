@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\".",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -5675,6 +5675,746 @@
     ".setup_check.passes[4].rows[3].limit_source.standard",
     ".setup_check.passes[4].rows[3].plain_name",
     ".setup_check.passes[4].rows[3].sentence"
+   ]
+  }
+ },
+ "eighth": {
+  "along-coil-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].evidence[1].verdict": [
+    "abfcfad15cd85b8a",
+    "8d7d4a67749a9076"
+   ],
+   ".hypotheses[11].evidence[1].weight": [
+    "b73a16cef6250ca7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].score": [
+    "615bdd17c2556f82",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[11].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.support_points": [
+    "4e07408562bedb8b",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "battery-foil-demo.result.json": {
+   ".hypotheses[9].confirming_test": [
+    "d5b49a82cbbb5839",
+    "8782509829434fbb"
+   ],
+   ".hypotheses[9].evidence (list)": [
+    "b353520a48c495ae",
+    "3912e57d73098b84"
+   ],
+   ".hypotheses[9].family": [
+    "ad95c607339f1c61",
+    "3b777e675b8931aa"
+   ],
+   ".hypotheses[9].id": [
+    "7fbb3686cb754d18",
+    "f8b273eb27f9b15f"
+   ],
+   ".hypotheses[9].levers (list)": [
+    "a2e2e7301d0ac064",
+    "935f0d795688ca67"
+   ],
+   ".hypotheses[9].mechanism": [
+    "fc8aa1d7553e9d7b",
+    "3504ad9b4378bbf4"
+   ],
+   ".hypotheses[9].score": [
+    "615bdd17c2556f82",
+    "e5e0093f285a4fb9"
+   ],
+   ".hypotheses[9].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.observation_supports": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].tallies.support_points": [
+    "4e07408562bedb8b",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].title": [
+    "0a0078eb4d5dad84",
+    "d73b2c59a868fb90"
+   ],
+   ".hypotheses[10].confirming_test": [
+    "8782509829434fbb",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[10].evidence (list)": [
+    "3912e57d73098b84",
+    "a9af414d7a9a0f50"
+   ],
+   ".hypotheses[10].family": [
+    "3b777e675b8931aa",
+    "ad95c607339f1c61"
+   ],
+   ".hypotheses[10].id": [
+    "f8b273eb27f9b15f",
+    "7fbb3686cb754d18"
+   ],
+   ".hypotheses[10].levers (list)": [
+    "935f0d795688ca67",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[10].mechanism": [
+    "3504ad9b4378bbf4",
+    "fc8aa1d7553e9d7b"
+   ],
+   ".hypotheses[10].score": [
+    "e5e0093f285a4fb9",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[10].tallies.neutral": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].tallies.observation_supports": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[10].tallies.support_points": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].title": [
+    "d73b2c59a868fb90",
+    "0a0078eb4d5dad84"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ],
+   ".hypotheses[9].model_prediction.contact_length_basis": [
+    "34b7729d6199bba7",
+    null
+   ],
+   ".hypotheses[9].model_prediction.contact_length_m": [
+    "467a0f29b761e490",
+    null
+   ],
+   ".hypotheses[9].model_prediction.reduction_fraction": [
+    "f3e360d89952f40d",
+    null
+   ],
+   ".hypotheses[9].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    null
+   ],
+   ".hypotheses[10].model_prediction.feed_range_note": [
+    "e035e2ef7aacb4a8",
+    null
+   ],
+   ".hypotheses[10].model_prediction.grinding_feed_pitch_m": [
+    "74234e98afe7498f",
+    null
+   ]
+  },
+  "bearing-order-demo.result.json": {
+   ".hypotheses[1].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[1].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".recommended_next_measurements[1]": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ]
+  },
+  "lengthwise-bands-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "664a200a7d6b1b8b",
+    "292c08717f6f5b5b"
+   ],
+   ".screens.herringbone.risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "8767708b11363f51",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "machine-today-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].evidence[1].verdict": [
+    "abfcfad15cd85b8a",
+    "8d7d4a67749a9076"
+   ],
+   ".hypotheses[11].evidence[1].weight": [
+    "b73a16cef6250ca7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].score": [
+    "615bdd17c2556f82",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[11].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.support_points": [
+    "4e07408562bedb8b",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "mill-data-demo.result.json": {
+   ".hypotheses[9].confirming_test": [
+    "d5b49a82cbbb5839",
+    "8782509829434fbb"
+   ],
+   ".hypotheses[9].evidence (list)": [
+    "b353520a48c495ae",
+    "3912e57d73098b84"
+   ],
+   ".hypotheses[9].family": [
+    "ad95c607339f1c61",
+    "3b777e675b8931aa"
+   ],
+   ".hypotheses[9].id": [
+    "7fbb3686cb754d18",
+    "f8b273eb27f9b15f"
+   ],
+   ".hypotheses[9].levers (list)": [
+    "a2e2e7301d0ac064",
+    "935f0d795688ca67"
+   ],
+   ".hypotheses[9].mechanism": [
+    "fc8aa1d7553e9d7b",
+    "3504ad9b4378bbf4"
+   ],
+   ".hypotheses[9].score": [
+    "615bdd17c2556f82",
+    "e5e0093f285a4fb9"
+   ],
+   ".hypotheses[9].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.observation_supports": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].tallies.support_points": [
+    "4e07408562bedb8b",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].title": [
+    "0a0078eb4d5dad84",
+    "d73b2c59a868fb90"
+   ],
+   ".hypotheses[10].confirming_test": [
+    "8782509829434fbb",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[10].evidence (list)": [
+    "3912e57d73098b84",
+    "a9af414d7a9a0f50"
+   ],
+   ".hypotheses[10].family": [
+    "3b777e675b8931aa",
+    "ad95c607339f1c61"
+   ],
+   ".hypotheses[10].id": [
+    "f8b273eb27f9b15f",
+    "7fbb3686cb754d18"
+   ],
+   ".hypotheses[10].levers (list)": [
+    "935f0d795688ca67",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[10].mechanism": [
+    "3504ad9b4378bbf4",
+    "fc8aa1d7553e9d7b"
+   ],
+   ".hypotheses[10].score": [
+    "e5e0093f285a4fb9",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[10].tallies.neutral": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].tallies.observation_supports": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[10].tallies.support_points": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].title": [
+    "d73b2c59a868fb90",
+    "0a0078eb4d5dad84"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ],
+   ".hypotheses[9].model_prediction.contact_length_basis": [
+    "34b7729d6199bba7",
+    null
+   ],
+   ".hypotheses[9].model_prediction.contact_length_m": [
+    "467a0f29b761e490",
+    null
+   ],
+   ".hypotheses[9].model_prediction.reduction_fraction": [
+    "f3e360d89952f40d",
+    null
+   ],
+   ".hypotheses[9].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    null
+   ],
+   ".hypotheses[10].model_prediction.feed_range_note": [
+    "e035e2ef7aacb4a8",
+    null
+   ],
+   ".hypotheses[10].model_prediction.grinding_feed_pitch_m": [
+    "74234e98afe7498f",
+    null
+   ]
+  },
+  "realistic-header-demo.result.json": {
+   ".hypotheses[9].confirming_test": [
+    "d5b49a82cbbb5839",
+    "8782509829434fbb"
+   ],
+   ".hypotheses[9].evidence (list)": [
+    "b353520a48c495ae",
+    "3912e57d73098b84"
+   ],
+   ".hypotheses[9].family": [
+    "ad95c607339f1c61",
+    "3b777e675b8931aa"
+   ],
+   ".hypotheses[9].id": [
+    "7fbb3686cb754d18",
+    "f8b273eb27f9b15f"
+   ],
+   ".hypotheses[9].levers (list)": [
+    "a2e2e7301d0ac064",
+    "935f0d795688ca67"
+   ],
+   ".hypotheses[9].mechanism": [
+    "fc8aa1d7553e9d7b",
+    "3504ad9b4378bbf4"
+   ],
+   ".hypotheses[9].score": [
+    "615bdd17c2556f82",
+    "e5e0093f285a4fb9"
+   ],
+   ".hypotheses[9].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.observation_supports": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].tallies.support_points": [
+    "4e07408562bedb8b",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[9].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[9].title": [
+    "0a0078eb4d5dad84",
+    "d73b2c59a868fb90"
+   ],
+   ".hypotheses[10].confirming_test": [
+    "8782509829434fbb",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[10].evidence (list)": [
+    "3912e57d73098b84",
+    "a9af414d7a9a0f50"
+   ],
+   ".hypotheses[10].family": [
+    "3b777e675b8931aa",
+    "ad95c607339f1c61"
+   ],
+   ".hypotheses[10].id": [
+    "f8b273eb27f9b15f",
+    "7fbb3686cb754d18"
+   ],
+   ".hypotheses[10].levers (list)": [
+    "935f0d795688ca67",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[10].mechanism": [
+    "3504ad9b4378bbf4",
+    "fc8aa1d7553e9d7b"
+   ],
+   ".hypotheses[10].score": [
+    "e5e0093f285a4fb9",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[10].tallies.neutral": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].tallies.observation_supports": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[10].tallies.support_points": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[10].title": [
+    "d73b2c59a868fb90",
+    "0a0078eb4d5dad84"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ],
+   ".hypotheses[9].model_prediction.contact_length_basis": [
+    "34b7729d6199bba7",
+    null
+   ],
+   ".hypotheses[9].model_prediction.contact_length_m": [
+    "467a0f29b761e490",
+    null
+   ],
+   ".hypotheses[9].model_prediction.reduction_fraction": [
+    "f3e360d89952f40d",
+    null
+   ],
+   ".hypotheses[9].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    null
+   ],
+   ".hypotheses[10].model_prediction.feed_range_note": [
+    "e035e2ef7aacb4a8",
+    null
+   ],
+   ".hypotheses[10].model_prediction.grinding_feed_pitch_m": [
+    "74234e98afe7498f",
+    null
+   ]
+  },
+  "recipe-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].evidence[1].verdict": [
+    "abfcfad15cd85b8a",
+    "8d7d4a67749a9076"
+   ],
+   ".hypotheses[11].evidence[1].weight": [
+    "b73a16cef6250ca7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].score": [
+    "615bdd17c2556f82",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[11].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.support_points": [
+    "4e07408562bedb8b",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "41b8f61b85301c76",
+    "2fb1ba5e607b9cee"
+   ],
+   ".screens.herringbone.risk_level": [
+    "de6793686214dfe7",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "55e449f3a98bab91",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "setup-check-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].evidence[1].verdict": [
+    "abfcfad15cd85b8a",
+    "8d7d4a67749a9076"
+   ],
+   ".hypotheses[11].evidence[1].weight": [
+    "b73a16cef6250ca7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].score": [
+    "615bdd17c2556f82",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[11].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.support_points": [
+    "4e07408562bedb8b",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   ".hypotheses[11].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[11].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[11].evidence[1].verdict": [
+    "abfcfad15cd85b8a",
+    "8d7d4a67749a9076"
+   ],
+   ".hypotheses[11].evidence[1].weight": [
+    "b73a16cef6250ca7",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[11].model_prediction.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".hypotheses[11].score": [
+    "615bdd17c2556f82",
+    "37aa1ccf80e48183"
+   ],
+   ".hypotheses[11].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.support_points": [
+    "4e07408562bedb8b",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[11].tallies.supports": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "4900e2bbc6a619bf",
+    "ab77d6288415de53"
+   ],
+   ".screens.herringbone.risk_level": [
+    "161afb2286af80e1",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "a16a73cd6a540d0c",
+    "4f4c22df4969dfef"
+   ]
+  },
+  "thin-gauge-chatter-demo.result.json": {
+   ".hypotheses[1].confirming_test": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".hypotheses[1].evidence[1].expected": [
+    "c48e302efed41fcc",
+    "6998f4cc54d0ec5c"
+   ],
+   ".hypotheses[1].levers (list)": [
+    "a2e2e7301d0ac064",
+    "09cfee9768e15600"
+   ],
+   ".hypotheses[1].model_prediction.risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".recommended_next_measurements[1]": [
+    "d5b49a82cbbb5839",
+    "758df48fe50cc3d8"
+   ],
+   ".screens.herringbone.reasons[0]": [
+    "664a200a7d6b1b8b",
+    "292c08717f6f5b5b"
+   ],
+   ".screens.herringbone.risk_level": [
+    "240d77e0808be552",
+    "74234e98afe7498f"
+   ],
+   ".screens.herringbone.status": [
+    "8767708b11363f51",
+    "4f4c22df4969dfef"
    ]
   }
  }

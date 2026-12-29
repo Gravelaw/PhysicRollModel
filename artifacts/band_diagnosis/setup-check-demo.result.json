@@ -5668,7 +5668,7 @@
       "title": "Coil- or mandrel-locked marks"
     },
     {
-      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction or with a more viscous rolling oil.",
+      "confirming_test": "Inspect the mark morphology (chevron); compare the pitch with the arc of contact; repeat the pass at lower reduction.",
       "evidence": [
         {
           "basis": "observation",
@@ -5681,10 +5681,10 @@
         {
           "basis": "input",
           "criterion": "pass reduction",
-          "expected": ">= 0.40 (< 0.25 contradicts)",
+          "expected": "not compared: the tool applies its band only to Al-Mg alloys with 2 % Mg or more; on foil herringbone follows the rolling oil, which this item does not judge",
           "observed": "0.400",
-          "verdict": "SUPPORTS",
-          "weight": "moderate"
+          "verdict": "NEUTRAL",
+          "weight": null
         },
         {
           "basis": "observation",
@@ -5715,7 +5715,8 @@
       "id": "herringbone_lubricant_film_breakdown",
       "levers": [
         "lower the pass reduction",
-        "raise oil viscosity or additive level",
+        "raise the oil additive level",
+        "change the oil viscosity (sources disagree on the direction for foil)",
         "adjust roll roughness"
       ],
       "mechanism": "Periodic lubricant-film failure at heavy reduction repeats about once per arc of contact, giving chevron-shaped marks.",
@@ -5723,20 +5724,20 @@
         "contact_length_basis": "derived_bite",
         "contact_length_m": 0.0023167808404656897,
         "reduction_fraction": 0.4,
-        "risk_level": "ELEVATED"
+        "risk_level": null
       },
       "rank": 12,
-      "score": -3,
+      "score": -5,
       "standing": "CONTRADICTED",
       "tallies": {
         "contradiction_points": 6,
         "contradicts": 1,
-        "neutral": 0,
+        "neutral": 1,
         "not_observed": 2,
         "observation_supports": 0,
         "strong_contradictions": 1,
-        "support_points": 3,
-        "supports": 2
+        "support_points": 1,
+        "supports": 1
       },
       "title": "Herringbone (lubricant film breakdown)"
     },
@@ -14720,20 +14721,20 @@
       "pitch_consistent_with_contact_length": null,
       "pitch_to_contact_length_ratio": null,
       "reasons": [
-        "Reduction 0.400: herringbone risk ELEVATED (onset typically ~0.40-0.45 on Al-Mg alloys with 2 % Mg or more)."
+        "Reduction 0.400: not compared with the 0.40-0.45 band. The tool applies the band only to Al-Mg alloys with 2 % Mg or more. This is not a finding of no herringbone risk."
       ],
       "reduction_fraction": 0.4,
       "reduction_thresholds": {
         "elevated": 0.4,
         "high": 0.45
       },
-      "risk_level": "ELEVATED",
+      "risk_level": null,
       "sources": [
         "Komori (1996) J. Mater. Process. Technol. 60:377, doi:10.1016/0924-0136(96)02357-6 (herringbone pitch = arc of contact)",
         "Szucs et al. (2020) Mater. Sci. Eng. (Miskolc) 45(1):284 (herringbone onset ~40-45 % reduction on 5754-O)",
         "Alcoa US 5,508,119 (1996) citing Schey (1983)"
       ],
-      "status": "HERRINGBONE_RISK_ELEVATED",
+      "status": "NO_COMPARISON_OTHER_ALLOY",
       "threshold_basis": "Reduction band 0.40-0.45 from Szucs et al. 2020 / Alcoa citing Schey (Al-Mg alloys with 2 % Mg or more); the split into ELEVATED/HIGH and the 0.5-2 pitch band are analyst choices."
     },
     "luders_susceptibility": {

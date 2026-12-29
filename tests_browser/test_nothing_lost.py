@@ -818,7 +818,6 @@ REPEATS.update({s: named(s) for s in (
     'worse toward the outer wraps?).',
     'Measure the dyne level at 0 h and 24 h after rolling:',
     'it can fall from above 32 to below 30 dyn within 12-24 h as base oil evaporates.',
-    'repeat the pass at lower reduction or with a more viscous lubricant.',
     'the interface opens above 38 % cumulative reduction (8021 pilot rolling).',
     "Share of the strip's strength:",
     'The tool does not predict the wetting value.',
@@ -842,6 +841,11 @@ REPEATS.update({
          'about 10 µm,',
          'a filter-aid particle of about 32 µm and melt inclusions of 55 x 83 µm and 61 x 71 µm, while '
          'Al-Fe particles of 2 to 3 µm did not perforate;')})
+# SPEC29 A10: no more viscous oil as a remedy on foil; the herringbone cause scores -5 on AA1235
+REPEATS.update({
+    'repeat the pass at lower reduction or with a more viscous lubricant.':
+        'repeat the pass at lower reduction.',
+    '-3': '-5'})
 # only in the runs of ``fixtures.fault_runs``
 REPEATS_ROWS = {'each row is a cause published for laps that stick before annealing.':
                 'Causes published for laps that stick before annealing.'}
