@@ -30,6 +30,7 @@
     "recipe_questions",
     "recipe_folds",
     "recipe_route_wording",
+    "last_pass",
     "setup_words",
     "setup_stages",
     "route_estimates",
@@ -237,6 +238,38 @@
     },
     "recipe_route_wording": {
       "type": "string"
+    },
+    "last_pass": {
+      "type": "object",
+      "required": [
+        "title",
+        "choices"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "setup_words": {
       "type": "object",

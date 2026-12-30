@@ -358,6 +358,7 @@
         // a stored "preset" on a value other than the starting point's comes back "estimated"
         if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
         else if (o === 'product' && k === 'recipe_product_gauge') { S.answers.origins[k] = o; }
+        if (o === 'gauge' && k === 'doubled') { S.answers.origins[k] = o; }
         S.touched[k] = true; ids.push(k);
       });
       S.dependent = {};
@@ -562,7 +563,7 @@
       } else {
         S.answers.values[id] = v;
         var o = S.answers.origins[id];
-        S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
+        S.answers.origins[id] = opts.origin || (o && o !== 'preset' && o !== 'gauge' ? o : 'estimated');
         if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
         if (!opts.both) { onlyOne(id); }
       }
@@ -848,6 +849,7 @@
       if (!Q[q]) { return; }
       if (!same(S.answers.values[q], patch[q])) { S.answers.values[q] = patch[q]; changed = true; }
       // SPEC27 package 7: the product gauge filled in from the product (or taken back)
+      if (q === 'doubled') { S.answers.origins[q] = patch[q] === true ? 'gauge' : 'preset'; }
       if (q === 'recipe_product_gauge') { if (patch[q] === null) { delete S.answers.origins[q]; } else { S.answers.origins[q] = 'product'; } }
     });
     return changed;

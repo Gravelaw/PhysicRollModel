@@ -598,7 +598,7 @@ class RunStore:
                 raise RequestError(400, err['text'], err['question'], err['step'],
                                    engine=err.get('engine'))
         case, notices, patch = cls.build_case(new, preset)
-        model, key = _drawing(case, preset)
+        model, key = _drawing(case, preset, new.get('way_in') if isinstance(new, dict) else None)
         return {'ok': True, 'case': case, 'origins': bpl.value_origins(case), 'model': model,
                 'model_key': key, 'reconciled': notices,
                 'answers_patch': _answers_patch(answers, _patched(new, patch))}
@@ -1084,10 +1084,10 @@ def _products():
         items[0]['id']].split(':')[0], 'products': items} for fam, items in groups.items()]
 
 
-def _drawing(case, preset):
+def _drawing(case, preset, way_in=None):
     """(drawing model, key): what the page draws for a built case and a short key of its
     canonical JSON, so the page can redraw whenever the model differs from the one drawn."""
-    model = bpl.drawing_model(case, preset.get('label'))
+    model = bpl.drawing_model(case, preset.get('label'), way_in)
     canon = json.dumps(model, sort_keys=True, separators=(',', ':'), allow_nan=False)
     return model, hashlib.sha256(canon.encode()).hexdigest()[:20]
 
@@ -1139,7 +1139,7 @@ def _preset_info(p):
            'sensitivity_asked': bpl.sensitivity_asked(case),
            'along_coil_asked': bpl.along_coil_asked(case),
            'recipe_asked': bpl.recipe_asked(case)}
-    out['model'], out['model_key'] = _drawing(case, p)
+    out['model'], out['model_key'] = _drawing(case, p, p.get('way_in'))
     return out
 
 
@@ -1221,6 +1221,8 @@ def _page_meta(store):
                                               bpl.RECIPE_FOLD_SUBHEADINGS.get(g[0], ())]}
                              for g in bpl.RECIPE_FOLDS],
             'recipe_route_wording': bpl.RECIPE_ROUTE_WORDING,
+            'last_pass': {'title': bpl.LAST_PASS_TITLE,
+                          'choices': [{'value': v, 'label': w} for v, w in bpl.LAST_PASS_CHOICES]},
             # SPEC28 package 9: the set-up view (a display choice, its own table: never part of
             # the questions) and the interactive tables with the controls each shows (A5)
             'display_questions': [dict(q) for q in bpl.DISPLAY_QUESTIONS],
