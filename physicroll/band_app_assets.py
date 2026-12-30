@@ -8392,6 +8392,17 @@ APP_JS = r''''use strict';
     h += '<p class="banner">' + esc(d.lead.replace(/an estimate\.$/, '')) + '<span class="mark" tabindex="0" data-tip="' + esc(d.tip) + '">an estimate</span>.</p>';
     if (d.table) { h += acTable(d.table); }
     if (d.line) { h += '<p class="tl1">' + esc(d.line) + '</p>'; }
+    if (d.friction_range) { h += '<p class="small">' + esc(d.friction_range) + '</p>'; }
+    // a result stored before the double pass was computed on its own has no checks
+    var c = d.checks;
+    if (c) {
+      h += '<h3 class="grp">' + esc(c.title) + '</h3>';
+      if (c.reason) { h += '<p class="small">' + esc(c.reason) + '</p>'; }
+      if (c.closest) { h += '<p class="tl1">' + esc(c.closest) + '</p>'; }
+      if (c.rows.length) { h += '<ul class="srows">' + c.rows.map(function (r) { return rowHtml(r); }).join('') + '</ul>'; }
+      h += cannotSayHtml(c.cannot_say, 'The tool cannot say more on the double pass about:');
+      if (c.notes.length) { h += '<details class="more"><summary>How these checks read the two sheets</summary><ul class="small">' + c.notes.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>'; }
+    }
     // issue 88, family 5: at most two lines above the table; the floor and the records under it
     if (d.floor || d.records) { h += '<details class="more"><summary>Gauge floor and force records</summary>' + (d.floor ? '<p class="small">' + esc(d.floor) + '</p>' : '') + (d.records ? (d.records.lines || [d.records.text]).map(function (x) { return '<p class="small">' + esc(x) + '</p>'; }).join('') : '') + '</details>'; }
     if (d.rules.length) {

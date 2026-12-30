@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A12)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A13)."""
 import importlib.util
 import json
 import unittest
@@ -47,10 +47,11 @@ def changed_again(name, path, after, later):
 def recorded_result(name, later):
     """(result, later blocks) to compare the places of a block with: an example the tenth block
     names as a whole (other inputs, SPEC29 A12) is read as it was before, without that block."""
-    if '' in later[-1].get(name, {}):
+    i = next((i for i, block in enumerate(later) if '' in block.get(name, {})), None)
+    if i is not None:
         demo = name.removesuffix('.result.json')
         if (before_a12.RESULTS / f'{name}.gz').exists():
-            return before_a12.result(demo), later[:-1]
+            return before_a12.result(demo), later[:i]
     return json.loads((ARTIFACTS / name).read_text(encoding='utf-8')), later
 
 
@@ -90,7 +91,7 @@ class RecordedExceptions(unittest.TestCase):
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
 
     def test_the_sixth_names_the_eleven_worked_examples(self):
-        fifth, sixth, seventh, eighth, ninth, tenth = va.recorded_blocks()
+        fifth, sixth, seventh, *after = va.recorded_blocks()
         self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
             'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
             'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
@@ -99,7 +100,7 @@ class RecordedExceptions(unittest.TestCase):
         moved = {n: [p.removesuffix(' (list)') for p in x] for n, x in seventh.items()}
         twice = under = 0
         for name, paths in sixth.items():
-            committed, later = recorded_result(name, [eighth, ninth, tenth])
+            committed, later = recorded_result(name, after)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
                 again = seventh.get(name, {}).get(path)
@@ -122,7 +123,7 @@ class RecordedExceptions(unittest.TestCase):
         self.assertEqual(under, 39)
 
     def test_the_tenth_names_a_whole_file_only_where_the_inputs_changed(self):
-        *_, tenth = va.recorded_blocks()
+        *_, tenth, eleventh = va.recorded_blocks()
         whole = {n for n, paths in tenth.items() if '' in paths}
         self.assertEqual(whole, {f'{n}-demo.result.json' for n in (
             'battery-foil', 'mill-data', 'realistic-header', 'setup-check', 'setup-check-forces',
@@ -133,6 +134,19 @@ class RecordedExceptions(unittest.TestCase):
                 self.assertEqual(list(paths), [''], name)            # nothing beside it
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
+                if name in eleventh:            # changed once more, by the block after it
+                    continue
+                self.assertEqual(va.digest(at(committed, path.removesuffix(' (list)'))), after,
+                                 (name, path))
+
+    def test_the_eleventh_names_the_double_pass_estimates_of_the_survey(self):
+        eleventh = va.recorded_blocks()[-1]
+        self.assertEqual(set(eleventh), {'product-survey.result.json'})
+        for name, paths in eleventh.items():
+            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            for path, (before, after) in paths.items():
+                self.assertNotEqual(before, after)
+                self.assertRegex(path, r'^\.rows\[\d+\]\.one_strip_estimate\.')
                 self.assertEqual(va.digest(at(committed, path.removesuffix(' (list)'))), after,
                                  (name, path))
 

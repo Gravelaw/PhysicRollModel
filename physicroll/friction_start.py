@@ -54,14 +54,45 @@ SHORT_TABLE = ('about 0.045 at an entry gauge of 0.12 to 0.45 mm, 0.028 near 80 
 ROUND = 4
 
 
-def _at(entry_m, i):
-    if entry_m <= ANCHORS[0][0]:
-        return ANCHORS[0][i]
-    for a, b in zip(ANCHORS, ANCHORS[1:]):
+# ---- the pack of a double pass (two sheets together), by the entry gauge of the PACK (twice the
+# sheet's). Backed out with the tool's own half-space foil model, the pack taken as one strip
+# (thin_gauge.one_strip), from the eight published double passes with a printed force
+# (thin_gauge.FORCE_RECORDS): flow stress 200 MPa and roll radius 135 mm for all, the same
+# assumptions as above; the printed tensions, 40 MPa where none is printed. For the six packs of
+# 18 to 30 um the single-sheet value (0.022) gives a force of 0.95 to 5.3 times the middle of the
+# printed one (median 2.9); the value here gives 0.37 to 2.1 times (median 1.0), and 0.32 to 2.1
+# when the value is taken from the other five only. So: right on average, a factor of about two
+# to three either way for one pass. 25 MPa less flow stress takes about a third off the force.
+PACK_ANCHORS = (
+    (18e-6, 0.016, 0.011, 0.024),
+    (30e-6, 0.016, 0.011, 0.024),
+    (54e-6, 0.029, 0.025, 0.033),
+    (110e-6, 0.041, 0.036, 0.046),
+    (450e-6, 0.041, 0.036, 0.046),
+)
+PACK_SMALLEST_ENTRY_WITH_A_RECORD_M = PACK_ANCHORS[0][0]
+# (force record, friction at the lower and the upper end of its printed force per width)
+PACK_SOURCES = (
+    ('LG-CN45B-doubled', 0.0109, 0.0135), ('TF-CN1048', 0.0153, 0.0171),
+    ('PQF-CN102', 0.0139, 0.0167), ('PK-S16', 0.0201, 0.0242),
+    ('TF-CN1011', 0.0118, 0.0138), ('TF-CN2016', 0.0149, 0.0181),
+    ('TF-EP136-second-doubled', 0.0292, 0.0292), ('TF-EP136-first-doubled', 0.0408, 0.0408))
+PACK_BASIS = ('friction backed out of the printed roll forces of eight published double passes '
+              'with the tool\'s half-space foil model, the two sheets taken as one strip, with '
+              'an assumed flow stress (200 MPa) and roll radius (135 mm) and, for four of them, '
+              'an assumed strip width. It is a fitted value: it also takes up what the model '
+              'leaves out between the two sheets, so it is not a measured friction, and a '
+              'force computed with it is not a check of the model')
+
+
+def _at(entry_m, i, anchors=ANCHORS):
+    if entry_m <= anchors[0][0]:
+        return anchors[0][i]
+    for a, b in zip(anchors, anchors[1:]):
         if entry_m <= b[0]:
             t = math.log(entry_m / a[0]) / math.log(b[0] / a[0])
             return a[i] + t * (b[i] - a[i])
-    return ANCHORS[-1][i]
+    return anchors[-1][i]
 
 
 def applies(entry_m):
@@ -82,9 +113,30 @@ def friction_range(entry_m):
     return round(_at(entry_m, 2), ROUND), round(_at(entry_m, 3), ROUND)
 
 
-def position(friction, entry_m):
+def pack_start(pack_entry_m):
+    """The starting friction of a double pass by the entry gauge of the pack, twice the sheet's
+    (m), or None above 0.45 mm."""
+    return round(_at(pack_entry_m, 1, PACK_ANCHORS), ROUND) if applies(pack_entry_m) else None
+
+
+def pack_range(pack_entry_m):
+    """``(low, high)`` of the published double passes near this pack entry gauge, or None."""
+    if not applies(pack_entry_m):
+        return None
+    return (round(_at(pack_entry_m, 2, PACK_ANCHORS), ROUND),
+            round(_at(pack_entry_m, 3, PACK_ANCHORS), ROUND))
+
+
+def is_start_value(friction, entry_m):
+    """True when ``friction`` is this table's starting value for a single-sheet pass of this
+    entry gauge: a value the tool set, not one the person entered."""
+    mu = friction_start(entry_m)
+    return mu is not None and friction is not None and abs(friction - mu) <= 1e-9
+
+
+def position(friction, entry_m, pack=False):
     """'below', 'inside' or 'above' the range at this entry gauge; None without one."""
-    r = friction_range(entry_m)
+    r = pack_range(entry_m) if pack else friction_range(entry_m)
     if r is None or friction is None:
         return None
     return ('below' if friction < r[0] * (1 - 1e-9) else
@@ -99,13 +151,14 @@ def _kn(x):
     return f'{x * 1e-6:.3g}'
 
 
-def range_row(label, src, solve, *, width_m):
+def range_row(label, src, solve, *, width_m, pack=False):
     """One pass at both ends of the friction range of its entry gauge: ``solve(friction)``
     returns a nominal state (``force_n``, ``forward_slip_fraction``, ``model``) or raises
     ``ValueError``. None when the table has no value for the pass. Shown beside the pass; used
-    for no row, mark or status."""
+    for no row, mark or status. ``pack``: ``src`` is the pack of a double pass as one strip
+    (gauges twice the sheet's), with the range of the published double passes."""
     h0, mu = src['entry_thickness_m'], src.get('friction_coefficient')
-    rng = friction_range(h0)
+    rng = pack_range(h0) if pack else friction_range(h0)
     if rng is None:
         return None
     ends = []
@@ -119,22 +172,24 @@ def range_row(label, src, solve, *, width_m):
             ends.append({'friction_coefficient': m, 'model': None, 'force_per_width_n_m': None,
                          'forward_slip_fraction': None, 'refused': str(exc)})
     fs = [e['force_per_width_n_m'] for e in ends]
-    pos = position(mu, h0)
+    pos = position(mu, h0, pack)
     if all(f is not None for f in fs):
         force = f'the force is {_kn(fs[0])} to {_kn(fs[1])} kN/mm'
     else:
         force = ('the force is ' + ' and '.join(
             'not computed' if f is None else f'{_kn(f)} kN/mm' for f in fs)
             + f' at friction {rng[0]:.3g} and {rng[1]:.3g}')
-    words = (f'{label} (entry {_um(h0)}): published passes near this gauge give a friction of '
+    what = 'published double passes near this gauge' if pack else 'published passes near this gauge'
+    words = (f'{label} (entry {_um(h0)}{" for the two sheets together" if pack else ""}): {what} give a friction of '
              f'{rng[0]:.3g} to {rng[1]:.3g}; over that range {force}.')
     if pos in ('below', 'above'):
         words += f' The friction of this pass, {mu:.3g}, is {pos} the range.'
     return {'label': label, 'entry_thickness_m': h0, 'exit_thickness_m': src['exit_thickness_m'],
             'friction_coefficient': mu, 'friction_range': list(rng),
-            'friction_start': friction_start(h0), 'position': pos, 'ends': ends,
+            'friction_start': pack_start(h0) if pack else friction_start(h0), 'position': pos, 'ends': ends,
             'force_per_width_range_n_m': fs if all(f is not None for f in fs) else None,
-            'below_the_thinnest_record': h0 < SMALLEST_ENTRY_WITH_A_RECORD_M * (1 - 1e-9),
+            'below_the_thinnest_record': h0 < (PACK_SMALLEST_ENTRY_WITH_A_RECORD_M if pack else
+                                               SMALLEST_ENTRY_WITH_A_RECORD_M) * (1 - 1e-9),
             'sentence': words}
 
 

@@ -63,6 +63,7 @@ from . import band_products as bpr
 from . import band_signatures as bsig
 from . import band_width as bw
 from . import between_passes
+from . import doubled_pack
 from . import recipe_rules
 from . import reject_register as rr
 from . import run_stage
@@ -2256,7 +2257,7 @@ def _fill_thickness(ctx, row, p):
         return row
     if ctx.doubled == 'yes':
         return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
-                                    'doubled last pass, which the tool does not model')
+                                    'doubled last pass, which is shown apart as an estimate')
     classes = _thickness_classes(ctx)
     ent['_src'] = p['src']
     best = _choose(ctx, classes, ent, budgets)
@@ -2432,7 +2433,7 @@ def _fill_off_gauge(ctx, row, p):
         return row
     if ctx.doubled == 'yes':
         return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
-                                    'doubled last pass, which the tool does not model')
+                                    'doubled last pass, which is shown apart as an estimate')
     classes = _thickness_classes(ctx)
     ent['_src'] = p['src']
 
@@ -2550,7 +2551,7 @@ def _fill_off_gauge_resolved(ctx, row, p, ent, rs, d):
         return row
     if ctx.doubled == 'yes':
         return _not_assessable(row, 'the product\'s tolerance applies to the foil after the '
-                                    'doubled last pass, which the tool does not model')
+                                    'doubled last pass, which is shown apart as an estimate')
     classes = _thickness_classes(ctx)
     ent['_src'] = p['src']
 
@@ -2712,7 +2713,7 @@ def _fill_flatness(ctx, row, p):
         return row
     if ctx.doubled == 'yes':
         return _not_assessable(row, 'the product\'s limit applies to the foil after the doubled '
-                                    'last pass, which the tool does not model')
+                                    'last pass, which is shown apart as an estimate')
     classes = _flatness_classes(ctx)
     best = None
     for i, c in enumerate(classes):
@@ -3060,8 +3061,13 @@ def _prune(x):
 def slim(result):
     """The parts of a sub-state the case-pass rows read (``SUB_READ_PATHS``), long lists
     dropped; the rest of the sub-state is not kept."""
+    return reduce_state(result, SUB_READ_PATHS)
+
+
+def reduce_state(result, paths):
+    """The parts of ``result`` named in ``paths``, long lists dropped."""
     out = {}
-    for path in SUB_READ_PATHS:
+    for path in paths:
         src, dst = result, out
         for k in path[:-1]:
             src = src.get(k) if isinstance(src, dict) else None
@@ -3092,6 +3098,12 @@ def run_sub_states(subs, workers):
     ``if __name__ == '__main__':`` (the command line and the app do), or set
     ``setup_check.per_pass_workers`` to 1."""
     return run_jobs(sub_state, subs, workers)
+
+
+def _state_job(job):
+    """One job of the pool: ``('sub', sub)`` a route pass, ``('pack', sub)`` the doubled pass."""
+    kind, sub = job
+    return doubled_pack.pack_state(sub) if kind == 'pack' else sub_state(sub)
 
 
 def run_jobs(fn, items, workers):
@@ -3151,17 +3163,22 @@ def _values(state, sub):
             'critical_ridge_height_m': critical_ridge_height(sub)}
 
 
-def per_pass_states(case, checked, sc):
+def per_pass_states(case, checked, sc, pack=None):
     """``{label: entry}`` for every checked pass: the pass under study reads the main result
     (``CASE_PASS``); with ``per_pass`` 'all' or a list, every other selected pass gets its
     sub-state (``COMPUTED`` or ``FAILED``); unselected passes are ``NOT_SELECTED``. Each entry
     keeps the sub-case and the reduced state for the rows (removed before the result is
-    returned)."""
+    returned). ``pack``: the job of a doubled last pass (``doubled_pack``); its ``state`` is
+    computed in the same pool and filled in, and it is in no entry."""
     pp = sc['per_pass']
     sel = [p for p in checked if not p['is_case_pass']
            and (pp == 'all' or (isinstance(pp, list) and p['label'] in pp))]
     subs = [sub_case(case, p) for p in sel]
-    states = run_sub_states(subs, workers_to_use(sc, len(subs))) if subs else []
+    if pack is not None and not pack['why_not']:
+        jobs = [('sub', x) for x in subs] + [('pack', pack['sub'])]
+        *states, pack['state'] = run_jobs(_state_job, jobs, workers_to_use(sc, len(jobs)))
+    else:
+        states = run_sub_states(subs, workers_to_use(sc, len(subs))) if subs else []
     out = {}
     for p in checked:
         if p['is_case_pass']:
@@ -4123,6 +4140,21 @@ def _closest_temperature(rows):
                          + _short(r))}
 
 
+def checked_passes(case, sc, passes):
+    """``(checked passes, doubled, where from, in route)`` of a route. A doubled last pass is not
+    among the checked ones. It is in the route only when the route goes down to the product gauge:
+    with a product gauge entered below the route's last exit gauge, every pass of the route is a
+    pass before the doubled one, so every pass is checked and ``in route`` is False."""
+    pid = sc['product'] or case['material'].get('product')
+    doubled, doubled_from = rr.last_pass_doubled(pid, case)
+    if doubled != 'yes' or not passes:
+        return list(passes), doubled, doubled_from, doubled == 'yes'
+    final = (sc.get('recipe') or {}).get('final_thickness_m')
+    if final is not None and final < passes[-1]['src']['exit_thickness_m'] * (1 - 1e-9):
+        return list(passes), doubled, doubled_from, False
+    return passes[:-1], doubled, doubled_from, True
+
+
 def section(case, result, gauge_forces=None, back_out=None):
     """The ``setup_check`` result section (``case``: the effective case of ``diagnose``;
     ``gauge_forces``: a callable giving the force derivatives of the pass under study for the
@@ -4136,9 +4168,8 @@ def section(case, result, gauge_forces=None, back_out=None):
     chosen = 'setup_check.product' if sc['product'] else 'material.product'
     prod = bpr.product(pid)
     reg = rr.register(pid, case)
-    doubled, doubled_from = rr.last_pass_doubled(pid, case)
     passes, left, rule = route(case, sc)
-    checked = passes[:-1] if doubled == 'yes' else list(passes)
+    checked, doubled, doubled_from, doubled_in_route = checked_passes(case, sc, passes)
     ctx = _Ctx(case, result, passes)
     ctx.checked = checked
     ctx.last_label = checked[-1]['label'] if checked else None
@@ -4146,7 +4177,13 @@ def section(case, result, gauge_forces=None, back_out=None):
     ctx.model_ranges = {p['label']: model_range(ctx, p) for p in passes}
     ctx.per_pass = sc['per_pass']
     run_stage.reached('passes')
-    ctx.states = per_pass_states(case, checked, sc)       # SPEC24 package 5
+    # the doubled last pass on its own, beside the states of the route (an estimate, apart)
+    pack = None
+    if doubled_in_route and passes:
+        why = doubled_pack.why_not(case, sc, passes[-1])
+        pack = {'why_not': why, 'state': None,
+                'sub': None if why else doubled_pack.pack_case(case, passes[-1])}
+    ctx.states = per_pass_states(case, checked, sc, pack)       # SPEC24 package 5
     run_stage.reached('limits')
     # SPEC30 package 6: the waits between the passes, before the rows (only when entered); the
     # table checks the recipe's proposal: the waits apply to the route you entered (O12)
@@ -4210,13 +4247,18 @@ def section(case, result, gauge_forces=None, back_out=None):
     if scope['status'] != 'SINGLE_STAND_SCREEN':
         sentences.append(scope['sentence'])
         flags.append(SCOPE_FLAG)
-    if doubled == 'yes':
+    if doubled == 'yes' and not doubled_in_route:
+        flags.append(DOUBLED_FLAG)
+        sentences.append('The double pass (two sheets rolled together) down to the product gauge '
+                         'is not in the route. Every pass of the route comes before it and is '
+                         'checked.')
+    elif doubled == 'yes':
         flags.append(DOUBLED_FLAG)
         sentences.append(
-            f'The last pass, {route_pass_name(passes[-1])}, is doubled; '
-            'the tool does not model the doubled pass, so the route is checked up to the pass '
-            'before it' + (f', {route_pass_name(checked[-1])}.'
-                           if checked else '; no pass is left to check.'))
+            f'The last pass, {route_pass_name(passes[-1])}, is doubled (two sheets rolled '
+            'together). It is shown apart as an estimate and not counted: the route is checked '
+            'up to the pass before it' + (f', {route_pass_name(checked[-1])}.'
+                                          if checked else '; no pass is left to check.'))
     if any(r['status'] in OUTSIDE_STATUSES for r in every):
         flags.append(OUTSIDE_FLAG)
     if any(r['status'] == 'DEPENDS_ON_THE_ESTIMATE' for r in every):
@@ -4241,6 +4283,8 @@ def section(case, result, gauge_forces=None, back_out=None):
           'case_pass_status': 'CASE_PASS_IN_ROUTE' if case_label else 'CASE_PASS_NOT_IN_ROUTE',
           'last_pass_doubled': doubled, 'last_pass_doubled_from': doubled_from,
           'checked_labels': [p['label'] for p in checked], 'rule': rule}
+    if doubled == 'yes' and not doubled_in_route:
+        rt['doubled_pass_in_route'] = False    # added key, only then
     nm = {'no_model': [r['class_id'] for r in route_rows if r['treatment'] == 'NO_MODEL'],
           'set_before_or_after_rolling': [r['class_id'] for r in route_rows
                                           if r['treatment'] == 'OUTSIDE'],
@@ -4278,10 +4322,12 @@ def section(case, result, gauge_forces=None, back_out=None):
     fl_block = full_length_block(ctx, out_passes)
     if fl_block is not None:
         out['full_length'] = fl_block             # SPEC30 package 8 (added key)
-    if doubled == 'yes' and passes:
+    if doubled_in_route and passes:
         # SPEC29 package 12 (added key, a doubled last pass only): the doubled pass estimated as
         # one strip of twice the gauge; never the headline, never in the counts (O4, H5)
         out['doubled_pass'] = doubled_pass_block(case, passes[-1], doubled_from)
+        if out['doubled_pass']['status'] != 'FAILED':
+            out['doubled_pass']['pack'] = doubled_pack.block(ctx, passes[-1], pack)
     # issue 95 rank 5 (added key): the strip break indicators, last; never the headline, never in
     # the counts
     out['break_indicators'] = break_block(ctx, sc, out_passes, along_coil)
@@ -4313,8 +4359,9 @@ DOUBLED_ESTIMATE_WORDS = {
 DOUBLED_NOT_BUILT = (
     'troughs per sheet: they need the lateral stress of the spans of the doubled pass, which '
     'the route check does not form for a pass it does not check',
-    'the gauge tolerance per sheet: the gauge budget needs the force derivatives of a solved '
-    'pass, and the pack is an estimate')
+    'the split between the two sheets: each sheet is taken as half the pack, in gauge and in '
+    'tension, with no slip between them',
+    'the matt side, bright spots and new pinholes: they arise between the sheets')
 DOUBLED_BLOCK_SENTENCE = ('Not the headline and not counted: the route is checked up to the pass '
                           'before the doubled pass, and the doubled pass is shown here only as '
                           'an estimate (one strip of twice the gauge).')
@@ -4392,6 +4439,8 @@ def doubled_pass_block(case, last, doubled_from):
                 'not_built': list(DOUBLED_NOT_BUILT),
                 # SPEC29 package 14: published practice of the doubled pass, marks only (O20)
                 'rules': rules,
+                'friction_range': doubled_pack.friction_range(case, last)
+                if est['status'] == thin_gauge.ESTIMATE else None,
                 'headline': False, 'counted': False,
                 'flags': [thin_gauge.ESTIMATE_FLAG] + rules['flags'],
                 'sentence': DOUBLED_BLOCK_SENTENCE + ' ' + est['sentence']}

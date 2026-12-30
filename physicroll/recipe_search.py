@@ -88,6 +88,7 @@ from . import band_process as bproc
 from . import band_products as bpr
 from . import band_signatures as bsig
 from . import bite_tribology as bt
+from . import friction_start as fstart
 from . import mill_limits as ml
 from . import reject_register as rr
 from . import schedule_search as sch
@@ -637,13 +638,39 @@ def doubled_block(rules, case=None):
         return None
     out = dict(d)
     if case is not None and d.get('entry_thickness_m') is not None:
-        out['estimate'] = doubled_estimate(case, d)
+        if d.get('doubled_label') is None:
+            out['friction'] = pack_friction(case, rules, d['entry_thickness_m'])
+        out['estimate'] = doubled_estimate(case, d, out.get('friction'))
     return out
 
 
-def doubled_estimate(case, d):
+def pack_friction(case, rules, h0):
+    """The friction of a proposed doubled pass (``h0``: the entry gauge per sheet) by the entry
+    gauge of the PACK, the strip in the roll gap. Where every friction of the route (or of the
+    pass under study) is still the tool's starting value for a single sheet, the starting value of
+    published double passes (``friction_start.pack_start``); else the route's frictions by entry
+    gauge, or the friction entered for the pass under study."""
+    f = rules.get('friction') or {}
+    p = case['pass']
+    points = f.get('points') or [(p['entry_thickness_m'], p['friction_coefficient'])]
+    mu = fstart.pack_start(2 * h0)
+    if (mu is not None and case['model_options']['bite_model'] == 'auto_half_space'
+            and all(fstart.is_start_value(y, x) for x, y in points)):
+        return {'value': mu, 'source': 'published_double_passes',
+                'range': list(fstart.pack_range(2 * h0)),
+                'words': 'the starting value for a double pass of this gauge: '
+                         + fstart.PACK_BASIS}
+    if f.get('points'):
+        return {'value': friction_of(rules, 2 * h0), 'source': 'route_by_entry_gauge',
+                'words': 'from the frictions of your route, at the entry gauge of the two sheets '
+                         'together'}
+    return {'value': p['friction_coefficient'], 'source': 'pass_under_study',
+            'words': 'the friction entered for the pass under study'}
+
+
+def doubled_estimate(case, d, friction=None):
     """The doubled pass of a recipe block as one strip of twice the gauge (an estimate); its
-    error is its own status."""
+    error is its own status. ``friction``: ``pack_friction``'s record for a proposed pass."""
     try:
         row = next((r for r in case.get('schedule') or []
                     if d.get('doubled_label') is not None and r['label'] == d['doubled_label']),
@@ -656,6 +683,12 @@ def doubled_estimate(case, d):
             label = 'doubled pass (proposed gauges)'
             src_words = ('the gauges before and after doubling, with the flow stress, friction, '
                          'tensions and speed of the pass under study (as entered, not proposed)')
+            if friction is not None and friction['source'] != 'pass_under_study':
+                src['friction_coefficient'] = friction['value']
+                src_words = ('the gauges before and after doubling, with the flow stress, '
+                             'tensions and speed of the pass under study (as entered, not '
+                             f'proposed) and a friction of {friction["value"]:.3g}, '
+                             + friction['words'])
         est = tg.one_strip(case, src, 'doubled', label=label,
                            kind_from=d.get('last_pass_doubled_from') or 'not entered')
         est['pass_from'] = src_words
@@ -2051,13 +2084,11 @@ def _route_of(case):
     """(route passes, checked passes) of a validated case: ``setup_check.route`` and the
     doubled-pass rule of the set-up check (SPEC24 R.5)."""
     s = case['setup_check']
-    pid = s['product'] or case['material'].get('product')
     passes, _, _ = sc.route(case, s)
-    doubled, _ = rr.last_pass_doubled(pid, case)
-    return passes, (passes[:-1] if doubled == 'yes' else list(passes))
+    return passes, sc.checked_passes(case, s, passes)[0]
 
 
-def proposed_case(case, search, doubled_row=None):
+def proposed_case(case, search, doubled_row=None, friction=None):
     """The effective case of a ``propose`` run: ``case`` (validated, as entered; not changed)
     with the proposed passes as its route. ``schedule`` is the proposed passes (labels by
     ``proposed_label``), each row with the search's gauges, flow stress, friction, tensions and
@@ -2101,12 +2132,14 @@ def proposed_case(case, search, doubled_row=None):
             doubled_row['entry_thickness_m'], doubled_row['exit_thickness_m']):
         changes.append(f'The double pass, {doubled_row["label"]}, is the last pass of the route '
                        'after the proposed passes, with the flow stress, friction, tensions and '
-                       'speed of the pass under study: the set-up check names it and does not '
-                       'check it.')
+                       'speed of the pass under study'
+                       + (', and the friction of published double passes'
+                          if (friction or {}).get('source') == 'published_double_passes' else '')
+                       + ': the set-up check shows it apart, as an estimate.')
     elif doubled_row is not None:
         changes.append(f'The doubled last pass of your route, {doubled_row["label"]}, stays the '
                        'last pass of the route after the proposed passes: the set-up check '
-                       'names it and does not check it.')
+                       'shows it apart, as an estimate.')
     if s['per_pass'] != 'all':
         changes.append('Every proposed pass is computed on its own (per_pass is "all" for the '
                        'check of the proposal).')
@@ -2159,7 +2192,8 @@ def prepare(case, processed=None, route_friction=None):
     if (block.get('search') or {}).get('status') == 'PROPOSED':
         try:
             eff, changes = proposed_case(case, block['search'],
-                                         _doubled_row(case, block, passes))
+                                         _doubled_row(case, block, passes),
+                                         (block.get('doubled_pass') or {}).get('friction'))
             checked_ok = True
         except bproc.SECTION_ERRORS as exc:
             reason = bproc.failed('the check of the proposal', exc)['error']
@@ -2172,7 +2206,7 @@ def _doubled_row(case, block, passes):
     """The doubled last pass as the last schedule row of the proposal's route: the row of the
     route you entered that is the doubled pass (the keys you entered, the values as the engine
     uses them in ``passes``), else the pass from the gauge before doubling to the product gauge
-    with the values of the pass under study (as ``doubled_estimate``); None where the last pass
+    with the values of the pass under study and the friction of ``pack_friction``; None where the last pass
     is not doubled. Without this row the set-up check would take the last proposed pass for the
     doubled one."""
     d = block.get('doubled_pass')
@@ -2182,6 +2216,8 @@ def _doubled_row(case, block, passes):
         h0, h1 = d['entry_thickness_m'], d['exit_thickness_m']
         src = dict({k: case['pass'][k] for k in sc.SUB_PASS_KEYS}, entry_thickness_m=h0,
                    exit_thickness_m=h1)
+        if d.get('friction') is not None:         # by the gauge of the pack, not of the sheet
+            src['friction_coefficient'] = d['friction']['value']
         return dict({'label': proposed_doubled_label(h0, h1)}, **src)
     orig = next(r for r in case['schedule'] if r['label'] == d['doubled_label'])
     src = next(p['src'] for p in passes if p['label'] == d['doubled_label'])

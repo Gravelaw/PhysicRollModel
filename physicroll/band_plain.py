@@ -9751,7 +9751,8 @@ FLAGS = {
         'The table is for the passes as entered; it does not cover the coupled or clad mill.'),
     'LAST_PASS_DOUBLED_NOT_CHECKED': (
         'The last pass is doubled; the tool checks the route up to the pass before it.',
-        'The doubled pass and its marks are outside the tool.'),
+        'The doubled pass is shown apart as an estimate; the marks that arise between its two '
+        'sheets are outside the tool.'),
     # SPEC25 package 2: along the coil (the coil timeline)
     'ALONG_COIL_CHECKED': (
         'The passes were followed along the coil: thread, ramps, run, slow-down and tail.',
@@ -9835,10 +9836,10 @@ GLOSSARY = {
     'single sheet': 'One sheet of foil in the roll gap: both sides touch a work roll and come '
                     'out bright.',
     # SPEC29 package 18: the entry of SPEC24 ("the tool models one sheet and does not check it")
-    # said what the tool does today: not checked, estimated as one strip of twice the gauge
+    # said what the tool does today: shown apart, estimated as one strip of twice the gauge
     'doubled pass': 'A last pass rolled with two sheets in one roll gap; the sides that touch '
-                    'each other come out matt. Gauges are given per sheet. The tool does not '
-                    'check it: it shows it as an estimate, one strip of twice the gauge.',
+                    'each other come out matt. Gauges are given per sheet. The tool shows its '
+                    'checks apart, as an estimate: one strip of twice the gauge.',
     'one strip of twice the gauge': 'How the tool estimates a doubled pass: the two sheets as one '
                                     'strip of twice the gauge. An estimate; the tool does not '
                                     'model two sheets in one roll gap.',
@@ -17539,7 +17540,40 @@ def _doubled_roll_torque(text):
                   lambda m: _times(0.001, m.group(1), _plain_g) + ' kN·m', text)
 
 
-def doubled_part(sc_, origin=''):
+# the rows the table of the estimate already shows, with their values
+DOUBLED_TABLE_IDS = ('mill_force', 'mill_torque', 'mill_power')
+DOUBLED_CHECKS_TITLE = 'The same checks as for the other passes'
+
+
+def doubled_checks(d, sc_, result):
+    """The rows of the double pass computed on its own (``doubled_pass.pack``) in the form of a
+    pass of the set-up view: the rows with a limit, what the tool cannot say, the closest limit.
+    None for a result without the block (one stored before it existed)."""
+    k = d.get('pack')
+    if not isinstance(k, dict):
+        return None
+    if k.get('status') != 'ESTIMATE':
+        return {'title': DOUBLED_CHECKS_TITLE, 'rows': [], 'cannot_say': [], 'closest': '',
+                'notes': [], 'reason': 'Not computed: ' + thin_plain(words(
+                    str(k.get('reason') or ''))).rstrip('.') + '.'}
+    lab = k.get('label')
+    names = k.get('estimate_names') or breport._sc_names(sc_, lab, result or {})
+    weakest = k.get('weakest') or {}
+    exit_m = (d.get('estimate') or {}).get('gauge_per_sheet_exit_m')
+    views = [_row_view(r, sc_, lab, names, weakest, _case_origins(result or {}), exit_m)
+             for r in k.get('rows') or []]
+    shown = [v for v in views if v['status'] in SETUP_DRAWN]
+    rest = [v for v in views if v not in shown and v['id'] not in DOUBLED_TABLE_IDS]
+    top = next((v for v in shown if v['closest']), None)
+    left = [thin_plain(x['reason'][:1].upper() + x['reason'][1:]) + '.'
+            for x in k.get('left_out') or []]
+    return {'title': DOUBLED_CHECKS_TITLE, 'rows': shown, 'cannot_say': _cannot_say(rest),
+            'closest': (f'Closest to a limit: {top["name"][:1].lower()}{top["name"][1:]}, '
+                        f'{top["margin"]}.' if top and top['margin'] else ''),
+            'notes': [thin_plain(t) for t in k.get('notes') or []] + left, 'reason': ''}
+
+
+def doubled_part(sc_, origin='', result=None):
     """The card part "The doubled pass, estimated as one strip of twice the gauge" of a set-up
     result whose last pass is doubled (``setup_check.doubled_pass``, SPEC29 packages 12 and 14):
     every number named an estimate; the rule rows as a list with the engine's status words; a
@@ -17638,6 +17672,9 @@ def doubled_part(sc_, origin=''):
         floor_line = (f'Gauge floor: {_um_q(fl.get("gauge_per_sheet_m"))} '
                       f'{FLOOR_KIND_SHORT.get(fl.get("kind"), "")}, '
                       f'{FLOOR_LEVEL_SHORT.get(fl.get("level"), "")}.')
+    fr = d.get('friction_range') or {}
+    fr_line = thin_plain(fr.get('sentence') or '')
+    checks = doubled_checks(d, sc_, result)
     det = [thin_plain(e.get('sentence') or '')] + ([thin_plain(fl['sentence'])]
                                                     if fl.get('sentence') else [])
     return {'title': DOUBLED_PART_TITLE, 'failed': False, 'pass_id': pass_id(d.get('label')),
@@ -17653,7 +17690,7 @@ def doubled_part(sc_, origin=''):
             'sheet': fold_list(sheet),
             'not_built': [thin_plain(t) for t in d.get('not_built') or []],
             'flags': [FLAGS[f][0] for f in d.get('flags') or [] if f in FLAGS],
-            'details': fold_list(det),
+            'details': fold_list(det), 'friction_range': fr_line, 'checks': checks,
             'num': _numd(gauge_per_sheet_entry=h0, gauge_per_sheet_exit=h1,
                        strip_entry=s0, strip_exit=s1, unit='m',
                        force_per_width=fpw if _isnum(fpw) else None)}
@@ -17797,8 +17834,10 @@ def setup_view(result):
                      if rt.get('last_pass_doubled') in ('either', 'inferred_yes') else
                      DOUBLED_NEEDED_TEXT + ' It is under What are you rolling (The last '
                      'pass).' if rt.get('last_pass_doubled') == 'not_known' else
-                     'The last pass is doubled and is not checked; the check stops at the pass '
-                     'before it.' if rt.get('last_pass_doubled') == 'yes' else '')
+                     DOUBLED_NOT_IN_ROUTE if rt.get('doubled_pass_in_route') is False else
+                     'The last pass is a double pass, checked apart as an estimate; the check of '
+                     'the route stops at the pass before it.'
+                     if rt.get('last_pass_doubled') == 'yes' else '')
     final = next((p for p in passes if p['is_last']), passes[-1] if passes else None)
     head = ''
     if final and final['closest']:
@@ -17836,7 +17875,8 @@ def setup_view(result):
         'scope_sentence': clean(scope), 'doubled_sentence': doubled_first,
         # the condition alone, for the first screen; the full sentence is in the card's fold
         'scope_short': SCOPE_SHORT.get(pr.get('id'), '') if scope else '',
-        'doubled_short': DOUBLED_SHORT.get(rt.get('last_pass_doubled'), ''),
+        'doubled_short': (DOUBLED_NOT_IN_ROUTE if rt.get('doubled_pass_in_route') is False else
+                          DOUBLED_SHORT.get(rt.get('last_pass_doubled'), '')),
         'route': {'shorts': [_short(x) for x in rt.get('labels') or []],
                   'checked': [_short(x) for x in rt.get('checked_labels') or []],
                   'case_pass': _short(rt.get('case_pass_label')) if rt.get('case_pass_label')
@@ -17878,7 +17918,7 @@ def setup_view(result):
         'route_matrix': vparts.part('The whole route', lambda: route_matrix(passes, pass_rows)),
         'closest_by_pass': {p['pass_id']: (p['closest'] or {}).get('id') for p in passes},
         # SPEC29 package 18: the doubled last pass as an estimate (None without one)
-        'doubled_part': vparts.part('The doubled last pass', lambda: doubled_part(sc_, origin)),
+        'doubled_part': vparts.part('The doubled last pass', lambda: doubled_part(sc_, origin, result)),
         # SPEC30 package 10: once per table, when a row read a roll stack made with flat rolls
         'flat_rolls': (vparts.part('Flat rolls', lambda: flat_rolls_view(result)) if any(
             isinstance(r.get('camber_basis'), dict) for p in sc_.get('passes') or []
@@ -20837,8 +20877,10 @@ SCOPE_SHORT = {
     'brazing_sheet_tube': 'The strip is layered; this tool takes it as one metal.',
     'brazed_fin_stock': 'Clad fin is layered strip, taken here as one metal.',
 }
+# a product gauge below the last gauge of the route: the double pass comes after the route
+DOUBLED_NOT_IN_ROUTE = 'The double pass to the product gauge is not in the route.'
 DOUBLED_SHORT = {
-    'yes': 'The last pass is doubled and is not checked.',
+    'yes': 'The last pass is a double pass, checked apart as an estimate.',
     'not_known': DOUBLED_NEEDED_TEXT,
     'either': 'Whether the last pass is doubled is not entered.',
     'inferred_yes': 'Whether the last pass is doubled is not entered.',
