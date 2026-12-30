@@ -274,6 +274,24 @@ def select_classes(names, wanted):
     return [i for i, n in enumerate(names) if w and w in _words(n)]
 
 
+# SPEC29 A12 fix 8: the class a standard supplies when the order names none. Clause 5.2.1 of
+# GB/T 33143-2022 (read in a text copy of the standard, not in the official print): the ordinary
+# grade is supplied unless a higher grade is noted in the order.
+STANDARD_DEFAULT_CLASS = {
+    'battery_collector_foil': 'ordinary precision',
+    'battery_carbon_coated_base_foil': 'ordinary precision'}
+DEFAULT_CLASS_WORDS = ('the class the standard supplies unless the order names a tighter one '
+                       '(GB/T 33143-2022 clause 5.2.1, read in a text copy)')
+
+
+def default_class(product_id, names):
+    """Index of the class the product's standard supplies when the order names none, or None
+    where no standard of the catalogue says so."""
+    want = STANDARD_DEFAULT_CLASS.get(product_id)
+    hits = select_classes(names, want) if want else []
+    return hits[0] if hits else None
+
+
 def _class_judged_by(note, record_judged_by):
     """How one class is judged: a lot or coil average; a local reading; else the record's
     word (``not_stated`` is treated as local and the row says so, SPEC24 A4)."""

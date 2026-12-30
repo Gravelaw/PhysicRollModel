@@ -161,6 +161,8 @@ class PositionOnsetTests(unittest.TestCase):
             ts = bt.thermal_sensitivity(self.c, self.c['width_model'], self.th, sp, neg,
                                         self.actual, None, bw)
         for x in ts['rows']:
+            if x['spray_htc_w_m2k'] != ts['rows'][0]['spray_htc_w_m2k']:
+                continue            # solved directly (SPEC29 A12, fix 5), so not the planted stripe
             self.assertEqual(x['stripe_sign'], 'COLD_LOW')
             for state, ratio in (('state_in_mill', 'ratio_stripe_to_in_mill_onset'),
                                  ('state_after_tension_release',

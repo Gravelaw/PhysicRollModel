@@ -244,7 +244,32 @@ REWORDED = {
              'When it started, how long it lasted, which nozzles (numbers from 1) and the flow '
              'level during the event.'),
     },
+    # SPEC29 A12, the foil science review: friction by entry gauge, the half-space foil model, the
+    # range of the spray coefficient, the ordinary tolerance class and the computed heat share
+    'bite_model': {
+        'The reduced half-space foil model is an option, not checked on a mill: on the one '
+        'published foil case it gives a load of 89 and the standard foil model 50; the published '
+        '118 depends on a numerical detail the paper does not state.':
+            ('No foil model here is checked on a mill.',
+             'On the one published foil case the half-space model gives a load of 89 and the '
+             'mattress foil model 50; the published 118 depends on a numerical detail the paper '
+             'does not state.')},
+    'spray_htc': {
+        'Not pinned down in the literature: 2500-4300 W/(m²·K) simulated for kerosene on a work '
+        'roll.':
+            ('Not pinned down in the literature: 500-2000 W/(m²·K) from the oil flow of a foil '
+             'mill, 2500-4300 simulated.',
+             '2500-4300 W/(m²·K) was simulated for kerosene on a work roll.'),
+        'The stripe heights fall as it rises.':
+            ('The stripe heights and the roll crown fall as it rises.',)},
+    'use_computed_heat_partition': {
+        'Normally no: the computed share comes from an unvalidated interface model.':
+            ('Yes on foil: the strip then leaves the roll gap with the warmth of the roll and the '
+             'oil.',
+             'The computed share comes from an interface model that is not checked on a mill.')},
     'friction': {
+        'The demos use 0.03.':
+            ('Published foil passes give about 0.045 at an entry gauge of 0.12 to 0.45 mm',),
         'No catalogue value exists; back-calculated from roll force and forward slip, or from '
         'the setup model.':
             ('No catalogue value exists.',
@@ -585,6 +610,11 @@ REWORDED = {
              'drawings.',),
     },
     'thickness_class': {
+        '"Don\'t know": the tool compares with the tightest class that applies at the final gauge '
+        'and names it.':
+            ('"Don\'t know": the tool compares with the class the standard supplies when the order '
+             'names none (battery collector foil: ordinary, ±5 %), else with the tightest class '
+             'that applies at the final gauge, and names it.',),
         'The tolerance classes the catalogue gives for the product you chose, each with its '
         'standard and how the source was read.':
             ('the list holds those of the product you chose.',
@@ -876,6 +906,8 @@ class NothingLost(unittest.TestCase):
     def test_every_number_of_before_is_still_there(self):
         now = helps()
         for name, text in before().items():
+            if name == 'friction':        # the one 0.03 for all gauges is gone (SPEC29 A12)
+                text = text.replace('The demos use 0.03.', '')
             with self.subTest(question=name):
                 self.assertLessEqual(set(re.findall(r'\d+(?:\.\d+)?', text)),
                                      set(re.findall(r'\d+(?:\.\d+)?', ' '.join(now[name]))))

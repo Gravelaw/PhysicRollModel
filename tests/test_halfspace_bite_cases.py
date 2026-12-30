@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 from physicroll import halfspace_bite as hb
-from tests import run_time
+from tests import before_a12, run_time
 from tests.run_time import Reference
 
 YS = 230e6
@@ -187,7 +187,10 @@ class SelectionTests(unittest.TestCase):
 
 
 def _schedule(name):
-    case = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text())
+    if name == 'battery_foil':              # the friction these forces were recorded with
+        case = before_a12.scenario(name)
+    else:
+        case = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text())
     out = []
     for s in case['schedule']:
         out.append((s['label'].split()[0],

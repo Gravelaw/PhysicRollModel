@@ -17,6 +17,8 @@ from physicroll import band_diagnosis as bd
 from physicroll import band_width as bw
 from physicroll import flatness_control as flc
 
+from tests import before_a12
+
 ROOT = Path(__file__).resolve().parents[1]
 STEP05 = [i / 20 for i in range(21)]
 
@@ -24,10 +26,13 @@ STEP05 = [i / 20 for i in range(21)]
 def demo_loop(name, levels, *, shapemeter=None, prototype=False, **fc):
     """The width section's loop on a demo, with the committed artifact's shape inputs (no
     bite solve). ``prototype``: the planner's variant (unweighted zones, no initial dwell)."""
-    art = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
-                      f'{name.replace("_", "-")}-demo.result.json').read_text(encoding='utf-8'))
-    raw = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text(
-        encoding='utf-8'))
+    if name in ('battery_foil', 'mill_data'):       # the shapes the numbers here were made with
+        art, raw = before_a12.result(name.replace('_', '-') + '-demo'), before_a12.scenario(name)
+    else:
+        art = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
+                          f'{name.replace("_", "-")}-demo.result.json').read_text(encoding='utf-8'))
+        raw = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text(
+            encoding='utf-8'))
     if shapemeter is not None:
         raw['measurement'] = {'shapemeter': shapemeter, 'thickness_gauge': None}
     raw['width_model']['flatness_control'] = dict(

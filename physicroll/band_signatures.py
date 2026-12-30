@@ -685,7 +685,8 @@ def spacing_fit(source, slip, pitch_m, tolerance_fraction):
     ``source``: ``strip_pitch_m`` (the spacing expected with the slip in use) and
     ``source_group`` (``SLIP_CARRYING_GROUPS`` carry the slip), as a ``source_catalogue`` entry
     has them. ``slip``: ``{'used', 'model', 'trusted'}``: the slip ``strip_pitch_m`` was formed
-    with, the roll-gap model's slip, and whether that is trusted.
+    with, the roll-gap model's slip, and whether that is trusted; ``'high'`` (default: the
+    model's) is the upper end of the range of a slip that is not.
 
     Sharp: within the tolerance of ``strip_pitch_m``. Where the slip is not trusted and the
     source carries it, there is no one expected spacing and so no sharp fit (council review of
@@ -701,7 +702,7 @@ def spacing_fit(source, slip, pitch_m, tolerance_fraction):
     ends = None
     if not slip['trusted'] and source['source_group'] in SLIP_CARRYING_GROUPS:
         zero = expected / (1 + slip['used'])
-        ends = sorted((zero, zero * (1 + slip['model'])))
+        ends = sorted((zero, zero * (1 + slip.get('high', slip['model']))))
     deviation = mismatch if ends is None else max(ends[0] - p, p - ends[1], 0.0) / p
     fit = FIT_NONE if deviation > tol else FIT_SHARP if ends is None else FIT_RANGE
     return _checked({'fit': fit, 'expected_pitch_m': expected, 'expected_range_m': ends,
@@ -756,7 +757,7 @@ def tie_break_words(tb):
 
 def strip_map_range(result):
     """The predicted marks of the strip map as ranges (issue 100), None where the map has one
-    predicted spacing: the cause it draws fits only between no slip and the model's slip, so
+    predicted spacing: the cause it draws fits only between no slip and the most slip, so
     mark k lies between k times either spacing. A view of the result, page and report.
 
     ``bands_m``: the ranges of marks 1, 2, ... up to the end of the strip or, before it, up to
@@ -768,7 +769,10 @@ def strip_map_range(result):
               None)
     if not sr or sr['fit'] != FIT_RANGE or not sm.get('strip_length_m'):
         return None
-    lo, hi = sr['pitch_zero_slip_m'], sr['pitch_model_slip_m']
+    lo, hi = sr['pitch_zero_slip_m'], sr.get('pitch_high_slip_m', sr['pitch_model_slip_m'])
+    top = (f'the forward slip a producer plans with at this thickness ({_mm_words(hi)})'
+           if 'high_slip' in sr else
+           f'the model\'s slip ({_mm_words(hi)}, not reliable at this thickness)')
     bands, overlap, k = [], False, 1
     while k * lo <= sm['strip_length_m']:
         if k > 1 and (k - 1) * hi >= k * lo:
@@ -776,8 +780,7 @@ def strip_map_range(result):
             break
         bands.append([k * lo, k * hi])
         k += 1
-    caption = (f'Shaded bands: between no slip ({_mm_words(lo)}) and the model\'s slip '
-               f'({_mm_words(hi)}, not reliable at this thickness).')
+    caption = f'Shaded bands: between no slip ({_mm_words(lo)}) and {top}.'
     if overlap:
         caption += (f' Only the first {len(bands)} are drawn: after that they overlap.'
                     if len(bands) > 1 else ' Only the first is drawn: after that they overlap.')
@@ -795,7 +798,10 @@ def slip_range_words(sr):
     (the spacing without slip, the slip, the spacing with it, how the observation lies) and
     ``expects``."""
     obs = sr['observations']
-    lo, hi = _mm_words(sr['pitch_zero_slip_m']), _mm_words(sr['pitch_model_slip_m'])
+    lo, mid = _mm_words(sr['pitch_zero_slip_m']), _mm_words(sr['pitch_model_slip_m'])
+    plan = sr.get('high_slip')              # SPEC29 A12 fix 3: the producer's planned slip
+    hi = mid if plan is None else _mm_words(sr['pitch_high_slip_m'])
+    top = 'the model\'s slip' if plan is None else 'the slip a producer plans with'
     tol = f'{sr["tolerance_fraction"] * 100:g} %'
     vib = sr.get('vibration_hz')
     seen = []
@@ -807,16 +813,18 @@ def slip_range_words(sr):
     seen = '; '.join(seen)
     n = sr['marks_per_turn']
     part = _part_words(sr['part'])
-    would = f'they would be {hi} apart'
+    would = f'they would be {mid} apart'
     if sr['part'] not in PART_WORDS:
         head = (f'{part[:1].upper()}{part[1:]} would leave marks {lo} apart without slip')
     elif n == 1:
-        head, would = f'One turn of {part} is {lo}', f'it would be {hi}'
+        head, would = f'One turn of {part} is {lo}', f'it would be {mid}'
     else:
         head = (f'One turn of {part} is {_mm_words(sr["circumference_m"])}, so {n:.4g} marks per '
                 f'turn are {lo} apart')
     model = (f'{head}; with the model\'s forward slip ({sr["model_slip"] * 100:.0f} %, not '
-             f'reliable at this thickness) {would}. ')
+             f'reliable at this thickness) {would}'
+             + ('' if plan is None else f'; with the {plan * 100:.0f} % a producer plans with at '
+                f'this thickness, {hi}') + '. ')
     if vib is not None:
         what, lies, are = 'What you measured', 'lies', 'is'
     elif len(obs) == 1:
@@ -835,7 +843,7 @@ def slip_range_words(sr):
     else:
         model += f'{what} {lies} outside {lo} to {hi}, by more than {tol}.'
     return {'seen': seen[:1].upper() + seen[1:] + '.', 'model': model,
-            'expects': f'a spacing from {lo} (no slip) to {hi} (the model\'s slip), within {tol} '
+            'expects': f'a spacing from {lo} (no slip) to {hi} ({top}), within {tol} '
                        'at each end' + (', with the same number of marks per turn for every '
                                         'spacing' if sr['part'] in PART_WORDS else '') + '.'}
 

@@ -20,6 +20,7 @@ from physicroll import band_sensors as bsensors
 from physicroll import band_thermal as bthermal
 from physicroll import band_width as bw
 from physicroll import roll_thermal as rt
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts' / 'band_diagnosis'
@@ -272,7 +273,7 @@ def reader_texts(summary, path='summary'):
 
 # technical terms that need a plain-word gloss wherever a card uses them
 TECH_TERMS = ('I-unit', 'film ratio', 'forward slip', 'heat share', 'half-space model',
-              'standard foil model', 'exit-tension feedback', 'compliance', 'flow stress',
+              'mattress foil model', 'exit-tension feedback', 'compliance', 'flow stress',
               'contact friction', 'shapemeter', 'thermal camber', 'flatness roll zone',
               'strain rate', 'Roelands', 'Eyring', 'mattress', 'Hitchcock', 'heat partition',
               'control zone', 'dwell time', 'valve dead band', 'step test', 'inlet weight',
@@ -286,6 +287,9 @@ def glossary_problems(found):
     keys = {k.lower() for k in bpl.GLOSSARY}
     bad = []
     for where, t in found:
+        for k in sorted(keys, key=len, reverse=True):      # a term explained as a whole
+            if ' ' in k:                                   # ("mattress foil model")
+                t = re.sub(r'(?<![\w-])' + re.escape(k), '', t, flags=re.I)
         for term in TECH_TERMS:
             if re.search(r'(?<![\w-])' + re.escape(term) + r's?(?![\w-])', t, re.I) and \
                     term.lower() not in keys:
@@ -817,7 +821,7 @@ class CardPatternTest(unittest.TestCase):
         self.assertTrue(battery['heat_share_view']['available'])
         self.assertTrue(battery['roll_gap_model_view']['available'])
         case = copy.deepcopy(artifact('battery-foil-demo')['inputs'])
-        case['model_options']['bite_model'] = 'auto_half_space'
+        case['model_options']['bite_model'] = 'half_space'   # (by gauge is the starting point)
         ids = [c['id'] for c in
                bpl.plain_summary(artifact('battery-foil-demo'), case)['addon_cards']]
         self.assertEqual(ids, ['shapemeter', 'hotcold', 'friction', 'heatshare', 'rollgap',
@@ -865,7 +869,7 @@ class CardPatternTest(unittest.TestCase):
         hs = bb.RECORDED['BT-V1-HS']
         self.assertEqual(v['loads']['half_space'], hs['w_bar_rigid_strip'])
         self.assertEqual(v['loads']['standard'], bb.RECORDED['BT-V1']['w_bar'])
-        self.assertIn(f'a load of {round(hs["w_bar_rigid_strip"])} and the standard foil model '
+        self.assertIn(f'a load of {round(hs["w_bar_rigid_strip"])} and the mattress foil model '
                       f'{round(bb.RECORDED["BT-V1"]["w_bar"])}', v['benchmark_text'])
         self.assertIn(f'give {round(hs["w_bar_printed_end_40_um"])} to '
                       f'{round(hs["w_bar_printed_end_2.5_um"])}', v['benchmark_text'])
@@ -1055,10 +1059,10 @@ class SummaryTest(unittest.TestCase):
             self.assertIn('would show on the flatness display' if b['shows'] else
                           'would probably not show it', b['text'])
         loose = max(sv['bands'], key=lambda b: b['model_peak_i_units'])
-        self.assertIn('24.5', loose['text'])               # zone 10 of the demo
+        self.assertIn('18.6', loose['text'])               # zone 10 of the demo
         tv = s['temperature_flatness_view']
         self.assertIn('supplied as an input (entered), not computed', tv['text'])
-        self.assertIn('Measured hot the band reads 30.5 I-units, after the coil has cooled 25.1',
+        self.assertIn('Measured hot the band reads 24 I-units, after the coil has cooled 18.6',
                       tv['text'])
         fv = s['friction_view']
         self.assertIn('with the exit-tension feedback and', fv['text'])
@@ -1493,6 +1497,14 @@ class ScreenSentencesTest(unittest.TestCase):
         # the three foil-model notes of the review are one note on the battery-foil example
         ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
         foil = [n for n in ns['shown'] + ns['folded']
+                if 'BITE_FROM_REDUCED_HALF_SPACE_MODEL' in n['flags']]
+        self.assertEqual(len(foil), 1)
+        self.assertTrue({'REDUCED_HALF_SPACE_FOIL_MODEL',
+                         'DERIVED_BY_HALF_SPACE_FOIL_MODEL'} <= set(foil[0]['flags']))
+        self.assertIn('has not been checked on a mill', foil[0]['text'])
+        # and the three of the mattress model, where it is chosen
+        old = bpl.trust_notes(bpl._flags_plain(before_a12.result('battery-foil-demo')))
+        foil = [n for n in old['shown'] + old['folded']
                 if 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL' in n['flags']]
         self.assertEqual(len(foil), 1)
         self.assertTrue({'EXPERIMENTAL_MATTRESS_FOIL_MODEL',
@@ -1501,8 +1513,8 @@ class ScreenSentencesTest(unittest.TestCase):
         for t in ('The roll-gap numbers come from the experimental foil model.',
                   'A roll-gap result was computed by the experimental foil model.'):
             self.assertNotIn(t, [n['text'] for n in ns['shown'] + ns['folded']])
-        self.assertEqual(ns['fold_line'], '29 more notes on this case: 24 ask for something, '
-                                          '5 need no action')
+        self.assertEqual(ns['fold_line'], '29 more notes on this case: 23 ask for something, '
+                                          '6 need no action')
         # the summary carries the notes; flags_plain stays whole for the report
         s = bpl.plain_summary(artifact('battery-foil-demo'))
         self.assertEqual(s['notes_screen'], bpl._screen_walk(ns, bpl.mill_words))
@@ -1514,11 +1526,11 @@ class ScreenSentencesTest(unittest.TestCase):
         order kept inside a rank. Pinned on the battery-foil and the set-up example."""
         ns = bpl.trust_notes(bpl._flags_plain(artifact('battery-foil-demo')))
         self.assertEqual([n['flags'][0] for n in ns['shown']],
-                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                         ['BAND_STATE_UNDECIDED_BETWEEN_TWO_ESTIMATES',
+                          'BITE_FROM_REDUCED_HALF_SPACE_MODEL',
                           'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
                           'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
-                          'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL',
-                          'FOUNDATION_MODULUS_FROM_MEMORY_FORMULA'])
+                          'FRICTION_STRIPE_SCREEN_APPLIED'])
         ranks = [n['rank'] for n in ns['shown'] + ns['folded_action']]
         self.assertEqual(ranks, sorted(ranks))
         self.assertEqual([n['flags'][0] for n in ns['folded_action'] if n['rank'] == 2],
@@ -1532,7 +1544,7 @@ class ScreenSentencesTest(unittest.TestCase):
             self.assertEqual(got, sorted(got, key=order.index), k)
         st = bpl.trust_notes(bpl._flags_plain(artifact('setup-check-demo')))
         self.assertEqual([n['flags'][0] for n in st['shown']],
-                         ['BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL',
+                         ['BITE_FROM_REDUCED_HALF_SPACE_MODEL',
                           'CHATTER_NOT_RELIABLE_ABOVE_SPAN_WAVE_LIMIT',
                           'CLOSED_GAP_ROLLING_LIKELY_ROLL_KISSING_NOT_MODELLED',
                           'ENTRY_TENSION_FEEDBACK_LEVEL_REPORTED',

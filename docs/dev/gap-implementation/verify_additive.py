@@ -26,10 +26,12 @@ def digest(value):
 
 def recorded_blocks():
     """The recorded exceptions, one {file: {path: [before, after]}} per block: ``files`` (the
-    fifth), ``sixth``, ``seventh``, ``eighth`` and ``ninth``. A path in more than one changed each
-    time, so each block names its own two digests."""
+    fifth), ``sixth``, ``seventh``, ``eighth``, ``ninth`` and ``tenth``. A path in more than one
+    changed each time, so each block names its own two digests. The path '' stands for the whole
+    file: an example whose inputs changed (tenth)."""
     data = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))
-    return [data['files'], data['sixth'], data['seventh'], data['eighth'], data['ninth']]
+    return [data['files'], data['sixth'], data['seventh'], data['eighth'], data['ninth'],
+            data['tenth']]
 
 
 def not_recorded(name, values, recorded):
@@ -83,6 +85,10 @@ def main():
         hyp = lambda x: [(h['id'], h['score'], h.get('standing')) for h in x.get('hypotheses', [])]
         moved = hyp(old) != hyp(new)
         name = p.split('/')[-1]
+        if any(recorded.get(name, {}).get('') == [digest(old), digest(new)]
+               for recorded in blocks):
+            print(f'{name}: computed from other inputs, the whole file a recorded exception')
+            continue
         n = len(out['changed']) + len(out['removed'])
         for k in ('changed', 'removed'):
             for recorded in blocks:

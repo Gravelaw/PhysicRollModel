@@ -232,13 +232,14 @@ class CommittedResultsTest(unittest.TestCase):
                              ('case pass', 'single_sheet', 'material.final_pass_doubled',
                               'build', None), name)
             self.assertEqual(gf['sentence'], tg.FLOORS['single_sheet'][2]['sentence'])
-            self.assertEqual(gf['bite_source']['source'], tg.DEFAULT_FOIL_MODEL)
+            # the half-space foil model where the sheet model stops (SPEC29 A12 fix 2)
+            self.assertEqual(gf['bite_source']['source'], tg.SECOND_FOIL_MODEL)
             for x in fr['schedule_bites']:
                 want = (tg.SHEET_MODEL if x['bite_model'] == 'hitchcock'
-                        else tg.DEFAULT_FOIL_MODEL)
+                        else tg.SECOND_FOIL_MODEL)
                 self.assertEqual(x['bite_source']['source'], want, (name, x['label']))
             for x in fr['extended_bite_domain']['passes']:
-                self.assertEqual(x['bite_source']['source'], tg.DEFAULT_FOIL_MODEL)
+                self.assertEqual(x['bite_source']['source'], tg.SECOND_FOIL_MODEL)
 
     def test_setup_model_rows(self):
         s = result('setup-check-demo.result.json')['setup_check']

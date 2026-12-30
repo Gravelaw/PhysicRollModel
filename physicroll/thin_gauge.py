@@ -236,11 +236,10 @@ NO_ROLL_GAP = 'NO_ROLL_GAP'
 SHEET_MODEL = 'SHEET_GAUGE_MODEL'
 SUPPLIED = 'SUPPLIED_ROLL_GAP'
 BITE_SOURCES = {
-    DEFAULT_FOIL_MODEL: 'The roll gap comes from the default foil model (the experimental '
-                        'mattress model); not validated.',
-    SECOND_FOIL_MODEL: 'The roll gap comes only from the second foil model (the reduced '
-                       'half-space model), which is not validated; the default foil model gave '
-                       'no result here or was not chosen.',
+    DEFAULT_FOIL_MODEL: 'The roll gap comes from the experimental mattress foil model; not '
+                        'validated, and too low in force on thin foil.',
+    SECOND_FOIL_MODEL: 'The roll gap comes from the reduced half-space foil model, which is not '
+                       'validated on a mill.',
     NO_ROLL_GAP: 'No roll gap: no roll-gap model gave a result for this pass, so every part '
                  'that needs one is not assessed.',
     SHEET_MODEL: 'The roll gap comes from the sheet-gauge model (slab with Hitchcock '
@@ -252,8 +251,8 @@ _MODEL_SOURCE = {'experimental_mattress': DEFAULT_FOIL_MODEL,
 
 
 def bite_source(bite_model, bite_error=None):
-    """``{'source', 'text'}`` of one pass: the default foil model, the second foil model only
-    (unvalidated), or no roll gap (TF rank 1 (a)); a sheet-gauge pass and supplied values have
+    """``{'source', 'text'}`` of one pass: the mattress foil model, the half-space foil
+    model (both unvalidated), or no roll gap (TF rank 1 (a)); a sheet-gauge pass and supplied values have
     their own words. ``bite_model`` is ``band_width.bite_model_name`` of the bite (None: no
     bite); a pass with ``bite_error`` and no bite has no roll gap."""
     code = NO_ROLL_GAP if bite_model is None else _MODEL_SOURCE.get(bite_model, NO_ROLL_GAP)
@@ -626,24 +625,24 @@ def records_table():
 
 
 # ============================== the roll gap of thin single-sheet passes (SPEC29 package 11)
-# Below a strip exit of 12 µm the default foil model (the experimental mattress model) stops
+# Below a strip exit of 12 µm the mattress foil model (the experimental mattress model) stops
 # at the demo friction (TF Part 2.2; SPEC29 section 0.4): under the model rule 'auto' a pass
 # whose strip exit is below THIN_FALLBACK_BELOW_M and that both the sheet model and the
-# mattress model refuse is solved by the second foil model (the reduced half-space model),
+# mattress model refuse is solved by the half-space foil model (the reduced half-space model),
 # unvalidated (``band_diagnosis._BiteCache.get``, ``NOMINAL_MODEL_ORDER``). The guard of 8 µm
 # on the strip (``ROLL_GAP_REACH_M``) is unchanged: nothing below it runs.
-THIN_FALLBACK_BELOW_M = 12e-6     # [D, SPEC29: analyst choice: where the default foil model's solved range ends at the demo friction, TF Part 2.2]
+THIN_FALLBACK_BELOW_M = 12e-6     # [D, SPEC29: analyst choice: where the mattress foil model's solved range ends at the demo friction, TF Part 2.2]
 FALLBACK_FLAG = 'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK'
 PAIR_SLIP_MARK = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'
 PAIR_SLIP_LIMIT = 0.4             # the slip at which the set-up check's speed row is not assessable
 # flags written inside the thin-pass blocks (``foil_regime.thin_pass_friction_pair``, the set-up
 # check's model-domain row), never into a result's top-level flag list (SPEC29 package 18)
 THIN_PASS_FLAGS = {
-    FALLBACK_FLAG: ('The roll gap of a pass with a strip exit below 12 µm comes from the second '
-                    'foil model (the reduced half-space model, not validated): the default foil '
-                    'model gave no result there.')}
-FALLBACK_REASON = ('below a {:.3g} µm strip exit the second foil model (reduced half-space) '
-                   'is tried when the default foil model refuses (SPEC29 package 11): {}')
+    FALLBACK_FLAG: ('The roll gap of a pass with a strip exit below 12 µm comes from the '
+                    'reduced half-space foil model, not validated: the mattress foil model '
+                    'gave no result there.')}
+FALLBACK_REASON = ('below a {:.3g} µm strip exit the reduced half-space foil model '
+                   'is tried when the mattress foil model refuses (SPEC29 package 11): {}')
 # the friction pairs of a thin pass by kind of temper [LG Part 4.3, run: bounds, bounds2]: the
 # friction values at which the tool's foil models meet the printed forces of published thin
 # passes (fits with assumed width, radius and flow stress); a second evaluation point, never
@@ -661,28 +660,28 @@ FRICTION_PAIR_BASIS = ('reference only (SPEC29 package 11): nominal solves at th
                        'the case\'s friction, with the case\'s model rule; the case\'s friction '
                        'stays the case\'s; the replay phase (issue 21) is to confirm or replace '
                        'the pair from a logged thin pass')
-NO_RESULT_AT_FRICTION = 'the second foil model gives no result at this friction'
+NO_RESULT_AT_FRICTION = 'the half-space foil model gives no result at this friction'
 PAIR_ROLES = ('pair_low', 'pair_high', 'case')
 PAIR_ROLE_WORDS = {'pair_low': 'lower friction of the pair', 'pair_high': 'higher friction of '
                    'the pair', 'case': 'the case\'s own friction'}
-MODEL_WORDS = {'experimental_mattress': 'the default foil model (experimental mattress model)',
-               'reduced_half_space': 'the second foil model (reduced half-space model)',
+MODEL_WORDS = {'experimental_mattress': 'the experimental mattress foil model',
+               'reduced_half_space': 'the reduced half-space foil model',
                'hitchcock': 'the sheet-gauge model'}
 
 
-FALLBACK_NOT_USED_REASON = ('the roll gap of this pass is the second foil model\'s and is not '
-                            'credible: shown, not used')
+FALLBACK_NOT_USED_REASON = ('the roll gap of this pass is the half-space foil model\'s and is '
+                            'not credible: shown, not used')
 
 
 def fallback_not_used(option, model, strip_exit_m, flags, force_per_width_n_m):
     """True for a roll gap that came from the thin-pass fallback (the model rule 'auto' took the
-    second foil model below a 12 µm strip exit because the default refused) AND is marked not
-    credible (``band_diagnosis.bite_credibility``). Such a roll gap is shown with its marks and
-    not used by the mill-limit check, the thermal check against the coil limit, the set-up
+    half-space foil model below a 12 µm strip exit because the mattress model refused, or
+    'auto_half_space' took it where the sheet model stops: SPEC29 A12) AND is marked not credible
+    (``band_diagnosis.bite_credibility``). Such a roll gap is shown with its marks and not used by the mill-limit check, the thermal check against the coil limit, the set-up
     check's rows of that pass and the recipe search (SPEC29 package 11, ruling B): before the
     package such a pass had no roll gap at all."""
-    if option != 'auto' or model != 'reduced_half_space' or force_per_width_n_m is None \
-            or not thin_fallback_applies(strip_exit_m):
+    if option not in ('auto', 'auto_half_space') or model != 'reduced_half_space' \
+            or force_per_width_n_m is None or not thin_fallback_applies(strip_exit_m):
         return False
     from .band_diagnosis import CREDIBILITY_OUTSIDE, bite_credibility
     return bite_credibility(flags, force_per_width_n_m)[0] == CREDIBILITY_OUTSIDE
@@ -712,7 +711,8 @@ NEAR_RECORDS_FACTOR = 1.25      # [D, SPEC29: analyst choice] "near" the printed
 FRICTION_FIRST = 'The friction entered is the first thing to check.'
 
 
-def _pair_row(role, mu, solve, width_m, strip_exit_m, force_limit_entered, credibility=None):
+def _pair_row(role, mu, solve, width_m, strip_exit_m, force_limit_entered, credibility=None,
+              option='auto'):
     row = {'role': role, 'role_words': PAIR_ROLE_WORDS[role], 'friction_coefficient': mu}
     try:
         st = solve(mu)
@@ -727,7 +727,7 @@ def _pair_row(role, mu, solve, width_m, strip_exit_m, force_limit_entered, credi
     fpw = st['force_n'] / width_m
     model = st['model']
     marks = []
-    if model == 'reduced_half_space':
+    if model == 'reduced_half_space' and option == 'auto':
         marks.append(FALLBACK_FLAG)
     slip = st['forward_slip_fraction']
     if slip is not None and slip >= PAIR_SLIP_LIMIT:
@@ -769,7 +769,7 @@ def _near_records(row):
     return None
 
 
-def pair_conclusion(rows):
+def pair_conclusion(rows, option='auto'):
     """The plain conclusion of a friction pair (SPEC29 package 11, coordinator's item 4): when
     the case's own friction gives a fallback or a not-credible force while a friction of the
     temper's pair gives a force inside or near the published records, say so and point to the
@@ -777,7 +777,8 @@ def pair_conclusion(rows):
     case = next((r for r in rows if r['role'] == 'case'), None)
     if case is None:
         return None
-    fallback = case.get('model') == 'reduced_half_space'
+    half = case.get('model') == 'reduced_half_space'
+    fallback = half and option == 'auto'
     bad = fallback or case.get('bite_credibility') == NOT_CREDIBLE or case.get('model') is None
     if not bad:
         return None
@@ -789,13 +790,14 @@ def pair_conclusion(rows):
     if case.get('model') is None:
         head = f'At the friction entered ({mu:g}) no roll-gap model gives a result at this gauge'
     elif fallback:
-        head = (f'At the friction entered ({mu:g}) the default foil model gives no roll gap at '
-                'this gauge and the second model\'s force '
+        head = (f'At the friction entered ({mu:g}) the mattress foil model gives no roll gap at '
+                'this gauge and the half-space model\'s force '
                 f'({_kn(case["force_per_width_n_m"])} kN/mm) is '
                 + ('not credible' if case.get('bite_credibility') == NOT_CREDIBLE
                    else 'unvalidated'))
     else:
-        head = (f'At the friction entered ({mu:g}) the default foil model\'s force '
+        head = (f'At the friction entered ({mu:g}) the '
+                + ('half-space' if half else 'mattress') + ' foil model\'s force '
                 f'({_kn(case["force_per_width_n_m"])} kN/mm) is not credible')
     mus = sorted(r['friction_coefficient'] for r, _ in good)
     fs = sorted(r['force_per_width_n_m'] for r, _ in good)
@@ -808,7 +810,7 @@ def pair_conclusion(rows):
 
 
 def friction_pair_block(label, src, temper, solve, *, width_m, force_limit_entered=False,
-                        gauge_floor=None, credibility=None):
+                        gauge_floor=None, credibility=None, option='auto'):
     """The thin pass ``label`` at the friction pair of its temper and at the case's own friction
     (``src['friction_coefficient']``), side by side: per friction the model, force per strip
     width, forward slip, marks and the force records view (``force_records_view``). ``solve``
@@ -820,9 +822,10 @@ def friction_pair_block(label, src, temper, solve, *, width_m, force_limit_enter
     if not thin_fallback_applies(h1):
         return None
     cls, (lo, hi) = friction_pair(temper)
-    rows = [_pair_row(r, mu, solve, width_m, h1, force_limit_entered, credibility)
+    rows = [_pair_row(r, mu, solve, width_m, h1, force_limit_entered, credibility,
+                      option)
             for r, mu in zip(PAIR_ROLES, (lo, hi, src['friction_coefficient']))]
-    conclusion = pair_conclusion(rows)
+    conclusion = pair_conclusion(rows, option)
     flags = sorted({m for r in rows for m in r['marks'] if m == FALLBACK_FLAG})
     out = {'label': label, 'strip_exit_gauge_m': h1,
            'entry_thickness_m': src['entry_thickness_m'],
@@ -950,7 +953,8 @@ def one_strip(case, src, kind, *, nominal=None, label='doubled pass', kind_from=
     except (ValueError, KeyError, TypeError) as exc:
         heating = {'status': 'NOT_ASSESSABLE', 'reason': str(exc), 'basis': HEATING_BASIS}
     marks = [ESTIMATE_FLAG]
-    if st['model'] == 'reduced_half_space':
+    if st['model'] == 'reduced_half_space' and \
+            case['model_options']['bite_model'] == 'auto':
         marks.append(FALLBACK_FLAG)
     if st['forward_slip_fraction'] is not None and \
             st['forward_slip_fraction'] >= PAIR_SLIP_LIMIT:

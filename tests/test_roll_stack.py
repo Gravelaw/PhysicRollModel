@@ -16,7 +16,7 @@ from unittest import mock
 
 from physicroll import roll_stack as rs
 from physicroll.strip_shape import roll_line_compliance_m2_n
-from tests import run_time
+from tests import before_a12, run_time
 from tests.run_time import Reference
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +55,7 @@ def demo_pass():
     """The demo pass of SPEC23 package 3 from the committed battery-foil artifact: the case
     bite as a linear law, the healthy thermal camber (symmetric part about the strip centre),
     flat ground rolls, backup barrel 1.5 m, the pointwise feedback stiffness."""
-    art = json.loads((ROOT / 'artifacts' / 'band_diagnosis' / 'battery-foil-demo.result.json')
-                     .read_text(encoding='utf-8'))
+    art = before_a12.result('battery-foil-demo')      # the pass the planner's numbers are of
     bite, p = art['bite'], art['inputs']['pass']
     w = p['width_m']
     law = rs.StripLaw(w, p['exit_thickness_m'], p['entry_thickness_m'],

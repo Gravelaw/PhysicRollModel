@@ -17,11 +17,12 @@ import unittest
 from physicroll import band_diagnosis as bd
 from physicroll import band_thermal as bt
 from physicroll import band_width as bw
+from tests import before_a12
 from tests import run_time
 from tests.run_time import Reference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CASE_FILE = os.path.join(ROOT, 'scenarios', 'band_diagnosis_battery_foil.json')
+CASE_FILE = before_a12.path('battery_foil')
 TRUE_H = 3400.0
 POSITIONS = [0.2 + 0.1 * i for i in range(12)]
 

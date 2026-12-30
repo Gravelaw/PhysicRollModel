@@ -95,10 +95,11 @@ from .chatter import _converged_bite as chatter_converged_bite
 from .chatter import REDUCTION_EXTENDED_FLAG
 from .foil_bite import (EXTENDED_GAUGE_FLAG, EXTENDED_GAUGE_LIMITATION,
                         EXTENDED_REDUCTION_LIMITATION, LARGE_SLIP_EXPLANATION, LARGE_SLIP_FLAG,
-                        derive_bite_response_mattress, solve_mattress_bite)
+                        planned_slip, derive_bite_response_mattress, solve_mattress_bite)
 from . import halfspace_bite
 from . import reject_register
 from . import thin_gauge
+from . import friction_start
 
 CASE_SCHEMA_V1 = 'physicroll.band_case.v1'
 CASE_SCHEMA_V2 = 'physicroll.band_case.v2'
@@ -1247,7 +1248,7 @@ class _BiteCache:
                                 raise ValueError(f'{exc}; {word} fallback also rejected: '
                                                  f'{exc2}') from exc2
                             # SPEC29 package 11: below a 12 um strip exit the second foil
-                            # model, where the sheet and the default foil model refuse
+                            # model, where the sheet and the mattress foil model refuse
                             both = (f'sheet model: {exc}; experimental mattress model: '
                                     f'{exc2}')
                             try:
@@ -2198,6 +2199,15 @@ def _gate_speed_margin(ev, item):
                'NEUTRAL', basis=item['basis'])
 
 
+# SPEC29 A12 fix 7: the weight of an operating speed above the computed onset speed. The model
+# leaves out the metal stored in the gap and the moving exit plane, and its onset is 1.5 to 3
+# times lower with friction 0.03 than with them; producers run foil stock (0.30 to 0.14 mm) at
+# 13 to 17 m/s where it gives an onset of 2 to 3 m/s. The lowest level of the scale.
+CHATTER_MARGIN_WEIGHT = 'weak'
+CHATTER_ONSET_LOW_NOTE = (' (the model\'s onset speeds are low for thin strip: mills run foil stock '
+                          'faster without chatter, so this counts a little only)')
+
+
 def _h_chatter(ctx):
     o = ctx.obs
     ev = [_orientation_chatter(o['orientation']),
@@ -2240,8 +2250,8 @@ def _h_chatter(ctx):
         obs_txt = (f'operating {u:.4g} m/s; u_crit(beta={ctx.beta:g}) = {_fmt(uc, "m/s")}, '
                    f'u_crit(0) = {_fmt(uc0, "m/s")}')
         if uc is not None and u >= uc:
-            ev.append(_ev('speed margin', obs_txt, 'u_op >= u_crit(beta)', 'SUPPORTS', 'strong',
-                          'model'))
+            ev.append(_ev('speed margin', obs_txt + CHATTER_ONSET_LOW_NOTE,
+                          'u_op >= u_crit(beta)', 'SUPPORTS', CHATTER_MARGIN_WEIGHT, 'model'))
         elif uc0 is not None and u >= uc0:
             ev.append(_ev('speed margin', obs_txt + ' (inside the band set by the unvalidated '
                           'bite-damping closure)', 'u_op >= u_crit(beta)', 'SUPPORTS', 'weak',
@@ -2379,13 +2389,18 @@ SLIP_RANGE_WEIGHT = 'weak'       # analyst choice: the lowest level of the scale
 
 
 def slip_basis(bite, used):
-    """The slip of the roll-borne spacings when it is NOT trusted (``bs.spacing_fit``), else
-    None. The mark is the foil models' own flag (``foil_bite.LARGE_SLIP_FLAG``, slip above 0.15),
-    the one the page turns into "Do not use the forward slip"; a supplied roll-gap response and
-    a sheet pass never carry it."""
-    if bite is None or LARGE_SLIP_FLAG not in bite.flags:
+    """The slip of the roll-borne spacings when it is a range and not one value
+    (``bs.spacing_fit``), else None. SPEC29 A12 fix 3: every pass of a foil roll-gap model has a
+    range, from no slip to the larger of the model's slip and the slip a producer plans with at
+    this exit gauge (``foil_bite.planned_slip``), as does a slip the model marks as too large; a
+    supplied roll-gap response and a sheet pass have one value."""
+    if bite is None or not (LARGE_SLIP_FLAG in bite.flags or bp.is_foil_model(bite)):
         return None
-    return {'used': used, 'model': bite.forward_slip_fraction, 'trusted': False}
+    out = {'used': used, 'model': bite.forward_slip_fraction, 'trusted': False}
+    h1 = getattr(bite, 'exit_thickness_m', None)
+    if h1 is not None:
+        out['high'] = max(out['model'], planned_slip(h1))
+    return out
 
 
 def _slip_of(ctx):
@@ -2403,6 +2418,8 @@ def _slip_range(ctx, part, zero_m, n, tol, fits, vibration_hz=None):
     return {'part': part, 'marks_per_turn': n,
             'circumference_m': zero_m if part in bs.PART_WORDS else None,
             'pitch_zero_slip_m': zero_m / n, 'pitch_model_slip_m': zero_m / n * (1 + b['model']),
+            **({'high_slip': b['high'], 'pitch_high_slip_m': zero_m / n * (1 + b['high'])}
+               if b.get('high', b['model']) > b['model'] else {}),
             'model_slip': b['model'], 'used_slip': b['used'], 'tolerance_fraction': tol,
             'fit': worst['fit'], 'deviation': worst['deviation'],
             'observations': [{'pitch_m': p['pitch_m'], 'exit_speed_m_s': p['exit_speed_m_s'],
@@ -2540,7 +2557,7 @@ def _roll_mark(ctx, diameter, roll, label):
             [_mark_fit(ctx, circ, n, p, roll) for p in ctx.pitches])
         if (e['verdict'], e['weight']) == ('SUPPORTS', SLIP_RANGE_WEIGHT):
             e['expected'] += (f'; or, with less weight, between pi*D_{label}/n and '
-                              f'pi*D_{label}*(1+f)/n (the slip of the foil model is not reliable)')
+                              f'pi*D_{label}*(1+f)/n (the slip of a foil pass is known only as a range)')
     return e
 
 
@@ -2556,7 +2573,8 @@ def _fifth_marked(ctx, db):
     # next: at many marks per turn every spacing would lie in it.
     basis, n_range = getattr(ctx, 'slip_basis', None), None
     if basis is not None and ratios:
-        ends = [sorted((x / (1 + basis['used']), x / (1 + basis['used']) * (1 + basis['model'])))
+        ends = [sorted((x / (1 + basis['used']),
+                        x / (1 + basis['used']) * (1 + basis.get('high', basis['model']))))
                 for x in ratios]
         lo, hi = max(a for a, _ in ends) - 0.05, min(b for _, b in ends) + 0.05
         k = max(1, math.ceil(lo))
@@ -3038,13 +3056,14 @@ def _h_skid(ctx):
             v, w = 'SUPPORTS', 'strong'
         elif f < 0.005:
             v, w = 'SUPPORTS', 'moderate'
-        elif f >= 0.02 and getattr(ctx, 'slip_basis', None) is None:
+        elif f >= 0.02 and not getattr(ctx, 'slip_large', False):
             v, w = 'CONTRADICTS', 'moderate'
         else:               # council review, finding 10: an untrusted slip clears nothing
             v, w = 'NEUTRAL', None
         seen = f'{f:.4f}'
-        if getattr(ctx, 'slip_basis', None) is not None:
-            seen += ' (from the foil model, larger than mill trials found: not counted)'
+        if getattr(ctx, 'slip_large', False):
+            seen += (' (from the foil model, larger than a producer plans with at this '
+                     'thickness: not counted)')
         ev = [_ev('forward slip', seen, '<= 0 (strong), < 0.005 (moderate); >= 0.02 '
                   'contradicts', v, w, 'model')]
     reg = scr['film_regime']
@@ -3381,7 +3400,7 @@ BITE_RELIABILITY = {
                  'are indicative only and assume an open roll gap.',
     'experimental_mattress': 'EXPERIMENTAL elastic-foundation (mattress) foil model with a '
                              'foundation modulus from a memory formula and no elastic strip '
-                             'zones (forward slip flagged implausible); not validated; it '
+                             'zones (a large forward slip); not validated; it '
                              'models the contact on the strip only, not the load the rolls '
                              'carry outside the strip in closed gap.',
     'reduced_half_space': 'REDUCED half-space foil model (halfspace_bite): rolls as elastic '
@@ -3936,6 +3955,9 @@ def _foil_regime(eff, bite, bite_error, result, flags):
         out['final_pass_doubled'] = doubled
     if not extended:
         del out['extended_bite_domain']
+    rng = _friction_ranges(eff, kind)
+    if rng is not None:                    # SPEC29 A12 (key only with an entered friction)
+        out['friction_range'] = rng
     if thin_pair is not None:              # SPEC29 package 11 (key only with a thin pass)
         out['thin_pass_friction_pair'] = thin_pair
     if doubled is True:
@@ -3950,6 +3972,36 @@ def _foil_regime(eff, bite, bite_error, result, flags):
             out['doubled_pass_estimate'] = {'status': 'FAILED',
                                             'error': f'doubled_pass_estimate: {exc}'}
     return out
+
+
+def _friction_ranges(eff, kind):
+    """SPEC29 A12: ``foil_regime.friction_range``: every pass with an entered friction (the case
+    pass and the schedule rows; none with a logged roll force, whose friction is the plant's
+    own) at both ends of the friction range of published passes near its entry gauge
+    (``friction_start.range_row``), with the case's model rule (``NominalPassStates``). None
+    where no pass has one. Shown beside the passes; changes no row, mark or status."""
+    if (eff.get('tribology') or {}).get('use_computed_friction'):
+        return None
+    p = eff['pass']
+    srcs = [(r['label'], r, bw.is_case_pass(eff, r)) for r in eff['schedule']]
+    if not any(c for _, _, c in srcs):
+        srcs.insert(0, ('case pass', p, True))
+    ns, rows = NominalPassStates(eff), []
+    for label, src, is_case in srcs:
+        if src.get('measured_roll_force_n') is not None or (is_case and (
+                kind == 'doubled' or p.get('measured_roll_force_n') is not None)):
+            continue
+
+        def solve(mu, src=src):
+            return ns.state(dict(src, friction_coefficient=mu))
+        row = friction_start.range_row(label, src, solve, width_m=p['width_m'])
+        if row is not None:
+            rows.append(dict(row, is_case_pass=is_case))
+    if not rows:
+        return None
+    return {'passes': rows, 'model_rule': ns.model_rule, 'sentence': friction_start.SENTENCE,
+            'sources': [dict(zip(('pass', 'printed_force', 'friction', 'source'), s))
+                        for s in friction_start.SOURCES]}
 
 
 def _thin_pass_friction_pairs(eff, kind, kind_from, case_floor):
@@ -3987,7 +4039,8 @@ def _thin_pass_friction_pairs(eff, kind, kind_from, case_floor):
         blocks.append(dict(thin_gauge.friction_pair_block(
             label, src, temper, solve, width_m=p['width_m'],
             force_limit_entered=limit_entered, gauge_floor=floor,
-            credibility=bite_credibility), is_case_pass=is_case))
+            credibility=bite_credibility, option=eff['model_options']['bite_model']),
+            is_case_pass=is_case))
     flags = sorted({f for b in blocks for f in b['flags']})
     return {'passes': blocks, 'model_rule': ns.model_rule, 'flags': flags,
             'flag_sentences': {f: thin_gauge.THIN_PASS_FLAGS[f] for f in flags},
@@ -4791,7 +4844,8 @@ def diagnose(case, *, path='diagnosis', lean=False, setup_forces=False, heat_sha
             flags.append(SLIP_KINEMATICS_FLAG)
     else:
         ctx.slip = ctx.kin_slip = 0.0
-    ctx.slip_basis = slip_basis(bite, ctx.kin_slip)     # issue 100: None where it is trusted
+    ctx.slip_basis = slip_basis(bite, ctx.kin_slip)     # issue 100: None where it is one value
+    ctx.slip_large = bite is not None and LARGE_SLIP_FLAG in bite.flags
     if bite is None:
         flags.append('FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS')
 

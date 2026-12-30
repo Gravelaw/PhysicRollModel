@@ -251,6 +251,7 @@ class BenchmarkTests(unittest.TestCase):
                 if q['project_value'] is not None:   # every software pin, 1e-6 relative
                     self.assertRel(q['project_value'], q['recorded_project_value'])
                     self.assertIn(q['recorded_on'], (bm.RECORDED_ON, bm.RECORDED_ON_COUNCIL,
+                                                     bm.RECORDED_ON_SPEC29_A12,
                                                      bm.RECORDED_ON_SPEC18_P1,
                                                      bm.RECORDED_ON_SPEC18_P4,
                                                      bm.RECORDED_ON_SPEC18_P5,

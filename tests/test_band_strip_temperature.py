@@ -16,12 +16,13 @@ from physicroll import band_width as bw
 from physicroll import strip_shape as ss
 from physicroll.band_diagnosis import diagnose, load_case, validate_case
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests.test_band_robustness import v2case
 from tests.json_close import first_difference
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'
+SCEN = before_a12.path('battery_foil')
 
 
 def _case(scan=None):
@@ -51,7 +52,7 @@ class ThermalTermTests(unittest.TestCase):
         self.assertEqual(r2['flags'], [])
 
     def test_uniform_temperature_gives_zero_and_equal_profiles(self):
-        r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+        r = before_a12.result('battery-foil-demo')
         st = r['width']['shape']['steady']
         c = _case(_scan([0.15, 0.75, 1.35], [353.15] * 3))
         sec = bw.strip_temperature_section(c, c['width_model'], st, [], 0.15, 1.35)
@@ -68,7 +69,7 @@ class DemoProfileTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+        cls.r = before_a12.result('battery-foil-demo')
         cls.case = _case()
         cls.st = cls.r['width']['shape']['steady']
         ts = cls.r['width']['thermal_steady']

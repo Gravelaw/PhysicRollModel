@@ -30,7 +30,7 @@ from tests.test_band_single_source import case as single_source_case
 ROOT = Path(__file__).resolve().parents[1]
 D_W = 0.27
 TURN = math.pi * D_W                    # 848.2 mm
-F = 0.1896
+F = 0.2374                              # the half-space foil model's slip at friction 0.03
 UNTRUSTED = {'used': F, 'model': F, 'trusted': False}
 WORK, BACKUP = 'work_roll_borne_marks', 'backup_roll_borne_marks'
 ORDER = 'order_locked_drive_or_bearing_excitation'
@@ -99,7 +99,7 @@ class TheRule(unittest.TestCase):
 
     def test_trusted_slip_has_one_expected_spacing(self):
         t = dict(UNTRUSTED, trusted=True)
-        for mm, want in ((1009, 'sharp'), (848, 'none'), (933, 'none')):
+        for mm, want in ((1050, 'sharp'), (848, 'none'), (933, 'none')):
             f = self.fit(mm, t)
             self.assertEqual((f['fit'], f['expected_range_m']), (want, None))
             self.assertEqual(f['deviation'], f['mismatch'])
@@ -254,7 +254,7 @@ class TheTable(unittest.TestCase):
         cls.s = {k: bpl.plain_summary(r) for k, r in cls.r.items()}
 
     def test_the_outcomes(self):
-        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (1, 3, 'CONTRADICTS', 'moderate'),
+        want = {'848': (4, 1, 'SUPPORTS', 'weak'), '848 at 0.02': (4, 1, 'SUPPORTS', 'weak'),
                 '848 at 0.01': (6, 1, 'SUPPORTS', 'strong'), '1009': (4, 1, 'SUPPORTS', 'weak'),
                 '933': (4, 1, 'SUPPORTS', 'weak'), '800': (1, 3, 'CONTRADICTS', 'moderate'),
                 '1100': (1, 3, 'CONTRADICTS', 'moderate'), 'mixed': (4, 1, 'SUPPORTS', 'weak')}
@@ -300,10 +300,15 @@ class TheTable(unittest.TestCase):
             self.assertFalse(any('tie_break_words' in c for c in self.s[name]['causes']))
             self.assertNotIn('Listed before', brep.render_band_report(self.r[name]))
 
-    def test_the_slip_below_the_mark_is_judged_as_before(self):
+    def test_the_slip_below_the_mark(self):
         for name in ('848 at 0.02', '848 at 0.01'):
             self.assertNotIn(foil_bite.LARGE_SLIP_FLAG, self.r[name]['flags'])
-            self.assertNotIn('slip_range', json.dumps(self.r[name]))
+        # a spacing at the one expected value is judged as before
+        self.assertNotIn('slip_range', spacing_ev(self.r['848 at 0.01'], WORK))
+        # on foil the slip is known only as a range (SPEC29 A12): no slip to the planned slip
+        w = bs.slip_range_words(spacing_ev(self.r['848 at 0.02'], WORK)['slip_range'])
+        self.assertIn('with the 23 % a producer plans with at this thickness, 1,045 mm.',
+                      w['model'])
 
     def row(self, name, hid=WORK):
         c = next(c for c in self.s[name]['causes'] if c['id'] == hid)
@@ -317,17 +322,17 @@ class TheTable(unittest.TestCase):
         self.assertEqual(e['seen_words'],
                          'You saw: mark spacings 933 mm at 600 m/min and 933 mm at 740 m/min.')
         self.assertEqual(e['model_words'],
-                         'One turn of the work roll is 848 mm; with the model\'s forward slip (19 '
-                         '%, not reliable at this thickness) it would be 1,009 mm. Your spacings '
+                         'One turn of the work roll is 848 mm; with the model\'s forward slip (24 '
+                         '%, not reliable at this thickness) it would be 1,050 mm. Your spacings '
                          'lie in between: partly matches.')
         self.assertEqual(e['expects_words'],
-                         'This cause expects: A spacing from 848 mm (no slip) to 1,009 mm (the '
+                         'This cause expects: A spacing from 848 mm (no slip) to 1,050 mm (the '
                          'model\'s slip), within 3 % at each end, with the same number of marks '
                          'per turn for every spacing.')
         e = self.row('1100')
         self.assertEqual(e['verdict_words'], 'Does not match')
         self.assertTrue(e['model_words'].endswith(
-            'Your spacings lie outside 848 mm to 1,009 mm, by more than 3 %.'))
+            'Your spacings lie outside 848 mm to 1,050 mm, by more than 3 %.'))
         self.assertIn('Your spacings lie in between: partly matches.',
                       self.row('1009')['model_words'])
         self.assertIn('Your spacings lie in between: partly matches.',
@@ -350,15 +355,15 @@ class TheTable(unittest.TestCase):
 
     def test_the_report_says_the_same(self):
         html = brep.render_band_report(self.r['848'])
-        self.assertIn('One turn of the work roll is 848 mm; with the model&#x27;s forward slip (19 '
-                      '%, not reliable at this thickness) it would be 1,009 mm. Your spacings lie in '
+        self.assertIn('One turn of the work roll is 848 mm; with the model&#x27;s forward slip (24 '
+                      '%, not reliable at this thickness) it would be 1,050 mm. Your spacings lie in '
                       'between: partly matches.', html)
-        self.assertIn('between no slip and the model&#x27;s slip: work_roll_1x', html)
+        self.assertIn('within the range of the forward slip: work_roll_1x', html)
 
 
 class StripMap(unittest.TestCase):
     """The strip map of a cause that fits only between no slip and the model's slip."""
-    CAPTION = ('Shaded bands: between no slip (848 mm) and the model\'s slip (1,009 mm, not '
+    CAPTION = ('Shaded bands: between no slip (848 mm) and the model\'s slip (1,050 mm, not '
                'reliable at this thickness).')
 
     @classmethod
@@ -376,7 +381,7 @@ class StripMap(unittest.TestCase):
         rg = av['predicted_range']
         self.assertAlmostEqual(rg['range_m'][0], TURN)
         self.assertAlmostEqual(rg['range_m'][1], TURN * (1 + F), places=3)
-        self.assertEqual(rg['range_words'], '848 mm to 1,009 mm')
+        self.assertEqual(rg['range_words'], '848 mm to 1,050 mm')
         self.assertEqual(rg['caption'], self.CAPTION)
         self.assertEqual(len(rg['bands_m']), 5)
         for k, (a, b) in enumerate(rg['bands_m'], 1):
@@ -384,7 +389,7 @@ class StripMap(unittest.TestCase):
             self.assertAlmostEqual(b, k * rg['range_m'][1])
         self.assertTrue(rg['text_alternative'].startswith(
             'Measured marks every 848 mm. Expected marks, counted from the first: mark 1 from '
-            '848 mm to 1,009 mm; mark 2 from 1,696 mm to 2,018 mm; '))
+            '848 mm to 1,050 mm; mark 2 from 1,696 mm to 2,099 mm; '))
         self.assertTrue(rg['text_alternative'].endswith(self.CAPTION))
         self.assertNotRegex(rg['text_alternative'], RAW)
         # the engine's own block is as it was: the range is a view of the result
@@ -396,7 +401,7 @@ class StripMap(unittest.TestCase):
         self.assertEqual(html.count(words), 2)          # the line below and the description
         self.assertEqual(html.count('class="slip-range"'), 5)
         self.assertIn('<desc>Measured marks every 848 mm.', html)
-        self.assertIn('predicted bands: a range, 848 mm to 1,009 mm', html)
+        self.assertIn('predicted bands: a range, 848 mm to 1,050 mm', html)
         self.assertNotIn('predicted bands, pitch', html)
 
     def test_bands_stop_where_they_overlap(self):
@@ -518,13 +523,13 @@ class RuleBasedLine(unittest.TestCase):
     def test_with_the_slip_of_the_model(self):
         for mm in (848, 933, 1009):
             out = self.line(mm, UNTRUSTED)
-            self.assertIn('the work roll (848.2 mm without forward slip to 1009 mm with the '
+            self.assertIn('the work roll (848.2 mm without forward slip to 1050 mm with the '
                           'model\'s slip', out['lines'][0])
-            self.assertIn('(19 %) is not reliable', out['note'])
+            self.assertIn('(24 %) is not reliable', out['note'])
             self.assertNotIn('% off', out['short'])         # never against an untrusted slip
         t = self.line(848, dict(UNTRUSTED, trusted=True))
         self.assertNotIn('the work roll', t['lines'][0])
-        self.assertIn('Forward slip 19.0 %', t['note'])
+        self.assertIn('Forward slip 23.7 %', t['note'])
 
 
 class Listed(unittest.TestCase):

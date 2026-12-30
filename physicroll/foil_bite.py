@@ -148,14 +148,41 @@ BASIS = {
 
 # X20 [SPEC17]: the cause of large forward slip, worded once and used everywhere.
 LARGE_SLIP_FLAG = 'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL'
-LARGE_SLIP = 0.15               # above it the flag is set
+LARGE_SLIP = 0.15               # the mark for foil stock and sheet (100 um exit and thicker)
+# SPEC29 A12 fix 3: the forward slip a producer plans with, by exit gauge: 10, 15, 20, 25 and
+# 25 % for 450 -> 215 -> 100 -> 47 -> 23 -> 2 x 10.5 um (EP 1 365 868 B1, Tables 1 to 3
+# [P3-US0488 EX]). Rounded planning numbers, not stated as measured.
+PLANNED_SLIP = ((10.5e-6, 0.25), (23e-6, 0.25), (47e-6, 0.20), (100e-6, 0.15), (215e-6, 0.10))
 LARGE_SLIP_EXPLANATION = (
     'Large forward slip is what a constant Coulomb friction model with a no-slip zone gives. One '
     'published model computes 5 % to 45 % on a 50 -> 25 um pass and describes such values as '
     'met in practice (model output) [BT-S3 EX]; mill trials show that constant friction '
     'over-estimates forward slip and that friction varying through the bite repairs it '
-    '[BT-S5 AB]. Elastic strip zones are not the cause: they are negligible for reductions '
-    'above 10 % [BT-S1 FT].')
+    '[BT-S5 AB]. Elastic strip zones do not explain it: they are negligible for reductions '
+    'above 10 % [BT-S1 FT]. A producer\'s pass tables plan with 10 % at 215 um exit gauge, 15 % '
+    'at 100 um, 20 % at 47 um and 25 % at 23 um and thinner (rounded planning values) '
+    '[P3-US0488 EX]; a slip above the planned one is marked, below it the slip is used as a '
+    'range, not as one value.')
+
+
+
+def planned_slip(exit_thickness_m):
+    """The forward slip a producer plans with at this exit gauge (``PLANNED_SLIP``), straight
+    lines over the logarithm of the gauge [D, analyst choice]; the end values outside it."""
+    h = float(exit_thickness_m)
+    if h <= PLANNED_SLIP[0][0]:
+        return PLANNED_SLIP[0][1]
+    for (a, fa), (b, fb) in zip(PLANNED_SLIP, PLANNED_SLIP[1:]):
+        if h <= b:
+            return fa + (fb - fa) * math.log(h / a) / math.log(b / a)
+    return PLANNED_SLIP[-1][1]
+
+
+def large_slip(exit_thickness_m):
+    """The forward slip above which a foil-model slip is marked as too large at this exit
+    gauge: the planned one, never less than ``LARGE_SLIP``."""
+    return max(LARGE_SLIP, planned_slip(exit_thickness_m))
+
 
 _LIMITATIONS = [
     'EXPERIMENTAL planner reduction: rigid-plastic strip on a local Winkler roll, a plain '
@@ -639,7 +666,7 @@ def solve_mattress_bite(entry_thickness_m, exit_thickness_m, width_m, work_roll_
         flags.append('THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN')
     if force_change > 1e-4 or slip_change > 1e-6:
         flags.append('GRID_REFINEMENT_NOT_MET')
-    if core['forward_slip_fraction'] > LARGE_SLIP:
+    if core['forward_slip_fraction'] > large_slip(h1):
         flags.append(LARGE_SLIP_FLAG)
     if h1 < 2 * core['limiting_thickness_m']:
         flags.append('NEAR_MATTRESS_LIMITING_THICKNESS')
@@ -817,7 +844,7 @@ def derive_bite_response_mattress(bite_pass, *, roll_youngs_modulus_pa=210e9,
     if abs(fine['force_per_width_n_m'] - nominal['force_per_width_n_m']) > \
             1e-4 * abs(fine['force_per_width_n_m']):
         flags.append('GRID_REFINEMENT_NOT_MET')
-    if nominal['forward_slip_fraction'] > LARGE_SLIP:
+    if nominal['forward_slip_fraction'] > large_slip(h1):
         flags.append(LARGE_SLIP_FLAG)
     ratio = nominal['contact_length_m'] ** 2 / (p.work_roll_radius_m * (h0 - h1))
     if ratio < 1:

@@ -455,6 +455,22 @@ def interpolate(states, u, key):
 
 
 # ============================================================================== one pass
+def _force_no_foil_mill_applies(model_name, end, mu, force_n, width_m):
+    """The reason a state of a friction-law end is refused, or None (SPEC29 A12). The half-space
+    foil model has no friction at which it stops (the mattress model stops where the friction
+    reaches the strip's shear strength), so at the low-speed friction of a law it returns forces
+    no foil mill applies. Above the top of what builders print, about 6 kN per mm of strip width
+    (``thin_gauge.MILL_CAPACITY_N_M``), the state is not used. A held friction is the user's own
+    and is never refused here."""
+    from . import thin_gauge as tg
+    top = tg.MILL_CAPACITY_N_M[1]
+    if model_name != 'reduced_half_space' or end == 'friction_held' or force_n / width_m <= top:
+        return None
+    return (f'{MODEL_WORDS.get(model_name, "the roll-gap model")} refuses the pass at a friction '
+            f'of {sc._g(mu)}: it would take {force_n / width_m / 1e6:.3g} kN per mm of strip '
+            f'width, more than foil mills are built to apply (about {top / 1e6:.0f} kN/mm)')
+
+
 def _plain_refusal(model_name, mu, message):
     words = MODEL_WORDS.get(model_name, 'the roll-gap model')
     if 'shear' in message.lower():
@@ -565,6 +581,10 @@ class PassStates:
             return dict(out, status='BITE_REFUSED',
                         reason=_plain_refusal(self.model_name, mu, str(exc)),
                         model_message=str(exc)), None
+        why = _force_no_foil_mill_applies(self.model_name, end, mu, st['force_n'],
+                                          src['width_m'])
+        if why:
+            return dict(out, status='BITE_REFUSED', reason=why, model_message=why), None
         return out, {'job': job, 'sub': cs, 'src': src, 'trib': trib, 'bite': bite, 'st': st}
 
     def heating(self, solved):

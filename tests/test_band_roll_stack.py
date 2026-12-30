@@ -17,6 +17,7 @@ from physicroll import roll_stack as rs
 from physicroll.band_diagnosis import diagnose, validate_case
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests import run_time
 from tests.run_time import Reference
 from tests.json_close import first_difference
@@ -24,7 +25,7 @@ from tests.test_band_lengthwise import COARSE
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_mill_data.json'
+SCEN = before_a12.path('mill_data')
 BAD_TOKENS = re.compile(r'\bNone\b|\bnull\b|n/a')
 QUICK = {'body_slice_m': 0.04, 'edge_zone_m': 0.06, 'edge_slice_m': 0.02,
          'overhang_slice_m': 0.02}
@@ -35,6 +36,8 @@ def _raw():
 
 
 def _art(name):
+    if name == 'mill-data-demo':            # the pass the numbers here were made with
+        return before_a12.result(name)
     return json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
 
 

@@ -24,6 +24,7 @@ from physicroll import band_report as brep
 from physicroll import bite_tribology as bt
 from physicroll import recipe_record as rr
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -146,7 +147,7 @@ class ProposedPassesTests(unittest.TestCase):
         rows = re.findall(r'<tr>(<td.*?)</tr>', t)
         passes = block(demo())['passes']
         self.assertEqual(len(rows), len(passes))
-        self.assertEqual(len(passes), 4)
+        self.assertEqual(len(passes), 6)
         for tr, ps in zip(rows, passes):
             cells = [cell_text(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', tr)]
             by = {c['id']: c for c in ps['rows']}
@@ -278,9 +279,13 @@ class StateTableTests(unittest.TestCase):
         held = by['threading.roll_force']['by_end']['friction_held']['value']
         self.assertTrue(force.startswith(f'held: {rr._q(held, "N")}'), force)
         torque = cell_text(rows['Unwind reel motor torque'][at['ramp_up']])
-        for point in ('start', 'end'):
-            v = by[f'ramp_up.reel_torque.unwind.{point}']['value']
-            self.assertIn(f'{point}: {rr._q(v, "N m")}', torque)
+        v = {p: rr._q(by[f'ramp_up.reel_torque.unwind.{p}']['value'], 'N m')
+             for p in ('start', 'end')}
+        if v['start'] == v['end']:                       # said once
+            self.assertIn(f'start and end: {v["start"]}', torque)
+        else:
+            for point in v:
+                self.assertIn(f'{point}: {v[point]}', torque)
         self.assertIn('at the start and at the end', part(page()))
         pts = [c for c in st['cells'] if c['id'] == 'ramp_up.largest_force']
         self.assertTrue(pts)
@@ -386,7 +391,7 @@ class FrictionCurveRefusalTests(unittest.TestCase):
         self.assertIn('-0.4 to 0.4', x['reason'])
 
     def test_the_demo_reads_not_assessable_with_its_reason(self):
-        r = demo()
+        r = before_a12.result('recipe-demo')     # the mattress model's forward slip of 0.4
         fc = r['process']['friction_speed_curve']
         self.assertEqual(fc['status'], 'NOT_ASSESSABLE')
         self.assertAlmostEqual(fc['forward_slip_fraction'], r['bite']['forward_slip_fraction'])
@@ -395,7 +400,12 @@ class FrictionCurveRefusalTests(unittest.TestCase):
         speed = r['foil_gauge_control']['speed']
         self.assertIsNone(speed['dh_du_m_per_m_s'])
         self.assertEqual(speed['reason'], 'not formed: ' + fc['reason'])
-        self.assertIn('Friction-speed curve not assessable: ' + brep._e(fc['reason']), page())
+        self.assertIn('Friction-speed curve not assessable: ' + brep._e(fc['reason']),
+                      brep.render_band_report(r))
+        # with the half-space model the slip is inside the curve's range
+        fc = demo()['process']['friction_speed_curve']
+        self.assertLess(abs(fc['forward_slip_fraction']), bt.CURVE_FORWARD_SLIP_LIMIT)
+        self.assertIn('points', fc)
 
 
 class ComparisonTests(unittest.TestCase):

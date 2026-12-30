@@ -21,6 +21,15 @@ Every demo number in this document is read from the generated results
 `artifacts/band_diagnosis/*.result.json`; the file is named at each table. Numbers from
 probes run for this document (not demo files) are labelled as such.
 
+**Foil examples since SPEC29 A12 (2026-12-30).** The eight foil examples (battery foil, mill
+data, realistic header, set-up check, set-up check with forces, along the coil, recipe, machine
+today) now take a friction by entry gauge, the half-space foil model where the sheet model stops,
+and the computed heat share; before, 0.03 on every pass, the mattress model and the entered share
+of 0.22. The numbers printed for them in sections 3, 7, 8 and 9 of this guide were
+computed with the inputs before the change, which are kept in
+`tests/fixtures/scenarios_before_a12/`; section 3.3 has the two sets side by side, and the
+committed results hold the new ones. The sheet, bearing and chatter examples keep their inputs.
+
 ## 1. Purpose, scope and what is established
 
 The tool answers one question for a cold-mill process engineer: given what has been observed
@@ -418,8 +427,31 @@ onset of closed-gap rolling at up to 200 um.
 
 ### 3.3 Where the roll-bite models stand at these gauges
 
-Source: `artifacts/band_diagnosis/battery-foil-demo.result.json`, `foil_regime.schedule_bites`
-and `schedule_sweep.rows` (friction 0.03 supplied on every pass, `bite_model: auto`).
+**With the friction by entry gauge and the half-space model (SPEC29 A12).** Source:
+`artifacts/band_diagnosis/battery-foil-demo.result.json`, `schedule_sweep.rows` and
+`foil_regime.friction_range`. The last column is the force at both ends of the friction of
+published passes near that gauge (`physicroll/friction_start.py`).
+
+| pass | friction | bite model | force per width [kN/mm] | contact radius ratio | forward slip | mark on the bite | force at both ends of the friction range [kN/mm] |
+|---|---|---|---|---|---|---|---|
+| S1 0.260 → 0.135 mm | 0.045 | Hitchcock | 0.962 | 1.17 | 0.0916 |  | 0.87 to 1.18 (friction 0.04 to 0.055) |
+| S2 0.135 → 0.085 mm | 0.045 | Hitchcock | 0.876 | 1.39 | 0.089 |  | 0.772 to 1.28 (friction 0.04 to 0.055) |
+| S3 0.085 → 0.050 mm | 0.0304 | Hitchcock | 0.748 | 1.47 | 0.0943 |  | 0.666 to 0.963 (friction 0.0274 to 0.0341) |
+| F1 0.050 → 0.030 mm | 0.0249 | half-space | 0.845 | 2.11 | 0.137 |  | 0.673 to 1.11 (friction 0.0216 to 0.0281) |
+| F2 0.030 → 0.018 mm | 0.022 | half-space | 1.38 | 3.6 | 0.284 | inside the reported range, unvalidated | 0.773 to 2.17 (friction 0.018 to 0.026) |
+| ALT1 0.050 → 0.025 mm | 0.0249 | half-space | 1.45 | 2.45 | 0.284 |  | 0.969 to 2.18 (friction 0.0216 to 0.0281) |
+| ALT2 0.025 → 0.012 mm | 0.022 | half-space | 3.82 | 7.73 | 0.489 | outside the reported range: not credible | 2.11 to 6.4 (friction 0.018 to 0.026) |
+
+The one printed force of a single sheet leaving at 13 to 20 µm is 1.44 to 2.92 kN/mm (the width is not
+printed): F2 at 1.38 lies just below it, and the range over the friction reaches into it.
+
+The two changes go together: the mattress model gives too little force on thin foil, and 0.03 is
+too high a friction there, so the old numbers were partly right for two wrong reasons. On the thick
+stock passes friction rises and so does the force. No foil number here has been compared with a mill.
+
+**With the inputs before the change** (friction 0.03 supplied on every pass, `bite_model: auto`;
+`tests/fixtures/scenarios_before_a12/band_diagnosis_battery_foil.json`), which the rest of this
+section discusses:
 
 | pass | reduction | bite model | force per width [kN/mm] | contact radius ratio | forward slip | credibility |
 |---|---|---|---|---|---|---|
@@ -444,7 +476,7 @@ and `schedule_sweep.rows` (friction 0.03 supplied on every pass, `bite_model: au
   no-slip zone gives: one published model computes 5 % to 45 % on a 50 -> 25 um pass and
   describes such values as met in practice (model output) [BT-S3 EX]; mill trials show that
   constant friction over-estimates forward slip and that friction varying through the bite
-  repairs it [BT-S5 AB]. Elastic strip zones are not the cause: they are negligible for
+  repairs it [BT-S5 AB]. Elastic strip zones do not explain it: they are negligible for
   reductions above 10 % [BT-S1 FT]. The slip enters the interface slip
   dissipation, so the pass heating is inflated [D]: at the case pass friction power 47.1 kW/m
   against 40.3 kW/m plastic power, strip exit temperature 333.4 K (+20.3 K) at the strip
@@ -509,8 +541,9 @@ Where Hitchcock still solves at foil gauge (S1-S3 here) it carries
 `THIN_GAUGE_BELOW_REVIEWED_SLAB_DOMAIN`; its numbers are indicative only and assume an open
 gap. Mattress numbers are order of magnitude only (section 10.2).
 
-**The third model: the reduced half-space bite** (opt-in, `model_options.bite_model:
-"half_space"` or `"auto_half_space"`, section 10.3). The same passes, the same friction 0.03
+**The third model: the reduced half-space bite** (`model_options.bite_model:
+"half_space"` or `"auto_half_space"`, section 10.3; the foil starting points use the second
+since SPEC29 A12). The same passes, the same friction 0.03
 [run, `python -m physicroll.benchmarks --bite-comparison` on the demo; pinned in
 `tests/test_halfspace_bite_sensitivity.py`]:
 
@@ -527,7 +560,7 @@ battery-foil range, and the existing credibility mark says so (`FORCE_OUTSIDE_RE
 With a load exponent in friction of about 3 at these gauges, the 18 um pass would return into
 the range at a friction of about 0.027 [computed, SPEC18 prototype]: friction is the larger
 unknown, and the spread between the models measures what is not known. The half-space model
-is not the default: its published reference value is itself not a defined number (section
+is not a validated one: its published reference value is itself not a defined number (section
 10.3), and switching would move every foil force, stiffness, slip and heat.
 
 Measured roll force, forward slip and torque of your own passes can narrow the friction:
@@ -656,7 +689,9 @@ last about ten minutes for the steady numbers to apply; shorter passes carry les
 sentence: in this model a partly blocked nozzle gives a stripe that shows in the mill on the
 thick stock passes but stays hidden under tension on the plant's 30, 25 and 18 um passes, so a
 foil band of this kind is expected after tension release, and thinner foil hides it better in
-the mill.
+the mill. That rests on the pointwise tension feedback: the second estimate of it (section 7.14)
+can put the same stripe above its onset, and since SPEC29 A12 the state of such a foil band reads
+"undecided" and counts for no source of marks.
 
 Why, in the model [D, from the transfer of section 7.2]: the exit-tension feedback stiffness
 per width `N_x'*E_strip*xi/h_exit` grows as the gauge falls, from 6.82e11 Pa at S1 to 1.47e13 Pa
@@ -994,8 +1029,8 @@ assumption; `vendor_level_input` marks a row resting on vendor or trade-page dat
   afterwards: a published as-rolled H1x strength of the product is used if there is one,
   otherwise an ASSUMED 180 MPa, labelled
   (17 of the 29 rows); annealed strength is never used as rolling flow stress;
-- tensions 0.2 / 0.23 of the flow stress, friction 0.03 (the demos'
-  value), speed from the middle of the published final-pass (or pass) speed span, else the demo
+- tensions 0.2 / 0.23 of the flow stress, friction by entry gauge on the
+  foil mill (SPEC29 A12; `physicroll/friction_start.py`) and 0.03 on the sheet mill, speed from the middle of the published final-pass (or pass) speed span, else the demo
   mill's speed;
 - a doubled (pack-rolled) final pass is not modelled: its bite-dependent cells read "doubled
   pass not modelled" and its bite-free thresholds are per sheet;
@@ -1633,7 +1668,7 @@ L-THIN-05). When the last pass is doubled ("yes") the route is still checked up 
 before it, with `LAST_PASS_DOUBLED_NOT_CHECKED`, and the result gains `setup_check.doubled_pass`:
 the doubled pass of the route as one strip of twice the gauge (`thin_gauge.one_strip`: entry and
 exit gauge twice the sheet's, tensions as stresses, width and flow stress as entered, the case's
-model rule with the second foil model below a 12 µm strip exit), with force, torque per work roll
+model rule with the half-space foil model below a 12 µm strip exit), with force, torque per work roll
 and roll power against the entered mill limits (`limit_rows`, each status an estimate:
 "estimate within the entered limit", "estimate above the entered limit", "estimate; no limit
 entered"; where the one strip's roll gap is a not-credible thin fallback, "not credible: not
@@ -1687,11 +1722,11 @@ as one strip at friction 0.015 / 0.02 / 0.03:
 
 | doubled pass (per sheet) | as one strip | kN/mm | model |
 |---|---|---|---|
-| 2 × 10.3 → 2 × 6 µm | 20.6 → 12 µm | 0.67 / 1.18 / 4.79 | default foil model at all three |
-| 2 × 8.6 → 2 × 5 µm | 17.2 → 10 µm | 0.80 / 1.58 / 10.1 | default; second foil model at 0.03 |
-| 2 × 9 → 2 × 4.5 µm | 18 → 9 µm | 1.08 / 2.49 / 16.15 | default; second foil model at 0.03 |
-| 2 × 7.74 → 2 × 4.5 µm | 15.5 → 9 µm | 0.90 / 2.05 / 12.3 | default; second foil model at 0.03 |
-| 2 × 7.22 → 2 × 4.2 µm | 14.4 → 8.4 µm | 1.00 / 2.66 / 14.0 | default; second foil model at 0.03; covered with a mark (4.0 to 4.5 µm per sheet) |
+| 2 × 10.3 → 2 × 6 µm | 20.6 → 12 µm | 0.67 / 1.18 / 4.79 | mattress foil model at all three |
+| 2 × 8.6 → 2 × 5 µm | 17.2 → 10 µm | 0.80 / 1.58 / 10.1 | mattress; half-space foil model at 0.03 |
+| 2 × 9 → 2 × 4.5 µm | 18 → 9 µm | 1.08 / 2.49 / 16.15 | mattress; half-space foil model at 0.03 |
+| 2 × 7.74 → 2 × 4.5 µm | 15.5 → 9 µm | 0.90 / 2.05 / 12.3 | mattress; half-space foil model at 0.03 |
+| 2 × 7.22 → 2 × 4.2 µm | 14.4 → 8.4 µm | 1.00 / 2.66 / 14.0 | mattress; half-space foil model at 0.03; covered with a mark (4.0 to 4.5 µm per sheet) |
 | 2 × 6.71 → 2 × 3.9 µm | – | refused below the doubled floor (4.0 µm per sheet) | – |
 
 LG-CN45B prints 1800 ± 100 kN for 2 × 9 → 2 × 4.5 µm on a width it does not print (1.06 to 1.9
@@ -1906,7 +1941,8 @@ gauge with the gap open and 3.76 % with the work rolls touching outside the stri
 sum, the edge drop of 0.237 % included because the standard does not say how it judges; 3 % and
 1.86 % root-sum-square), against the ±3 % of GB/T 33143 ultra-high precision, the tightest of the
 three classes that apply at 18 µm (T/ZZB 1203's ±2 % is for 10 to 16 µm): outside for both
-estimates. F2's own hardness term is 1.83 % (gap open) and 1.26 % (rolls touching); with F1's
+estimates. Since SPEC29 A12 the standard's ordinary class (±5 %) is the one compared when no class
+is entered, and a tighter class reads "not ordered". F2's own hardness term is 1.83 % (gap open) and 1.26 % (rolls touching); with F1's
 hardness carried and nothing else the arithmetic gives 2.87 % and 1.77 %, the planner's worked
 budget. The entered foil gauge loop is credited on no pass: the tension trim it would need (34 to
 48 MPa on F1 and F2) is far above its 10 % limit. On S1 to F1 the gauge rows show their value
@@ -1987,11 +2023,20 @@ condition line names those of the pass.
 
 The demo `scenarios/band_diagnosis_setup_check_forces.json`
 is the set-up demo with the sensitivity run off and every route friction left empty, the logged
-forces being the screw loads the tool computes for the set-up demo at friction 0.03, rounded to
-three figures (synthetic, not a mill): S1 852 kN, S2 736 kN, S3 885 kN, F1 1.21 MN, F2 2.35 MN.
-`artifacts/band_diagnosis/setup-check-forces-demo.result.json` (56 s on the development machine,
+forces being the screw loads the tool computes for the set-up demo at its own friction, rounded to
+three figures (synthetic, not a mill). Since SPEC29 A12: S1 1.15 MN, S2 1.05 MN, S3 898 kN, F1
+1.08 MN, F2 2.09 MN. S1, S2 and S3 back out 0.0448, 0.0449 and 0.0304 in the sheet model (made
+with 0.045, 0.045 and 0.0304); F1 0.0257 (made with 0.0249) and F2 0.024 (made with 0.022, 9 %
+above it) in the half-space foil model, because part of the force goes through the roll contact.
+The logged forces allow 0.0246 to 0.0257 on F1 and 0.0211 to 0.024 on F2 (a strip force of 1.47
+to 2.09 MN over the friction range on F2). Every row of both passes has the same kind of status at
+both ends.
+
+With the inputs before that change (`tests/fixtures/scenarios_before_a12/`), which show a row that
+depends on the friction range, the forces were those at friction 0.03: S1 852 kN, S2 736 kN, S3 885 kN, F1 1.21 MN, F2 2.35 MN.
+That run (56 s on the development machine,
 4 cores, of which about 9 s are the two lower-end states of F1 and F2): S1, S2 and S3 back out 0.03, 0.0301 and 0.03 in the sheet model (the whole force on the
-strip; within the rounding of the force); F1 0.0309 and F2 0.0334 in the experimental foil model,
+strip; within the rounding of the force); F1 0.0309 and F2 0.0334 in the mattress foil model,
 F2 11.3 % above the 0.03 the forces were made with, because part of the force goes through the
 roll contact (in F2's own state at that friction 723 kN, the larger of the two levels); the
 intervals the forces allow are 0.0297 to 0.0309 on F1 and 0.0283 to 0.0334
@@ -2504,8 +2549,9 @@ are for the proposed passes.
 
 **The rules** (the tool's, not a mill's; register L-RECIPE-02). Every pass takes its flow stress
 from the entered route's passes, interpolated in ln(exit gauge) (or from the points you enter, or
-from the entered work-hardening law), one friction (the case pass's, or the route's first
-friction backed out of a logged force), its entry and exit tension as shares of its flow stress
+from the entered work-hardening law), its friction by entry gauge from the pass under study and the
+route (entered or backed out of a logged force, interpolated in ln(entry gauge); one value where
+the route gives only one, or from the friction law), its entry and exit tension as shares of its flow stress
 (entered, else those of the route row with the nearest exit gauge) and its exit speed from the
 route by gauge. A tension that falls outside an entered reel range is moved onto the reel's end
 (`reel_range: "move_tension"`, the default) and says so; that check is then set by the rule and
@@ -2577,7 +2623,7 @@ run.
 on the case as the engine uses it, and when it proposes, the proposed passes become the route of
 the run: the effective case (`effective_inputs`) has them as its schedule and as
 `setup_check.route_labels`, labelled `P1 260→133 µm (proposed)` and so on, each row with exactly
-the values the search solved (gauges, flow stress, the one friction, tensions, reference speed);
+the values the search solved (gauges, flow stress, friction, tensions, reference speed);
 the pass under study is the last proposed pass. Then the set-up check runs unchanged: every
 proposed pass is its own lean state, the along-coil block (section 3.14.1) runs on the last
 proposed pass (`states_for: "all"`: on every one), and nothing of the search replaces a row of
@@ -3047,7 +3093,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `tribology.speed_law` | optional: your law of friction against the strip exit speed (a law fitted against roll speed differs by the forward slip, a few per cent on the steel benchmark), `form` `plateau_exponential` (`e_folding_speed_m_s` in (0, 100], `standstill_excess` in [0, 0.3]) or `power` (`exponent` in [0, 2], `valid_from_m_s` or null), with `provenance`; used only as one more friction end of the exit speed in the set-up check's sensitivity run (sections 3.14, 8.1) | m/s, - | a fit to your own forward slip or force against speed; leave empty otherwise |
 | `hardening.rate_temperature` | optional strain-rate and temperature factor of the flow stress (section 8.3); no default number; enter the rate and temperature terms together or not at all | – | rate-jump and warm tensile tests on your stock |
 | `hardening.anneals` | optional (SPEC29 package 16; kept only when entered): 1 to 10 anneal steps of the route, each `{after_exit_thickness_m, kind, flow_stress_drop_fraction, provenance}`; `kind` `"full"` (the strain restarts at zero after that gauge; no drop fraction) or `"partial"` (`flow_stress_drop_fraction` in (0, 1): the strain is set where the law's flow stress is that much lower); an anneal acts between passes (one inside a pass is refused); no default drop. Read by `process.flow_stress` (rows gain `anneals_applied`, the section `anneals` with published anneal steps as references, never used) and by the recipe search's flow-stress rule (register L-MAT-04) | m, – | the plant's route sheet: the gauges after which coils are annealed, and the strength before and after a partial (temper) anneal |
-| `pass.friction_coefficient` | Coulomb friction in the roll bite; no catalogue value exists, the demos use 0.03 | – | back-calculated from measured roll force and forward slip, or the mill's setup model; enter measured passes in `measurement.pass_records` and the tool reports the friction they imply (section 8.5); or leave it null and enter the roll force you logged (`measured_roll_force_n`): the tool backs the friction out of it and uses it (section 8.5.1) |
+| `pass.friction_coefficient` | Coulomb friction in the roll bite; no catalogue value exists; the foil demos take it from published passes by entry gauge (`physicroll/friction_start.py`: 0.045 at 0.12 to 0.45 mm, 0.0275 at 80 um, 0.022 at 30 um and below), the sheet demos 0.03 to 0.08 | – | back-calculated from measured roll force and forward slip, or the mill's setup model; enter measured passes in `measurement.pass_records` and the tool reports the friction they imply (section 8.5); or leave it null and enter the roll force you logged (`measured_roll_force_n`): the tool backs the friction out of it and uses it (section 8.5.1) |
 | `stand.work_roll_mass_kg`, `stand.backup_roll_mass_kg` | moving mass of one work-roll and one backup-roll assembly (roll, necks, chocks, bearings) | kg | roll and chock drawings |
 | `stand.work_backup_contact_stiffness_n_m` | stiffness of the work-roll / backup-roll contact | N/m | stand designer's data, or a roll-contact calculation |
 | `stand.housing_stiffness_n_m` | stiffness of housing, screws or cylinders of one half stack; not the mill modulus of the whole stand, which is `K = 1/(2*(1/k_contact + 1/k_housing))` | N/m | the stand designer, or backed out of the mill-modulus (stretch) test: `1/(1/(2K) - 1/k_contact)`, as the app does |
@@ -3065,7 +3111,7 @@ the result lists them under `mills.<kind>.keys_taken`). All values are SI units.
 | `tribology.friction_closure.model: "load_sharing_curve"`, `contact_friction`, `valley_model`, `contact_ratio_curve`, `valley_film_curve` | the second friction law (section 8.1); the contact friction is REQUIRED with it; the curves default to the published foil pass | – | contact friction from your measured force, torque or slip, or a strip-drawing test; no default |
 | `tribology.lubricant.viscosity_table`, `pressure_law`, `roelands_z`, `eyring_stress_pa`, `eyring_stress_pressure_coefficient`, `limiting_shear_stress_pa`, `limiting_shear_pressure_coefficient` | oil viscosity at several temperatures (list of `{"temperature_k", "viscosity_pa_s"}`); the pressure law (`barus` default, `roelands` option); the oil's Eyring and limiting shear stress (no defaults) | K, Pa s, Pa, – | oil supplier data sheet; the shear stresses only from oil tests (section 8.1) |
 | `model_options.buckling_model: "sine_mode_and_fe"` | also compute buckling with a wavelength search, a one-mode wave height and the dead load on a table (section 7.13) beside the standard band states; default `"sine_mode"` (absent: no section) | – | slower by about a second; the standard states stay the ones the evidence uses |
-| `model_options.bite_model: "half_space"` / `"auto_half_space"`, `model_options.shear_cap_factor` | the reduced half-space foil model for every pass / where Hitchcock stops; the largest friction stress as a share of the shear strength (0 to 1, default 1, used only by that model) | – | use it to see how far the conclusions depend on the roll-bite model: run the case with the standard choice and with the half-space model and compare (section 3.3); it is not a better default |
+| `model_options.bite_model: "half_space"` / `"auto_half_space"`, `model_options.shear_cap_factor` | the reduced half-space foil model for every pass / where Hitchcock stops; the largest friction stress as a share of the shear strength (0 to 1, default 1, used only by that model) | – | `"auto_half_space"` in the foil starting points since SPEC29 A12; run the case with `"auto"` (the mattress model) too to see how far the conclusions depend on the roll-bite model (section 3.3) |
 | `width_model.roll` | work-roll barrel length and thermal properties (conductivity, density, specific heat, expansion) | m, W/(m K), kg/m³, J/(kg K), 1/K | roll drawing and roll supplier |
 | `foil_gauge_control.reels` (`entry`, `exit`: `coil_radius_m`, `core_radius_m`, `motor_inertia_kg_m2`, `gear_ratio` (1 for the gauge loop when not entered; the validated record adds `gear_ratio_entered`, and the reel budget of section 3.14.1 uses only an entered gear ratio), `runout_m`, `regulator` `"none"`/`"direct"`, `regulator_bandwidth_hz`; `strip_density_kg_m3` (2700)), `ripple_pitches_m` | reels and coil run-out, and the pitches a ripple is chained with through the schedule (section 9.5) | m, kg m², –, m, Hz, kg/m³ | coil and core radii, motor inertia and gear ratio from the drive data; run-out of the coil (dial gauge on the coil surface); the tension regulator's bandwidth |
 | `foil_gauge_control` (`gap_mode` required: `"constant_force"`, `"position"` or `"supplied_modulus"` with `effective_mill_modulus_n_m`; `kiss_stiffness_n_m`; `gauge_distance_m`, `gauge_time_constant_s` (or from `measurement.thickness_gauge`), `tension_loop_bandwidth_hz`, `tension_trim_limit_fraction` required; `integral_crossover_rad_s`, `smith_predictor`, `speed.ramp_limit_m_s2`; `provenance` required) | foil gauge control by speed and entry tension beside the gaugemeter section: sensitivities at constant force and constant tension and the tool's own loop (section 9.5) | –, N/m, m, s, Hz, –, rad/s, m/s² | the distance from the roll gap to the thickness gauge and its response time; the tension loop's bandwidth and how far the entry tension may be trimmed (controller documentation); the speed ramp limit; the roll-to-roll stiffness is not known (Phase 3) |
@@ -3368,7 +3414,7 @@ the repository's `scenarios` directory; the scenario files stay the demo sources
 **(f) What stays synthetic or literature-based, and what matters most.** Unless you replace
 them: the product side of the survey is the literature catalogue plus the stated assumptions
 (the 0.20 / 0.23 tension fractions, 180 MPa where no as-rolled strength is published, 30 %
-where no reduction is published, friction 0.03 on the demo mills); the demo mills and the
+where no reduction is published, the starting friction on the demo mills); the demo mills and the
 template are synthetic; the strip heat fraction (`tribology.strip_heat_fraction`) and the
 bite-damping fraction (`model_options.bite_damping_transit_fraction`) are assumptions in
 every case. What the code shows the results depend on most:
@@ -6482,7 +6528,12 @@ Benchmark `TM-LA19-HEAT-SPLIT`: 0.1621, 0.2279 and 0.1952, inside the measured 0
 is true: then pass heating uses `min(1, max(0, f_s))` of each pass (flag
 `STRIP_HEAT_FRACTION_COMPUTED_FROM_INTERFACE_MODEL` instead of
 `STRIP_HEAT_FRACTION_SUPPLIED_NOT_COMPUTED`) and the width model's default roll heat fraction
-becomes the case pass's computed `(1 - f_s)/2` (basis "computed"). Otherwise each heating row
+becomes the case pass's computed `(1 - f_s)/2` (basis "computed"). The foil examples and the foil
+starting point use it since SPEC29 A12, and the roll surface entering the roll gap is then the
+one the pass itself heats: each work roll takes in its share of the heat and gives it to the spray,
+and the share and that temperature are solved together (`band_process.coupled_heat_partition`, flag
+`ROLL_ENTRY_TEMPERATURE_FROM_SPRAY_BALANCE`; the coolant or oil temperature only where no spray
+coefficient is given). Otherwise each heating row
 gains `supplied_minus_computed_strip_heat_fraction`, `width.thermal_sensitivity.
 computed_strip_share` shows the computed share beside the rows (which keep their own shares) and
 `thermal_check.computed_heat_partition` states both and the measured range.
@@ -7246,7 +7297,7 @@ and 0.5, so `bite_model: "hitchcock"` rejects a thinner or heavier pass. The mat
 the engine checks it first and reports `EXIT_GAUGE_BELOW_BITE_MODEL_FLOOR`) and a reduction
 up to 0.65. The floor is a guard on the strip in the roll gap, which a single sheet of 8 um and
 a doubled pack of 2 x 4.0 um (one strip of 8 um) both meet; it is not the gauge to which the
-model solves: at friction 0.03 on the battery-foil demo mill the default foil model's solved
+model solves: at friction 0.03 on the battery-foil demo mill the mattress foil model's solved
 range ends near 11 um exit for a 42 % pass [TF Part 2.2, run on the tool]. Between 8 and 20 um, and between 50 and 65 %, its bite is in the **extended
 domain**, flagged `EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN` and
 `REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN` and, below 20 um, given a credibility mark
@@ -7351,15 +7402,15 @@ E` [TF-REN20 EX, TF-WAN21 EX]; the tool's coded form (flow stress less mean tens
 factor 1.15) is about 15 % lower at the scenario's inputs and still drives the flag
 `BELOW_STONE_MINIMUM_THICKNESS_CONTEXT_ONLY` (SPEC29 O7).
 
-**Single-sheet passes to an 8 um strip: the second foil model below 12 um, at two friction
+**Single-sheet passes to an 8 um strip: the half-space foil model below 12 um, at two friction
 values** (SPEC29 package 11; register L-THIN-03, L-THIN-04). Under the model rule `auto` a pass
 whose strip exit is below 12 um (`thin_gauge.THIN_FALLBACK_BELOW_M`) and that the sheet model
-and the default foil model both refuse is solved by the reduced half-space model, not validated
-anywhere [D, SPEC29: analyst choice: where the default foil model's solved range ends at the
+and the mattress foil model both refuse is solved by the reduced half-space model, not validated
+anywhere [D, SPEC29: analyst choice: where the mattress foil model's solved range ends at the
 demo friction, TF Part 2.2]. The derived bite (`_BiteCache.get`, a third try with the existing
 warm start) and one nominal solve (`NOMINAL_MODEL_ORDER['auto']`, its third entry
 `half_space_below_12_um`, read by the recipe search through `NominalPassStates`) follow the same
-rule; `bite_fallback_reason` names the sheet model's and the default foil model's refusals. At
+rule; `bite_fallback_reason` names the sheet model's and the mattress foil model's refusals. At
 and above 12 um, and under `hitchcock`, `mattress`, `half_space` and `auto_half_space`, nothing
 changes; below 8 um nothing runs. A thin half-space bite is marked by the credibility gate as
 before (outside 0.9 to 2.3 kN/mm it is gated on the cause path).
@@ -7369,12 +7420,12 @@ doubled pass under study is left to the doubled-pass estimate) the result carrie
 `foil_regime.thin_pass_friction_pair`: nominal solves at the friction pair of the temper (H18,
 H19: 0.015 and 0.02; other tempers 0.02 and 0.03; `thin_gauge.THIN_FRICTION_PAIRS`) and at the
 pass's own friction, each with force per strip width, forward slip, model, `bite_source`, the
-marks (the flag `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` where the second model gave it; the
+marks (the flag `THIN_PASS_SECOND_FOIL_MODEL_FALLBACK` where the half-space model gave it; the
 large-slip mark at a forward slip of 0.4 or more) and the force records; the floor record of the
 pass; and the sentence "friction values at which the tool's model meets the printed forces of
 published thin passes (fits with assumed width and radius); not measured, not the friction of
 your mill" [LG Part 4.3, run: bounds, bounds2]. A friction at which no model gives a result is a
-row with its reason ("the second foil model gives no result at this friction"), never retried.
+row with its reason ("the half-space foil model gives no result at this friction"), never retried.
 The set-up check copies the block onto the pass's model-domain row
 (`thin_pass_friction_pair`). Nothing reads it: the case's friction stays the case's (SPEC29 O3).
 No committed demo has a pass below 12 um, so no committed result carries it.
@@ -7385,23 +7436,23 @@ mill value]`):
 
 | strip exit (pass) | friction 0.015 | friction 0.02 | friction 0.03 (the demo's) | friction 0.05 |
 |---|---|---|---|---|
-| 12 um (20.7 → 12) | 0.67, default foil model | 1.18, default | 4.81, default (no fallback at 12 um) | default refuses; no fallback at 12 um |
-| 10 um (17.2 → 10) | 0.80, default | 1.58, default | 10.1, second model (slip 0.42) | 58.1, second model |
-| 9 um (15.5 → 9) | 0.90, default | 2.06, default | 12.3, second model (slip 0.42) | 72.5, second model |
-| 8 um (13.8 → 8) | 1.08, default | 3.47, default | 15.5, second model (slip 0.42) | 92.7, second model |
+| 12 um (20.7 → 12) | 0.67, mattress foil model | 1.18, default | 4.81, default (no fallback at 12 um) | default refuses; no fallback at 12 um |
+| 10 um (17.2 → 10) | 0.80, default | 1.58, default | 10.1, half-space model (slip 0.42) | 58.1, half-space model |
+| 9 um (15.5 → 9) | 0.90, default | 2.06, default | 12.3, half-space model (slip 0.42) | 72.5, half-space model |
+| 8 um (13.8 → 8) | 1.08, default | 3.47, default | 15.5, half-space model (slip 0.42) | 92.7, half-space model |
 
-At 0.015 and 0.02 the default foil model solves every pass. Against the published records:
+At 0.015 and 0.02 the mattress foil model solves every pass. Against the published records:
 the passes ending at 12 and 10 um have no single-sheet record in their class (10 to 13 um); in
 the class below 10 um (1.06 to 3.75 kN/mm per strip width) the 9 um pass reads below at 0.015,
 inside at 0.02 and above at 0.03, the 8 um pass inside at 0.015 and 0.02 and above at 0.03;
-every fallback lies above the mill-capacity reference of 3 to 6 kN/mm. LG Part 5.2 reports that the second model stops between 7 and 10 um at friction
-0.05; on these inputs it gave results down to 8 um (58 to 93 kN/mm). The second model returns a
+every fallback lies above the mill-capacity reference of 3 to 6 kN/mm. LG Part 5.2 reports that the half-space model stops between 7 and 10 um at friction
+0.05; on these inputs it gave results down to 8 um (58 to 93 kN/mm). The half-space model returns a
 force at every friction tried, so a number from it is no evidence that the pass is rollable;
 every row carries the credibility mark, and a force outside 0.9 to 2.3 kN/mm reads "not
 credible, not used". When the friction entered gives a fallback or a not-credible force while a
 friction of the pair gives a credible force inside or near the published records, the block's
 `conclusion` says it in words, for the 13.8 → 8 um pass at 0.03: "At the friction entered (0.03)
-the default foil model gives no roll gap at this gauge and the second model's force (15.5 kN/mm)
+the mattress foil model gives no roll gap at this gauge and the half-space model's force (15.5 kN/mm)
 is not credible; at 0.015, the friction values fitted to published set-ups for this temper, the
 force is 1.08 kN/mm, inside the published records. The friction entered is the first thing to
 check." No status and no score come from it.
@@ -7416,7 +7467,7 @@ refused, as a pass without a roll gap). The reason reads "the roll gap of this p
 foil model's and is not credible: shown, not used". Before the package such a pass had no roll
 gap at all, so each of these reads what it read then. A fallback roll gap inside 0.9 to 2.3 kN/mm
 is used like any experimental roll gap in the extended domain, with its marks. A roll gap from
-the default foil model marked not credible is still compared with the mill limits and the coil
+the mattress foil model marked not credible is still compared with the mill limits and the coil
 limit as before (register L-LIM-06, an open point). One lean set-up state of the 13.8 → 8 um
 pass (coarse numerics of the set-up tests) took about 5 s, a full set-up run of the two-pass
 fixture with the per-pass states of the pass under study only about 38 s.
@@ -7429,8 +7480,8 @@ Fleck-type model (stainless, 15 to 50 um) is 46 to 60 % off with a fixed frictio
 [`docs/research/band-screening-2026-11/literature-reread-steps.md` section 3]. So the roll-gap
 reach stays at 8 um of strip for every model (`thin_gauge.ROLL_GAP_REACH_M`), a single sheet of
 6 to below 8 um stays "covered with a mark, not solved", and below 6 um nothing runs. Not built
-for want of a published basis: the second foil model's reach to 6 um, a start-only floor of the
-default foil model, results or a friction pair between 6 and 8 um, and the recipe proposing such
+for want of a published basis: the half-space foil model's reach to 6 um, a start-only floor of the
+mattress foil model, results or a friction pair between 6 and 8 um, and the recipe proposing such
 a product. What is added is **Stone's minimum gauge in its printed form as context**:
 `h_min = 1.5441 C0 f R K` with `C0 = 16 (1 - nu^2) / (pi E)` of the steel roll (the roll term
 only) and `K = 1.15` x flow stress, which is `3.58 f D K / E` [R3-PLOS14 FT eq. (1); the constant
@@ -7653,16 +7704,16 @@ instead of falling back to the other model. Before the fix this mixing did occur
 lengthwise demo: the friction x1.3, reduction x0.8 and entry-tension x0.5 levers and the
 slow speed-consistent scan speeds were derived with the mattress model while the operating
 bite is Hitchcock; they are now rejected rows. The lengthwise demo uses `auto`; every pass derived with Hitchcock. The battery-foil demo
-uses `auto`; S1-S3 derive with Hitchcock and the case pass F1 falls back to the mattress
-model in its foil regime (section 3.3). A bite from a plant or foil-mill model can still be
+uses `auto_half_space` (SPEC29 A12; `auto` before); S1-S3 derive with Hitchcock and the case pass
+F1 falls back to the half-space model (section 3.3). A bite from a plant or foil-mill model can still be
 supplied in `model_options.bite_response_override`; for the strip-shape chain alone,
 `width_model.shape_inputs` is the lighter alternative (section 3.4).
 
 ### 10.3 Reduced half-space model (`halfspace_bite.py`)
 
-Status `UNVALIDATED_REDUCED_HALF_SPACE_FOIL_BITE`. Opt-in: `diagnose()` uses it only with
-`model_options.bite_model` set to `half_space` or `auto_half_space`; the default and the
-demos are unchanged. It is a REDUCED form of the foil-bite model of Fleck,
+Status `UNVALIDATED_REDUCED_HALF_SPACE_FOIL_BITE`. `diagnose()` uses it with
+`model_options.bite_model` set to `half_space` or `auto_half_space`; the second is the setting of
+the foil demos and the foil starting point since SPEC29 A12. It is a REDUCED form of the foil-bite model of Fleck,
 Johnson, Mear & Zhang (1992) [E1 FT, transcribed in
 `docs/research/band-screening-2026-11/phase1-equations.md`].
 

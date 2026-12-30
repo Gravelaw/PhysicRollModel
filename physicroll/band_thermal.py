@@ -36,6 +36,13 @@ PUBLISHED_SPRAY_HTC = ((2500.0, 'published low, simulated kerosene on a work rol
                        (4300.0, 'published high, simulated kerosene on a work roll [PT-T18]'),
                        (13000.0, 'upper end computed from a plate test (oil 3-6 x below '
                                  'water) [PT-T19]; not a roll'))
+# SPEC29 A12 fix 5: what a foil mill's own oil flow can mean, as a mean around the roll. 0.5 to
+# 2 kW/m2K is the estimate for kerosene of roll_thermal; Horak et al. 2011 (Engineering Mechanics
+# 18(2):81-89, oil sprays) with the demo's oil flow gives about 1.5 [D, council review of
+# 2026-12-29]. The published 2.5 to 4.3 above is a mean over the sprayed patch, not the roll.
+LOW_SPRAY_HTC = ((1000.0, 'low cooling: inside the range a foil mill\'s oil flow can mean '
+                          '[D, oil flow]'),
+                 (500.0, 'lowest cooling: lower end of the estimate for kerosene sprays [D]'))
 PREVIOUS_DEMO_SPRAY_HTC = 2000.0            # the battery demo's value before SPEC14
 # Allowed difference between a table row and a direct solve, as a share of the largest stripe
 # height. The steady roll solution is iterated to a temperature tolerance, so a stripe (the
@@ -93,6 +100,34 @@ def published_share_record():
             'reading': rec['reading'],
             'note': ('the basis words of this row ("abstract only") are kept as they were; the '
                      'full text has since been read (L-HEAT-02)')}
+
+
+_STATE_WORDS = {'MANIFEST_BUCKLE': 'buckled in the mill',
+                'LATENT_UNDER_TENSION': 'hidden by the strip tension',
+                'BELOW_REPORTING_THRESHOLD': 'too small to report'}
+
+
+def low_spray_words(rows, case_htc, low):
+    """One or two plain sentences on the rows with little cooling (SPEC29 A12 fix 5), or None
+    without such a row."""
+    base = rows[0]
+    picked = [r for r in rows[1:] if r['spray_htc_w_m2k'] in low
+              and r['strip_heat_share'] == base['strip_heat_share']]
+    if not picked:
+        return None
+
+    def one(r):
+        s = f'{r["spray_htc_w_m2k"]:,.0f} W/(m²·K): thermal crown {r["thermal_crown_m"] * 1e6:.3g} µm'
+        if r['stripe_peak_m'] is None:
+            return s + ', no stripe above the detection threshold'
+        return (s + f', stripe {r["stripe_peak_m"] * 1e6:.3g} µm, band '
+                + _STATE_WORDS.get(r['state_in_mill'], str(r['state_in_mill'])))
+    turned = any(r['state_in_mill'] != base['state_in_mill'] for r in picked)
+    return ('The spray cooling of a foil mill is not well known. With the value entered, '
+            + one(base) + '. With less cooling, which the oil flow of a foil mill can mean, '
+            + '; '.join(one(r) for r in picked) + '.'
+            + (' The verdict on the band changes over this range, so it rests on the cooling '
+               'entered.' if turned else ''))
 
 
 def _with_record(row, basis):
@@ -363,6 +398,10 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                                               'value before SPEC14'),):
             if all(abs(h - x) > 1e-6 for x, _ in htcs):
                 htcs.append((h, why))
+    # SPEC29 A12 fix 5: rows with little cooling in every mode; in the default mode at the case's
+    # own heat share only and without the timed events (one more steady solve each)
+    low = [(h, why) for h, why in LOW_SPRAY_HTC if h < case_htc - 1e-6]
+    htcs += low
     # SPEC23 fix package (review of Phase 3a): with a source that does not scale with the bite
     # heat (heaters, end exchange at its own temperature, rows at their own coolant
     # temperature) the steady rows are V + k*(case - V), V the zero-bite solution (two more
@@ -401,7 +440,11 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                 'case_spray_htc_w_m2k': case_htc,
                 **({'independent_sources': src} if src else {})}
     rows, htc_info = [], []
+    all_shares, all_scales = shares, scales
     for htc, hwhy in htcs:
+        brief = mode != 'full' and htc != case_htc
+        shares, scales = ((all_shares[:1], all_scales[:1]) if brief
+                          else (all_shares, all_scales))
         if htc == case_htc:
             st, ev, th_h = steady, events_out, th
             ev_basis = ('the event section itself; other shares from its scaled entries '
@@ -409,8 +452,9 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
         else:
             th2, _, act2, st = _variant(th, htc, bw)
             th_h = th2
-            ev, ev_basis = None, 'no width_model.events'
-            if w['events']:
+            ev, ev_basis = None, ('not run for this row (thermal_sensitivity "full" runs them)'
+                                  if brief and w['events'] else 'no width_model.events')
+            if w['events'] and not brief:
                 try:
                     ev = bw._events_section(th2, sp, act2, w['events'],
                                             scales=None if src else scales[1:])
@@ -533,6 +577,7 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
                     'ratio_stripe_to_in_mill_onset': None if not m_on else peak / m_on,
                     'ratio_stripe_to_after_release_onset': None if not r_on else peak / r_on})
             rows.append(row)
+    shares, scales = all_shares, all_scales
     base = rows[0]
     changed = []
     for r in rows[1:]:
@@ -570,8 +615,11 @@ def thermal_sensitivity(case, w, th, sp, steady, actual, events_out, bw, stripe_
     return {
         'status': 'EVALUATED', 'not_supplied': False, 'mode': mode,
         'spray_rows_note': (None if mode == 'full' else
-                            'spray-coefficient rows not computed: set '
-                            'model_options.thermal_sensitivity to "full" (a few seconds)'),
+                            'only the rows with little cooling are computed beside the case\'s '
+                            'own spray coefficient, at its own heat share: set '
+                            'model_options.thermal_sensitivity to "full" for the published '
+                            'coefficients at every share (a few seconds)'),
+        'low_spray_words': low_spray_words(rows, case_htc, [h for h, _ in low]),
         'case_strip_heat_share': case_share, 'case_roll_heat_fraction_per_roll': case_frac,
         'case_spray_htc_w_m2k': case_htc,
         'share_conversion': 'roll heat fraction per work roll = (1 - strip share) / 2',

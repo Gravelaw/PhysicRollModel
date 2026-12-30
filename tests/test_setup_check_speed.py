@@ -40,12 +40,12 @@ from physicroll import reject_register as rr
 from physicroll import setup_check as sc
 from physicroll import setup_sensitivity as ss
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 from tests.test_band_lengthwise import COARSE
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
-MILL = ROOT / 'scenarios' / 'band_diagnosis_mill_data.json'
-MILL_RESULT = ROOT / 'artifacts' / 'band_diagnosis' / 'mill-data-demo.result.json'
+SCEN = before_a12.path('setup_check')
+MILL = before_a12.path('mill_data')
 VERIFY = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh'
 BAD_WORDS = re.compile(r'\b(n/a|None|null|nan|inf)\b|setup_check\.|_m\b|_pa\b|\[|\]|->|'
                        r'[A-Z]{3,}_[A-Z_]+')
@@ -139,7 +139,7 @@ class SpeedEnds(unittest.TestCase):
     def test_offset_friction_gives_the_chatter_scan_exactly(self):
         """The extracted law reproduces every friction of the committed mill-data chatter scan
         exactly (same arithmetic, same order); the committed results are unchanged (R.4)."""
-        r = json.loads(MILL_RESULT.read_text(encoding='utf-8'))
+        r = before_a12.result('mill-data-demo')
         case = bd.validate_case(bd.load_case(MILL))
         scan = r['chatter']['speed_consistent']
         law, held = bp.offset_friction_law(case['tribology'], case, ss._BiteView(r['bite']))

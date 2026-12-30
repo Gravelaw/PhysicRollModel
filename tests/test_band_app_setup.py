@@ -459,11 +459,16 @@ class SetupViewTest(unittest.TestCase):
         last = sc['route']['checked_labels'][-1]
         self.assertEqual(v['default_pass'], last)
         self.assertEqual([p['label'] for p in v['passes']], sc['route']['checked_labels'])
-        # the headline: the last checked pass, among entered or published limits only, with
-        # the budget's condition beside "outside"
+        # the headline: the last checked pass, among entered or published limits only
         h = v['headline']['text']
-        for t in ('3.76', '6.64', 'at most 3 %', 'outside the limit for each estimate',
-                  'at a held screw position, no gauge control credited'):
+        for t in ('Rewind reel tension against its range', '0.907 kN', 'at least 1.88 kN (entered)',
+                  'outside the limit, by 0.968 kN'):
+            self.assertIn(t, h)
+        # of a thickness: with the budget's condition beside its status
+        h = bpl.setup_view(json.loads((DEMO.parent / 'recipe-demo.result.json').read_text(
+            encoding='utf-8')))['headline']['text']
+        for t in ('4.37', '6.94', 'at most 5 %', 'at a held screw position, no gauge control '
+                                                 'credited'):
             self.assertIn(t, h)
         rows = {x['class_id']: x for x in sc['passes'][-1]['rows']}
         self.assertIn(rows[sc['passes'][-1]['weakest']['class_id']]['limit_origin'],
@@ -530,8 +535,8 @@ class SetupViewTest(unittest.TestCase):
         self.assertGreater(n, 30)
         thick = next(r for g in v['passes'][-1]['groups'] for r in g['rows']
                      if r['class_id'] == 'thickness')
-        self.assertEqual(thick['bar'], {'lo': -1.0, 'hi': -0.25345826815286143,
-                                        'beyond_lo': True, 'beyond_hi': False})
+        self.assertEqual(thick['bar'], {'lo': -0.07261424698230351, 'hi': 0.3646057847424337,
+                                        'beyond_lo': False, 'beyond_hi': False})
 
     def test_reader_text_is_plain(self):
         r = demo()
@@ -645,7 +650,9 @@ class SensitivityViewTest(unittest.TestCase):
                 for d in row['directions']:
                     statuses.add(d['status'])
                     k = (d['segment'] or {}).get('kind')
-                    self.assertEqual(k, kinds.get(d['status']), (s['id'], d))
+                    want = (None if d['amount'] == 'not established'
+                            and d['status'] == 'LINEAR_ESTIMATE_ONLY' else kinds.get(d['status']))
+                    self.assertEqual(k, want, (s['id'], d))
         self.assertTrue({'CONFIRMED', 'NO_MARGIN_USED_UP_IN_RANGE', 'USED_UP_AMOUNT_NOT_KNOWN',
                          'NO_LINK_IN_MODEL'} <= statuses)
         # speed, oil temperature and roughness: two named ends, never one without the other
@@ -661,11 +668,15 @@ class SensitivityViewTest(unittest.TestCase):
         self.assertEqual(set(st['friction_settings']),
                          {'exit_speed', 'oil_inlet_temperature', 'roll_roughness'})
         # "no link in the model" reads "no window: a gap of the model"
+        gaps = [d for s in by.values() for r in s['rows'] for d in r['directions']
+                if d['status'] == 'NO_LINK_IN_MODEL']
+        self.assertTrue(gaps)
+        self.assertEqual({d['amount'] for d in gaps}, {'no window: a gap of the model'})
+        self.assertEqual({d['status_words'] for d in gaps}, {'no link in the model'})
+        # the oil temperature is linked since the heat split is computed (SPEC29 A12 fix 4)
         oil_held = by['oil_inlet_temperature']['rows'][0]
-        self.assertEqual({d['amount'] for d in oil_held['directions']},
-                         {'no window: a gap of the model'})
-        self.assertEqual({d['status_words'] for d in oil_held['directions']},
-                         {'no link in the model'})
+        self.assertEqual([d['amount'] for d in oil_held['directions']],
+                         ['to the range end, 25 °C', 'to the range end, 65 °C'])
         js = assets.APP_JS
         win = js[js.index('function windowsCard('):js.index('function renderSetupResult(')]
         # SPEC28 package 9: the settings are drawn by windowsBlock (with the table tools)
@@ -899,8 +910,13 @@ class ScreenSentenceTest(unittest.TestCase):
         v = bpl.setup_summary(dict(demo(), path='setup'))['setup_view']
         hl = v['headline']
         self.assertTrue(hl['text'].startswith('On F2, 30 → 18 µm, the last checked pass'))
-        self.assertEqual(hl['short'], 'F2 (30 → 18 µm): modelled gauge variation ±3.76 to '
-                                      '±6.64 % against ±3 %: outside.')
+        self.assertEqual((hl['short'], hl['conditions']), (
+            'F2 (30 → 18 µm): rewind reel tension 0.907 kN against at least 1.88 kN: outside.', ''))
+        r = json.loads((DEMO.parent / 'recipe-demo.result.json').read_text(encoding='utf-8'))
+        v = bpl.setup_summary(dict(r, path='setup'))['setup_view']
+        hl = v['headline']
+        self.assertEqual(hl['short'], '28.1 → 18 µm (proposed): modelled gauge variation ±4.37 to '
+                                      '±6.94 % against ±5 %: depends on the estimate.')
         self.assertLessEqual(bpl.word_count(hl['short']), bpl.SCREEN_HEADLINE_WORDS)
         self.assertEqual(hl['conditions'], 'at a held gap position, no gauge control credited')
         # the same value, limit and condition as the table's row of that pass

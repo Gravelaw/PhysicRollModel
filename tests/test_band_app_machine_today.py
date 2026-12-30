@@ -171,8 +171,14 @@ class TheCommittedResult(unittest.TestCase):
         r = result()
         sc = r['setup_check']
         bp = sc['between_passes']
-        self.assertEqual((bp['status'], bp['exactness']), ('COMPUTED', 'EXACT'))
-        self.assertEqual({x['verdict'] for x in bp['limits']}, {'WITHIN'})
+        # SPEC29 A12: with the computed heat share the chain is no longer exact
+        self.assertEqual((bp['status'], bp['exactness']),
+                         ('COMPUTED', 'ENTRY_TEMPERATURE_CHAIN_APPROXIMATE'))
+        # the coil enters the last pass within its published limit and leaves it above it
+        self.assertEqual([(x['limit'], x['verdict']) for x in bp['limits']],
+                         [('entering_final_pass', 'WITHIN'),
+                          ('entering_final_pass_hottest', 'WITHIN'),
+                          ('leaving_final_pass', 'ABOVE'), ('elongation_decay_above', 'ABOVE')])
         self.assertEqual([x['label'][:2] for x in sc['full_length']['passes']],
                          ['S1', 'S2', 'S3', 'F1', 'F2'])
         self.assertEqual([m['mark'] for m in r['roll_set']['marks']],
@@ -182,12 +188,12 @@ class TheCommittedResult(unittest.TestCase):
         self.assertIn('idle_rolls', json.dumps(ac))
         s = bpl.setup_summary(dict(r, path='setup'), r['inputs'])
         self.assertEqual(s['between_passes_view']['sentence'],
-                         'F2 enters at 43 °C after 10 h and leaves at 69 °C: within the '
-                         'published 75 °C going in, within the published 80 °C coming out.')
+                         'F2 enters at 62.8 °C after 10 h and leaves at 91.2 °C: within the '
+                         'published 75 °C going in, above the published 80 °C coming out.')
         lines = {x['pass_id']: x['line'] for x in s['setup_view']['one_sided']['passes']}
         self.assertEqual(sorted(lines), ['F1', 'F2', 'S1', 'S2', 'S3'])
         self.assertEqual(lines['F2'], 'One-sided part, not in these rows: tilt for a level '
-                                      'strip 0.93 µm; the rolls touch with 194 kN near, 193 kN '
+                                      'strip 0.8 µm; the rolls touch with 159 kN near, 158 kN '
                                       'far')
         self.assertIsNone(s['setup_view'].get('flat_rolls'))
         facts = ' '.join(x.get('fact') or '' for x in s['along_coil_view']['passes'][0]['lines'])

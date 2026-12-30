@@ -34,11 +34,12 @@ from physicroll import reject_register as rr
 from physicroll import setup_check as sc
 from physicroll import setup_sensitivity as ss
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 from tests.test_band_lengthwise import COARSE
 from tests.test_band_roll_stack import QUICK
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
+SCEN = before_a12.path('setup_check')
 VERIFY = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh'
 SETTINGS = ['entry_tension', 'reduction', 'coolant_temperature']
 BAD_WORDS = re.compile(r'\b(n/a|None|null|nan|inf)\b|setup_check\.|_m\b|_pa\b|\[|\]|->|'
@@ -623,6 +624,12 @@ class Pure(unittest.TestCase):
                                       {'tribology': {'use_computed_friction': True}}))
         self.assertEqual([c for c in rr.LINK_CLASS_IDS if rr.linked('coil_start_temperature', c)],
                          ['fire', 'softening_in_coil'])
+        # with the computed heat share (SPEC29 A12 fix 3) the roll and oil temperatures and the
+        # speed reach the strip temperature, never the roll gap
+        case = {'tribology': {'use_computed_heat_partition': True}}
+        for s in rr.HEAT_SHARE_SETTINGS:
+            self.assertTrue(rr.linked(s, 'fire', case, end='friction_held'), s)
+            self.assertFalse(rr.linked(s, 'mill_force', case, end='friction_held'), s)
 
     def test_settings_and_steps(self):
         self.assertEqual(len(ss.SETTINGS), 12)

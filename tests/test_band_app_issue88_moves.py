@@ -18,6 +18,7 @@ from physicroll import band_plain as bpl
 from physicroll import band_report as brep
 from physicroll import reject_register as rr
 from physicroll import setup_sensitivity as ss
+from tests import before_a12
 from tests_browser import fixtures
 
 SETUPS = tuple(n for n, (_, way) in fixtures.DEMOS.items() if way == 'setup')
@@ -141,7 +142,8 @@ def check_card(test, r):
 
 
 def demo():
-    return fixtures.committed('setup-check-demo')
+    # the page's words on the demo's result before SPEC29 A12, whose numbers are pinned here
+    return dict(before_a12.result('setup-check-demo'), path='setup')
 
 
 class Budget(unittest.TestCase):

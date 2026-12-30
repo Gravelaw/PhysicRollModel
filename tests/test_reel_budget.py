@@ -478,7 +478,7 @@ class FixtureTests(unittest.TestCase):
 
     def test_tolerance_condition_carried(self):
         ge = full()['gauge_error']
-        self.assertEqual(ge['tolerance']['value'], 0.03)
+        self.assertEqual(ge['tolerance']['value'], 0.05)
         self.assertEqual(ge['tolerance']['unit'], 'fraction')
         self.assertTrue(ge['not_in_the_thickness_budget'])
         for ph in ge['phases']:

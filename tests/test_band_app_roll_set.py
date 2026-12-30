@@ -248,7 +248,7 @@ class WordsTest(unittest.TestCase):
         self.assertEqual([x['fit'] for x in e['per_roll']], ['within_slip_range', 'sharp'])
         self.assertEqual(e['per_roll_words'],
                          'Each backup roll was tested: the top backup roll, 750 mm, partly fits '
-                         '(between no slip and the model\'s slip); the bottom backup roll, 720 mm, fits (mismatch '
+                         '(within the range of the forward slip); the bottom backup roll, 720 mm, fits (mismatch '
                          '0.00 %). The marks are judged on the bottom backup roll, 720 mm.')
         self.assertIn('pitch_observations', e['questions'])        # the criterion still mapped
         # the evidence line says it all: no repeated roll facts on the cause

@@ -502,6 +502,9 @@ def _tolerance_words(tol):
     head = f'±{sc.q(tol["limit_fraction"], "fraction")}'
     if tol.get('origin') == 'entered':
         return f'{head}, the tolerance you entered'
+    if tol.get('standard_default'):
+        return (f'{head}, {sc._plain_std(tol["name"])}, the class the standard supplies unless '
+                'the order names a tighter one; you entered no tolerance')
     return (f'{head}, the tightest published class that applies '
             f'({sc._plain_std(tol["name"])})'
             + (', which you marked as your target' if tol.get('origin') == 'catalogue_confirmed'
@@ -556,15 +559,17 @@ def _og_pass(ctx, p, ent):
 
         def rng(vs):
             return [min(vs), max(vs)]
+        # no thickness: the strip for which neither response has one. Where one response has a
+        # result it is in the range outside, so the two never add to more than the strip there
         ends.append({
             'end': e, 'words': st['end_words'][e], 'status': 'COMPUTED', 'reason': '',
             'phases': [{'id': pid, 'outside_m': rng([x[pid][0] for x in by.values()]),
-                        'no_thickness_m': max(x[pid][1] for x in by.values())}
+                        'no_thickness_m': min(x[pid][1] for x in by.values())}
                        for pid in OG_PHASE_IDS],
             'outside_m': rng([t[0] for t in tot.values()]),
             'outside_share': rng([t[0] / rolled for t in tot.values()]),
-            'no_thickness_m': max(t[1] for t in tot.values()),
-            'no_thickness_share': max(t[1] for t in tot.values()) / rolled,
+            'no_thickness_m': min(t[1] for t in tot.values()),
+            'no_thickness_share': min(t[1] for t in tot.values()) / rolled,
             'by_response': {est: {'outside_m': t[0], 'no_thickness_m': t[1]}
                             for est, t in tot.items()}})
     if not any(x['status'] == 'COMPUTED' for x in ends):

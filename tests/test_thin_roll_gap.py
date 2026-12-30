@@ -2,7 +2,7 @@
 values.
 
 Below a 12 µm strip exit, under the model rule 'auto', a pass that the sheet model and the
-default foil model (experimental mattress) refuse is solved by the second foil model (reduced
+mattress foil model (experimental mattress) refuse is solved by the half-space foil model (reduced
 half-space), unvalidated; the engine's derived bite (``_BiteCache.get``) and the nominal solves
 (``NominalPassStates``, the recipe search's) follow the same rule. A thin pass is shown at the
 friction pair of its temper beside the case's own friction (reference only). Nominal solves,
@@ -23,8 +23,9 @@ from physicroll import setup_check as sc
 from physicroll import thin_gauge as tg
 
 ROOT = Path(__file__).resolve().parents[1]
-FOIL = ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'
-SETUP = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
+OLD = ROOT / 'tests' / 'fixtures' / 'scenarios_before_a12'     # friction 0.03, bite_model auto
+FOIL = OLD / 'band_diagnosis_battery_foil.json'
+SETUP = OLD / 'band_diagnosis_setup_check.json'
 # the planner's probe (SPEC29 section 0.4): the battery-foil demo mill, 185 MPa, 38 / 42 MPa
 PROBE = {'mean_flow_stress_pa': 185e6, 'entry_tension_pa': 38e6, 'exit_tension_pa': 42e6}
 _EFF = {}
@@ -73,7 +74,7 @@ class Fallback(unittest.TestCase):
 
     def test_12_um_and_above_unchanged(self):
         eff = _eff()
-        # 12 µm: not below the threshold; the default foil model solves it
+        # 12 µm: not below the threshold; the mattress foil model solves it
         cache = bd._BiteCache(eff)
         b = cache.get(bp.bite_pass(eff, _src(20.7e-6, 12e-6, 0.03)))
         self.assertEqual(bw.bite_model_name(b), 'experimental_mattress')
@@ -149,8 +150,8 @@ class FrictionPair(unittest.TestCase):
         self.assertIn('not credible, not used', rows['case']['sentence'])
         self.assertEqual(rows['pair_low']['bite_credibility'], bd.CREDIBILITY_INSIDE)
         self.assertEqual(b['conclusion'],
-                         'At the friction entered (0.03) the default foil model gives no roll '
-                         'gap at this gauge and the second model\'s force (15.5 kN/mm) is not '
+                         'At the friction entered (0.03) the mattress foil model gives no roll '
+                         'gap at this gauge and the half-space model\'s force (15.5 kN/mm) is not '
                          'credible; at 0.015, the friction values fitted to published set-ups '
                          'for this temper, the force is 1.08 kN/mm, inside the published '
                          'records. ' + tg.FRICTION_FIRST)

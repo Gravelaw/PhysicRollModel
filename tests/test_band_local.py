@@ -19,6 +19,7 @@ from physicroll import band_local as bl
 from physicroll import band_process as bp
 from physicroll import band_width as bw
 from physicroll import bite_tribology as bt
+from tests import before_a12
 from tests.test_band_lengthwise import COARSE, LONG, TRIBOLOGY, v2, width_model
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +30,8 @@ LOCAL = {'inlet_roll_temperature_weight': 0.5, 'flow_stress_temperature_coeffici
 
 
 def _load(name, kind):
+    if name.startswith('battery'):          # the example these numbers were made with
+        return before_a12.scenario(name) if kind == 'case' else before_a12.result(name)
     path = (os.path.join(ROOT, 'scenarios', f'band_diagnosis_{name}.json') if kind == 'case'
             else os.path.join(ROOT, 'artifacts', 'band_diagnosis', f'{name}.result.json'))
     with open(path, encoding='utf-8') as fh:

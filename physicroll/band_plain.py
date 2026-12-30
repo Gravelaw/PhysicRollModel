@@ -89,6 +89,7 @@ from . import band_width as bw
 from . import between_passes as bpw
 from . import break_indicators as brk
 from . import coil_course as ccourse
+from .foil_bite import large_slip
 from . import mill_limits as mlim
 from . import output_energy as outen
 from . import band_roll_stack as brs
@@ -100,6 +101,7 @@ from . import reject_register as rreg
 from . import roll_thermal as rt
 from . import band_report as breport
 from . import thin_gauge as tg
+from . import friction_start as fstart
 from . import wound_roll as wr
 from . import setup_check as scheck
 from . import setup_sensitivity as ssens
@@ -451,9 +453,10 @@ ROLL_VALUES = ('work_roll', 'backup_roll')  # literal in band_signatures (bearin
 ROLL_WORDS = {'work_roll': 'Work roll', 'backup_roll': 'Backup roll'}
 BITE_MODEL_WORDS = {'hitchcock': 'Sheet roll-gap model (Hitchcock flattening)',
                     'mattress': 'Experimental foil roll-gap model (mattress)',
-                    'auto': 'Choose by gauge (sheet model, foil model where it fails)',
+                    'auto': 'Choose by gauge (sheet model, mattress foil model where it fails)',
                     'half_space': 'Half-space foil roll-gap model (reduced)',
-                    'auto_half_space': 'Standard model, half-space model where it stops'}
+                    'auto_half_space': 'Choose by gauge (sheet model, half-space foil model where it '
+                                       'fails)'}
 NULL_WHEN_EMPTY_LISTS = ('tribology.lubricant.viscosity_table',
                          'tribology.friction_closure.contact_ratio_curve',
                          'tribology.friction_closure.valley_film_curve')
@@ -1030,9 +1033,10 @@ ROUTE_HINTS = {
         f'({_and_words(ROUTE_TAG_WORDS[t] for t in STRENGTH_TAGS)}); tensile strength is an '
         'indicator, not the flow stress.'),
     'friction_coefficient': (
-        'The friction coefficient in the roll gap. No catalogue value exists; the demos use 0.03 '
-        '(assumed, not measured). Leave it empty if you enter the roll force you logged: the '
-        'tool then backs the friction out of it.'),
+        'The friction coefficient in the roll gap. No catalogue value exists. Published foil '
+        f'passes give {fstart.SHORT_TABLE} (fits to their roll forces, not your mill). Leave it '
+        'empty if you enter the roll force you logged: the tool then backs the friction out of '
+        'it.'),
     'measured_roll_force_n': (
         'The total roll force the mill displays for this pass (load cells), from the mill log. '
         'With it the friction may be left empty.'),
@@ -1274,8 +1278,10 @@ MILL_QUESTIONS = (
        group='Rolls and stand'),
     _m('friction', 'pass.friction_coefficient', 'number', 'Friction coefficient in the roll gap',
        'Back-calculated from roll force and forward slip, or from the setup model.',
-       help_more='No catalogue value exists. The demos use 0.03. The result depends strongly on '
-                 'it.', unit='ratio',
+       help_more='No catalogue value exists. Published foil passes give '
+                 f'{fstart.SHORT_TABLE} (fits to their roll forces, not your mill). If you leave '
+                 'the typical foil mill\'s value, the tool takes the one for your entry gauge. '
+                 'The result depends strongly on it.', unit='ratio',
        ask_first=True, group='Rolls and stand'),
     _m(STRETCH_ID, 'stand.' + STRETCH_KEY, 'number', 'Mill modulus of the whole stand',
        'From the stretch test or gauge-control set-up: the extra roll force that opens the '
@@ -1396,9 +1402,12 @@ MILL_QUESTIONS = (
        group='Spray header', also_keys=('coolant.offset_angle_rad',)),
     _m('spray_htc', 'width_model.spray_header.spray_mean_htc_w_m2k', 'number',
        'Spray cooling strength (heat-transfer coefficient)',
-       'Not pinned down in the literature: 2500-4300 W/(m²·K) simulated for kerosene on a work '
-       'roll.',
-       help_more='The stripe heights fall as it rises.', unit='w_m2k', ask_first=True,
+       'Not pinned down in the literature: 500-2000 W/(m²·K) from the oil flow of a foil mill, '
+       '2500-4300 simulated.',
+       help_more='500-2000 is a mean around the roll. 2500-4300 W/(m²·K) was simulated for '
+                 'kerosene on a work roll. The stripe heights and the roll crown fall as it rises. The report shows both '
+                 'also with 1000 and 500, where a band can turn from hidden to buckled.',
+       unit='w_m2k', ask_first=True,
        group='Spray header'),
     _m('background_htc', 'width_model.spray_header.background_htc_w_m2k', 'number',
        'Cooling between the sprays', 'Background heat-transfer coefficient.', unit='w_m2k',
@@ -1588,7 +1597,10 @@ MILL_QUESTIONS = (
        group='Heat', lo_si=1e3, hi_si=1e9),
     _m('use_computed_heat_partition', 'tribology.use_computed_heat_partition', 'yesno',
        'Use the heat share the tool computes instead of the entered one?',
-       'Normally no: the computed share comes from an unvalidated interface model.',
+       'Yes on foil: the strip then leaves the roll gap with the warmth of the roll and the oil.',
+       help_more='With "no" its temperature follows the entry coil and a fixed share, which foil '
+                 'does not do. The computed share comes from an interface model that is not '
+                 'checked on a mill.',
        group='Heat'),
     _m('use_computed_friction', 'tribology.use_computed_friction', 'yesno',
        'Replace the friction typed in by the placeholder friction law?',
@@ -1622,9 +1634,10 @@ MILL_QUESTIONS = (
        'Roll rotation on the grinder', 'Turns per second, not turns per minute.', unit='hz', group='Coil and deflector'),
     _m('bite_model', 'model_options.bite_model', 'choice', 'Roll-gap model',
        'Keep the starting point\'s choice unless you know why.',
-       help_more='The reduced half-space foil model is an option, not checked on a mill: on the '
-                 'one published foil case it gives a load of '
-                 f'{round(bbench.RECORDED["BT-V1-HS"]["w_bar_rigid_strip"])} and the standard '
+       help_more='The starting points use the sheet model and, on foil where it stops, the '
+                 'reduced half-space model. No foil model here is checked on a mill. On the '
+                 'one published foil case the half-space model gives a load of '
+                 f'{round(bbench.RECORDED["BT-V1-HS"]["w_bar_rigid_strip"])} and the mattress '
                  f'foil model {round(bbench.RECORDED["BT-V1"]["w_bar"])}; the published 118 '
                  'depends on a numerical detail the paper does not state.',
        choices=_choices(bd.BITE_MODELS, BITE_MODEL_WORDS), group='Model settings'),
@@ -2550,7 +2563,9 @@ SETUP_QUESTIONS = (
             'The class the order names; the list holds those of the product you chose.',
             help_more='The tolerance classes are the catalogue\'s, each with its standard and '
                       'how the source was read. "Don\'t know": the tool compares with the '
-                      'tightest class that applies at the final gauge and names it.'),
+                      'class the standard supplies when the order names none (battery collector '
+                      'foil: ordinary, ±5 %), else with the tightest class that applies at the '
+                      'final gauge, and names it.'),
     _target('thickness_tolerance', 'setup_check.targets.thickness_tolerance.plus_minus',
             'number', 'Your own thickness tolerance (plus or minus)',
             'Only if the order gives its own number instead of a class above, as a share of the '
@@ -4801,6 +4816,7 @@ def case_from_answers(answers, preset):
     _check_route_rows(case, (answers or {}).get('way_in'))
     _route_flow_stress_bounds(case, (answers or {}).get('way_in'))     # issue 93
     _pass_estimate_mark(case, base, answers or {})
+    started = _friction_start_rule(case, pre, origin_by_key)
     _pass_force_rule(case, base, origin_by_key, (answers or {}).get('way_in'))
     # the person's identity of the case
     # a set-up check without a name is named by its way in and product, never after the
@@ -4833,6 +4849,8 @@ def case_from_answers(answers, preset):
     case['provenance'] = ' '.join(prov)
     notes = [n for n in base.get('notes', []) if not n.startswith(NOTE_PREFIX)]
     notes.append(_origin_note(origin_by_key))
+    if started and case['pass'].get('friction_coefficient') is not None:
+        notes.append(NOTE_PREFIX + started)
     notes.append(NOTE_PREFIX + f'starting point {pre["id"]}; observations answered by the person: '
                  + (', '.join(person_obs) if person_obs else 'none') + '.')
     case['notes'] = notes
@@ -4978,6 +4996,24 @@ def pass_force_row(case):
                 and _same_bite(case['pass'], r):
             return r
     return None
+
+
+def _friction_start_rule(case, pre, origin_by_key):
+    """SPEC29 A12: from the typical foil mill, a friction left at the starting value follows the
+    entry gauge the person gave (``friction_start``): the friction of a foil pass falls with the
+    gauge, and one value for all gauges was the review's finding. Returns the note, or None
+    (another starting point, an entered friction, or an entry gauge above the table)."""
+    if pre.get('kind') != 'mill' or pre.get('mill_kind') != 'foil' or \
+            origin_by_key.get('pass.friction_coefficient', 'preset') != 'preset':
+        return None
+    p = case['pass']
+    mu = fstart.friction_start(p.get('entry_thickness_m'))
+    if mu is None or p.get('friction_coefficient') is None:
+        return None
+    p['friction_coefficient'] = mu
+    lo, hi = fstart.friction_range(p['entry_thickness_m'])
+    return (f'the friction of the pass under study, {mu:.3g}, is the starting value for its entry '
+            f'gauge (range {lo:.3g} to {hi:.3g}): {fstart.BASIS}.')
 
 
 def _pass_force_rule(case, base, origin_by_key, way_in=None):
@@ -7235,7 +7271,7 @@ def _route_model(case):
                  'the friction from a logged force on the half-space roll-gap model: about '
                  f'{n_back * HALF_SPACE_BACKOUT_S / 60:.0f} min more before the result (about '
                  f'{HALF_SPACE_BACKOUT_S} s a pass'
-                 + (', where the standard model stops' if bm == 'auto_half_space' else '') + ').')
+                 + (', where the sheet model stops' if bm == 'auto_half_space' else '') + ').')
     return {'rows': rows, 'computed_replaces': bool(hard.get('use_computed_flow_stress'))
             or bool(trib.get('use_computed_friction')),
             'estimated': sum(1 for r in rows if r['estimated']),
@@ -8309,11 +8345,12 @@ MILL_VALUE_HINTS = {
         'the tensions.', 'With enough grip the strip leaves a little faster than the roll; below '
         'zero the rolls slip over it.'),
     'slip_large': _mhint(
-        'forward_slip', 'forward_slip', 'above', 0.15, None,
-        'Forward slip is above 15 %: more than mills measure. Treat it as a limit of the foil '
-        'model, not as your mill.',
-        'A few per cent is usual. A roll-gap model with one constant friction value gives more on '
-        'foil than mill trials found. 15 % is our own mark.'),
+        'forward_slip', 'forward_slip', 'above', 1.0, 'forward_slip_planned',
+        'Forward slip is higher than a producer plans with at this thickness. Treat it as a sign '
+        'that the friction entered is too high, not as your mill.',
+        'On sheet a few per cent is usual. One producer plans foil passes with 15 % at 100 µm, '
+        '20 % at 47 µm and 25 % at 23 µm and thinner. A roll-gap model with one constant '
+        'friction value tends to give more.'),
     'torque_negative': _mhint(
         'roll_torque', 'roll_torque', 'below', 0.0, None,
         'The torque is negative: the strip tension drives the rolls. Check the exit tension.',
@@ -9102,6 +9139,15 @@ FLAGS = {
     'CIRCUMFERENTIAL_MEAN_COEFFICIENT_BIASED': (
         'With the sprays on one arc the averaged cooling of the roll model differs by more than '
         '5 % from the cooling the surface really gets.', 'Read the stripe heights as rough.'),
+    'BAND_STATE_UNDECIDED_BETWEEN_TWO_ESTIMATES': (
+        'The two estimates of how strongly strip tension hides a band disagree: by one the band '
+        'stays hidden, by the other it buckles in the mill.',
+        'Do not read the band as hidden or as visible. Close one cooling zone for one to three '
+        'minutes and read the flatness roll.'),
+    'ROLL_ENTRY_TEMPERATURE_FROM_SPRAY_BALANCE': (
+        'The roll surface temperature entering the roll gap came from the heat the roll takes '
+        'up and the cooling of its spray, worked out together with the strip temperature.',
+        'Check the cooling coefficient of the spray: it moves this temperature.'),
     'ROLL_ENTRY_TEMPERATURE_FROM_SURFACE_CYCLE': (
         'The roll surface temperature entering the roll gap came from the surface cycle.',
         'No action.'),
@@ -9191,10 +9237,10 @@ FLAGS = {
         'A stiffness inside the foil roll-gap model comes from an unchecked formula.',
         'Read the roll-gap numbers as rough.'),
     'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL': (
-        'The foil roll-gap model gives a large forward slip, as a model with one constant '
-        'friction value does. Mill trials found less.',
-        'Do not use the forward slip; the roll-mark spacing uses zero slip when it is very '
-        'large.'),
+        'The foil roll-gap model gives more forward slip than a producer plans with at this '
+        'thickness, as a model with one constant friction value can.',
+        'Do not use the forward slip; the friction entered is probably too high. The roll-mark '
+        'spacing is judged against a range.'),
     'FORWARD_SLIP_UNKNOWN_ZERO_USED_IN_KINEMATICS': (
         'No roll-gap result: the forward slip is unknown and zero is used for roll-mark '
         'spacings.', 'Mark spacings tied to roll turns are slightly approximate.'),
@@ -9622,8 +9668,8 @@ FLAGS = {
         'rolled single or doubled. That is not known.',
         'Answer "Is the thinnest pass rolled doubled?" under What are you rolling.'),
     'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK': (
-        'Below a 12 µm strip the roll gap of this pass comes from the second foil model, '
-        'because the default foil model gave no result. The second model is not checked '
+        'Below a 12 µm strip the roll gap of this pass comes from the half-space foil model, '
+        'because the mattress foil model gave no result. The half-space model is not checked '
         'against a mill.',
         'Read its roll force as rough; where it is marked not credible it is shown and not '
         'used. Check the friction first.'),
@@ -9728,8 +9774,8 @@ GLOSSARY = {
                   'goes into the rolls.',
     'half-space model': 'A more detailed foil roll-gap model that treats roll and strip surfaces '
                         'as elastic bodies; a reduced form of a published model.',
-    'standard foil model': 'The foil roll-gap model the tool uses by default where the sheet '
-                           'model stops (a simplified elastic foundation).',
+    'mattress foil model': 'A simpler foil roll-gap model that treats the roll surface as an '
+                           'elastic foundation; on thin foil its force is too low.',
     'exit-tension feedback': 'The way a longer strip fibre loses tension after the roll gap and '
                              'so is rolled less; it limits how strong a band gets.',
     'compliance': 'How much roll and strip give way under a local load.',
@@ -9929,6 +9975,7 @@ def clean(text):
 # engine tokens -> plain words (states, laws, statuses that appear inside evidence texts)
 STATE_WORDS = {
     'MANIFEST_BUCKLE': 'buckled in the mill', 'LATENT_UNDER_TENSION': 'hidden under mill tension',
+    'UNDECIDED_IN_MILL': 'hidden or buckled in the mill (not decided)',
     'MANIFEST_AFTER_TENSION_RELEASE': 'visible after tension release',
     'FLAT_AFTER_TENSION_RELEASE': 'flat after tension release',
     'FIXED_FREQUENCY': 'fixed frequency (spacing grows with speed)',
@@ -10134,7 +10181,7 @@ def _roll_used(criterion, prediction):
             parts.append(roll_words(r.get('roll'), m.group(2), r.get('diameter_m'))
                          + (', partly fits' if r.get('fit') == bsig.FIT_RANGE else
                             f', {ROLL_VERDICT_WORDS.get(r.get("verdict"), "is counted")}')
-                         + (' (between no slip and the model\'s slip)'
+                         + (' (within the range of the forward slip)'
                             if r.get('fit') == bsig.FIT_RANGE else
                             f' (mismatch {mm * 100:.2f} %)' if isinstance(mm, (int, float))
                             else ''))
@@ -10668,6 +10715,7 @@ TRUST_RULE = (
     'Never higher than FAIR: nothing in the tool has been compared with plant data.')
 _CAP_MODERATE_FLAGS = {
     'EXPERIMENTAL_MATTRESS_FOIL_MODEL': 'The foil roll-gap model is experimental.',
+    'REDUCED_HALF_SPACE_FOIL_MODEL': 'The foil roll-gap model is experimental.',
     'EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN': 'The exit gauge is below the range the '
                                                       'foil roll-gap model was probed for.',
     'REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN': 'The pass reduction is beyond the '
@@ -11305,6 +11353,7 @@ def _mill_values(result, p=None):
     reads.update(tension_entry_stress=t1, tension_exit_stress=t2, work_roll_radius=R,
                  strength=first(sw.get('mean_flow_stress_pa'), src.get('mean_flow_stress_pa'),
                                 (inp.get('material') or {}).get('yield_stress_pa')),
+                 forward_slip_planned=large_slip(h2) if _isnum(h2) and h2 > 0 else None,
                  oil_temperature=first(wm.get('coolant_temperature_k'), (
                      inp.get('tribology') or {}).get('inlet_temperature_k')))
     return {'available': bool(out), 'reason': '' if out else 'This run has no value of the pass.',
@@ -11770,9 +11819,9 @@ def _roll_gap_model_view(result):
     the benchmark tests pin to ``benchmarks.run_case``)."""
     flags = set(result.get('flags') or [])
     if 'BITE_FROM_REDUCED_HALF_SPACE_MODEL' in flags:
-        model = 'the reduced half-space foil model (an option, not the standard choice)'
+        model = 'the reduced half-space foil model'
     elif 'BITE_FROM_EXPERIMENTAL_MATTRESS_MODEL' in flags:
-        model = 'the standard foil model'
+        model = 'the mattress foil model'
     else:
         return {'available': False}
     hs, std = bbench.RECORDED['BT-V1-HS'], bbench.RECORDED['BT-V1']
@@ -11787,14 +11836,14 @@ def _roll_gap_model_view(result):
             'text': (f'The roll-gap numbers of this pass come from {model}.'),
             'benchmark_text': (
                 f'On the one published foil case the half-space model gives a load of '
-                f'{round(a)} and the standard foil model {round(b)}. The published figure is '
+                f'{round(a)} and the mattress foil model {round(b)}. The published figure is '
                 f'118, but it depends on a numerical detail the paper does not state: the same '
                 f'published equations give {round(c)} to {round(d)}. The half-space model\'s '
                 f'contact length, {_f3(lc * 1000)} mm, is close to the published solution\'s '
                 f'{_f3(bbench.BT_V1_CONTACT_LENGTH_E6_M * 1000)} mm.'),
-            'option_text': ('The reduced half-space foil model is an option under "Model '
-                            'choices"; the standard choice is what the shortlist was built '
-                            'with.')}
+            'option_text': ('The starting points use the reduced half-space foil model where the '
+                            'sheet model stops. The mattress foil model gives less force the '
+                            'thinner the foil; both can be chosen under "Model choices".')}
 
 
 def _friction_records_view(result):
@@ -11930,14 +11979,19 @@ def _heat_share_view(result):
     hp = op.get('heat_partition') if isinstance(op, dict) else None
     if not isinstance(hp, dict) or hp.get('strip_heat_fraction_computed') is None:
         return {'available': False}
-    a, b = op.get('strip_heat_fraction'), hp['strip_heat_fraction_computed']
+    # with the computed share chosen (SPEC29 A12 fix 4) the heating row holds the computed share
+    # and the entered one stands beside it
+    def entered(row, part):
+        return part.get('supplied_strip_heat_fraction', row.get('strip_heat_fraction'))
+    a, b = entered(op, hp), hp['strip_heat_fraction_computed']
+    used = op.get('strip_heat_fraction') == b and a != b
     rows = []
     sched = ((result.get('process') or {}).get('heating') or {}).get('schedule') or []
     for r in [op] + list(sched):
         h = r.get('heat_partition') if isinstance(r, dict) else None
         if isinstance(h, dict) and h.get('strip_heat_fraction_computed') is not None:
             rows.append({'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
-                         'entered': r.get('strip_heat_fraction'),
+                         'entered': entered(r, h),
                          'computed': h['strip_heat_fraction_computed']})
     alt = hp.get('strip_heat_fraction_at_published_oil_conductivities') or []
     band = (hp.get('measured_strip_share_foil_mill') or {}).get('range') \
@@ -11947,7 +12001,9 @@ def _heat_share_view(result):
            'text': (f'You entered that {_pct(a)} % of the heat stays in the strip; the tool\'s '
                     f'own estimate is {_pct(b)} %.' if a is not None else
                     f'The tool\'s own estimate of the heat share to the strip is {_pct(b)} %.'),
-           'caveat': ('Shown as a comparison: the entered share is used unless you choose the '
+           'caveat': ('The computed share is used, as chosen under "Model choices"; the entered '
+                      'one is shown as a comparison.' if used else
+                      'Shown as a comparison: the entered share is used unless you choose the '
                       'computed one under "Model choices".'),
            'what_words': ('The estimate rests on a smooth oil film and an oil conductivity '
                           'known within a factor of about 2'
@@ -12208,6 +12264,7 @@ def _feedback_check_view(result):
     sh = (result.get('width') or {}).get('shape') or {}
     st, wc = sh.get('steady') or {}, sh.get('width_coupling') or {}
     kl = wc.get('kernel_level') or {}
+    between = sh.get('band_state_between_estimates') or {}
     used = st.get('feedback_peak_i_units')
     if used is None or kl.get('peak_i_units') is None:
         return {'available': False}
@@ -12233,7 +12290,8 @@ def _feedback_check_view(result):
             'second_text': (f'A second estimate of how strongly strip tension hides a roll '
                             f'stripe gives {_f3(1 / ratio) if ratio else "–"} of the value this '
                             f'tool uses; with it the band would read '
-                            f'{_f3(abs(kl["peak_i_units"]))} I-units.'),
+                            f'{_f3(abs(kl["peak_i_units"]))} I-units.'
+                            + (' ' + between['sentence'] if between.get('sentence') else '')),
             'caveat': ('A second estimate, not a corrected value. Neither is checked on a mill; '
                        'a roll stack with a closed gap or a plant test of a known stripe would '
                        'decide it.')}
@@ -14170,13 +14228,13 @@ def _cards_from_views(views, result):
             _spec({'type': 'loads', 'published': 118, 'range': ld['published_family'],
                    'points': [{'id': 'half_space', 'label': 'half-space model',
                                'value': ld['half_space']},
-                              {'id': 'standard', 'label': 'standard foil model',
+                              {'id': 'standard', 'label': 'mattress foil model',
                                'value': ld['standard']}]},
                   {'title': 'load on the published foil case', 'unit': None,
                    'dimensionless': True}, None,
                   [_mk('half_space', 'half-space model', 'circle', 'solid', 'blue',
                        direct=True),
-                   _mk('standard', 'standard foil model', 'circle', 'solid', 'orange',
+                   _mk('standard', 'mattress foil model', 'circle', 'solid', 'orange',
                        direct=True)],
                   [_ref('published', 'published 118'),
                    _ref('family', 'the same published equations', 'range')]),
@@ -14780,7 +14838,7 @@ def _group_line(gid, vals, origins=None):
         bm = vals.get('bite_model')
         # the starting points use the sheet model or the choice by gauge; the others, or a model
         # the person set themselves (its origin is no longer the starting point's), are a choice
-        if bm in ('half_space', 'auto_half_space', 'mattress') or (
+        if bm in ('half_space', 'mattress') or (
                 bm in BITE_MODEL_WORDS and (origins or {}).get('bite_model') not in (None,
                                                                                     'preset')):
             bits.append('roll-gap model: ' + BITE_MODEL_WORDS[bm].lower())
@@ -14798,8 +14856,12 @@ def _group_line(gid, vals, origins=None):
                                 'rate_reference_temperature')) or vals.get('use_rate_temperature'):
             bits.append('speed and temperature factor'
                         + (' (applied)' if vals.get('use_rate_temperature') else ''))
-        if vals.get('use_computed_heat_partition'):
-            bits.append('computed heat share')
+        # the foil starting points use the computed heat share (SPEC29 A12 fix 3): a choice only
+        # where the person set it, either way
+        if (origins or {}).get('use_computed_heat_partition') not in (None, 'preset') and \
+                vals.get('use_computed_heat_partition') is not None:
+            bits.append('computed heat share' if vals['use_computed_heat_partition']
+                        else 'entered heat share')
         if has('interface_conductance'):
             bits.append('heat transfer in the roll gap entered')
         if has('shear_cap_factor'):
@@ -14902,6 +14964,8 @@ def setup_input_model(case):
                 classes.append({'name': c['name'], 'plus_minus': ('±' + pm) if pm else '',
                                 'gauges': where, 'sources': list(c.get('sources') or []),
                                 'read_tag': c.get('read_tag') or '',
+                                **({'standard_default': True}
+                                   if stg.default_class(pid, [c['name']]) == 0 else {}),
                                 # where it was read, in plain words (the ids stay in the JSON)
                                 'provenance': _read_words(c.get('read_tag') or '')})
         except (ValueError, KeyError, TypeError):
@@ -16880,7 +16944,7 @@ def friction_lines(fs, rf_row=None, preset_pass=False, marks=True):
                                     if rf.get('closure_start_friction') is not None
                                     else 'not used'))
     else:
-        line = (f'Friction {_fric(used)}: the typical value of the starting point, which you left'
+        line = (f'Friction {_fric(used)}: the typical value, which you left'
                 if preset_pass else f'Friction {_fric(used)}, as entered')
         compact = (f'{_fric(used)}, the typical value' if preset_pass else
                    f'{_fric(used)}, as entered')
@@ -17045,8 +17109,8 @@ def route_matrix(passes, pass_rows):
 # comes from the usual model shows nothing new on its row beyond the force records the engine
 # already attached (R6: shown where it changes what a reader concludes); the floor sentence
 # and the roll-gap source stay in the row's details.
-THIN_SOURCE_WORDS = {tg.DEFAULT_FOIL_MODEL: 'the default foil model (not checked against a mill)',
-                     tg.SECOND_FOIL_MODEL: 'the second foil model only (not checked against a '
+THIN_SOURCE_WORDS = {tg.DEFAULT_FOIL_MODEL: 'the mattress foil model (not checked against a mill)',
+                     tg.SECOND_FOIL_MODEL: 'the half-space foil model (not checked against a '
                                            'mill)',
                      tg.NO_ROLL_GAP: 'no roll-gap model gave a result for this pass',
                      tg.SHEET_MODEL: 'the sheet model',
@@ -17058,7 +17122,7 @@ FLOOR_LEVEL_SHORT = {'build': 'inside the floors the tool is built to',
                                     'rolled doubled, which is not known'}
 # issue 88: the same on the model row in at most eight words, where it changes how it is read
 THIN_TAGS = {'not_used': 'force not credible: shown, not used',
-             tg.SECOND_FOIL_MODEL: 'second foil model only', tg.NO_ROLL_GAP: 'no roll-gap result',
+             tg.SECOND_FOIL_MODEL: 'half-space foil model', tg.NO_ROLL_GAP: 'no roll-gap result',
              'build': '', 'cover_marked': 'rolled by few, no published check',
              'refuse': 'below the lowest gauge reported',
              tg.NEEDS_KIND: 'say whether the last pass is doubled'}
@@ -17281,8 +17345,7 @@ def thin_model_view(row, result, p):
     thin = _isnum(strip) and strip < tg.THIN_FALLBACK_BELOW_M
     level = (fl or {}).get('level')
     src = (bs or {}).get('source')
-    matters = bool(fl) and (level != 'build' or thin or src in (tg.SECOND_FOIL_MODEL,
-                                                                 tg.NO_ROLL_GAP))
+    matters = bool(fl) and (level != 'build' or thin or src == tg.NO_ROLL_GAP)
     line = ''
     if matters:
         g = fl.get('gauge_per_sheet_m')
@@ -19829,8 +19892,11 @@ def _rc_tiers_rows(search):
 def _rc_friction(search):
     f = search.get('friction_levels') or {}
     if f.get('not_supplied') or f.get('status') == 'NOT_SUPPLIED':
-        return ('Not run: one friction for every pass, as you entered it for the pass under '
-                'study. Other friction levels can be asked for in a case file; each level is '
+        rule = (search.get('friction') or {}).get('rule')
+        return (('Not run: the search takes the frictions of your route, by entry gauge. '
+                 if rule == 'route_by_entry_gauge' else
+                 'Not run: one friction for every pass, as you entered it for the pass under '
+                 'study. ') + 'Other friction levels can be asked for in a case file; each level is '
                 'one more search.')
     out = []
     for lv in f.get('levels') or []:
@@ -20445,6 +20511,11 @@ FLAG_MERGES = (
      'benchmark. Its numbers (roll force, forward slip and what is computed from them) are '
      'order of magnitude only.',
      'Treat the model parts of the result as rough; lean on the observations.'),
+    (('REDUCED_HALF_SPACE_FOIL_MODEL', 'BITE_FROM_REDUCED_HALF_SPACE_MODEL',
+      'DERIVED_BY_HALF_SPACE_FOIL_MODEL'),
+     'At this foil gauge the roll gap comes from the half-space foil model, a reduced form of a '
+     'published model. It has not been checked on a mill.',
+     'Read roll force and forward slip as indicative; friction is the larger unknown.'),
     # the first pass of the product check and the final one, which may be the same pass
     (('CASE_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE', 'FINAL_PASS_OUTSIDE_PUBLISHED_PRODUCT_RANGE'),
      'At least one pass, the final pass among them, lies outside the published range for the '
@@ -20638,9 +20709,9 @@ def _pass_words(pass_name):
 # of the last pass
 SCOPE_SHORT = {
     'can_body_stock': 'Usually rolled on a tandem mill; this tool screens one stand.',
-    'can_end_stock': 'Usually finished on a six-high mill; this tool models a four-high.',
+    'can_end_stock': 'Usually finished on a six-high mill, modelled here as four-high.',
     'brazing_sheet_tube': 'The strip is layered; this tool takes it as one metal.',
-    'brazed_fin_stock': 'Clad fin is layered strip; this tool takes it as one metal.',
+    'brazed_fin_stock': 'Clad fin is layered strip, taken here as one metal.',
 }
 DOUBLED_SHORT = {
     'yes': 'The last pass is doubled and is not checked.',
@@ -20717,7 +20788,7 @@ def run_result_words(view):
 
 MARKS_LINE = ('Each mark compares that pass with its closest limit; it does not say how likely a '
               'fault is.')
-EXPERIMENTAL_FOIL = 'experimental_mattress'
+EXPERIMENTAL_FOIL = ('experimental_mattress', 'reduced_half_space')    # neither is checked on a mill
 
 
 def _one_friction(passes):
@@ -20729,20 +20800,20 @@ def _one_friction(passes):
 
 
 def closest_count_line(passes):
-    """'Closest limit per checked pass: 4 outside, 1 close, none within.'"""
+    """'Closest limits: 4 outside, 1 close, none within.' (one per checked pass)"""
     n, lost = {}, sum(1 for p in passes if p.get('not_calculated'))
     for p in passes:
         if not p.get('not_checked'):
             k = p['closest']['kind'] if p['closest'] else 'no_comparison'
             n[k] = n.get(k, 0) + 1
     if not n:
-        return f'Closest limit per checked pass: {lost} not calculated.' if lost else ''
+        return f'Closest limits: {lost} not calculated.' if lost else ''
     words_ = [('outside', 'outside'), ('close', 'close'), ('within', 'within')]
     words_ += [(k, w) for k, w in (('depends', 'depends on the estimate'),
                                    ('no_comparison', 'no margin')) if n.get(k)]
     known = {k for k, _ in words_}
     words_ += [(k, breport.SC_KINDS.get(k, k)) for k in n if k not in known]
-    return ('Closest limit per checked pass: '
+    return ('Closest limits: '
             + ', '.join(f'{n.get(k) or "none"} {w}' for k, w in words_)
             + (f', {lost} not calculated' if lost else '') + '.')
 
@@ -20757,16 +20828,18 @@ def setup_trust_line(case, sc_, passes, mill_limits=None):
     # of the pass record it
     used = {x.get('label') for part in (sc_.get('gauge_tolerance'), mill_limits)
             for x in ((part or {}).get('passes') or [])
-            if isinstance(x, dict) and x.get('bite_model') == EXPERIMENTAL_FOIL}
+            if isinstance(x, dict) and x.get('bite_model') in EXPERIMENTAL_FOIL}
     foil = [p['short'] for p, q in zip(passes, sc_.get('passes') or [])
             if p['label'] in used
-            or (q.get('friction_source') or {}).get('model') == EXPERIMENTAL_FOIL]
+            or (q.get('friction_source') or {}).get('model') in EXPERIMENTAL_FOIL]
     t = (f'No trust level. Of {len(org)} values, {n["preset"] or "none"} are typical, '
          f'{n["estimated"] or "none"} estimated, {n["measured"] or "none"} measured.')
+    if org and n['preset'] == len(org):
+        t = f'No trust level. Of {len(org)} values, {n["preset"]} are typical.'
     if foil:
         t += ' Experimental foil model: ' + (
             'every checked pass' if len(foil) == len(passes) and len(passes) > 1 else
-            f'{len(foil)} of the {len(passes)} checked passes'
+            f'{len(foil)} of {len(passes)} passes'
             if len(foil) > 1 and any('(proposed)' in p['label'] for p in passes) else _and_words(foil)) + '.'
     est = [p['short'] for p in passes if p.get('friction') and p['friction']['estimated']]
     if est:

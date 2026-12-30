@@ -121,8 +121,8 @@ class Arithmetic(unittest.TestCase):
     def test_foil_gauge_reads_high_on_the_foil_passes(self):
         b, _ = blocks()
         self.assertEqual([p['short'] for p in b['passes'] if p['energy']['upper_estimate']],
-                         ['F1', 'F2'])
-        self.assertIn('reads high on F1 and F2 (foil gauge).', b['notes'][0])
+                         ['F2'])          # F1's slip is within what a producer plans
+        self.assertIn('reads high on F2 (foil gauge).', b['notes'][0])
         self.assertIn('not the plant\'s energy', b['drives_only'])
 
     def test_a_friction_range_gives_a_range(self):
@@ -280,8 +280,8 @@ class OffGauge(unittest.TestCase):
         _, g = blocks('along_coil')
         ends = {e['end']: e for e in g['passes'][0]['ends']}
         self.assertEqual(ends['friction_held']['outside_m'], [0.0, 0.0])
-        self.assertAlmostEqual(ends['placeholder_law']['outside_m'][0], 133.71, places=1)
-        self.assertAlmostEqual(ends['placeholder_law']['outside_m'][1], 143.45, places=1)
+        self.assertAlmostEqual(ends['placeholder_law']['outside_m'][0], 101.05, places=1)
+        self.assertAlmostEqual(ends['placeholder_law']['outside_m'][1], 130.82, places=1)
         self.assertAlmostEqual(ends['placeholder_law']['no_thickness_m'], 64.82, places=1)
         self.assertIn('if the control did not correct it', g['statement'])
         self.assertIn('not fitted to a plant', ' '.join(g['notes']))

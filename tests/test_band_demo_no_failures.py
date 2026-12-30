@@ -65,18 +65,29 @@ class CommittedDemosHaveNoFailedSection(unittest.TestCase):
             self.assertIsNone(pat.search(html.replace('&lt;', '<').replace('&gt;', '>')), name)
 
     def test_pass_outside_the_shape_range_is_not_called_a_missing_bite(self):
-        from physicroll import band_plain as bpl
+        from physicroll import band_plain as bpl, band_report
+        # the demo's thinnest pass as the mattress model gave it (SPEC29 A12: with the
+        # half-space model no pass of the demos lies outside the strip-shape model's range)
         r = json.loads((ART / 'realistic-header-demo.result.json').read_text(encoding='utf-8'))
+        last = r['width']['gauge_trend']['rows'][-1]
+        self.assertNotIn('rejected', last)
+        kept = ('label', 'entry_thickness_m', 'exit_thickness_m', 'exit_tension_pa',
+                'friction_coefficient', 'mean_flow_stress_pa')
+        r['width']['gauge_trend']['rows'][-1] = {
+            **{k: last[k] for k in kept if k in last}, 'rejected_outside_model_range': True,
+            'rejected': 'at this gauge the strip would stretch unevenly across its width by '
+                        '54.3 %, more than the 50 % the strip-shape model covers: outside the '
+                        'model\'s range, so this screen does not cover it'}
         rows = [x for x in r['width']['gauge_trend']['rows'] if 'rejected' in x]
         self.assertTrue(rows and all(x.get('rejected_outside_model_range') for x in rows))
         v = bpl._gauge_view(r)
         bad = [p for p in v['passes'] if p['rejected']]
         self.assertTrue(bad and all(p['outside_model_range'] and not p['no_bite'] for p in bad))
-        html = (ART / 'realistic-header-demo.report.html').read_text(encoding='utf-8')
+        html = band_report.render_band_report(r)
         self.assertIn('not assessed: at this gauge the strip would stretch unevenly', html)
 
     def test_realistic_header_event_has_both_oil_supply_bounds(self):
-        from physicroll import band_plain as bpl
+        from physicroll import band_plain as bpl, band_report
         r = json.loads((ART / 'realistic-header-demo.result.json').read_text(encoding='utf-8'))
         for f in ('LOCAL_NET_SIGN_DEPENDS_ON_INLET_WEIGHT',
                   'LOCAL_NET_SIGN_DEPENDS_ON_OIL_SUPPLY_BOUND'):

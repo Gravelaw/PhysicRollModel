@@ -21,7 +21,7 @@
     "width_m": 1.2,
     "work_roll_radius_m": 0.13501,
     "mean_flow_stress_pa": 180000000.0,
-    "friction_coefficient": 0.03,
+    "friction_coefficient": 0.022,
     "entry_tension_pa": 38000000.0,
     "exit_tension_pa": 42000000.0,
     "exit_speed_m_s": 10.0
@@ -99,7 +99,7 @@
     "max_radius_ratio": 1.5,
     "cells": 256,
     "bite_response_override": null,
-    "bite_model": "auto",
+    "bite_model": "auto_half_space",
     "thermal_sensitivity": "off"
   },
   "observation": {
@@ -141,7 +141,7 @@
       "entry_thickness_m": 0.00026,
       "exit_thickness_m": 0.000135,
       "mean_flow_stress_pa": 150000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.045,
       "entry_tension_pa": 30000000.0,
       "exit_tension_pa": 35000000.0,
       "exit_speed_m_s": 9.5
@@ -151,7 +151,7 @@
       "entry_thickness_m": 0.000135,
       "exit_thickness_m": 8.5e-05,
       "mean_flow_stress_pa": 160000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.045,
       "entry_tension_pa": 32000000.0,
       "exit_tension_pa": 37000000.0,
       "exit_speed_m_s": 10.5
@@ -161,7 +161,7 @@
       "entry_thickness_m": 8.5e-05,
       "exit_thickness_m": 5e-05,
       "mean_flow_stress_pa": 168000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.0304,
       "entry_tension_pa": 34000000.0,
       "exit_tension_pa": 39000000.0,
       "exit_speed_m_s": 11.5
@@ -171,7 +171,7 @@
       "entry_thickness_m": 5e-05,
       "exit_thickness_m": 3e-05,
       "mean_flow_stress_pa": 175000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.0249,
       "entry_tension_pa": 35000000.0,
       "exit_tension_pa": 40000000.0,
       "exit_speed_m_s": 13.0
@@ -181,7 +181,7 @@
       "entry_thickness_m": 3e-05,
       "exit_thickness_m": 1.8e-05,
       "mean_flow_stress_pa": 180000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.022,
       "entry_tension_pa": 38000000.0,
       "exit_tension_pa": 42000000.0,
       "exit_speed_m_s": 10.0
@@ -191,7 +191,7 @@
       "entry_thickness_m": 5e-05,
       "exit_thickness_m": 2.5e-05,
       "mean_flow_stress_pa": 178000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.0249,
       "entry_tension_pa": 35000000.0,
       "exit_tension_pa": 40000000.0,
       "exit_speed_m_s": 13.0
@@ -201,7 +201,7 @@
       "entry_thickness_m": 2.5e-05,
       "exit_thickness_m": 1.2e-05,
       "mean_flow_stress_pa": 185000000.0,
-      "friction_coefficient": 0.03,
+      "friction_coefficient": 0.022,
       "entry_tension_pa": 38000000.0,
       "exit_tension_pa": 42000000.0,
       "exit_speed_m_s": 10.0
@@ -350,7 +350,8 @@
     "strip_heat_fraction": 0.22,
     "temperature_limit_k": 393.15,
     "thermal_correction": false,
-    "use_computed_friction": false
+    "use_computed_friction": false,
+    "use_computed_heat_partition": true
   },
   "hardening": null,
   "gauge_control": {

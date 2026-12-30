@@ -285,7 +285,7 @@ class CardViewTest(unittest.TestCase):
                                  'reels': 'not_assessed', 'main_drive': 'within',
                                  'crown': 'within', 'tail': 'depends'})
         text = ' '.join(strings(v))
-        for t in ('4090 s', '99.4 %', '1110 N', '122 %', '45.6 kN', '3.71 % thicker',
+        for t in ('4090 s', '99.4 %', '1110 N', '122 %', '83.7 kN', '26.9 % thicker',
                   'between 10 % and 25 % of the entry tension'):
             self.assertIn(t, text)
         self.assertEqual([lg['kind'] for lg in v['legend']],
@@ -344,7 +344,7 @@ class CardViewTest(unittest.TestCase):
                          [(r_['time_s'], r_['crown_m'])
                           for r_ in e['levels']['pointwise']['rows']])
         self.assertEqual(len(by['friction_held']['crown_line']), e['record_count'])
-        self.assertEqual(by['friction_held']['range_drawn'], [{'which': 'upper', 'kn': 400.0}])
+        self.assertEqual(by['friction_held']['range_drawn'], [])       # both ends far off
         self.assertIn('-250 kN per chock', by['friction_held']['range_stated'][0])
         tl = p['tail']
         tby = {c['end']: c for c in ch['tail']}
@@ -372,7 +372,11 @@ class CardViewTest(unittest.TestCase):
                               for x in lv['points']])
         self.assertEqual([x['y'] for x in fh['crown_points']],
                          [bpl.r6(x['v'] * 1e6) for x in fh['crown_points']])
-        self.assertEqual([r_['value'] for r_ in fh['references']], [400.0])
+        # both ends of the bender range lie off this chart: stated, not drawn
+        self.assertEqual(fh['references'], [])
+        self.assertEqual([t.split(':')[0] for t in fh['range_stated']],
+                         ['Lower end of the bender range, -250 kN per chock',
+                          'Upper end of the bender range, 400 kN per chock'])
         for i, resp in enumerate(tby['friction_held']['responses']):
             self.assertEqual([(x['x'], x['y']) for x in resp['points']],
                              [(bpl.r6(100 * x['f']), bpl.r6(100 * x['v']))
@@ -583,7 +587,7 @@ class ClosedRowFactTest(unittest.TestCase):
         self.assertIn('the strip would go slack on the rewind reel', reels['text'])
         self.assertTrue(facts['main_drive'].endswith(' left'), facts['main_drive'])
         self.assertTrue(facts['crown'].startswith('Within the bender range; closest '))
-        self.assertEqual(facts['tail'], 'Within or outside ±3 % at the tail, depending on the '
+        self.assertEqual(facts['tail'], 'Within or outside ±5 % at the tail, depending on the '
                                         'friction and the estimate')
         for r_ in (r, _partial()):
             for p_ in bpl.along_coil_view(r_)['passes']:

@@ -413,13 +413,13 @@ class CommittedDemoTests(unittest.TestCase):
         self.assertEqual(pl['status'], 'NOT_FORMED_BITE_REFUSED_AT_LOW_SPEED')
         self.assertEqual(pl['refused_speeds_m_s'], [0.3, 1.0, 2.0])
         rows = {lvl: held['levels'][lvl]['rows'] for lvl in cr.LEVELS}
-        self.assertAlmostEqual(rows['pointwise'][0]['kiss_force_n'] / 1e3, 648.1, delta=0.1)
-        self.assertAlmostEqual(rows['kernel'][0]['kiss_force_n'] / 1e3, 654.9, delta=0.1)
+        self.assertAlmostEqual(rows['pointwise'][0]['kiss_force_n'] / 1e3, 558.9, delta=0.1)
+        self.assertAlmostEqual(rows['kernel'][0]['kiss_force_n'] / 1e3, 567.4, delta=0.1)
         self.assertAlmostEqual(rows['pointwise'][0]['bending_for_flat_n_per_chock'] / 1e3,
-                               354.4, delta=0.1)
-        self.assertAlmostEqual(held['crown']['crown_at_run_end_m'] * 1e6, 5.316, places=3)
+                               312.5, delta=0.1)
+        self.assertAlmostEqual(held['crown']['crown_at_run_end_m'] * 1e6, 4.631, places=3)
         self.assertAlmostEqual(rows['pointwise'][-1]['bending_for_flat_n_per_chock'] / 1e3,
-                               316.4, delta=0.1)
+                               279.9, delta=0.1)
         self.assertEqual(sum(t.count(cr.TIME_SENTENCE) for t in c['sentences']), 1)
         html = (ART / 'along-coil-demo.report.html').read_text(encoding='utf-8')
         self.assertEqual(html.count('aria-label="bending for a flat strip and roll crown '

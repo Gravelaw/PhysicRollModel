@@ -545,8 +545,8 @@
    "Do not use the forward slip; the roll-mark spacing uses zero slip when it is very large."
   ],
   "new": [
-   "The foil roll-gap model gives a large forward slip, as a model with one constant friction value does. Mill trials found less.",
-   "Do not use the forward slip; the roll-mark spacing uses zero slip when it is very large."
+   "The foil roll-gap model gives more forward slip than a producer plans with at this thickness, as a model with one constant friction value can.",
+   "Do not use the forward slip; the friction entered is probably too high. The roll-mark spacing is judged against a range."
   ]
  },
  "FORWARD_SLIP_HALF_OR_MORE_USED_IN_ROLL_SPEED": {
@@ -881,11 +881,11 @@
  },
  "THIN_PASS_SECOND_FOIL_MODEL_FALLBACK": {
   "old": [
-   "Below a 12 µm strip the roll gap of this pass comes from the second foil model (not checked against a mill), because the default foil model gave no result.",
+   "Below a 12 µm strip the roll gap of this pass comes from the half-space foil model (not checked against a mill), because the mattress foil model gave no result.",
    "Read its roll force as rough; where it is marked not credible it is shown and not used. Check the friction first."
   ],
   "new": [
-   "Below a 12 µm strip the roll gap of this pass comes from the second foil model, because the default foil model gave no result. The second model is not checked against a mill.",
+   "Below a 12 µm strip the roll gap of this pass comes from the half-space foil model, because the mattress foil model gave no result. The half-space model is not checked against a mill.",
    "Read its roll force as rough; where it is marked not credible it is shown and not used. Check the friction first."
   ]
  },

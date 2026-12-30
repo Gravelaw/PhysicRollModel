@@ -1684,7 +1684,27 @@ def _width_coupling_block(w):
             'exit; P3-MAS83 FT flow chart]; none of them validates its size for a narrow band '
             'at foil gauge, and P3-ZHA23 [EX] names the assumption that the stress at the bite '
             'exit equals the far-field stress, which the kernel removes. The kernel is a '
-            're-derivation with an assumed lateral closure.</p>' + _wc_package6(wc))
+            're-derivation with an assumed lateral closure.</p>'
+            + _between_block(_get(w, 'shape', 'band_state_between_estimates'))
+            + _wc_package6(wc))
+
+
+def _between_block(bt):
+    """SPEC29 A12 fix 6: hidden or buckled, by each of the two estimates."""
+    if not isinstance(bt, dict):
+        return ''
+    rows = [[_e(b['label'] if b['what'] == 'event' else
+                f'steady band at {b["position_m"] * 1e3:.4g} mm'),
+             _short(b['first_estimate_state']), _short(b['second_estimate_state'])]
+            for b in bt['bands']]
+    g = bt['plant_zone_gain']
+    return ('<h3>Hidden or buckled in the mill, by each estimate</h3>'
+            + _table(['band', 'standard level', 'second estimate'], rows)
+            + (f'<p class="warn">{_e(bt["sentence"])}</p>' if bt.get('sentence') else '')
+            + f'<p class="note">Published plant value for comparison: about '
+            f'{g["i_units_per_zone"]:g} I-units for one coolant zone at '
+            f'{g["exit_thickness_m"] * 1e3:g} mm exit gauge ({_e(g["note"])}) '
+            f'[{_e(g["source"])}].</p>')
 
 
 def _wc_package6(wc):
@@ -4147,6 +4167,7 @@ def _foil_block(r):
                f'{_e(_get(fr, "extended_bite_domain", "text"))}</p>'
                if _get(fr, 'extended_bite_domain', 'text') else '')
             + _force_records_lines(fr)
+            + _friction_range_table(fr)
             + (f'<p class="warn"><strong>Below the roll-bite model floor.</strong> '
                f'{_e(_get(fr, "below_bite_model_floor", "text"))}</p>'
                if _get(fr, 'below_bite_model_floor', 'text') else '')
@@ -4157,6 +4178,29 @@ def _foil_block(r):
             f'<p><strong>Ask the plant.</strong> {_e(pq.get("text") or "")}</p>'
             '<p class="note">Flags: ' + _e(', '.join(fr.get('flags') or [])) + '. '
             + _e(' '.join(fr.get('limitations') or [])) + '</p></div>')
+
+
+def _friction_range_table(fr):
+    """SPEC29 A12: each pass at both ends of the friction range of published passes near its
+    entry gauge (``foil_regime.friction_range``)."""
+    fb = fr.get('friction_range')
+    if not isinstance(fb, dict) or not fb.get('passes'):
+        return ''
+    rows = []
+    for x in fb['passes']:
+        lo, hi = (list(x.get('friction_range') or []) + [None, None])[:2]
+        ends = [('no roll gap' if e.get('force_per_width_n_m') is None else
+                 _f(e['force_per_width_n_m'], 1e-6, 3)) for e in x.get('ends') or []]
+        pos = {'inside': 'inside', 'below': 'below the range',
+               'above': 'above the range'}.get(x.get('position'), 'n/a')
+        rows.append([_e(x.get('label')), _um(x.get('entry_thickness_m')),
+                     f'{_f(x.get("friction_coefficient"), digits=3)} ({pos})',
+                     f'{_f(lo, digits=3)} to {_f(hi, digits=3)}',
+                     ' to '.join(ends) + ' kN/mm'])
+    return ('<p><strong>Friction near this gauge in published passes.</strong> '
+            + _e(fb.get('sentence') or '') + '</p>'
+            + _table(('pass', 'entry gauge', 'friction used', 'published range',
+                      'force over that range'), rows))
 
 
 def _force_records_lines(fr):
@@ -5926,7 +5970,8 @@ def _ac_line_main_drive(md):
         groups.setdefault(t, []).append((w, refused))
     for t, ws in groups.items():
         names = cc._join([w for w, _ in ws])
-        ref = '; '.join(f'{w}: not checked at {_ac_speeds(rf)}, no state there'
+        ref = '; '.join((f'{w}: ' if len(ws) > 1 else '')
+                        + f'not checked at {_ac_speeds(rf)}, no state there'
                         for w, rf in ws if rf)
         out.insert(0, f'closest entered limit, {names}: {t}' + (f' ({ref})' if ref else ''))
     if missing:
@@ -8302,6 +8347,8 @@ def _thermal_block(r):
                    + _table(['strip share', 'spray [kW/m²K]', 'stripe (radius)', 'in mill',
                              'stripe / in-mill onset', 'event peak', 'event in mill',
                              'event visible [s]'], rows, 'wrapall'))
+        if ts.get('low_spray_words'):
+            out.append(f'<p>{_e(ts["low_spray_words"])}</p>')
         if ts.get('per_pass_text'):
             out.append(f'<p>{_e(ts["per_pass_text"])}</p>')
         if ts.get('per_pass_onset_shape_basis'):
@@ -9186,7 +9233,7 @@ def _freq_section(r):
         hits = ', '.join(f'{h["id"]} ({h["relative_pitch_mismatch"]:.1%})'
                          for h in o['matches'][:4]) or 'none within 8 %'
         if o.get('slip_range_matches'):         # issue 100: the slip is not reliable here
-            hits += ('; between no slip and the model\'s slip: '
+            hits += ('; within the range of the forward slip: '
                      + ', '.join(h['id'] for h in o['slip_range_matches'][:4]))
         obs_rows.append([_n(o['exit_speed_m_s'], unit='m/s'), _mm(o['pitch_m']),
                          _n(o['implied_frequency_hz'], unit='Hz'), _e(hits)])

@@ -31,6 +31,7 @@ from physicroll import band_signatures as bsig
 from physicroll import recipe_search as rs
 from physicroll import schedule_search as sch
 from physicroll import setup_check as sc
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARES = {'entry': 0.20, 'exit': 0.23}
@@ -39,6 +40,9 @@ _CTX = {}
 
 
 def load(name):
+    old = before_a12.SCENARIOS / name          # the inputs these routes were found with
+    if old.exists():
+        return json.loads(old.read_text(encoding='utf-8'))
     return json.loads((ROOT / 'scenarios' / name).read_text(encoding='utf-8'))
 
 

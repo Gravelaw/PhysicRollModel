@@ -426,7 +426,7 @@ class CardViewTest(unittest.TestCase):
                 self.assertNotIn('route row', t)
                 self.assertIsNone(re.search(r'your (pass )?your|pass pass', t), t)
             v = sm['setup_recipe_view']
-            self.assertIn('not matched: your pass 85 → 50 µm.', v['comparison'][0])
+            self.assertIn('one to one', v['comparison'][0])
             self.assertIn('the exit speed of your pass 260 → 135 µm (the nearest exit gauge)',
                           [row[4] for row in v['details']['binds']['rows']])
             self.assertIn('(at most 60 %)', ' '.join(row[3] for row in
@@ -434,7 +434,7 @@ class CardViewTest(unittest.TestCase):
             tips = [q['tip'] for row in sm['along_coil_view']['recipe_states']['rows']
                     for c in (row.get('cells') or {}).values() for q in c['plant']]
             self.assertTrue(tips)
-            self.assertTrue(all('your pass 30 → 18 µm beside 35.1 → 18 µm (proposed)' in t
+            self.assertTrue(all('your pass 30 → 18 µm beside 28.1 → 18 µm (proposed)' in t
                                 for t in tips))
 
     def test_no_proposal_no_card(self):

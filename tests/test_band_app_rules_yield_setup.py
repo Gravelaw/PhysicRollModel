@@ -228,6 +228,12 @@ class TwoRows(unittest.TestCase):
                     self.assertNotEqual(r['kind'], bpl.SETUP_STATE_KIND)
                     continue
                 with self.subTest(result=name, on=p['label'], row=r['id']):
+                    if breport.sc_status_kind(e) == 'depends':
+                        # the published dampings lie either side of the onset (SPEC29 A12 fix 8)
+                        seen.add((r['id'], 'depends'))
+                        self.assertEqual((r['kind'], r['status_words']),
+                                         ('depends', breport.sc_status_words(e)[1]))
+                        continue
                     out = breport.sc_status_kind(e) == 'outside'
                     words = {'roll_kiss': ('touching', 'clear'),
                              'chatter_marks': ("above the model's onset speed",
@@ -257,7 +263,7 @@ class TwoRows(unittest.TestCase):
                 self.assertNotIn((p['closest'] or {}).get('id'), OWN)
             self.assertIn(bpl.SETUP_STATE_KIND, [x['kind'] for x in v['legend']])
         self.assertEqual(seen, {('roll_kiss', True), ('roll_kiss', False),
-                                ('chatter_marks', True)})
+                                ('chatter_marks', True), ('chatter_marks', 'depends')})
 
     def row(self, cid, name='setup-check-demo', label=0):
         res = fixtures.committed(name)
@@ -354,7 +360,7 @@ class TheNote(unittest.TestCase):
         return f['text'], f['what_to_do']
 
     def test_an_entered_or_published_limit(self):
-        self.assertEqual(self.text(('thickness',) + OWN), bpl.FLAGS[scheck.OUTSIDE_FLAG])
+        self.assertEqual(self.text(('reel_tension_exit',) + OWN), bpl.FLAGS[scheck.OUTSIDE_FLAG])
 
     def test_only_the_two_rows(self):
         for keep in (OWN, OWN[:1], OWN[1:]):

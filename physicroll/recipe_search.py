@@ -15,9 +15,10 @@ Rules (each a named function below, all stated in the result's ``rules``; none i
   constant outside them [P4R R1]; an entered list the same way; ``'hardening'`` the case's law
   as the mean over the pass, strain from ``hardening.reference_thickness_m``
   (``bite_tribology.schedule_flow_stress``; rate and temperature factors not applied);
-- friction (``friction_of``): ONE value for every pass, the friction the pass under study is
-  computed with (entered, backed out of a logged force or from the friction law, SPEC26)
-  [P4R R2];
+- friction (``friction_of``): linear in ln(ENTRY gauge) through the frictions of the pass under
+  study and the route rows (entered, or backed out of a logged force, SPEC26), constant outside
+  them (SPEC29 A12: the friction falls as the foil gets thinner); one value for every pass where
+  the route gives only one, or where the tool's friction law is used [P4R R2];
 - speed (``speed_of``): the exit speed of the route row (or of the entered point) with the
   nearest exit gauge, log distance, the faster on a tie; reported with its window per friction
   end, never moved by it (O1, O7);
@@ -263,7 +264,7 @@ BASIS = (
 )
 LIMITATIONS = (
     'The rules are the tool\'s, not a mill\'s: the flow stress interpolated in ln(gauge) through '
-    'the route (or the entered law), one friction for every pass, tension shares of the route, '
+    'the route (or the entered law), the friction of the route by entry gauge, tension shares of the route, '
     'at most 0.60 reduction from two mill listings (L-RECIPE-02).',
     'A gauge grid: a route between grid gauges is not seen; the count held at 24, 36 and 48 '
     'steps on the worked example, the smallest margin of the grid route moved (L-RECIPE-03).',
@@ -803,7 +804,7 @@ def resolve(case, rc, checked, result=None):
     out['split'] = rc['split']
     out['friction_levels_factors'] = rc['friction_levels']
     out['width'] = case['pass']['width_m']
-    # friction: one value for every pass, the one the pass under study is computed with
+    # friction: the pass under study's, and by entry gauge where the route gives more than one
     mu = case['pass']['friction_coefficient']
     rf = sc.route_friction_rows(result or {}, case).get(0) if result is not None else None
     closure = bool((case.get('tribology') or {}).get('use_computed_friction'))
@@ -816,7 +817,13 @@ def resolve(case, rc, checked, result=None):
                                            'under study',
              'computed_closure': 'from the tool\'s friction law for the pass under study (the '
                                  'law is not fitted)'}.get(src, src)
-    out['friction'] = {'value': mu, 'source': src, 'words': words}
+    out['friction'] = {'value': mu, 'source': src, 'words': words,
+                       'rule': 'one_value_for_every_pass'}
+    pts = [] if closure else friction_points(case, result, rows, mu)
+    if len(pts) > 1 and any(y != pts[0][1] for _, y in pts):
+        out['friction'].update(rule='route_by_entry_gauge', points=pts, words=(
+            'linear in ln(entry gauge) through the frictions of the pass under study and of the '
+            'route rows, constant outside them'))
     out['product'] = case['setup_check']['product'] or case['material'].get('product')
     out['collector'] = out['product'] in bpr.THERMAL_COLLECTOR_PRODUCTS
     lim = case.get('mill_limits')
@@ -849,8 +856,26 @@ def speed_of(rules, h1):
     return u, f'the speed you entered at {sc.q(h, "m")} (the nearest exit gauge)'
 
 
-def friction_of(rules, factor=1.0):
-    return rules['friction']['value'] * factor
+def friction_points(case, result, rows, mu):
+    """[(entry gauge m, friction)] of the pass under study and the route rows, one per gauge (the
+    pass under study first, then the rows in order): the entered friction, or the one backed out
+    of the row's logged force (``process.route_friction``)."""
+    found = {case['pass']['entry_thickness_m']: mu}
+    used = sc.route_friction_rows(result, case) if result is not None else {}
+    for p in rows:
+        rf = used.get(p.get('row_index'))
+        y = (rf.get('friction_used') if rf is not None
+             else p['src'].get('friction_coefficient'))
+        h0 = p['src']['entry_thickness_m']
+        if y is not None and not any(abs(h - h0) <= 1e-9 * h0 for h in found):
+            found[h0] = y
+    return sorted(found.items())
+
+
+def friction_of(rules, h0, factor=1.0):
+    """The friction of a proposed pass by its entry gauge ``h0``."""
+    f = rules['friction']
+    return (_interp_ln(f['points'], h0) if f.get('points') else f['value']) * factor
 
 
 def tension_shares_of(rules, h1):
@@ -922,7 +947,8 @@ class PassEvaluator:
         self.rules = rules
         self.nom = nominal if nominal is not None else bd.NominalPassStates(case)
         self.factor = friction_factor
-        self.mu = friction_of(rules, friction_factor)
+        # the pass under study's friction times the factor (the headline of a friction level)
+        self.mu = rules['friction']['value'] * friction_factor
         self.memo = {}
         self.tried = 0
         trib = case.get('tribology')
@@ -937,7 +963,8 @@ class PassEvaluator:
         else:
             u_words = 'the speed of the window scan'
         src = {'entry_thickness_m': h0, 'exit_thickness_m': h1, 'mean_flow_stress_pa': y,
-               'friction_coefficient': self.mu if mu is None else mu,
+               'friction_coefficient': (friction_of(self.rules, h0, self.factor) if mu is None
+                                        else mu),
                'entry_tension_pa': te, 'exit_tension_pa': tx, 'exit_speed_m_s': u}
         return src, {'flow_stress': y_words, 'tension': t_words, 'speed': u_words,
                      'tension_moved': moved}
@@ -1586,7 +1613,9 @@ def describe_pass(ev, i, h0, h1, block, split_words, transfers, details=True):
            'refused': e['refused'],
            'friction': {'value': src['friction_coefficient'],
                         'source': ev.rules['friction']['source'],
-                        'binds': _value_binds('rule', 'one friction for every pass: '
+                        'binds': _value_binds('rule', (
+                            'one friction for every pass: ' if not
+                            ev.rules['friction'].get('points') else '')
                                               + ev.rules['friction']['words'],
                                               'the tool\'s rule')},
            'flow_stress': {'value_pa': src['mean_flow_stress_pa'],
@@ -1904,8 +1933,10 @@ def friction_levels(case, rules, nom, block):
                                                   else f'not found on a grid of '
                                                        f'{x["grid_steps"]} steps')
              for x in levels]
+    by = ('; every friction of the route is moved by the same factor'
+          if rules['friction'].get('points') else '')
     sentence = (f'The pass count rests on the friction of the pass under study, {_g(mu)} '
-                f'({rules["friction"]["words"]}); ' + ', '.join(parts) + '.')
+                f'({rules["friction"]["words"]}{by}); ' + ', '.join(parts) + '.')
     return {'status': 'COMPUTED', 'not_supplied': False, 'levels': levels,
             'sentence': sentence}
 
@@ -1914,7 +1945,7 @@ def rules_block(rules):
     f = rules['flow_stress']
     out = [
         {'id': 'flow_stress', 'rule': f['rule'], 'words': f['words']},
-        {'id': 'friction', 'rule': 'one_value_for_every_pass', 'value': rules['friction']['value'],
+        {'id': 'friction', 'rule': rules['friction']['rule'], 'value': rules['friction']['value'],
          'source': rules['friction']['source'], 'words': rules['friction']['words']},
         {'id': 'speed', 'rule': rules['speed']['rule'], 'words': rules['speed']['words']},
         {'id': 'tension', 'rule': rules['tension']['rule'], 'words': rules['tension']['words'],

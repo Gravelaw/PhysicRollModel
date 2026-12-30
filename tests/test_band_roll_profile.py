@@ -18,11 +18,12 @@ from physicroll import band_sensors as bs
 from physicroll import band_width as bw
 from physicroll import strip_shape as ss
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests.test_band_robustness import v2case
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'
+SCEN = before_a12.path('battery_foil')
 
 
 def _g(x, c, f):
@@ -43,7 +44,7 @@ class HandProfileTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+        cls.r = before_a12.result('battery-foil-demo')
         cls.raw = json.loads(SCEN.read_text())
         iu = cls.r['width']['inputs_used']
         cls.supplied = {k: iu[k] for k in ('strip_stiffness_per_width_pa', 'bite_half_length_m',

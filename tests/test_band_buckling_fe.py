@@ -13,6 +13,7 @@ from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
 from physicroll import band_width as bw
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests import run_time
 from tests.run_time import Reference
 from tests.test_band_lengthwise import LONG, NOZZLES, v2, width_model
@@ -47,7 +48,8 @@ class DemoProfiles(unittest.TestCase):
         cls.sec = {}
         cls.t = {}
         for name in ('battery-foil-demo', 'lengthwise-bands-demo'):
-            r = json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
+            r = (before_a12.result(name) if name == 'battery-foil-demo' else
+                 json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8')))
             with Reference('buckling FE, ' + name) as ref:
                 cls.sec[name] = bw.buckling_fe_section(
                     r['width']['shape'], r['width']['thermal_events'].get('events'), _sp(r),

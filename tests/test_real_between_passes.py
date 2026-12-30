@@ -19,6 +19,7 @@ from physicroll import band_width as bw
 from physicroll import between_passes as bpw
 from physicroll import setup_check as sc
 from physicroll.band_plain import FORBIDDEN, apply_profile
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -28,6 +29,8 @@ H = 3600.0
 
 
 def _stored(name):
+    if name in ('along-coil-demo', 'battery-foil-demo', 'mill-data-demo'):     # these numbers' own
+        return before_a12.result(name)
     return json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
 
 
@@ -42,7 +45,7 @@ def _close(a, b):
 
 
 def _raw():
-    return json.loads((ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    return json.loads((before_a12.path('along_coil'))
                       .read_text(encoding='utf-8'))
 
 
