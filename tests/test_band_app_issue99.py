@@ -89,7 +89,7 @@ class NameTests(unittest.TestCase):
 
     def test_the_run_files_do_not_gain_the_name(self):
         self.assertEqual(set(band_app.engine_version()),
-                         {'package', 'case_schema', 'status', 'plain_schema'})
+                         {'package', 'case_schema', 'status', 'plain_schema', 'code'})
 
     def test_no_earlier_name_left(self):
         left = []

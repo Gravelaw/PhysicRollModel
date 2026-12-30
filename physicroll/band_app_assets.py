@@ -1721,7 +1721,7 @@ APP_JS = r''''use strict';
   // as before. Revision 3 (SPEC28 package 9) adds room_share and friction_ends (the controls that
   // need them are drawn only where a summary has them). Revision 4 (SPEC28 package 10) adds the
   // chart points of the tail tables (a row and its point mark each other only where it has them).
-  var SUMMARY_READS = {'physicroll.band_plain.v1': 16};
+  var SUMMARY_READS = {'physicroll.band_plain.v1': 17};
   function summaryReadable(sum) {
     if (!sum || typeof sum !== 'object' || typeof sum.schema !== 'string' ||
         !Object.prototype.hasOwnProperty.call(SUMMARY_READS, sum.schema)) { return false; }
@@ -4058,7 +4058,7 @@ APP_JS = r''''use strict';
     var moved = cmp.changes.length - main.length;
     var line = cmp.line ? '<p class="cline"><strong>' + esc(cmp.line) + '</strong> <span class="small soft">(' + esc((S.run.changes || []).join(', ')) + ')</span></p>' :
       '<strong>What changed since the earlier result</strong> (' + esc((S.run.changes || []).join(', ')) + ')';
-    return '<div class="change" role="status" id="changeline">' + line + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
+    return '<div class="change" role="status" id="changeline">' + line + (cmp.version_note ? '<p class="banner">' + esc(cmp.version_note) + '</p>' : '') + (cmp.line ? '<details class="cmore"><summary>Cause by cause</summary>' : '') +
       (main.length ? '<ul>' + main.map(function (c) {
         return '<li><strong>' + esc(c.name) + '</strong>: ' + (c.standing_before !== c.standing_after ? esc(standingWordsOf(c.standing_before)) + ' → <strong>' + esc(standingWordsOf(c.standing_after)) + '</strong>, ' : esc(standingWordsOf(c.standing_after)) + ', ') +
           'score ' + c.score_before + ' → ' + c.score_after + ', place ' + c.rank_before + ' → ' + c.rank_after + '</li>';
@@ -4319,7 +4319,7 @@ APP_JS = r''''use strict';
     part('The trust level', function () { h += '<section class="card trust-phone noprint" aria-label="Trust level">' + trustBox(sum.trust, '', low) + '</section>'; });
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
     part('What to check next', function () {
-      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p>' +
+      h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: the check that separates each cause that fits or is still open.</p><p class="small soft standstill">Check a roll, nozzle, wiper or coil by hand only with the mill stopped, locked out and secured.</p>' +
         (sum.next_checks.length ? '<details class="more notesfold" data-jumpopen="1" data-more="checks"' + (S.openMore && S.openMore.checks ? ' open' : '') + '><summary>All checks (' + sum.next_checks.length + '), in full</summary><ol class="fchecks">' + sum.next_checks.map(function (c) { return '<li>' + esc(c.text) + '</li>'; }).join('') + '</ol></details>' : '<p class="empty">No further checks listed.</p>') + '</section>';
     });
     part('How far to trust this', function () {
@@ -4394,7 +4394,7 @@ APP_JS = r''''use strict';
       });
     }
     part('What changed before it started', function () { h += historyCard(sum.history_view); });
-    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><p class="small soft standstill">Check a roll, nozzle or wiper by hand only with the mill stopped and secured.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
+    part('What to check next', function () { h += '<section class="card" id="checknext"><h2>What to check next</h2><p class="howto">How to read this: measurements that would narrow the shortlist. Open one you have done, answer it, and update the result.</p><p class="small soft standstill">Check a roll, nozzle, wiper or coil by hand only with the mill stopped, locked out and secured.</p><div class="tblock" data-table="next_checks">' + nextChecks(sum) + '</div></section>'; });
     resetGloss();
     part('The add-on cards', function () { h += addonCards(sum); });
     part('The printed cards', function () { h += phase3aPrint(sum); });
@@ -5186,7 +5186,8 @@ APP_JS = r''''use strict';
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
     // issue 88: the row below carries the tag "closest on this pass"; its sentence is one click away
-    body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
+    body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : p.not_calculated ? '<p>Not calculated: ' + esc(p.not_checked) + '. Only the rows that need no roll-gap result are shown.</p>' :
+      '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span><span></span></div>';
     // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
     // stay unless the rows are sorted: then one list, closest margin first)
@@ -5252,7 +5253,7 @@ APP_JS = r''''use strict';
       '<ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' +
           esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
-        p.not_checked ? chip('no_comparison', 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
+        p.not_checked ? chip('no_comparison', p.not_calculated ? 'not calculated' : 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction && !v.friction_line ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>' + (v.friction_line ? '<p class="fcompact fcall">' + esc(v.friction_line) + '</p>' : '') +
@@ -6948,6 +6949,7 @@ APP_JS = r''''use strict';
     var dlg = document.createElement('dialog'), c = d.comparison, a = runById(d.runs[0]), b = runById(d.runs[1]);
     dlg.className = 'ask cmpdlg'; dlg.setAttribute('aria-labelledby', 'cmp-h');
     dlg.innerHTML = '<h2 id="cmp-h">Two runs compared</h2><p class="small">From <b>' + esc(a.name) + '</b> (' + esc(whenWords(a.created)) + ') to <b>' + esc(b.name) + '</b> (' + esc(whenWords(b.created)) + ').</p>' +
+      (d.version_note ? '<p class="banner">' + esc(d.version_note) + '</p>' : '') +
       (c.line ? '<p><strong>' + esc(c.line) + '</strong></p>' : '') +
       (c.changes.length ? '<ul class="small">' + c.changes.map(function (x) {
         return '<li><strong>' + esc(x.name) + '</strong>: ' + (x.standing_before !== x.standing_after ? esc(standingWordsOf(x.standing_before)) + ', now <strong>' + esc(standingWordsOf(x.standing_after)) + '</strong>, ' : esc(standingWordsOf(x.standing_after)) + ', ') +

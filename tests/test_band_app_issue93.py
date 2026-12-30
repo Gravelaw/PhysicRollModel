@@ -359,6 +359,9 @@ class MillModulusTest(TimedTest):
             chatter.StandModel(housing_stiffness_n_m=0.0, **stand).validate()
 
 
+LOWEST = {'roll_contact_stiffness': 100, 'wr_mass': 5, 'bur_mass': 20}      # ``plausible``
+
+
 class OtherStandValuesTest(TimedTest):
     """The stand model refuses a mass or a stiffness of 0 as it refuses a mill modulus of 0: the
     check says so under the question instead of letting the run fail."""
@@ -373,7 +376,8 @@ class OtherStandValuesTest(TimedTest):
                 with self.subTest(qid=qid, v=v):
                     self.refused(qid, text.format(v), 'example_setup_check', 'setup', **{qid: v})
                     self.refused(qid, text.format(v), 'foil_mill', 'causes', **{qid: v})
-            self.assertIsNone(check('example_setup_check', 'setup', **{qid: 1e-6}))
+            # above zero, up to the bound of a slip of the unit (council review, finding 11)
+            self.assertIsNone(check('example_setup_check', 'setup', **{qid: LOWEST[qid]}))
 
     def test_the_limits_are_the_engine_s(self):
         good = dict(work_roll_mass_kg=1.0, backup_roll_mass_kg=1.0,

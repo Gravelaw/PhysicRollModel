@@ -80,6 +80,23 @@ ASSUMED_AS_ROLLED_FLOW_STRESS_PA = 180e6
 ASSUMED_FLOW_STRESS_BASIS = (
     'ASSUMED 180 MPa as-rolled flow stress [D]: the catalogue publishes no as-rolled (H1x) '
     'strength for this product; a dilute-alloy foil value, likely low for 3xxx / 5xxx sheet')
+# Council review of 2026-12-29 (finding 6): products whose strength rows of the catalogue hold no
+# as-rolled (H1x) tensile strength, while a published one exists: far from the assumed 180 MPa for
+# can stock and for high-purity foil. (temper, numbers in Pa, source ids, what they are). The can
+# stock and 1A90 numbers are those of the catalogue's limit rows (a test compares them).
+AS_ROLLED_STRENGTH = {
+    'can_body_stock': ('H19', (280e6, 330e6), ('PQS-GB40319',),
+                       '3104-H19, 0.160 to 0.450 mm, GB/T 40319 Table 8'),
+    'can_end_stock': ('H19', (400e6, 480e6), ('PQS-GB40319',),
+                      '5182-H19, GB/T 40319 Table 8'),
+    'capacitor_anode_foil_high_voltage': (
+        'H18', (115e6,), ('PQF-AZ1199',),
+        '1199-H18, 99.99 % Al, a data page for 1.6 mm sheet; foil rolled further may be harder'),
+    'capacitor_anode_foil_low_voltage': (
+        'H18', (115e6, 150e6), ('PQF-AZ1199', 'BF-S36'),
+        '1199-H18 (99.99 % Al) and the 1A90-H18 minimum (99.90 % Al), the two ends of the '
+        'purity range of this foil'),
+}
 ASSUMED_REDUCTION = 0.30
 ASSUMED_REDUCTION_BASIS = ('ASSUMED 30 % final-pass reduction [D]: no final-pass or per-pass '
                            'reduction published for this product')
@@ -268,6 +285,17 @@ def survey_flow_stress(p):
         rms = [s.rm_pa for s in entries]
         return sigma, final, [_used('flow stress', sigma, 'Pa', why, _src(*rms),
                                     _status(*rms))], []
+    if p.id in AS_ROLLED_STRENGTH:
+        temper, nums, ids, what = AS_ROLLED_STRENGTH[p.id]
+        sigma = statistics.median(nums)
+        span = '-'.join(f'{x * 1e-6:.4g}' for x in nums)
+        why = (f'median of the published tensile-strength numbers of the as-rolled temper '
+               f'{temper} ({span} MPa): {what}')
+        if not H1X.match(final):
+            why += (f'; the final temper {final} is reached by annealing after the final cold '
+                    'pass, which is rolled hard')
+        return sigma, final, [_used('flow stress', sigma, 'Pa', why, list(ids),
+                                    bp._weakest(bp.sources()[i].read_status for i in ids))], []
     return (ASSUMED_AS_ROLLED_FLOW_STRESS_PA, final, [],
             [_assumed('flow stress', ASSUMED_AS_ROLLED_FLOW_STRESS_PA, 'Pa',
                       ASSUMED_FLOW_STRESS_BASIS

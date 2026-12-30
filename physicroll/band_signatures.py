@@ -675,7 +675,7 @@ FIT_RANK = {FIT_SHARP: 0, FIT_RANGE: 1, FIT_NONE: 2}
 FIT_REASONS = {
     FIT_SHARP: 'within the tolerance of the expected spacing',
     FIT_RANGE: 'between the spacing without forward slip and the one with the model slip, which '
-               'is not reliable here',
+               'is not reliable here (the tolerance added at each end)',
     FIT_NONE: 'outside the tolerance'}
 
 
@@ -688,8 +688,10 @@ def spacing_fit(source, slip, pitch_m, tolerance_fraction):
     with, the roll-gap model's slip, and whether that is trusted.
 
     Sharp: within the tolerance of ``strip_pitch_m``. Where the slip is not trusted and the
-    source carries it, also within the range from zero slip to the model's slip, the tolerance
-    added at both ends. ``mismatch`` is against ``strip_pitch_m``, ``deviation`` the distance
+    source carries it, there is no one expected spacing and so no sharp fit (council review of
+    2026-12-29, finding 3): a spacing fits within the range from zero slip to the model's slip,
+    the tolerance added at both ends, the end at the model's slip counting no more than any
+    other place in it. ``mismatch`` is against ``strip_pitch_m``, ``deviation`` the distance
     from the expected value or range; both are shares of the observed spacing.
     """
     p = _num('pitch_m', pitch_m, positive=True)
@@ -701,8 +703,7 @@ def spacing_fit(source, slip, pitch_m, tolerance_fraction):
         zero = expected / (1 + slip['used'])
         ends = sorted((zero, zero * (1 + slip['model'])))
     deviation = mismatch if ends is None else max(ends[0] - p, p - ends[1], 0.0) / p
-    fit = (FIT_SHARP if mismatch <= tol else
-           FIT_RANGE if ends is not None and deviation <= tol else FIT_NONE)
+    fit = FIT_NONE if deviation > tol else FIT_SHARP if ends is None else FIT_RANGE
     return _checked({'fit': fit, 'expected_pitch_m': expected, 'expected_range_m': ends,
                      'mismatch': mismatch, 'deviation': deviation, 'reason': FIT_REASONS[fit]})
 

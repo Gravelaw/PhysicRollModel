@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed.",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -6415,6 +6415,3496 @@
    ".screens.herringbone.status": [
     "8767708b11363f51",
     "4f4c22df4969dfef"
+   ]
+  }
+ },
+ "ninth": {
+  "along-coil-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "05b362a34ca605d2",
+    "e602808117f5c0f6"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "05b362a34ca605d2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "33b2f0b97ac5bef5",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".recommended_next_measurements[12]": [
+    "02aa381c03c5a2f2",
+    "faa3897c599feadd"
+   ],
+   ".setup_check.output_energy.limitations[1]": [
+    "634d127675da7414",
+    "abba437dbf57bc90"
+   ],
+   ".setup_check.passes[0].rows[13].sentence": [
+    "a171bf223e40d70c",
+    "5c33628fbcd5d615"
+   ],
+   ".setup_check.passes[1].rows[13].sentence": [
+    "c1fc99c4daaa48fe",
+    "9c7eec3430320c8c"
+   ],
+   ".setup_check.passes[2].rows[13].sentence": [
+    "265c4f0309888309",
+    "8cddeebf8edde5aa"
+   ],
+   ".setup_check.passes[3].rows[13].sentence": [
+    "b8f79769b601c9e9",
+    "82e881a160b8733e"
+   ],
+   ".setup_check.passes[4].rows[13].sentence": [
+    "5eba2088887f9cc5",
+    "94623710fc913966"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "12c43a3abdf94a2c",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "520884fe2f7739b2",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "bc13a215c7f60fe3",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "dd77729d01451043",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "2a8efa3e46c60015",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "4f5aa10ab65aff21",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "5e1041de4b057ec3",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "e409f9f36111ea9d",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "2a8efa3e46c60015",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "battery-foil-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "aa6397b7f9b603b2",
+    "54fe46a1c094e390"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "aa6397b7f9b603b2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "aaa0efd0eb015dcc",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "72b91b867d4d1708",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "d9e786116a0e94ae",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "7de8605624e35e96",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "44a4f614112af98d",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "0ee16449b55e9823",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "c420b5d01e4624d4",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "740318ccb234a572",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "bearing-order-demo.result.json": {
+   ".hypotheses[3].levers[2]": [
+    "5078126bd4ae6518",
+    "96bd34c709c933bd"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "4a516655307f3092"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "2cc4ff560e58012b",
+    "544c724537f32f8e"
+   ],
+   ".hypotheses[16].family": [
+    "ad95c607339f1c61",
+    "3b777e675b8931aa"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "b6b831feb4453ca0"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "44206b49a7aba593"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "50571ea8977bfb16"
+   ],
+   ".hypotheses[16].score": [
+    "03b26944890929ff",
+    "e91592205d3881e3"
+   ],
+   ".hypotheses[16].tallies.contradiction_points": [
+    "e7f6c011776e8db7",
+    "2c624232cdd22177"
+   ],
+   ".hypotheses[16].tallies.contradicts": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "4e07408562bedb8b",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "5feceb66ffc86f38",
+    "2c624232cdd22177"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "02ecf5876370890a"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "4a516655307f3092",
+    "856a40e47e1b5f00"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "544c724537f32f8e",
+    "f9a129c98270002d"
+   ],
+   ".hypotheses[17].id": [
+    "b6b831feb4453ca0",
+    "5f0915e6d2340442"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "44206b49a7aba593",
+    "9618a0d8b38b2c8c"
+   ],
+   ".hypotheses[17].mechanism": [
+    "50571ea8977bfb16",
+    "6ed58c51c5ba9456"
+   ],
+   ".hypotheses[17].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "2c624232cdd22177",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[17].title": [
+    "02ecf5876370890a",
+    "340c2af83f030312"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "856a40e47e1b5f00",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "f9a129c98270002d",
+    "e0fb9bbd69fbea9c"
+   ],
+   ".hypotheses[18].family": [
+    "3b777e675b8931aa",
+    "ad95c607339f1c61"
+   ],
+   ".hypotheses[18].id": [
+    "5f0915e6d2340442",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[18].levers (list)": [
+    "9618a0d8b38b2c8c",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[18].mechanism": [
+    "6ed58c51c5ba9456",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].title": [
+    "340c2af83f030312",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[16].model_prediction.pitch_range_at_operating_speed_m": [
+    "590942407e369de1",
+    null
+   ],
+   ".hypotheses[17].model_prediction.candidate_shell_buckling_pitch": [
+    "68b003de63d0bb17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.case_exit_thickness_m": [
+    "6fdadae8b37c8360",
+    null
+   ],
+   ".hypotheses[17].model_prediction.model": [
+    "ff01e13f55de5c18",
+    null
+   ],
+   ".hypotheses[17].model_prediction.reported_onset_exit_gauge_m": [
+    "5c907638df40d378",
+    null
+   ],
+   ".hypotheses[17].model_prediction.reported_pitch_m": [
+    "5b3b1365097ec8c1",
+    null
+   ],
+   ".hypotheses[18].model_prediction.note": [
+    "253648dddb839ae6",
+    null
+   ],
+   ".hypotheses[18].model_prediction.two_tone_positions_m": [
+    "4f53cda18c2baa0c",
+    null
+   ]
+  },
+  "lengthwise-bands-demo.result.json": {
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "96bd34c709c933bd"
+   ]
+  },
+  "machine-today-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "05b362a34ca605d2",
+    "e602808117f5c0f6"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "05b362a34ca605d2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "7c90d23c5be4e261",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "33b2f0b97ac5bef5",
+    "7c90d23c5be4e261"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".recommended_next_measurements[12]": [
+    "02aa381c03c5a2f2",
+    "faa3897c599feadd"
+   ],
+   ".setup_check.output_energy.limitations[1]": [
+    "634d127675da7414",
+    "abba437dbf57bc90"
+   ],
+   ".setup_check.passes[0].rows[13].sentence": [
+    "a171bf223e40d70c",
+    "5c33628fbcd5d615"
+   ],
+   ".setup_check.passes[1].rows[13].sentence": [
+    "b878b398cff749d9",
+    "2ad58ad8630482f1"
+   ],
+   ".setup_check.passes[2].rows[13].sentence": [
+    "73ad2a3b9fdce034",
+    "f1c65b7508cb42b4"
+   ],
+   ".setup_check.passes[3].rows[13].sentence": [
+    "774e79cf991de626",
+    "42ab7f2f5cf868b0"
+   ],
+   ".setup_check.passes[4].rows[13].sentence": [
+    "3ff0414ebb805d9a",
+    "af7e15a77da3e10d"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "1a82cb98f80bd12a",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "05dc71c491be8d24",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "1dac4a12fbb66d9f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "dd77729d01451043",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "fbfb4e6178858d2c",
+    null
+   ],
+   ".hypotheses[17].model_prediction.per_roll": [
+    "e8444d508627b474",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "a398af6f7ff663d4",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "0238cc0f6b8ad729",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_used": [
+    "68ec3e247a02fb9e",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "16ebf5746e01ebd8",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "fbfb4e6178858d2c",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "mill-data-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "aa6397b7f9b603b2",
+    "54fe46a1c094e390"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "aa6397b7f9b603b2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "aaa0efd0eb015dcc",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "72b91b867d4d1708",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "d9e786116a0e94ae",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "7de8605624e35e96",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "44a4f614112af98d",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "0ee16449b55e9823",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "c420b5d01e4624d4",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "740318ccb234a572",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "product-survey.result.json": {
+   ".rankings[0].gauge_rank_correlation": [
+    "cb179dc1804eb14d",
+    "18f2409462006cb4"
+   ],
+   ".rankings[0].most_sensitive_first[14].exit_thickness_m": [
+    "a0ba987d97f7ffd5",
+    "5df59786f9bcc783"
+   ],
+   ".rankings[0].most_sensitive_first[14].label": [
+    "289bbf10d3c1e3c7",
+    "67f2ccd72119a663"
+   ],
+   ".rankings[0].most_sensitive_first[14].product_id": [
+    "0322f4c549bd1481",
+    "7927b8504064b407"
+   ],
+   ".rankings[0].most_sensitive_first[14].value": [
+    "f6c69ac1ff3f8c6f",
+    "f67869d392621afb"
+   ],
+   ".rankings[0].most_sensitive_first[15].exit_thickness_m": [
+    "d5de14e7e4f935c7",
+    "a0ba987d97f7ffd5"
+   ],
+   ".rankings[0].most_sensitive_first[15].label": [
+    "8a3a42ae316002c0",
+    "289bbf10d3c1e3c7"
+   ],
+   ".rankings[0].most_sensitive_first[15].product_id": [
+    "3ed48812d556767f",
+    "0322f4c549bd1481"
+   ],
+   ".rankings[0].most_sensitive_first[15].value": [
+    "64a34bc8e1ce2a59",
+    "f6c69ac1ff3f8c6f"
+   ],
+   ".rankings[0].most_sensitive_first[16].exit_thickness_m": [
+    "ced519f6831864ea",
+    "d5de14e7e4f935c7"
+   ],
+   ".rankings[0].most_sensitive_first[16].label": [
+    "73ca96637a037815",
+    "8a3a42ae316002c0"
+   ],
+   ".rankings[0].most_sensitive_first[16].product_id": [
+    "d1813dbd1da707ec",
+    "3ed48812d556767f"
+   ],
+   ".rankings[0].most_sensitive_first[16].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[0].most_sensitive_first[16].value": [
+    "c147dcc77204b25e",
+    "64a34bc8e1ce2a59"
+   ],
+   ".rankings[0].most_sensitive_first[17].exit_thickness_m": [
+    "665baf48e5d87921",
+    "540c551696baf033"
+   ],
+   ".rankings[0].most_sensitive_first[17].label": [
+    "bce71ee9daeec492",
+    "7759be4599d0ec72"
+   ],
+   ".rankings[0].most_sensitive_first[17].product_id": [
+    "73aadea5c7435062",
+    "f251f6091bae23b0"
+   ],
+   ".rankings[0].most_sensitive_first[17].value": [
+    "c2baaeb3338303cc",
+    "119303544de1894f"
+   ],
+   ".rankings[0].most_sensitive_first[18].exit_thickness_m": [
+    "6f8d816f3113f31e",
+    "ced519f6831864ea"
+   ],
+   ".rankings[0].most_sensitive_first[18].label": [
+    "1a0ae3c09d6d123f",
+    "73ca96637a037815"
+   ],
+   ".rankings[0].most_sensitive_first[18].product_id": [
+    "ecb1a8f726e03912",
+    "d1813dbd1da707ec"
+   ],
+   ".rankings[0].most_sensitive_first[18].value": [
+    "6b48c965ccdface0",
+    "c147dcc77204b25e"
+   ],
+   ".rankings[0].most_sensitive_first[19].exit_thickness_m": [
+    "540c551696baf033",
+    "665baf48e5d87921"
+   ],
+   ".rankings[0].most_sensitive_first[19].label": [
+    "7759be4599d0ec72",
+    "bce71ee9daeec492"
+   ],
+   ".rankings[0].most_sensitive_first[19].product_id": [
+    "f251f6091bae23b0",
+    "73aadea5c7435062"
+   ],
+   ".rankings[0].most_sensitive_first[19].value": [
+    "201024169d40f8ac",
+    "c2baaeb3338303cc"
+   ],
+   ".rankings[0].most_sensitive_first[20].exit_thickness_m": [
+    "5df59786f9bcc783",
+    "6f8d816f3113f31e"
+   ],
+   ".rankings[0].most_sensitive_first[20].label": [
+    "67f2ccd72119a663",
+    "1a0ae3c09d6d123f"
+   ],
+   ".rankings[0].most_sensitive_first[20].product_id": [
+    "7927b8504064b407",
+    "ecb1a8f726e03912"
+   ],
+   ".rankings[0].most_sensitive_first[20].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[0].most_sensitive_first[20].value": [
+    "41ef4151e4f7538c",
+    "6b48c965ccdface0"
+   ],
+   ".rankings[0].most_sensitive_first[25].exit_thickness_m": [
+    "e8bceadb8802c423",
+    "41eec11eeaaf9286"
+   ],
+   ".rankings[0].most_sensitive_first[25].label": [
+    "9f518a0f0f22356a",
+    "f30a022d050d7fda"
+   ],
+   ".rankings[0].most_sensitive_first[25].product_id": [
+    "27fb098341f421ab",
+    "98d199908242c3a6"
+   ],
+   ".rankings[0].most_sensitive_first[25].value": [
+    "6b9a4b5ea78218cb",
+    "9ef835a6d9ffe1e0"
+   ],
+   ".rankings[0].most_sensitive_first[26].exit_thickness_m": [
+    "41eec11eeaaf9286",
+    "3681285ddbf0d432"
+   ],
+   ".rankings[0].most_sensitive_first[26].label": [
+    "f30a022d050d7fda",
+    "168409e3bc902444"
+   ],
+   ".rankings[0].most_sensitive_first[26].product_id": [
+    "98d199908242c3a6",
+    "7ac1c07c86b2f110"
+   ],
+   ".rankings[0].most_sensitive_first[26].value": [
+    "9ef835a6d9ffe1e0",
+    "5daaad99a9fa88c2"
+   ],
+   ".rankings[0].most_sensitive_first[27].exit_thickness_m": [
+    "3681285ddbf0d432",
+    "46df9d7742e2da19"
+   ],
+   ".rankings[0].most_sensitive_first[27].label": [
+    "168409e3bc902444",
+    "b343779a3beae534"
+   ],
+   ".rankings[0].most_sensitive_first[27].product_id": [
+    "7ac1c07c86b2f110",
+    "7ab4f72d91c63bea"
+   ],
+   ".rankings[0].most_sensitive_first[27].value": [
+    "91668030aca55442",
+    "5c5c02a03f8ddb8d"
+   ],
+   ".rankings[0].most_sensitive_first[28].exit_thickness_m": [
+    "46df9d7742e2da19",
+    "e8bceadb8802c423"
+   ],
+   ".rankings[0].most_sensitive_first[28].label": [
+    "b343779a3beae534",
+    "9f518a0f0f22356a"
+   ],
+   ".rankings[0].most_sensitive_first[28].product_id": [
+    "7ab4f72d91c63bea",
+    "27fb098341f421ab"
+   ],
+   ".rankings[0].most_sensitive_first[28].value": [
+    "5c5c02a03f8ddb8d",
+    "aa8fcf02494d6882"
+   ],
+   ".rankings[1].gauge_rank_correlation": [
+    "d7794f79270af161",
+    "cb179dc1804eb14d"
+   ],
+   ".rankings[1].most_sensitive_first[16].exit_thickness_m": [
+    "665baf48e5d87921",
+    "5df59786f9bcc783"
+   ],
+   ".rankings[1].most_sensitive_first[16].label": [
+    "bce71ee9daeec492",
+    "67f2ccd72119a663"
+   ],
+   ".rankings[1].most_sensitive_first[16].product_id": [
+    "73aadea5c7435062",
+    "7927b8504064b407"
+   ],
+   ".rankings[1].most_sensitive_first[16].value": [
+    "9ad27a7e7ad5ad14",
+    "b84fb612d1e59eed"
+   ],
+   ".rankings[1].most_sensitive_first[17].exit_thickness_m": [
+    "ced519f6831864ea",
+    "540c551696baf033"
+   ],
+   ".rankings[1].most_sensitive_first[17].label": [
+    "73ca96637a037815",
+    "7759be4599d0ec72"
+   ],
+   ".rankings[1].most_sensitive_first[17].product_id": [
+    "d1813dbd1da707ec",
+    "f251f6091bae23b0"
+   ],
+   ".rankings[1].most_sensitive_first[17].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[1].most_sensitive_first[17].value": [
+    "d319a8fc98a721c6",
+    "e80a9defe31d11ad"
+   ],
+   ".rankings[1].most_sensitive_first[18].exit_thickness_m": [
+    "540c551696baf033",
+    "665baf48e5d87921"
+   ],
+   ".rankings[1].most_sensitive_first[18].label": [
+    "7759be4599d0ec72",
+    "bce71ee9daeec492"
+   ],
+   ".rankings[1].most_sensitive_first[18].product_id": [
+    "f251f6091bae23b0",
+    "73aadea5c7435062"
+   ],
+   ".rankings[1].most_sensitive_first[18].value": [
+    "12147965f364461f",
+    "9ad27a7e7ad5ad14"
+   ],
+   ".rankings[1].most_sensitive_first[19].exit_thickness_m": [
+    "6f8d816f3113f31e",
+    "ced519f6831864ea"
+   ],
+   ".rankings[1].most_sensitive_first[19].label": [
+    "1a0ae3c09d6d123f",
+    "73ca96637a037815"
+   ],
+   ".rankings[1].most_sensitive_first[19].product_id": [
+    "ecb1a8f726e03912",
+    "d1813dbd1da707ec"
+   ],
+   ".rankings[1].most_sensitive_first[19].value": [
+    "1a568d02d8de63e1",
+    "d319a8fc98a721c6"
+   ],
+   ".rankings[1].most_sensitive_first[20].exit_thickness_m": [
+    "5df59786f9bcc783",
+    "6f8d816f3113f31e"
+   ],
+   ".rankings[1].most_sensitive_first[20].label": [
+    "67f2ccd72119a663",
+    "1a0ae3c09d6d123f"
+   ],
+   ".rankings[1].most_sensitive_first[20].product_id": [
+    "7927b8504064b407",
+    "ecb1a8f726e03912"
+   ],
+   ".rankings[1].most_sensitive_first[20].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[1].most_sensitive_first[20].value": [
+    "abcebd4ad0632714",
+    "1a568d02d8de63e1"
+   ],
+   ".rankings[1].most_sensitive_first[25].exit_thickness_m": [
+    "e8bceadb8802c423",
+    "41eec11eeaaf9286"
+   ],
+   ".rankings[1].most_sensitive_first[25].label": [
+    "9f518a0f0f22356a",
+    "f30a022d050d7fda"
+   ],
+   ".rankings[1].most_sensitive_first[25].product_id": [
+    "27fb098341f421ab",
+    "98d199908242c3a6"
+   ],
+   ".rankings[1].most_sensitive_first[25].value": [
+    "6de6d5cb3dab71e1",
+    "a3c744aed78b4db9"
+   ],
+   ".rankings[1].most_sensitive_first[26].exit_thickness_m": [
+    "41eec11eeaaf9286",
+    "3681285ddbf0d432"
+   ],
+   ".rankings[1].most_sensitive_first[26].label": [
+    "f30a022d050d7fda",
+    "168409e3bc902444"
+   ],
+   ".rankings[1].most_sensitive_first[26].product_id": [
+    "98d199908242c3a6",
+    "7ac1c07c86b2f110"
+   ],
+   ".rankings[1].most_sensitive_first[26].value": [
+    "a3c744aed78b4db9",
+    "1cf07be94b8b9b65"
+   ],
+   ".rankings[1].most_sensitive_first[27].exit_thickness_m": [
+    "3681285ddbf0d432",
+    "e8bceadb8802c423"
+   ],
+   ".rankings[1].most_sensitive_first[27].label": [
+    "168409e3bc902444",
+    "9f518a0f0f22356a"
+   ],
+   ".rankings[1].most_sensitive_first[27].product_id": [
+    "7ac1c07c86b2f110",
+    "27fb098341f421ab"
+   ],
+   ".rankings[1].most_sensitive_first[27].value": [
+    "030b1a54947b0f86",
+    "e6c88be113ed485a"
+   ],
+   ".rankings[3].gauge_rank_correlation": [
+    "6d4c2303f931681b",
+    "4ffc79d3d638f144"
+   ],
+   ".rankings[3].most_sensitive_first[0].exit_thickness_m": [
+    "0d65a8ec712eb339",
+    "5df59786f9bcc783"
+   ],
+   ".rankings[3].most_sensitive_first[0].label": [
+    "613dddddee928e45",
+    "67f2ccd72119a663"
+   ],
+   ".rankings[3].most_sensitive_first[0].product_id": [
+    "d52349a536080e53",
+    "7927b8504064b407"
+   ],
+   ".rankings[3].most_sensitive_first[0].value": [
+    "37461c6f1dda0374",
+    "bac24bf2f8c8bd88"
+   ],
+   ".rankings[3].most_sensitive_first[1].exit_thickness_m": [
+    "2c60efa3be3e8a29",
+    "540c551696baf033"
+   ],
+   ".rankings[3].most_sensitive_first[1].label": [
+    "81cb67dcf9a69b6b",
+    "7759be4599d0ec72"
+   ],
+   ".rankings[3].most_sensitive_first[1].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[3].most_sensitive_first[1].product_id": [
+    "d0d43bcedb2f0da3",
+    "f251f6091bae23b0"
+   ],
+   ".rankings[3].most_sensitive_first[1].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[3].most_sensitive_first[1].value": [
+    "ddf62285925e0f38",
+    "a76166fb926dcbee"
+   ],
+   ".rankings[3].most_sensitive_first[2].exit_thickness_m": [
+    "ced519f6831864ea",
+    "0d65a8ec712eb339"
+   ],
+   ".rankings[3].most_sensitive_first[2].label": [
+    "73ca96637a037815",
+    "613dddddee928e45"
+   ],
+   ".rankings[3].most_sensitive_first[2].product_id": [
+    "d1813dbd1da707ec",
+    "d52349a536080e53"
+   ],
+   ".rankings[3].most_sensitive_first[2].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[3].most_sensitive_first[2].value": [
+    "f8df457f3ebe981b",
+    "37461c6f1dda0374"
+   ],
+   ".rankings[3].most_sensitive_first[3].exit_thickness_m": [
+    "6c32d223a991a91b",
+    "2c60efa3be3e8a29"
+   ],
+   ".rankings[3].most_sensitive_first[3].label": [
+    "c59e2d27e730c351",
+    "81cb67dcf9a69b6b"
+   ],
+   ".rankings[3].most_sensitive_first[3].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[3].most_sensitive_first[3].product_id": [
+    "cbb6b37e89085081",
+    "d0d43bcedb2f0da3"
+   ],
+   ".rankings[3].most_sensitive_first[3].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[3].most_sensitive_first[3].value": [
+    "f43cc4fe12fa0731",
+    "ddf62285925e0f38"
+   ],
+   ".rankings[3].most_sensitive_first[4].exit_thickness_m": [
+    "5df59786f9bcc783",
+    "ced519f6831864ea"
+   ],
+   ".rankings[3].most_sensitive_first[4].label": [
+    "67f2ccd72119a663",
+    "73ca96637a037815"
+   ],
+   ".rankings[3].most_sensitive_first[4].product_id": [
+    "7927b8504064b407",
+    "d1813dbd1da707ec"
+   ],
+   ".rankings[3].most_sensitive_first[4].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[3].most_sensitive_first[4].value": [
+    "7fab87dff23033fe",
+    "f8df457f3ebe981b"
+   ],
+   ".rankings[3].most_sensitive_first[5].exit_thickness_m": [
+    "540c551696baf033",
+    "6c32d223a991a91b"
+   ],
+   ".rankings[3].most_sensitive_first[5].label": [
+    "7759be4599d0ec72",
+    "c59e2d27e730c351"
+   ],
+   ".rankings[3].most_sensitive_first[5].product_id": [
+    "f251f6091bae23b0",
+    "cbb6b37e89085081"
+   ],
+   ".rankings[3].most_sensitive_first[5].value": [
+    "4a658595b0d5bec5",
+    "f43cc4fe12fa0731"
+   ],
+   ".rankings[3].most_sensitive_first[10].exit_thickness_m": [
+    "3681285ddbf0d432",
+    "41eec11eeaaf9286"
+   ],
+   ".rankings[3].most_sensitive_first[10].label": [
+    "168409e3bc902444",
+    "f30a022d050d7fda"
+   ],
+   ".rankings[3].most_sensitive_first[10].product_id": [
+    "7ac1c07c86b2f110",
+    "98d199908242c3a6"
+   ],
+   ".rankings[3].most_sensitive_first[10].value": [
+    "a096d71f159225c7",
+    "de60fd6a1666731f"
+   ],
+   ".rankings[3].most_sensitive_first[11].exit_thickness_m": [
+    "41eec11eeaaf9286",
+    "d5de14e7e4f935c7"
+   ],
+   ".rankings[3].most_sensitive_first[11].label": [
+    "f30a022d050d7fda",
+    "8a3a42ae316002c0"
+   ],
+   ".rankings[3].most_sensitive_first[11].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[3].most_sensitive_first[11].product_id": [
+    "98d199908242c3a6",
+    "3ed48812d556767f"
+   ],
+   ".rankings[3].most_sensitive_first[11].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[3].most_sensitive_first[11].value": [
+    "de60fd6a1666731f",
+    "7ddcab26a9aa03c9"
+   ],
+   ".rankings[3].most_sensitive_first[12].exit_thickness_m": [
+    "e8bceadb8802c423",
+    "a0ba987d97f7ffd5"
+   ],
+   ".rankings[3].most_sensitive_first[12].label": [
+    "9f518a0f0f22356a",
+    "289bbf10d3c1e3c7"
+   ],
+   ".rankings[3].most_sensitive_first[12].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[3].most_sensitive_first[12].product_id": [
+    "27fb098341f421ab",
+    "0322f4c549bd1481"
+   ],
+   ".rankings[3].most_sensitive_first[12].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[3].most_sensitive_first[12].value": [
+    "c1573d849cf503c3",
+    "f28b76d4954b3531"
+   ],
+   ".rankings[3].most_sensitive_first[13].exit_thickness_m": [
+    "d5de14e7e4f935c7",
+    "3681285ddbf0d432"
+   ],
+   ".rankings[3].most_sensitive_first[13].label": [
+    "8a3a42ae316002c0",
+    "168409e3bc902444"
+   ],
+   ".rankings[3].most_sensitive_first[13].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[3].most_sensitive_first[13].product_id": [
+    "3ed48812d556767f",
+    "7ac1c07c86b2f110"
+   ],
+   ".rankings[3].most_sensitive_first[13].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[3].most_sensitive_first[13].value": [
+    "7ddcab26a9aa03c9",
+    "c6fca915affe98da"
+   ],
+   ".rankings[3].most_sensitive_first[14].exit_thickness_m": [
+    "a0ba987d97f7ffd5",
+    "b6392a3ee83bfdc6"
+   ],
+   ".rankings[3].most_sensitive_first[14].label": [
+    "289bbf10d3c1e3c7",
+    "528ed77f5645e26b"
+   ],
+   ".rankings[3].most_sensitive_first[14].product_id": [
+    "0322f4c549bd1481",
+    "bca6e793fade92f5"
+   ],
+   ".rankings[3].most_sensitive_first[14].value": [
+    "f28b76d4954b3531",
+    "0a0a2eb34be3bd07"
+   ],
+   ".rankings[3].most_sensitive_first[15].exit_thickness_m": [
+    "b6392a3ee83bfdc6",
+    "6ea124f3da64f891"
+   ],
+   ".rankings[3].most_sensitive_first[15].label": [
+    "528ed77f5645e26b",
+    "f483a5245145bba9"
+   ],
+   ".rankings[3].most_sensitive_first[15].product_id": [
+    "bca6e793fade92f5",
+    "2a2709d381516b07"
+   ],
+   ".rankings[3].most_sensitive_first[15].value": [
+    "0a0a2eb34be3bd07",
+    "cfcc72bebc3bb9a6"
+   ],
+   ".rankings[3].most_sensitive_first[16].exit_thickness_m": [
+    "6ea124f3da64f891",
+    "307c476fb13ca6b8"
+   ],
+   ".rankings[3].most_sensitive_first[16].label": [
+    "f483a5245145bba9",
+    "e272537f2f4c09f9"
+   ],
+   ".rankings[3].most_sensitive_first[16].product_id": [
+    "2a2709d381516b07",
+    "31fabdd0468e529d"
+   ],
+   ".rankings[3].most_sensitive_first[16].value": [
+    "cfcc72bebc3bb9a6",
+    "46ee406a8ecb62cd"
+   ],
+   ".rankings[3].most_sensitive_first[17].label": [
+    "e272537f2f4c09f9",
+    "e4d6a12729214d1e"
+   ],
+   ".rankings[3].most_sensitive_first[17].product_id": [
+    "31fabdd0468e529d",
+    "82e7e3e21eaa0c7c"
+   ],
+   ".rankings[3].most_sensitive_first[17].value": [
+    "46ee406a8ecb62cd",
+    "be77065860a6050f"
+   ],
+   ".rankings[3].most_sensitive_first[18].exit_thickness_m": [
+    "307c476fb13ca6b8",
+    "66d8b10c4520b3a3"
+   ],
+   ".rankings[3].most_sensitive_first[18].label": [
+    "e4d6a12729214d1e",
+    "b745e7e94e4807b0"
+   ],
+   ".rankings[3].most_sensitive_first[18].product_id": [
+    "82e7e3e21eaa0c7c",
+    "25a6c1a3f2353811"
+   ],
+   ".rankings[3].most_sensitive_first[18].value": [
+    "be77065860a6050f",
+    "e366fca4f1eda39c"
+   ],
+   ".rankings[3].most_sensitive_first[19].exit_thickness_m": [
+    "66d8b10c4520b3a3",
+    "e8bceadb8802c423"
+   ],
+   ".rankings[3].most_sensitive_first[19].label": [
+    "b745e7e94e4807b0",
+    "9f518a0f0f22356a"
+   ],
+   ".rankings[3].most_sensitive_first[19].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[3].most_sensitive_first[19].product_id": [
+    "25a6c1a3f2353811",
+    "27fb098341f421ab"
+   ],
+   ".rankings[3].most_sensitive_first[19].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[3].most_sensitive_first[19].value": [
+    "e366fca4f1eda39c",
+    "87fa00215dd92aeb"
+   ],
+   ".rankings[4].gauge_rank_correlation": [
+    "3a62c026795adde3",
+    "2cad75e9bdb5cec1"
+   ],
+   ".rankings[4].most_sensitive_first[1].exit_thickness_m": [
+    "2c60efa3be3e8a29",
+    "5df59786f9bcc783"
+   ],
+   ".rankings[4].most_sensitive_first[1].label": [
+    "81cb67dcf9a69b6b",
+    "67f2ccd72119a663"
+   ],
+   ".rankings[4].most_sensitive_first[1].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[4].most_sensitive_first[1].product_id": [
+    "d0d43bcedb2f0da3",
+    "7927b8504064b407"
+   ],
+   ".rankings[4].most_sensitive_first[1].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[4].most_sensitive_first[1].value": [
+    "eecc739995aa6441",
+    "b16279540fb76fcd"
+   ],
+   ".rankings[4].most_sensitive_first[2].exit_thickness_m": [
+    "6c32d223a991a91b",
+    "2c60efa3be3e8a29"
+   ],
+   ".rankings[4].most_sensitive_first[2].label": [
+    "c59e2d27e730c351",
+    "81cb67dcf9a69b6b"
+   ],
+   ".rankings[4].most_sensitive_first[2].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[4].most_sensitive_first[2].product_id": [
+    "cbb6b37e89085081",
+    "d0d43bcedb2f0da3"
+   ],
+   ".rankings[4].most_sensitive_first[2].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[4].most_sensitive_first[2].value": [
+    "39b0264a14340dad",
+    "eecc739995aa6441"
+   ],
+   ".rankings[4].most_sensitive_first[3].exit_thickness_m": [
+    "ced519f6831864ea",
+    "540c551696baf033"
+   ],
+   ".rankings[4].most_sensitive_first[3].label": [
+    "73ca96637a037815",
+    "7759be4599d0ec72"
+   ],
+   ".rankings[4].most_sensitive_first[3].product_id": [
+    "d1813dbd1da707ec",
+    "f251f6091bae23b0"
+   ],
+   ".rankings[4].most_sensitive_first[3].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[4].most_sensitive_first[3].value": [
+    "63e40dfdf88a1487",
+    "3a20fc8b6b04ede9"
+   ],
+   ".rankings[4].most_sensitive_first[4].exit_thickness_m": [
+    "5df59786f9bcc783",
+    "6c32d223a991a91b"
+   ],
+   ".rankings[4].most_sensitive_first[4].label": [
+    "67f2ccd72119a663",
+    "c59e2d27e730c351"
+   ],
+   ".rankings[4].most_sensitive_first[4].product_id": [
+    "7927b8504064b407",
+    "cbb6b37e89085081"
+   ],
+   ".rankings[4].most_sensitive_first[4].value": [
+    "450784f6ad1c2fed",
+    "39b0264a14340dad"
+   ],
+   ".rankings[4].most_sensitive_first[5].exit_thickness_m": [
+    "540c551696baf033",
+    "ced519f6831864ea"
+   ],
+   ".rankings[4].most_sensitive_first[5].label": [
+    "7759be4599d0ec72",
+    "73ca96637a037815"
+   ],
+   ".rankings[4].most_sensitive_first[5].product_id": [
+    "f251f6091bae23b0",
+    "d1813dbd1da707ec"
+   ],
+   ".rankings[4].most_sensitive_first[5].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[4].most_sensitive_first[5].value": [
+    "ff83a113f524425b",
+    "63e40dfdf88a1487"
+   ],
+   ".rankings[4].most_sensitive_first[8].exit_thickness_m": [
+    "3681285ddbf0d432",
+    "41eec11eeaaf9286"
+   ],
+   ".rankings[4].most_sensitive_first[8].label": [
+    "168409e3bc902444",
+    "f30a022d050d7fda"
+   ],
+   ".rankings[4].most_sensitive_first[8].product_id": [
+    "7ac1c07c86b2f110",
+    "98d199908242c3a6"
+   ],
+   ".rankings[4].most_sensitive_first[8].value": [
+    "432be0def46533f7",
+    "8dd0e78120afc711"
+   ],
+   ".rankings[4].most_sensitive_first[9].exit_thickness_m": [
+    "41eec11eeaaf9286",
+    "63995899f8ac42a2"
+   ],
+   ".rankings[4].most_sensitive_first[9].label": [
+    "f30a022d050d7fda",
+    "b4a9d0b27f8c5991"
+   ],
+   ".rankings[4].most_sensitive_first[9].product_id": [
+    "98d199908242c3a6",
+    "a0527712fb54b895"
+   ],
+   ".rankings[4].most_sensitive_first[9].value": [
+    "8dd0e78120afc711",
+    "c95b4ba2f9792caf"
+   ],
+   ".rankings[4].most_sensitive_first[10].exit_thickness_m": [
+    "e8bceadb8802c423",
+    "3681285ddbf0d432"
+   ],
+   ".rankings[4].most_sensitive_first[10].label": [
+    "9f518a0f0f22356a",
+    "168409e3bc902444"
+   ],
+   ".rankings[4].most_sensitive_first[10].product_id": [
+    "27fb098341f421ab",
+    "7ac1c07c86b2f110"
+   ],
+   ".rankings[4].most_sensitive_first[10].value": [
+    "2a22623ae20cfa6d",
+    "674f330c13671edc"
+   ],
+   ".rankings[4].most_sensitive_first[11].exit_thickness_m": [
+    "63995899f8ac42a2",
+    "d5de14e7e4f935c7"
+   ],
+   ".rankings[4].most_sensitive_first[11].label": [
+    "b4a9d0b27f8c5991",
+    "8a3a42ae316002c0"
+   ],
+   ".rankings[4].most_sensitive_first[11].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[4].most_sensitive_first[11].product_id": [
+    "a0527712fb54b895",
+    "3ed48812d556767f"
+   ],
+   ".rankings[4].most_sensitive_first[11].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[4].most_sensitive_first[11].value": [
+    "c95b4ba2f9792caf",
+    "a5cf03783cfaaa6f"
+   ],
+   ".rankings[4].most_sensitive_first[12].exit_thickness_m": [
+    "d5de14e7e4f935c7",
+    "a0ba987d97f7ffd5"
+   ],
+   ".rankings[4].most_sensitive_first[12].label": [
+    "8a3a42ae316002c0",
+    "289bbf10d3c1e3c7"
+   ],
+   ".rankings[4].most_sensitive_first[12].product_id": [
+    "3ed48812d556767f",
+    "0322f4c549bd1481"
+   ],
+   ".rankings[4].most_sensitive_first[12].value": [
+    "a5cf03783cfaaa6f",
+    "b67fa981e0bc4d24"
+   ],
+   ".rankings[4].most_sensitive_first[13].exit_thickness_m": [
+    "a0ba987d97f7ffd5",
+    "46df9d7742e2da19"
+   ],
+   ".rankings[4].most_sensitive_first[13].label": [
+    "289bbf10d3c1e3c7",
+    "b343779a3beae534"
+   ],
+   ".rankings[4].most_sensitive_first[13].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[4].most_sensitive_first[13].product_id": [
+    "0322f4c549bd1481",
+    "7ab4f72d91c63bea"
+   ],
+   ".rankings[4].most_sensitive_first[13].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[4].most_sensitive_first[13].value": [
+    "b67fa981e0bc4d24",
+    "53cd78903c512eb6"
+   ],
+   ".rankings[4].most_sensitive_first[14].exit_thickness_m": [
+    "46df9d7742e2da19",
+    "e8bceadb8802c423"
+   ],
+   ".rankings[4].most_sensitive_first[14].label": [
+    "b343779a3beae534",
+    "9f518a0f0f22356a"
+   ],
+   ".rankings[4].most_sensitive_first[14].product_id": [
+    "7ab4f72d91c63bea",
+    "27fb098341f421ab"
+   ],
+   ".rankings[4].most_sensitive_first[14].value": [
+    "53cd78903c512eb6",
+    "97478c919d4341f1"
+   ],
+   ".rankings[5].gauge_rank_correlation": [
+    "56c9c17c27763d35",
+    "7e8961d8879ee246"
+   ],
+   ".rankings[5].most_sensitive_first[1].exit_thickness_m": [
+    "2c60efa3be3e8a29",
+    "5df59786f9bcc783"
+   ],
+   ".rankings[5].most_sensitive_first[1].label": [
+    "81cb67dcf9a69b6b",
+    "67f2ccd72119a663"
+   ],
+   ".rankings[5].most_sensitive_first[1].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[5].most_sensitive_first[1].product_id": [
+    "d0d43bcedb2f0da3",
+    "7927b8504064b407"
+   ],
+   ".rankings[5].most_sensitive_first[1].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[5].most_sensitive_first[1].value": [
+    "80cbdfb22ee887dd",
+    "dac3da8346bd9b10"
+   ],
+   ".rankings[5].most_sensitive_first[2].exit_thickness_m": [
+    "6c32d223a991a91b",
+    "2c60efa3be3e8a29"
+   ],
+   ".rankings[5].most_sensitive_first[2].label": [
+    "c59e2d27e730c351",
+    "81cb67dcf9a69b6b"
+   ],
+   ".rankings[5].most_sensitive_first[2].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[5].most_sensitive_first[2].product_id": [
+    "cbb6b37e89085081",
+    "d0d43bcedb2f0da3"
+   ],
+   ".rankings[5].most_sensitive_first[2].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[5].most_sensitive_first[2].value": [
+    "002435d79b1a799f",
+    "80cbdfb22ee887dd"
+   ],
+   ".rankings[5].most_sensitive_first[3].exit_thickness_m": [
+    "5df59786f9bcc783",
+    "540c551696baf033"
+   ],
+   ".rankings[5].most_sensitive_first[3].label": [
+    "67f2ccd72119a663",
+    "7759be4599d0ec72"
+   ],
+   ".rankings[5].most_sensitive_first[3].product_id": [
+    "7927b8504064b407",
+    "f251f6091bae23b0"
+   ],
+   ".rankings[5].most_sensitive_first[3].value": [
+    "2ef87750884401e5",
+    "e9733da826792aca"
+   ],
+   ".rankings[5].most_sensitive_first[4].exit_thickness_m": [
+    "540c551696baf033",
+    "6c32d223a991a91b"
+   ],
+   ".rankings[5].most_sensitive_first[4].label": [
+    "7759be4599d0ec72",
+    "c59e2d27e730c351"
+   ],
+   ".rankings[5].most_sensitive_first[4].product_id": [
+    "f251f6091bae23b0",
+    "cbb6b37e89085081"
+   ],
+   ".rankings[5].most_sensitive_first[4].value": [
+    "6fb3b7985ea777ef",
+    "002435d79b1a799f"
+   ],
+   ".rankings[5].most_sensitive_first[8].exit_thickness_m": [
+    "3681285ddbf0d432",
+    "41eec11eeaaf9286"
+   ],
+   ".rankings[5].most_sensitive_first[8].label": [
+    "168409e3bc902444",
+    "f30a022d050d7fda"
+   ],
+   ".rankings[5].most_sensitive_first[8].product_id": [
+    "7ac1c07c86b2f110",
+    "98d199908242c3a6"
+   ],
+   ".rankings[5].most_sensitive_first[8].value": [
+    "783371071c7dd82a",
+    "c4582d743bcdfcba"
+   ],
+   ".rankings[5].most_sensitive_first[9].exit_thickness_m": [
+    "41eec11eeaaf9286",
+    "ced519f6831864ea"
+   ],
+   ".rankings[5].most_sensitive_first[9].label": [
+    "f30a022d050d7fda",
+    "73ca96637a037815"
+   ],
+   ".rankings[5].most_sensitive_first[9].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[5].most_sensitive_first[9].product_id": [
+    "98d199908242c3a6",
+    "d1813dbd1da707ec"
+   ],
+   ".rankings[5].most_sensitive_first[9].value": [
+    "c4582d743bcdfcba",
+    "f51371e7fbfdceda"
+   ],
+   ".rankings[5].most_sensitive_first[10].exit_thickness_m": [
+    "e8bceadb8802c423",
+    "6f8d816f3113f31e"
+   ],
+   ".rankings[5].most_sensitive_first[10].label": [
+    "9f518a0f0f22356a",
+    "1a0ae3c09d6d123f"
+   ],
+   ".rankings[5].most_sensitive_first[10].mill": [
+    "fe1b035d212a433d",
+    "2223f2a1fd28c202"
+   ],
+   ".rankings[5].most_sensitive_first[10].product_id": [
+    "27fb098341f421ab",
+    "ecb1a8f726e03912"
+   ],
+   ".rankings[5].most_sensitive_first[10].value": [
+    "4e990a6aa25a671a",
+    "156fc431909514c4"
+   ],
+   ".rankings[5].most_sensitive_first[11].exit_thickness_m": [
+    "ced519f6831864ea",
+    "3681285ddbf0d432"
+   ],
+   ".rankings[5].most_sensitive_first[11].label": [
+    "73ca96637a037815",
+    "168409e3bc902444"
+   ],
+   ".rankings[5].most_sensitive_first[11].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[5].most_sensitive_first[11].product_id": [
+    "d1813dbd1da707ec",
+    "7ac1c07c86b2f110"
+   ],
+   ".rankings[5].most_sensitive_first[11].value": [
+    "f51371e7fbfdceda",
+    "85291be782bfc90f"
+   ],
+   ".rankings[5].most_sensitive_first[12].exit_thickness_m": [
+    "6f8d816f3113f31e",
+    "d5de14e7e4f935c7"
+   ],
+   ".rankings[5].most_sensitive_first[12].label": [
+    "1a0ae3c09d6d123f",
+    "8a3a42ae316002c0"
+   ],
+   ".rankings[5].most_sensitive_first[12].product_id": [
+    "ecb1a8f726e03912",
+    "3ed48812d556767f"
+   ],
+   ".rankings[5].most_sensitive_first[12].unvalidated_extended_bite": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rankings[5].most_sensitive_first[12].value": [
+    "156fc431909514c4",
+    "613dace22a375ebc"
+   ],
+   ".rankings[5].most_sensitive_first[13].exit_thickness_m": [
+    "d5de14e7e4f935c7",
+    "a0ba987d97f7ffd5"
+   ],
+   ".rankings[5].most_sensitive_first[13].label": [
+    "8a3a42ae316002c0",
+    "289bbf10d3c1e3c7"
+   ],
+   ".rankings[5].most_sensitive_first[13].product_id": [
+    "3ed48812d556767f",
+    "0322f4c549bd1481"
+   ],
+   ".rankings[5].most_sensitive_first[13].value": [
+    "613dace22a375ebc",
+    "c29e84e1ab6b0c1f"
+   ],
+   ".rankings[5].most_sensitive_first[14].exit_thickness_m": [
+    "a0ba987d97f7ffd5",
+    "e8bceadb8802c423"
+   ],
+   ".rankings[5].most_sensitive_first[14].label": [
+    "289bbf10d3c1e3c7",
+    "9f518a0f0f22356a"
+   ],
+   ".rankings[5].most_sensitive_first[14].mill": [
+    "2223f2a1fd28c202",
+    "fe1b035d212a433d"
+   ],
+   ".rankings[5].most_sensitive_first[14].product_id": [
+    "0322f4c549bd1481",
+    "27fb098341f421ab"
+   ],
+   ".rankings[5].most_sensitive_first[14].unvalidated_extended_bite": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rankings[5].most_sensitive_first[14].value": [
+    "c29e84e1ab6b0c1f",
+    "38e35cc41df304e1"
+   ],
+   ".rows[5].assumed_values (list)": [
+    "9a610d2bb580e1f3",
+    "c14d758e57b9a947"
+   ],
+   ".rows[5].contact_radius_ratio": [
+    "cfb77dc188c9dfad",
+    "c49798523bb83245"
+   ],
+   ".rows[5].critical_exit_speed_m_s": [
+    "20c965c18c28dcbe",
+    "4cd7c80bd1d6eda9"
+   ],
+   ".rows[5].critical_exit_speed_without_bite_damping_m_s": [
+    "e7747f3dc01afe5c",
+    "e7f15b5db601f466"
+   ],
+   ".rows[5].critical_ridge_height_m": [
+    "e0d715dfa7922d1a",
+    "c12b36831e743da5"
+   ],
+   ".rows[5].entry_tension_pa": [
+    "3cfc1dce321f58b8",
+    "b594388856705cf0"
+   ],
+   ".rows[5].exit_tension_pa": [
+    "10635f071f6895c5",
+    "014dc34040638917"
+   ],
+   ".rows[5].flow_stress_assumed": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rows[5].forward_slip_fraction": [
+    "154f2d59f8970b6c",
+    "449baf4859b830e6"
+   ],
+   ".rows[5].mean_flow_stress_pa": [
+    "c0da9f53af571fa1",
+    "9b441c27e0e0483e"
+   ],
+   ".rows[5].onset_frequency_hz": [
+    "8211d1b4480d12eb",
+    "0eb0b8dd792153c9"
+   ],
+   ".rows[5].separating_force_per_width_n_m": [
+    "f6304eddfce3fd04",
+    "85ed4cdbd447e9f4"
+   ],
+   ".rows[5].speed_ratio": [
+    "d7d41bad5eea53b1",
+    "5b9bee3302b62027"
+   ],
+   ".rows[5].speed_ratio_without_bite_damping": [
+    "2ef87750884401e5",
+    "dac3da8346bd9b10"
+   ],
+   ".rows[5].strip_to_mill_modulus_ratio": [
+    "83a04818e77fe374",
+    "7fae658422fa765c"
+   ],
+   ".rows[5].stripe.after_release_onset_height_m": [
+    "de52419b235400e9",
+    "230f630259cfbabb"
+   ],
+   ".rows[5].stripe.in_mill_onset_height_m": [
+    "024f80a5b0322ff8",
+    "bbd55bfba3c3131a"
+   ],
+   ".rows[5].stripe.linear_feedback_i_units": [
+    "bafb099745fa61de",
+    "fcb0b5b18e67e307"
+   ],
+   ".rows[5].stripe.reporting_onset_height_m": [
+    "4ee08869c0a78eae",
+    "655422a161b8f103"
+   ],
+   ".rows[5].stripe.state_in_mill": [
+    "cf1d2aaf3df4909e",
+    "d17aa7377948a8c2"
+   ],
+   ".rows[5].trough_onset_lateral_stress_pa": [
+    "282b32910d4d6722",
+    "09c57c2d434b2bab"
+   ],
+   ".rows[5].vendor_level_input": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rows[5].weakest_read_status": [
+    "4a128022fa1e55cf",
+    "2cd8e3e592cb5fd1"
+   ],
+   ".rows[6].assumed_values (list)": [
+    "d1295232cb2074b5",
+    "8918286e2778fc64"
+   ],
+   ".rows[6].contact_radius_ratio": [
+    "ce0fe1686f5d7b9c",
+    "a25d11bf67acd135"
+   ],
+   ".rows[6].critical_exit_speed_m_s": [
+    "81852a7afc34c4c9",
+    "16618dae62d900d2"
+   ],
+   ".rows[6].critical_exit_speed_without_bite_damping_m_s": [
+    "3f8f2562f198cf22",
+    "58f7492d5fe3ce11"
+   ],
+   ".rows[6].critical_ridge_height_m": [
+    "e94eb56bd2304c00",
+    "4831723093f4ad53"
+   ],
+   ".rows[6].entry_tension_pa": [
+    "3cfc1dce321f58b8",
+    "d15059e3eb771f03"
+   ],
+   ".rows[6].exit_tension_pa": [
+    "10635f071f6895c5",
+    "27da3bf6756ede8b"
+   ],
+   ".rows[6].flow_stress_assumed": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rows[6].forward_slip_fraction": [
+    "b970954c6491e469",
+    "adbea45ca81651cb"
+   ],
+   ".rows[6].mean_flow_stress_pa": [
+    "c0da9f53af571fa1",
+    "1b72423133635a86"
+   ],
+   ".rows[6].onset_frequency_hz": [
+    "a5f5c651ed386cb7",
+    "ae22c09485c927fd"
+   ],
+   ".rows[6].separating_force_per_width_n_m": [
+    "7a0e36ed6403ee0b",
+    "242ebe31fb1cdeef"
+   ],
+   ".rows[6].speed_ratio": [
+    "cc4a4d3e5e0b8b67",
+    "3b47ad5e4e32ef53"
+   ],
+   ".rows[6].speed_ratio_without_bite_damping": [
+    "6fb3b7985ea777ef",
+    "e9733da826792aca"
+   ],
+   ".rows[6].strip_to_mill_modulus_ratio": [
+    "ce89479d954d52a9",
+    "8732ccf5a20b3d30"
+   ],
+   ".rows[6].stripe.after_release_onset_height_m": [
+    "35570d735783523c",
+    "359a5a66dbd89bf6"
+   ],
+   ".rows[6].stripe.in_mill_onset_height_m": [
+    "20ffb8a1847b3253",
+    "465bd681bbf0d453"
+   ],
+   ".rows[6].stripe.linear_feedback_i_units": [
+    "92d768657e96e993",
+    "68eb3ac9a6c5e356"
+   ],
+   ".rows[6].stripe.reporting_onset_height_m": [
+    "dbe362dc236fbdf5",
+    "24bc8d8f23f7acd8"
+   ],
+   ".rows[6].trough_onset_lateral_stress_pa": [
+    "17446e4a851d7234",
+    "43264776872a0e69"
+   ],
+   ".rows[6].vendor_level_input": [
+    "fcbcf165908dd18a",
+    "b5bea41b6c623f7c"
+   ],
+   ".rows[6].weakest_read_status": [
+    "4a128022fa1e55cf",
+    "2cd8e3e592cb5fd1"
+   ],
+   ".rows[23].assumed_values (list)": [
+    "389cabf8596d9617",
+    "e9a0d88b839f6e26"
+   ],
+   ".rows[23].contact_radius_ratio": [
+    "3349d2a02e3ffecf",
+    "0514e6ddbc005f33"
+   ],
+   ".rows[23].critical_exit_speed_m_s": [
+    "7001763ae49367af",
+    "ee817a531fc3f502"
+   ],
+   ".rows[23].critical_exit_speed_without_bite_damping_m_s": [
+    "c4be1f14359b9aaa",
+    "65a7e8a3e979cc00"
+   ],
+   ".rows[23].critical_ridge_height_m": [
+    "88c94d1e03e56072",
+    "729dc03d9137fa95"
+   ],
+   ".rows[23].entry_tension_pa": [
+    "3cfc1dce321f58b8",
+    "7b1ce8f9b43ec5fd"
+   ],
+   ".rows[23].exit_tension_pa": [
+    "10635f071f6895c5",
+    "44f943dfff618e15"
+   ],
+   ".rows[23].flow_stress_assumed": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rows[23].forward_slip_fraction": [
+    "4351d8e921a8562a",
+    "9fcf1de496aedf6c"
+   ],
+   ".rows[23].mean_flow_stress_pa": [
+    "c0da9f53af571fa1",
+    "19cbc81fa0953ce8"
+   ],
+   ".rows[23].onset_frequency_hz": [
+    "5f261a79344a3031",
+    "fc0997ee578e2337"
+   ],
+   ".rows[23].separating_force_per_width_n_m": [
+    "a667fcb059e658f9",
+    "16ae3a65fefc107c"
+   ],
+   ".rows[23].speed_ratio": [
+    "b5b6262fb57359e6",
+    "e2dc2891d5eaa382"
+   ],
+   ".rows[23].speed_ratio_without_bite_damping": [
+    "783371071c7dd82a",
+    "85291be782bfc90f"
+   ],
+   ".rows[23].strip_to_mill_modulus_ratio": [
+    "b2cd114ee94ad974",
+    "76a4ece92779d8ec"
+   ],
+   ".rows[23].stripe.after_release_onset_height_m": [
+    "9f2a3a2cc20532aa",
+    "92415e11e20e9293"
+   ],
+   ".rows[23].stripe.in_mill_onset_height_m": [
+    "86a260b061101c69",
+    "651b7ac3678d00dd"
+   ],
+   ".rows[23].stripe.linear_feedback_i_units": [
+    "33ab6fbc7b07ec7c",
+    "21343d843c6eb89e"
+   ],
+   ".rows[23].stripe.reporting_onset_height_m": [
+    "b4c17185707e40ad",
+    "33c661b31674dce0"
+   ],
+   ".rows[23].trough_onset_lateral_stress_pa": [
+    "c265a5fba336030f",
+    "a022ba2e34706a17"
+   ],
+   ".rows[24].assumed_values (list)": [
+    "e47b9047f4e93422",
+    "d5c480188d3a54ce"
+   ],
+   ".rows[24].bite_flags (list)": [
+    "f3e13c1a53a932a9",
+    "06f43fb18d78ef94"
+   ],
+   ".rows[24].bite_model": [
+    "c0e15312df5bb02c",
+    "4d45a18be7b29794"
+   ],
+   ".rows[24].contact_radius_ratio": [
+    "1b4eb51f5dc13ef7",
+    "d26641b68ff9b3ad"
+   ],
+   ".rows[24].critical_exit_speed_m_s": [
+    "0b568ed42196ed9f",
+    "f62095c86479ec8b"
+   ],
+   ".rows[24].critical_exit_speed_without_bite_damping_m_s": [
+    "0d17b5b686064f94",
+    "db257a9d231ce1c2"
+   ],
+   ".rows[24].critical_ridge_height_m": [
+    "856a58c46142faf9",
+    "0fdd1dd789beb241"
+   ],
+   ".rows[24].entry_tension_pa": [
+    "3cfc1dce321f58b8",
+    "939a772e91f1f8d0"
+   ],
+   ".rows[24].exit_tension_pa": [
+    "10635f071f6895c5",
+    "abbd8402dfc7927b"
+   ],
+   ".rows[24].flow_stress_assumed": [
+    "b5bea41b6c623f7c",
+    "fcbcf165908dd18a"
+   ],
+   ".rows[24].forward_slip_fraction": [
+    "052a5fc9ad489486",
+    "66c0813c26cd439a"
+   ],
+   ".rows[24].mean_flow_stress_pa": [
+    "c0da9f53af571fa1",
+    "451218befb8ed8e3"
+   ],
+   ".rows[24].onset_frequency_hz": [
+    "39558fc47d1a1229",
+    "80190ace940b6f22"
+   ],
+   ".rows[24].product_check[8].verdict": [
+    "cc93682396a896ad",
+    "cf99891006bb9fc3"
+   ],
+   ".rows[24].separating_force_per_width_n_m": [
+    "d95729c17cc4677a",
+    "c0ae4a0c48bdb145"
+   ],
+   ".rows[24].speed_ratio": [
+    "c24b2f7cd0a27b10",
+    "ad2e57c2090d8813"
+   ],
+   ".rows[24].speed_ratio_without_bite_damping": [
+    "4e990a6aa25a671a",
+    "38e35cc41df304e1"
+   ],
+   ".rows[24].strip_to_mill_modulus_ratio": [
+    "9d4e053b75d803a0",
+    "61f2250533f5eed6"
+   ],
+   ".rows[24].stripe.after_release_onset_height_m": [
+    "972d0aaa3a69b2cc",
+    "ff02a4b5a075dfca"
+   ],
+   ".rows[24].stripe.in_mill_onset_height_m": [
+    "8235ba33816ebf53",
+    "40da88b0605d5730"
+   ],
+   ".rows[24].stripe.linear_feedback_i_units": [
+    "e2f8868fc000111c",
+    "5cc5d995d0c26b8b"
+   ],
+   ".rows[24].stripe.reporting_onset_height_m": [
+    "e17303d8357bff7f",
+    "b307e58b142e5c33"
+   ],
+   ".rows[24].trough_onset_lateral_stress_pa": [
+    "8bb36531118fae6a",
+    "9f55d27edf370b5c"
+   ],
+   ".summary": [
+    "69edd8c9fb3aa70d",
+    "df514aff3f64904c"
+   ]
+  },
+  "realistic-header-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "aa6397b7f9b603b2",
+    "54fe46a1c094e390"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "aa6397b7f9b603b2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "aaa0efd0eb015dcc",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "72b91b867d4d1708",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "d9e786116a0e94ae",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "7de8605624e35e96",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "44a4f614112af98d",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "0ee16449b55e9823",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "c420b5d01e4624d4",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "740318ccb234a572",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "43a439bb1380116c",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "recipe-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "05b362a34ca605d2",
+    "c1d54eb62a1b63c8"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "05b362a34ca605d2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "09b8dd14179c4ef3",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".recommended_next_measurements[12]": [
+    "02aa381c03c5a2f2",
+    "faa3897c599feadd"
+   ],
+   ".setup_check.output_energy.limitations[1]": [
+    "634d127675da7414",
+    "abba437dbf57bc90"
+   ],
+   ".setup_check.passes[0].rows[13].sentence": [
+    "89a7c0ca09b8e1d7",
+    "c3e010a6609fdb31"
+   ],
+   ".setup_check.passes[1].rows[13].sentence": [
+    "8726fc52c8b28b81",
+    "c2cda77ee57bda26"
+   ],
+   ".setup_check.passes[2].rows[13].sentence": [
+    "85d42cb677b7f15a",
+    "661432e0346f9c03"
+   ],
+   ".setup_check.passes[3].rows[13].sentence": [
+    "ab65cea02388572d",
+    "c753baf8c07dedfe"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "8544b695e6649d25",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "792dbf512d426091",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "3b3f881623e284a1",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "dd77729d01451043",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "00f77afea29b7b11",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "7643b63f2b404ef2",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "b74e153bdee8fcdb",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "53eabdc12b877e76",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "00f77afea29b7b11",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "setup-check-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "05b362a34ca605d2",
+    "e602808117f5c0f6"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "05b362a34ca605d2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "33b2f0b97ac5bef5",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".recommended_next_measurements[12]": [
+    "02aa381c03c5a2f2",
+    "faa3897c599feadd"
+   ],
+   ".setup_check.output_energy.limitations[1]": [
+    "634d127675da7414",
+    "abba437dbf57bc90"
+   ],
+   ".setup_check.passes[0].rows[13].sentence": [
+    "a171bf223e40d70c",
+    "5c33628fbcd5d615"
+   ],
+   ".setup_check.passes[1].rows[13].sentence": [
+    "c1fc99c4daaa48fe",
+    "9c7eec3430320c8c"
+   ],
+   ".setup_check.passes[2].rows[13].sentence": [
+    "265c4f0309888309",
+    "8cddeebf8edde5aa"
+   ],
+   ".setup_check.passes[3].rows[13].sentence": [
+    "b8f79769b601c9e9",
+    "82e881a160b8733e"
+   ],
+   ".setup_check.passes[4].rows[13].sentence": [
+    "5eba2088887f9cc5",
+    "94623710fc913966"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "12c43a3abdf94a2c",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "520884fe2f7739b2",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "bc13a215c7f60fe3",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "dd77729d01451043",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "2a8efa3e46c60015",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "4f5aa10ab65aff21",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "5e1041de4b057ec3",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "e409f9f36111ea9d",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "2a8efa3e46c60015",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   ".hypotheses[15].confirming_test": [
+    "d2b6530039cc0cba",
+    "67d2329f5cfcfaa4"
+   ],
+   ".hypotheses[15].evidence (list)": [
+    "05b362a34ca605d2",
+    "61b00b31966d80b8"
+   ],
+   ".hypotheses[15].id": [
+    "aa8da64a0929dc2c",
+    "67f818c8a13ab45a"
+   ],
+   ".hypotheses[15].levers (list)": [
+    "087f5e03f6175579",
+    "e851d6806ddb02ed"
+   ],
+   ".hypotheses[15].mechanism": [
+    "d4870d526536133c",
+    "75024fe0092c47b4"
+   ],
+   ".hypotheses[15].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "d4735e3a265e16ee"
+   ],
+   ".hypotheses[15].tallies.not_observed": [
+    "7902699be42c8a8e",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[15].title": [
+    "414bdce1eed4b457",
+    "3a6447d2cb800141"
+   ],
+   ".hypotheses[16].confirming_test": [
+    "b60feb07843814a5",
+    "d2b6530039cc0cba"
+   ],
+   ".hypotheses[16].evidence (list)": [
+    "26fd293f037df95a",
+    "05b362a34ca605d2"
+   ],
+   ".hypotheses[16].id": [
+    "48d5b0f1f099fb49",
+    "aa8da64a0929dc2c"
+   ],
+   ".hypotheses[16].levers (list)": [
+    "e9e52dfa2f84baec",
+    "087f5e03f6175579"
+   ],
+   ".hypotheses[16].mechanism": [
+    "6a0715a769ed9ca8",
+    "d4870d526536133c"
+   ],
+   ".hypotheses[16].tallies.neutral": [
+    "5feceb66ffc86f38",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[16].tallies.not_observed": [
+    "4e07408562bedb8b",
+    "7902699be42c8a8e"
+   ],
+   ".hypotheses[16].title": [
+    "e0ca9e52ffd86b43",
+    "414bdce1eed4b457"
+   ],
+   ".hypotheses[17].confirming_test": [
+    "236cb8eefd67b6b8",
+    "b60feb07843814a5"
+   ],
+   ".hypotheses[17].evidence (list)": [
+    "11e3a49b177b13a6",
+    "26fd293f037df95a"
+   ],
+   ".hypotheses[17].id": [
+    "078e0a9b9ab2d526",
+    "48d5b0f1f099fb49"
+   ],
+   ".hypotheses[17].levers (list)": [
+    "1d2839787783e6d2",
+    "e9e52dfa2f84baec"
+   ],
+   ".hypotheses[17].mechanism": [
+    "c12dddcfd6c53afb",
+    "6a0715a769ed9ca8"
+   ],
+   ".hypotheses[17].tallies.not_observed": [
+    "4b227777d4dd1fc6",
+    "4e07408562bedb8b"
+   ],
+   ".hypotheses[17].title": [
+    "a2c7d6e2153707dd",
+    "e0ca9e52ffd86b43"
+   ],
+   ".hypotheses[18].confirming_test": [
+    "67d2329f5cfcfaa4",
+    "236cb8eefd67b6b8"
+   ],
+   ".hypotheses[18].evidence (list)": [
+    "22a6a12704de97f3",
+    "11e3a49b177b13a6"
+   ],
+   ".hypotheses[18].id": [
+    "67f818c8a13ab45a",
+    "078e0a9b9ab2d526"
+   ],
+   ".hypotheses[18].levers[0]": [
+    "88e1b5834a2b7d13",
+    "edce3d14ad0ed5a5"
+   ],
+   ".hypotheses[18].levers[1]": [
+    "5746b2449aba88b9",
+    "bc0bd1f3c9211ba9"
+   ],
+   ".hypotheses[18].levers[2]": [
+    "5078126bd4ae6518",
+    "1810598c8d0afaaa"
+   ],
+   ".hypotheses[18].mechanism": [
+    "75024fe0092c47b4",
+    "c12dddcfd6c53afb"
+   ],
+   ".hypotheses[18].score": [
+    "e91592205d3881e3",
+    "03b26944890929ff"
+   ],
+   ".hypotheses[18].tallies.contradiction_points": [
+    "2c624232cdd22177",
+    "e7f6c011776e8db7"
+   ],
+   ".hypotheses[18].tallies.contradicts": [
+    "d4735e3a265e16ee",
+    "6b86b273ff34fce1"
+   ],
+   ".hypotheses[18].tallies.neutral": [
+    "6b86b273ff34fce1",
+    "5feceb66ffc86f38"
+   ],
+   ".hypotheses[18].tallies.not_observed": [
+    "6b86b273ff34fce1",
+    "4b227777d4dd1fc6"
+   ],
+   ".hypotheses[18].title": [
+    "3a6447d2cb800141",
+    "a2c7d6e2153707dd"
+   ],
+   ".recommended_next_measurements[12]": [
+    "02aa381c03c5a2f2",
+    "faa3897c599feadd"
+   ],
+   ".setup_check.output_energy.limitations[1]": [
+    "634d127675da7414",
+    "abba437dbf57bc90"
+   ],
+   ".setup_check.passes[0].rows[13].sentence": [
+    "a171bf223e40d70c",
+    "5c33628fbcd5d615"
+   ],
+   ".setup_check.passes[1].rows[13].sentence": [
+    "a97791df9bfab8c5",
+    "59c356caf36a0eb3"
+   ],
+   ".setup_check.passes[2].rows[13].sentence": [
+    "265c4f0309888309",
+    "8cddeebf8edde5aa"
+   ],
+   ".setup_check.passes[3].rows[13].friction_range.ends[0].row.sentence": [
+    "369bfc0b0a740a93",
+    "a8d126656f19a826"
+   ],
+   ".setup_check.passes[3].rows[13].friction_range.ends[1].row.sentence": [
+    "965ec8d91d01a84a",
+    "94a91105ab584468"
+   ],
+   ".setup_check.passes[3].rows[13].sentence": [
+    "965ec8d91d01a84a",
+    "94a91105ab584468"
+   ],
+   ".setup_check.passes[4].rows[13].friction_range.ends[0].row.sentence": [
+    "c31e9b484f1dd873",
+    "99bbaad24ba5a8ee"
+   ],
+   ".setup_check.passes[4].rows[13].friction_range.ends[1].row.sentence": [
+    "1145a07e177b6883",
+    "08c785ebcdded888"
+   ],
+   ".setup_check.passes[4].rows[13].sentence": [
+    "1145a07e177b6883",
+    "08c785ebcdded888"
+   ],
+   ".hypotheses[15].computed_lever_directions": [
+    "3bf7a565fb043381",
+    null
+   ],
+   ".hypotheses[15].model_prediction.bite_error": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_m_s": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.critical_exit_speed_without_bite_damping_m_s": [
+    "b8cd510237bc5dc1",
+    null
+   ],
+   ".hypotheses[15].model_prediction.dominant_frequency_at_operating_speed_hz": [
+    "5cc40aee5dcc1b05",
+    null
+   ],
+   ".hypotheses[15].model_prediction.onset_frequency_hz": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[15].model_prediction.predicted_pitch_at_operating_speed_m": [
+    "e57d7bb364116ea4",
+    null
+   ],
+   ".hypotheses[15].model_prediction.speed_ratio": [
+    "74234e98afe7498f",
+    null
+   ],
+   ".hypotheses[16].model_prediction.pitch_at_operating_speed_m": [
+    "dd77729d01451043",
+    null
+   ],
+   ".hypotheses[16].model_prediction.torsional_modes_hz": [
+    "e56ae5941a1cdd17",
+    null
+   ],
+   ".hypotheses[17].model_prediction.forward_slip_fraction_used": [
+    "d6dcd4d9157d0617",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_one_mark_m": [
+    "deae67afa2e1199c",
+    null
+   ],
+   ".hypotheses[17].model_prediction.pitch_two_marks_m": [
+    "efca4b98bf35aace",
+    null
+   ],
+   ".hypotheses[17].model_prediction.roll_diameter_m": [
+    "5b77c0a957ea84c0",
+    null
+   ],
+   ".hypotheses[18].model_prediction.film_ratio": [
+    "d5e1805b15d57054",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_fraction": [
+    "d6dcd4d9157d0617",
+    null
+   ],
+   ".hypotheses[18].model_prediction.forward_slip_status": [
+    "5e7a1c4cc73d750e",
+    null
+   ]
+  },
+  "thin-gauge-chatter-demo.result.json": {
+   ".hypotheses[3].levers[2]": [
+    "5078126bd4ae6518",
+    "96bd34c709c933bd"
    ]
   }
  }

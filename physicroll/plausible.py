@@ -173,6 +173,49 @@ BOUNDS = (
           'limit of the product check (``band_products.MAX_FLOW_STRESS_PA``), refused in its own '
           'words.',
           ('pass.mean_flow_stress_pa', 'schedule[].mean_flow_stress_pa')),
+    # council review of 2026-12-29 (finding 11): the stand and the spans, which set the chatter
+    # speed; a span typed as 4 for 4 m gave a critical speed about 35 times too low, unsaid
+    Bound('free_span', 0.1, 50.0, 'shorter than any free strip length at a mill',
+          'longer than any free strip length at a mill',
+          'Tool\'s own; the examples use 3 to 4 m.',
+          ('spans.entry_span_length_m', 'spans.exit_span_length_m')),
+    Bound('work_roll_mass', 5.0, 60e3, 'lighter than any work roll of a strip mill',
+          'heavier than any work roll of a strip mill',
+          'Computed from solid steel: 50 mm by 0.3 m weighs 5 kg, 1.5 m by 4 m 55 t. Tool\'s own.',
+          ('stand.work_roll_mass_kg',)),
+    Bound('backup_roll_mass', 20.0, 400e3, 'lighter than any backup roll of a strip mill',
+          'heavier than any backup roll of a strip mill',
+          'Computed from solid steel: 0.1 m by 0.3 m weighs 18 kg, 2.5 m by 5 m with its necks and '
+          'chocks up to 400 t. Tool\'s own.', ('stand.backup_roll_mass_kg',)),
+    # the housing stiffness has no bound: the app backs it out of the mill modulus, which has one,
+    # and it grows without end as the modulus nears half the contact stiffness
+    Bound('contact_stiffness', 1e8, 1e12, 'softer than any roll contact',
+          'stiffer than any roll contact',
+          'Tool\'s own: the low end is that of the mill modulus, which is softer; the examples use '
+          '20 000 to 40 000 kN/mm.', ('stand.work_backup_contact_stiffness_n_m',)),
+    Bound('stand_damping', 0.0005, 0.5, 'less damping than any stand has',
+          'more damping than any stand has',
+          'Tool\'s own; it catches a share typed as 3 for 3 %.', ('stand.modal_damping_ratio',)),
+    Bound('roll_modulus', 50e9, 800e9, 'softer than any metal or carbide roll',
+          'stiffer than any metal or carbide roll',
+          'Steel about 210 GPa, tungsten carbide 550 to 700 GPa (handbook values, not from the '
+          'notes); the room is the tool\'s own.', ('stand.roll_youngs_modulus_pa',)),
+    Bound('strip_modulus', 20e9, 120e9, 'softer than any aluminium strip',
+          'stiffer than any aluminium strip',
+          'Aluminium alloys 69 to 73 GPa (handbook values, not from the notes); a foil pulled with '
+          'its waves reads lower. The room is the tool\'s own.',
+          ('spans.strip_youngs_modulus_pa',)),
+    Bound('poisson_ratio', 0.1, 0.499, 'lower than any roll material has',
+          'higher than any solid has',
+          'High: 0.5 is the limit for a solid that keeps its volume. Low: tool\'s own, below '
+          'tungsten carbide at about 0.2.', ('stand.roll_poisson_ratio',)),
+    Bound('deflector_diameter', 0.01, 2.5, 'smaller than any roll the strip wraps',
+          'larger than any roll the strip wraps', 'Tool\'s own; the examples use 250 to 300 mm.',
+          ('kinematics.deflector_roll_diameters_m[]',)),
+    Bound('deflector_radius', 0.005, 1.25, 'smaller than any roll the strip wraps',
+          'larger than any roll the strip wraps',
+          'The deflector diameter\'s bounds, stored as a radius.',
+          ('width_model.deflector_roll_radius_m',)),
 )
 BY_KEY = {k: b for b in BOUNDS for k in b.keys}
 
@@ -194,6 +237,8 @@ SLIPS = {
     'percent': (('as a fraction', 1.0, 0.0),),
     'kn_mm': (('MN/mm', 1e9, 0.0), ('N/mm', 1e3, 0.0), ('N/m', 1.0, 0.0)),
     'n': (('kN', 1e3, 0.0),),
+    'kg': (('t', 1e3, 0.0),),
+    'gpa': (('MPa', 1e6, 0.0), ('Pa', 1.0, 0.0)),
     'kn_per_chock': (('N per chock', 1.0, 0.0),),
 }
 

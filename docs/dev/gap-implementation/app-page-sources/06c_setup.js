@@ -257,7 +257,8 @@
     if (p.doubtful) { body += '<p class="banner">' + esc(p.doubtful) + '</p>'; }
     body += frictionHtml(p.friction);
     // issue 88: the row below carries the tag "closest on this pass"; its sentence is one click away
-    body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : '<p>No row of this pass has a margin against an entered or published limit.</p>';
+    body += p.closest ? '<details class="more small closestfull" data-more="closest"' + (S.openMore && S.openMore.closest ? ' open' : '') + '><summary>The closest check on this pass, in full</summary><p class="takeaway-line">' + chip(p.closest.kind, p.closest.words) + ' ' + esc(p.closest.text) + '</p></details>' : p.not_calculated ? '<p>Not calculated: ' + esc(p.not_checked) + '. Only the rows that need no roll-gap result are shown.</p>' :
+      '<p>No row of this pass has a margin against an entered or published limit.</p>';
     body += '<div class="scalehead" aria-hidden="true"><span></span><span class="scl"><span>← past the limit</span><span>| limit</span><span>room left →</span></span><span></span><span></span></div>';
     // SPEC28 package 9: the rows after the filter and the sort of the table tools (the groups
     // stay unless the rows are sorted: then one list, closest margin first)
@@ -323,7 +324,7 @@
       '<ul class="sum">' + v.passes.map(function (p) {
       return '<li>' + (p.closest ? chip(p.closest.kind, p.closest.words) + '<button type="button" class="btn link" data-pass="' + esc(p.label) + '" data-goto-table="1">' + esc(p.short) + '</button> ' +
           esc(p.closest.name) + (p.closest.margin ? ': ' + esc(p.closest.margin) : '') :
-        p.not_checked ? chip('no_comparison', 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
+        p.not_checked ? chip('no_comparison', p.not_calculated ? 'not calculated' : 'not checked') + esc(p.short) + ': ' + esc(p.not_checked) :
         chip('no_comparison', 'no margin') + esc(p.short) + ': no row has a margin against an entered or published limit') +
         (p.friction && !v.friction_line ? '<span class="fcompact">friction ' + esc(p.friction.compact) + '</span>' : '') + '</li>';
     }).join('') + '</ul>' + (v.friction_line ? '<p class="fcompact fcall">' + esc(v.friction_line) + '</p>' : '') +

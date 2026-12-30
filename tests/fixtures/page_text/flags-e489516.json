@@ -655,7 +655,7 @@
    "Compare with a logged motor power if there is one."
   ],
   "new": [
-   "The power of this foil pass comes from a roll-gap model that overstates the slip. Read it as an upper estimate.",
+   "The power of this foil pass comes from a roll-gap model that overstates the slip. It may be too high or too low: on one published foil pass the measured torque was higher than the model gives.",
    "Compare with a logged motor power if there is one."
   ]
  },

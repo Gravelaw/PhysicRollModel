@@ -193,7 +193,8 @@ and an opened case file meet the same rule. The bounds are wide and are this too
 (`physicroll/plausible.py`, register L-APP-48). The same holds for friction, the mill modulus, the
 reel tensions, the roll bending, the flow stress and the three shares in per cent (drive efficiency
 and the two of the roll-gap heat): "0.9 % is less than any drive passes on. Did you mean 0.9 as a
-fraction (90 %)?"
+fraction (90 %)?" It also holds for the free strip lengths, the roll masses, the stiffness of
+the roll contact, the damping of the stand, the moduli, Poisson's ratio and the deflector diameters.
 
 A progress line at the top shows the three steps; you can move between them freely. A panel at
 the side says in plain words what the tool has so far ("Lengthwise bands at 3 positions, come and
@@ -778,9 +779,9 @@ before).
   slip), the row of the work roll, the backup roll and the gears, bearings and spindles says in
   numbers what was compared: "You saw: mark spacing 848 mm at 600 m/min. One turn of the work roll
   is 848 mm; with the model's forward slip (19 %, not reliable at this thickness) it would be
-  1,009 mm. Your spacing lies in between: partly matches." Such a match counts a little; only the
-  spacing with the model's slip itself counts in full, and a spacing outside both ends (3 % for
-  rolls, 5 % for the drive) speaks against the cause. More than one cause can match partly on the
+  1,009 mm. Your spacing lies in between: partly matches." Such a match counts a little, also
+  at the spacing with the model's slip itself; a spacing outside both ends (3 % for rolls, 5 % for
+  the drive) speaks against the cause. More than one cause can match partly on the
   same spacing; a roll change tells them apart (register L-BITE-19). Where the work roll and the
   backup roll have the same score, the one that needs fewer marks per turn is listed first and says
   so under its row: "Listed before the mark on a backup roll, which has the same score: it needs one
@@ -1329,7 +1330,9 @@ With no tool used, every table reads as it always has. What each table offers:
 - **Previous runs**: a search over the name, product and gauge, "Way in" and "Status" chips,
   and "Select two cause-finding runs to compare": tick two finished runs and **Compare the two**
   shows, from the older to the newer, which causes changed standing, place or score and whether
-  the trust level moved (the words of an update's comparison). Delete works as before.
+  the trust level moved (the words of an update's comparison). Where the two runs were made with
+  different versions of the tool, or one does not say with which, a note above the comparison says
+  so: a change can then come from the tool. Delete works as before.
 - **The shortlist**: order by score, standing or open questions, one or more standings only,
   **Copy as text** (the causes in order with their standing and score).
 - **How far to trust this**: a search over the notes, "Asks for something" only.
@@ -1992,6 +1995,10 @@ worked out for one sheet, so none is compared with a limit until you say whether
 rolled doubled. While the question is unanswered the form says "Say
 whether the last pass is rolled doubled: without it the last pass is not checked.", a link to the
 question; a run made without the answer says first that the last pass is not checked.
+
+**A pass the roll-gap model cannot work out.** It reads "not calculated" in the headline, the
+summary and the table, and has no closest limit: its roll force, slip and thickness are not
+checked. Only the rows that need no roll-gap result are shown.
 
 ### 11.3 How close each limit is: pass by pass, the whole route, or both
 

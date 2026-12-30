@@ -4279,6 +4279,70 @@
       "title": "Roll-surface band (wear band, pick-up streak, two-tone step)"
     },
     {
+      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
+      "evidence": [
+        {
+          "basis": "model",
+          "criterion": "forward slip",
+          "expected": "<= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts",
+          "observed": "0.1896 (from the foil model, larger than mill trials found: not counted)",
+          "verdict": "NEUTRAL",
+          "weight": null
+        },
+        {
+          "basis": "model",
+          "criterion": "film regime",
+          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
+          "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
+          "verdict": "NEUTRAL",
+          "weight": null
+        },
+        {
+          "basis": "observation",
+          "criterion": "orientation",
+          "expected": "irregular",
+          "observed": "longitudinal",
+          "verdict": "CONTRADICTS",
+          "weight": "strong"
+        },
+        {
+          "basis": "observation",
+          "criterion": "pitch-speed law",
+          "expected": "no regular pitch law",
+          "observed": "pitch not observed at two distinct speeds",
+          "verdict": "NOT_OBSERVED",
+          "weight": null
+        }
+      ],
+      "family": "transverse",
+      "id": "skidding_loss_of_forward_slip",
+      "levers": [
+        "raise friction (change of rolling oil)",
+        "lower speed",
+        "lower the reduction, or raise the exit tension or lower the entry tension (on a foil mill tension and speed also move the exit gauge)"
+      ],
+      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
+      "model_prediction": {
+        "film_ratio": 0.38891497046994716,
+        "forward_slip_fraction": 0.1896489804627004,
+        "forward_slip_status": "NORMAL"
+      },
+      "rank": 16,
+      "score": -6,
+      "standing": "CONTRADICTED",
+      "tallies": {
+        "contradiction_points": 6,
+        "contradicts": 1,
+        "neutral": 2,
+        "not_observed": 1,
+        "observation_supports": 0,
+        "strong_contradictions": 1,
+        "support_points": 0,
+        "supports": 0
+      },
+      "title": "Skidding / loss of forward slip"
+    },
+    {
       "computed_lever_directions": [
         "friction: not assessable (both variants rejected or outside the scan)",
         "pass reduction: not assessable (both variants rejected or outside the scan)",
@@ -4382,7 +4446,7 @@
         "predicted_pitch_at_operating_speed_m": 0.05002785817560952,
         "speed_ratio": null
       },
-      "rank": 16,
+      "rank": 17,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -4450,7 +4514,7 @@
           40.056761784814455
         ]
       },
-      "rank": 17,
+      "rank": 18,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -4523,7 +4587,7 @@
         "pitch_two_marks_m": 0.504547987145248,
         "roll_diameter_m": 0.27
       },
-      "rank": 18,
+      "rank": 19,
       "score": -6,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -4537,70 +4601,6 @@
         "supports": 0
       },
       "title": "Work-roll-borne marks (damage, ovality, grinder chatter)"
-    },
-    {
-      "confirming_test": "Measure forward slip from roll and strip speed sensors; look for irregular skid marks and matt patches.",
-      "evidence": [
-        {
-          "basis": "model",
-          "criterion": "forward slip",
-          "expected": "<= 0 (strong), < 0.005 (moderate); >= 0.02 contradicts",
-          "observed": "0.1896",
-          "verdict": "CONTRADICTS",
-          "weight": "moderate"
-        },
-        {
-          "basis": "model",
-          "criterion": "film regime",
-          "expected": "hydrodynamic (oil film \u00f7 roughness above 3)",
-          "observed": "oil film \u00f7 roughness = 0.389 (MIXED_SUBSTANTIAL_CONTACT)",
-          "verdict": "NEUTRAL",
-          "weight": null
-        },
-        {
-          "basis": "observation",
-          "criterion": "orientation",
-          "expected": "irregular",
-          "observed": "longitudinal",
-          "verdict": "CONTRADICTS",
-          "weight": "strong"
-        },
-        {
-          "basis": "observation",
-          "criterion": "pitch-speed law",
-          "expected": "no regular pitch law",
-          "observed": "pitch not observed at two distinct speeds",
-          "verdict": "NOT_OBSERVED",
-          "weight": null
-        }
-      ],
-      "family": "transverse",
-      "id": "skidding_loss_of_forward_slip",
-      "levers": [
-        "raise friction (change of rolling oil)",
-        "lower speed",
-        "raise reduction slightly"
-      ],
-      "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
-      "model_prediction": {
-        "film_ratio": 0.38891497046994716,
-        "forward_slip_fraction": 0.1896489804627004,
-        "forward_slip_status": "NORMAL"
-      },
-      "rank": 19,
-      "score": -8,
-      "standing": "CONTRADICTED",
-      "tallies": {
-        "contradiction_points": 8,
-        "contradicts": 2,
-        "neutral": 1,
-        "not_observed": 1,
-        "observation_supports": 0,
-        "strong_contradictions": 1,
-        "support_points": 0,
-        "supports": 0
-      },
-      "title": "Skidding / loss of forward slip"
     },
     {
       "confirming_test": "Tensile test of the incoming strip for a yield-point plateau; check where the marks first appear (incoming coil, deflector roll, leveller).",

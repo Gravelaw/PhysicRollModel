@@ -2083,7 +2083,7 @@
       "levers": [
         "raise friction (change of rolling oil)",
         "lower speed",
-        "raise reduction slightly"
+        "lower the reduction, or raise the exit tension or lower the entry tension (on a foil mill tension and speed also move the exit gauge)"
       ],
       "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {

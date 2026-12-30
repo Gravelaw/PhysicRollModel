@@ -22,7 +22,8 @@ class SurveyGuardTests(unittest.TestCase):
         self.assertEqual(row['bite_status'], 'BITE')
         self.assertNotIn('rejected', row)
         force = row['separating_force_per_width_n_m'] * r['mills'][row['mill']]['strip_width_m']
-        self.assertAlmostEqual(force / 1e6, 1.68, delta=0.01)
+        # 1.68 MN with the 180 MPa of before; 305 MPa, 3104-H19, since 2026-12-29
+        self.assertAlmostEqual(force / 1e6, 3.13, delta=0.01)
         self.assertIsNone(row['trough_onset_lateral_stress_pa'])
         self.assertIsNone(row['roller_wrinkle_threshold_pa'])
         self.assertIn('must be > 0', row['trough_error'])

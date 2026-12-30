@@ -7,7 +7,7 @@ roll set of 0.75 / 0.72 m (the kinematics then carry their mean, one source) and
 two equal rolls. Pinned against the planner's prototype [RM 3]
 (``prototypes/real-machine/real_machine.out``): 0.75 m alone contradicts with a mismatch of
 4.17 % and scores 3; with both rolls tested the bottom roll supports with 0.00 % and the score is
-8; no other score moves; the leading three are the same. An equal pair gives the result without
+8 (both changed since, with the foil model's slip no longer taken as exact); no other score moves; the leading three are the same. An equal pair gives the result without
 a roll set except the echo. Validation without the engine. Without a roll set nothing changes:
 every committed result regenerates byte for byte (hand back of package 9)."""
 import copy
@@ -90,21 +90,23 @@ class TwoBackupRolls(unittest.TestCase):
         self.assertIn('mismatch 4.17%', mark['observed'])
         self.assertEqual(h['score'], 6)
         h, mark = _bur(self.r['two'])
-        self.assertEqual((mark['verdict'], mark['weight']), ('SUPPORTS', 'strong'))
-        self.assertIn('mismatch 0.00%', mark['observed'])
-        self.assertIn('(the bottom backup roll, D 0.72 m)', mark['criterion'])
-        self.assertEqual(h['score'], 8)
+        # council review of 2026-12-29 (finding 3): with a slip that is not reliable the spacing
+        # lies in the range of both rolls and cannot tell them apart (with a slip that is, it can:
+        # ``test_council_findings``)
+        self.assertEqual((mark['verdict'], mark['weight']), ('SUPPORTS', 'weak'))
+        self.assertIn('(the top backup roll, D 0.75 m)', mark['criterion'])
+        self.assertEqual(h['score'], 6)
         pr = h['model_prediction']
-        self.assertEqual(pr['roll_used'], 'bottom')
+        self.assertEqual(pr['roll_used'], 'top')
         self.assertEqual([(x['roll'], x['verdict'], x['fit']) for x in pr['per_roll']],
                          [('top', 'SUPPORTS', 'within_slip_range'),
-                          ('bottom', 'SUPPORTS', 'sharp')])
+                          ('bottom', 'SUPPORTS', 'within_slip_range')])
 
     def test_no_other_score_moves(self):
         a = {h['id']: h['score'] for h in self.r['one']['hypotheses']}
         b = {h['id']: h['score'] for h in self.r['two']['hypotheses']}
         moved = {k: (a[k], b[k]) for k in a if a[k] != b[k]}
-        self.assertEqual(moved, {'backup_roll_borne_marks': (6, 8)})
+        self.assertEqual(moved, {})
         self.assertEqual([h['id'] for h in self.r['one']['hypotheses'][:3]],
                          [h['id'] for h in self.r['two']['hypotheses'][:3]])
 

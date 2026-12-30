@@ -547,7 +547,8 @@ COIL = (
     Rule('coil', 'air_wound_in', 'Air wound in with the strip',
          _look('soft_loose') + (('worse_at_higher_speed', True), _IRONING),
          (),
-         'Step the ironing-roll load, then the speed, one at a time, and feel the coil.',
+         'Step the ironing-roll load, then the speed, one at a time; feel the coil once the reel '
+         'stands still.',
          'The strip carries air into the coil; the ironing roll is there to press it out. Air '
          'left between the laps gives soft coils and lets the laps wander.',
          (('OD-GB4', 'FT'), ('OD-EP481', 'EX')),
@@ -581,8 +582,8 @@ COIL = (
     Rule('coil', 'lap_slip_tower', 'Laps slipping along the strip, then sideways',
          _look('tower'),
          _look('steps'),
-         'Strike a straight line from core to outside on the coil end while winding; look later '
-         'whether it has bent.',
+         'Stop the reel part-way, strike a straight line from core to outside on the coil end and '
+         'wind on; look later whether it has bent.',
          'The winding torque makes laps slip along the strip; once they slip they are free to '
          'move sideways, and the tower grows.',
          (('OD-ROI19', 'EX'), ('OD-GOOD05', 'EX'), ('OD-AA', 'FT')),
@@ -710,7 +711,8 @@ SCRATCHES = (
     Rule('scratch', 'fixed_point', 'Sharp point or stuck debris on a guide or a roll',
          (_LINE, _FELT),
          (_ANGLED, _CROSSWISE, _NOT_FELT),
-         'Walk the line at that place across the width; feel each guide and each roll.',
+         'With the mill stopped and locked out, walk the line at that place across the width; feel '
+         'each guide and each roll.',
          'A sharp point, or hard matter stuck on a guide or a roll, draws one straight groove '
          'along the strip.',
          (('OD-GB4', 'FT'), ('OD-GB3', 'FT'), ('OD-AA', 'FT')),
@@ -872,7 +874,8 @@ SPOTS = (
     Rule('spots', 'machine_debris', 'Rubbed-off aluminium and oxide from guides or wipers',
          _of('spot_look', 'black_spots') + (('changes_after_roll_wiper_cleaning', True),),
          _of('spot_look', 'white_stain', 'bright_spots'),
-         'Look at the guides and wipers for black deposits, clean them, and look again.',
+         'Look at the guides and wipers for black deposits, clean them with the mill stopped and '
+         'locked out, and look again.',
          'Aluminium and its oxide are rubbed off, collect, and are carried onto the surface as '
          'black spots.',
          (('OD-EAFA', 'FT'),),
@@ -1296,7 +1299,8 @@ STUCK = (
     Rule('stuck_laps', 'edge_lock', 'Burr or a raised edge locking the laps at the edge',
          (_AT_EDGES,),
          (_WHOLE,),
-         'Feel the coil edge; measure the burr and the coil diameter at the edge against the '
+         'Feel the edge of the standing coil; measure the burr and the coil diameter at the edge '
+         'against the '
          'middle.',
          'Burr or a built-up edge carries the winding load on a narrow band, and the laps catch on '
          'each other there.',
@@ -1514,7 +1518,11 @@ def roll_pitch(case, mill, slip=None):
             f = bs.spacing_fit(h, slip, ob['pitch_m'], bs.MATCH_TOLERANCE_FRACTION)
             if f['fit'] != bs.FIT_NONE:
                 hits.append(dict(h, relative_pitch_mismatch=f['mismatch'], fit=f))
-        hits.sort(key=lambda h: (bs.FIT_RANK[h['fit']['fit']], h['relative_pitch_mismatch']))
+        # an untrusted slip: a spacing within the range counts as such, the least slip first
+        hits.sort(key=lambda h: (h['fit']['deviation'], h['relative_pitch_mismatch'])
+                  if h['fit']['expected_range_m'] is None else
+                  (h['fit']['deviation'],
+                   abs(ob['pitch_m'] / h['fit']['expected_range_m'][0] - 1)))
         rows.append({'pitch_m': ob['pitch_m'], 'exit_speed_m_s': ob['exit_speed_m_s'],
                      'matches': [{'id': h['id'], 'description': h['description'],
                                   'circumference_m': h['strip_pitch_m'],
@@ -1555,7 +1563,9 @@ def _pitch_first(case, what, pitches, first):
                             f'{head} {_mm(ob["pitch_m"])} fits no roll entered'],
                            vorigin.short(case, _roll_items(case), 'roll sizes'), more)
     h, two = hits[0], f'also {_roll_name(hits[1])}' if len(hits) > 1 else ''
-    size = f'({_mm(h["strip_pitch_m"])}, {h["fit"]["mismatch"] * 100:.1f} % off)'
+    rng = h['fit']['expected_range_m']
+    size = (f'({_mm(h["strip_pitch_m"])}, {h["fit"]["mismatch"] * 100:.1f} % off)' if rng is None
+            else f'({_mm(rng[0])} without forward slip)')      # never against an untrusted slip
     lead = f'{head} {_mm(ob["pitch_m"])} fits'
     leads = [f'{lead} one turn of {_roll_name(h)} {size}', f'{lead} {_roll_name(h)} {size}',
              f'{lead} {_roll_name(h)}']
@@ -2192,6 +2202,11 @@ def evaluate(case, mill=None, winding=None, spans=None, laps=None, gauge=None):
             **({'route': route} if route else {})}
 
 
+# beside every list of checks, on the page (``06_result.js``) and in the reports. It repeats no
+# plant rule: the lock-out procedure is the plant's own (council review of 2026-12-29, finding 7)
+STANDSTILL_LINE = ('Check a roll, nozzle, wiper or coil by hand only with the m'
+                   'ill stopped, locked out and secured.')
+
 # the check of each rule as the first screen shows it (issue 88): verb first, one action, at
 # most 16 words, the same measurement as the rule's own ``check``, which stays the full text.
 # A rule not listed here has a ``check`` that is short enough as it is
@@ -2199,12 +2214,12 @@ SHORT_CHECKS = {
     'inclusion': 'Examine the particle under a microscope, with a test of its chemistry.',
     'matt_valley': 'Measure the matt-side roughness.',
     'gas_channel': 'Look for a crushed stripe along rolling before the split.',
-    'air_wound_in': 'Step the ironing-roll load and feel the coil.',
+    'air_wound_in': 'Step the ironing-roll load and feel the coil once the reel stands still.',
     'low_tension': 'Log the rewind tension over the whole coil: look for dips.',
     'alignment': 'Survey the last roll before the rewind and the centring.',
     'ironing_roll': 'See whether the steps come once per turn of the coil.',
-    'lap_slip_tower': 'Strike a straight line across the coil end while winding: see later whether '
-                      'it bent.',
+    'lap_slip_tower': 'Strike a line across the stopped coil end: see whether it bends as '
+                      'winding goes on.',
     'hoop_compression': 'Compare the winding tension at the core with that further out.',
     'collapse': 'Weigh the coil and work out its density.',
     'coil_locked': 'Measure the repeat length early and late in one coil at one speed.',
@@ -2213,7 +2228,7 @@ SHORT_CHECKS = {
     'incoming': 'Compare the entry and exit gauge traces: look for the same pattern, longer at '
                 'exit.',
     'stop_mark': 'Find the stop in the mill log and measure from it.',
-    'fixed_point': 'Feel each guide and each roll at that place across the width.',
+    'fixed_point': 'Feel each guide and roll at that place with the mill stopped and locked out.',
     'anneal_rub': 'Compare the coil before and after the anneal.',
     'wrapped_roll_slip': 'See whether the scratches come while the mill speeds up or slows down.',
     'coil_weave': 'Check the edge guide.',
@@ -2267,7 +2282,7 @@ SHORT_CHECKS = {
     'lap_slip_damage': 'Look at the coil end for steps where the patches are.',
     'wound_too_tight': 'Compare the lane that sticks with the ironing-roll load across the width.',
     'pack_no_oil': 'Lay the stuck places over the nozzles or the roll that put the oil on.',
-    'edge_lock': 'Feel the coil edge and measure the burr.',
+    'edge_lock': 'Feel the edge of the standing coil and measure the burr.',
     'cooled_on_core': 'Note the coil temperature at winding and at unwinding.',
 }
 

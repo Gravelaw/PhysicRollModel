@@ -163,7 +163,9 @@ SCHEMA = 'physicroll.band_plain.v1'
 # checks behind "Check first" and "What to check next"; ``short_check`` on a cause.
 # Revision 16 (issue 88, family 10): ``items`` on a note of ``notes_screen`` that stands for several
 # notes with the same consequence (its ``text`` leads their list).
-SCHEMA_REVISION = 16
+# Revision 17 (council review of 2026-12-29): ``not_calculated`` on a pass of the set-up view;
+# ``version_note`` in ``compared_with_base``.
+SCHEMA_REVISION = 17
 STATUS = bd.STATUS
 ORIGINS = ('measured', 'estimated', 'preset')
 STEPS = (('see', 'What do you see?'), ('rolling', 'What are you rolling?'),
@@ -592,11 +594,11 @@ OBSERVATION_QUESTIONS = (
          ask_first=True, family='foil', group='Foil'),
     _obs('wiper_cleaning', 'changes_after_roll_wiper_cleaning', 'yesno',
          'Did the bands change or go after the roll wipers were cleaned?',
-         'Clean the wipers and watch the bands. "No" means they stayed.',
+         'Clean the wipers with the mill stopped, then watch the bands. "No" means they stayed.',
          ask_first=True, family='foil', group='Foil',
          kind_show=NOT_BRIGHT,
          kind_words=(('spots', 'Did it change or go after the roll wipers were cleaned?',
-                      'Clean the wipers and look again. "No" means it stayed.'),)),
+                      'Clean the wipers with the mill stopped, then look again. "No" means it stayed.'),)),
     _obs('tracks_speed', 'tracks_speed_changes', 'yesno',
          'Do the bands appear, move or fade when the mill speed changes?',
          'Note what the bands do during a speed change. "No" means they ignore it.',
@@ -9415,7 +9417,8 @@ FLAGS = {
         'No action.'),
     'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP': (
         'The power of this foil pass comes from a roll-gap model that overstates the slip. '
-        'Read it as an upper estimate.',
+        'It may be too high or too low: on one published foil pass the measured torque was '
+        'higher than the model gives.',
         'Compare with a logged motor power if there is one.'),
     # SPEC23 package 3: the roll stack in the engine (beside the shape chain)
     'ROLL_STACK_COMPUTED': (
@@ -11266,7 +11269,7 @@ def _mill_values(result, p=None):
     put('roll_torque', None if no_gap else ml.get('torque_per_work_roll_nm'), torque)
     put('drive_power', None if no_gap else first(ml.get('motor_power_w'),
                                                  ml.get('roll_mechanical_power_w')), torque,
-        note='Read it as an upper estimate: the roll gap overstates the slip.' if doubt else '')
+        note='May be too high or too low: the roll gap overstates the slip.' if doubt else '')
     k, L, stored = sw.get('contact_radius_ratio'), None, _isnum(bite.get('contact_length_m'))
     if not no_gap:
         L = bite.get('contact_length_m')
@@ -16575,7 +16578,7 @@ NOT_CHECKED_ON_A_MILL = 'not checked on a mill'
 ROW_TAGS = {'thickness': 'gap position held, ' + NO_GAUGE_CONTROL,
             'off_gauge_speed_change': 'gap position held, ' + NO_GAUGE_CONTROL,
             'chatter_marks': 'damping not measured, ' + NOT_CHECKED_ON_A_MILL,
-            'fire': 'flash point itself, no safety margin'}
+            'fire': 'mist can ignite below: no fire clearance'}
 ROW_ORIGINS = {'entered': 'entered', 'published': 'published', 'computed': 'computed',
                'tool_threshold': 'tool threshold'}
 # the speed row judges one of two speeds: its first line says which
@@ -17492,7 +17495,11 @@ def setup_view(result):
     pass_rows = []                         # (pass, every row view) for the route matrix
     for p in sc_.get('passes') or []:
         names = breport._sc_names(sc_, p['label'], result)
-        w = p.get('weakest') or {}
+        # council review of 2026-12-29 (finding 2): a pass without a roll-gap result has no
+        # force, thickness or slip to compare, so a row that needs none (the speed) is not said
+        # to be its closest limit; the row stays in the table
+        uncalculated = scheck.not_calculated(p)
+        w = {} if uncalculated else p.get('weakest') or {}
         gauges = _sc_pass_gauges(result, p)
         rows = [_row_view(r, sc_, p['label'], names, w, origins, gauges[1])
                 for r in p.get('rows') or []]
@@ -17568,7 +17575,9 @@ def setup_view(result):
                        'doubtful': clean(words(doubt)), 'counts': _counts(rows),
                        'closest': closest, 'groups': groups,
                        # issue 100: why no row of the last pass is compared ('' otherwise)
-                       'not_checked': (breport.SC_NOT_CHECKED if breport.sc_unsaid(p) else ''),
+                       'not_checked': (scheck.NO_ROLL_GAP_RESULT if uncalculated else
+                                       breport.SC_NOT_CHECKED if breport.sc_unsaid(p) else ''),
+                       'not_calculated': uncalculated,
                        'cannot_say': _cannot_say([r for r in rows if r not in shown]),
                        'estimate_names': names, 'friction': fric,
                        'rests_tag': RESTS_TAG if rests else '',
@@ -17608,6 +17617,10 @@ def setup_view(result):
     if final and final['closest']:
         head = (f'On {final["pass_name"]}, the last checked pass, the margin closest to an '
                 f'entered or published limit: {final["closest"]["text"]}')
+    elif final and final['not_calculated']:
+        head = (f'{final["pass_name"]}, the last checked pass, was not calculated: '
+                f'{scheck.NO_ROLL_GAP_RESULT}. Its roll force, slip and thickness are not '
+                'checked; its table holds only the rows that need no roll-gap result.')
     elif final and final['not_checked']:
         head = f'{final["pass_name"]}, the last pass, is not checked: {final["not_checked"]}.'
     elif final:
@@ -20655,6 +20668,9 @@ def setup_screen_headline(final, rv, head):
         return {'short': head.split('. ')[0].rstrip('.') + '.', 'conditions': ''}
     pw = _pass_words(final['pass_name'])
     c = final.get('closest')
+    if not c and final.get('not_calculated'):
+        return {'short': f'{pw}: not calculated. The roll-gap model gave no result.',
+                'conditions': 'force, slip and thickness are not checked'}
     if not c and final.get('not_checked'):
         return {'short': f'{pw}: not checked. Say whether it is rolled doubled.',
                 'conditions': ''}
@@ -20687,7 +20703,9 @@ def run_result_words(view):
     if final is None:
         return ''
     if not final.get('closest'):
-        return (f'{final["short"]} not checked' if final.get('not_checked') else
+        return (f'{final["short"]} not calculated: no roll-gap result'
+                if final.get('not_calculated') else
+                f'{final["short"]} not checked' if final.get('not_checked') else
                 f'{final["short"]}: no limit to compare with')
     # a pass named by its gauges ("35 → 18 µm") is said in words here: the line has no chart
     c = final['closest']
@@ -20712,20 +20730,21 @@ def _one_friction(passes):
 
 def closest_count_line(passes):
     """'Closest limit per checked pass: 4 outside, 1 close, none within.'"""
-    n = {}
+    n, lost = {}, sum(1 for p in passes if p.get('not_calculated'))
     for p in passes:
         if not p.get('not_checked'):
             k = p['closest']['kind'] if p['closest'] else 'no_comparison'
             n[k] = n.get(k, 0) + 1
     if not n:
-        return ''
+        return f'Closest limit per checked pass: {lost} not calculated.' if lost else ''
     words_ = [('outside', 'outside'), ('close', 'close'), ('within', 'within')]
     words_ += [(k, w) for k, w in (('depends', 'depends on the estimate'),
                                    ('no_comparison', 'no margin')) if n.get(k)]
     known = {k for k, _ in words_}
     words_ += [(k, breport.SC_KINDS.get(k, k)) for k in n if k not in known]
     return ('Closest limit per checked pass: '
-            + ', '.join(f'{n.get(k) or "none"} {w}' for k, w in words_) + '.')
+            + ', '.join(f'{n.get(k) or "none"} {w}' for k, w in words_)
+            + (f', {lost} not calculated' if lost else '') + '.')
 
 
 def setup_trust_line(case, sc_, passes, mill_limits=None):

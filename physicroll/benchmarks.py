@@ -99,6 +99,7 @@ CASE_IDS = ('BT-V1', 'BT-V2-R89', 'BT-V2-R135', 'BT-V3-FIG1-140UM', 'BT-V3-EQ29'
             # SPEC29 package 7 (A1): reference records, not benchmarks the tool is held to
             'L2-WAN97-P1', 'L2-WAN97-P2', 'L2-WAN97-P3')
 RECORDED_ON = '2026-11-19, commit 8f10cbe'
+RECORDED_ON_COUNCIL = '2026-12-29, council review, finding 8'
 RECORDED_ON_SPEC18_P1 = '2026-11-20, on commit dc1145a (SPEC18 package 1)'
 RECORDED_ON_SPEC18_P4 = '2026-11-20, on commit ec2d7b4 (SPEC18 package 4)'
 RECORDED_ON_SPEC18_P5 = '2026-11-20, on commit 624f8e9 (SPEC18 package 5)'
@@ -228,8 +229,8 @@ RECORDED = {
     'BT-V1': {'w_bar': 49.772441146213005, 'force_per_width_n_m': 1018841.8702629801,
               'forward_slip_fraction': 0.1697791266870894,
               'contact_length_m': 0.0014744706490123272},   # at RECORDED_ON_SPEC18_P1
-    'BT-V2-R89': {'w_bar': 41.06882418675794},
-    'BT-V2-R135': {'w_bar': 51.05294649931081},
+    'BT-V2-R89': {'w_bar': 41.06882418675794, 'q_bar': 312.40731564929615},
+    'BT-V2-R135': {'w_bar': 51.05294649931081, 'q_bar': 264.4163713693005},
     'BT-V3-FIG1-140UM': {'w_bar': 45.968339998547265},
     'BT-V3-EQ29': {'h_0c_bt_v1_mill_m': 3.6238616820408836e-05,
                    'h_0c_fig1_case_m': 5.124914338906394e-05,
@@ -520,6 +521,17 @@ def fleck_dimensionless_load(force_per_width_n_m, roll_radius_m, plane_strain_yi
     return w * er / (r * ys ** 2)
 
 
+def fleck_dimensionless_torque(torque_per_width_n, roll_radius_m, plane_strain_yield_pa,
+                               roll_plane_strain_modulus_pa) -> float:
+    """``Q_bar = Q*E_R*^2/(R^2*Y_s^3)``, ``Q`` the torque of one roll per width [BT-S1 FT as
+    restated in phase1-equations.md, eq. 26 and 28]."""
+    q = _finite_positive('torque_per_width_n', torque_per_width_n)
+    r = _finite_positive('roll_radius_m', roll_radius_m)
+    ys = _finite_positive('plane_strain_yield_pa', plane_strain_yield_pa)
+    er = _finite_positive('roll_plane_strain_modulus_pa', roll_plane_strain_modulus_pa)
+    return q * er ** 2 / (r ** 2 * ys ** 3)
+
+
 def fleck_regime_boundary_entry_gauge_m(roll_radius_m, reduction, friction_coefficient,
                                         plane_strain_yield_pa,
                                         roll_plane_strain_modulus_pa) -> float:
@@ -678,7 +690,13 @@ def _bt_v2(case_id, radius):
     tb, tf = 0.107 * FLECK_YS_PA, 0.132 * FLECK_YS_PA
     w_bar, res = _mattress(h0, h1, radius, FLECK_YS_PA, FLECK_ER_STAR_PA, mu, tb, tf)
     q = [_quantity('w_bar', '1', w_bar, RECORDED[case_id]['w_bar'], 58.0,
-                   'measured W_bar, AA1100 third foil pass (MEASUREMENT, FT, Fig. 8, p.127)')]
+                   'measured W_bar, AA1100 third foil pass (MEASUREMENT, FT, Fig. 8, p.127)'),
+         _quantity('q_bar', '1', fleck_dimensionless_torque(
+             res['torque_per_work_roll_nm'] / SOLVER_WIDTH_M, radius, FLECK_YS_PA,
+             FLECK_ER_STAR_PA), RECORDED[case_id]['q_bar'], 480.0,
+                   'measured torque Q_bar of the same pass, strain gauges in the drive shafts, '
+                   'within 10 % (MEASUREMENT, FT, p.127); the source\'s own model gives 370',
+                   recorded_on=RECORDED_ON_COUNCIL)]
     notes = [f'Roll radius {radius * 1e3:g} mm ASSUMED: the source does not state the radius, '
              'the speed or the width.',
              'Friction 0.026 was inferred by the authors from this measured load, so the '
@@ -686,7 +704,10 @@ def _bt_v2(case_id, radius):
              'Entry 73 um, r 57 % (exit 31.39 um), Y_s 230 MPa, E_R* 230 GPa (as BT-S1), '
              'tensions 0.107 and 0.132 Y_s (FT).', _ES_NOTE, _BT_V2_UNSTATED_NOTE] + \
         _CONVERSION_NOTES
-    note = (f'W_bar {w_bar:.2f} against measured 58 with an assumed radius; indicative only.')
+    note = (f'W_bar {w_bar:.2f} against measured 58 and Q_bar {q[1]["project_value"]:.0f} against '
+            'measured 480 with an assumed radius; indicative only. The torque of the model is '
+            'below the measured one, although its large forward slip adds friction power: no '
+            'upper estimate.')
     return _case(case_id, f'Foil mill point AA1100 73 -> 31 um, R {radius * 1e3:g} mm assumed',
                  SOURCE_BT_S1, 'BT-S1', 'FT', 'MEASUREMENT',
                  _fleck_inputs(h0, h1, radius, mu, tb=tb, tf=tf), notes, q,

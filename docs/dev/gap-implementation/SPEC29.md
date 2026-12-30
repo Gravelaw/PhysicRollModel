@@ -1904,3 +1904,40 @@ point A9 left open. Basis: `docs/research/band-screening-2026-11/herringbone-on-
   three of them it changes places with the grinding feed marks, so every field of both is listed. The
   two examples on AA3104 keep their scores and lose the comparison; the one on AA5052 keeps both. The
   words of the remedies change in all eleven.
+
+### A11 — The twelve findings of the council review, and the ninth recorded exception (2026-12-29)
+
+Owner's word of 2026-12-29 ("Merge, then fix the 12"). The findings are those of the review of the same
+day; each was reproduced on the code before it was changed, and has a test in
+`tests/test_council_findings.py`.
+
+- **1, skidding.** The remedy "raise reduction slightly" is gone: at low friction the foil model's slip
+  falls as the reduction rises. It now says lower the reduction, or raise the exit tension or lower the
+  entry tension, and that tension and speed also move the exit gauge on a foil mill.
+- **2, a pass without a roll-gap result** reads "not calculated", first, in the headline, the summary and
+  the report, and has no closest limit.
+- **3, mark spacing with a forward slip that is not reliable.** No spacing is a strong match; of several
+  mark counts the smallest is taken (L-BITE-19). 882 mm marks of a 280 mm work roll at 15 µm now name the
+  work roll before the backup roll. This was the last open item of issue 100.
+- **4, drive vibration** no longer collects points from a mark once per roll turn (L-DYN-16).
+- **5, chatter** no longer leads on the direction of the marks and the computed speed margin alone
+  (L-DYN-15).
+- **6, starting strengths** of can body and can end stock and of the two capacitor anode foils come from
+  published as-rolled strengths, not from the general 180 MPa.
+- **7, checks by hand** at rolls, wipers and coils say that the mill is stopped and locked out or the reel
+  stands still. The lock-out procedure itself stays the plant's own.
+- **8, torque.** The one published foil torque lies above the model's, so no text calls the power an upper
+  estimate; `q_bar` joins benchmark `BT-V2`.
+- **9, fire.** Below the flash point is no fire clearance: oil mist can ignite below it (L-HEAT-11).
+- **10, skidding with a slip that is not reliable** counts neither way.
+- **11, unit slips** of spans, roll masses, contact stiffness, damping, moduli, Poisson's ratio and deflector
+  diameters are refused beside the field (L-APP-48).
+- **12, two runs of different versions** are compared with a note (L-APP-56).
+- **The ninth recorded exception to "additive only"**: `recorded_exceptions.json`, `ninth`. In the eight foil
+  examples the score of the skidding cause rises by 2 (from -8 to -6), since the model's slip there is not reliable; it
+  still does not fit, since the marks run along the strip. In the bearing example the drive vibration falls
+  by 2 (from -6 to -8), since the spacing kept at two speeds. These causes change places with neighbours
+  that do not fit either, so every field of them is listed. No cause that fits moved in any example. The
+  other two examples change in words only. The product survey takes the four published strengths, which
+  moves the four products and their places in the rankings; can end stock (440 MPa, 274 µm) now falls to
+  the foil roll-gap model.

@@ -647,8 +647,9 @@ class EstimateTest(unittest.TestCase):
         counts = [band_products.estimated_flow_stress(p.id)['origin']
                   for p in band_products.products()]
         # 29 products since SPEC29 package 8 added two (plain capacitor foil, aseptic carton
-        # foil), neither with a published figure
-        self.assertEqual((counts.count('published'), counts.count('assumed')), (8, 21))
+        # foil), neither with a published figure; 8 of them published until 2026-12-29, when can
+        # body, can end and the two capacitor anode foils got theirs (council review, finding 6)
+        self.assertEqual((counts.count('published'), counts.count('assumed')), (12, 17))
 
 
 class HeldTableTest(unittest.TestCase):

@@ -788,6 +788,15 @@ REWORDED = {
             ('Positive opens the roll gap at the barrel ends.',
              'Per chock; negative closes it (the roll gap at the barrel ends).'),
     },
+    # the council review of 2026-12-29, finding 7: a check by hand names the stopped mill
+    'wiper_cleaning': {
+        'Clean the wipers and watch the bands.':
+            ('Clean the wipers with the mill stopped, then watch the bands.',),
+    },
+    'wiper_cleaning@spots': {
+        'Clean the wipers and look again.':
+            ('Clean the wipers with the mill stopped, then look again.',),
+    },
 }
 
 

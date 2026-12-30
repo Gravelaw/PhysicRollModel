@@ -329,7 +329,7 @@ class Summary(unittest.TestCase):
     def test_the_block(self):
         r = with_history(causes_artifacts()['battery-foil-demo'])
         s = bpl.plain_summary(r)
-        self.assertEqual(s['schema_revision'], 16)        # rank 2 of issue 95: 10 (was 9)
+        self.assertEqual(s['schema_revision'], 17)        # rank 2 of issue 95: 10 (was 9)
         v = s['history_view']
         self.assertEqual(v['title'], 'What changed before it started')
         self.assertIn('published cases', v['lead'])
@@ -366,7 +366,7 @@ class Summary(unittest.TestCase):
     def test_schema(self):
         schema = json.loads((ROOT / 'physicroll' / '_resources' / 'schemas'
                              / 'band-app-summary-v1.schema.json').read_text(encoding='utf-8'))
-        self.assertEqual(schema['x-schema-revision'], 16)  # rank 2 of issue 95: 10 (was 9)
+        self.assertEqual(schema['x-schema-revision'], 17)  # rank 2 of issue 95: 10 (was 9)
         self.assertIn('history_view', schema['properties'])
         self.assertIn('Revision 9 (issue 95)', schema['description'])
         try:
@@ -433,7 +433,7 @@ class Sheet(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_page_parts(self):
         js = assets.APP_JS
-        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 16};", js)   # rank 2
+        self.assertIn("var SUMMARY_READS = {'physicroll.band_plain.v1': 17};", js)   # rank 2
         self.assertIn("if (q.kind === 'ticks') { return tickGroup(q, ctx, v); }", js)
         self.assertIn('function historyCard(v)', js)
         self.assertIn("var TICK_ALONE = '" + bh.NOTHING + "';", js)

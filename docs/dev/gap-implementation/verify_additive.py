@@ -26,10 +26,10 @@ def digest(value):
 
 def recorded_blocks():
     """The recorded exceptions, one {file: {path: [before, after]}} per block: ``files`` (the
-    fifth), ``sixth``, ``seventh`` and ``eighth``. A path in more than one changed each time, so
-    each block names its own two digests."""
+    fifth), ``sixth``, ``seventh``, ``eighth`` and ``ninth``. A path in more than one changed each
+    time, so each block names its own two digests."""
     data = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))
-    return [data['files'], data['sixth'], data['seventh'], data['eighth']]
+    return [data['files'], data['sixth'], data['seventh'], data['eighth'], data['ninth']]
 
 
 def not_recorded(name, values, recorded):

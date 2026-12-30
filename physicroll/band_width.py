@@ -667,6 +667,8 @@ def validate_width_model(w, pass_):
               'entry_crown_m', 'cooling_zone_pitch_m', 'deflector_roll_radius_m',
               'lateral_compressive_stress_pa'):
         out[k] = opt_num(f'width_model.{k}', w.get(k))
+    if out['deflector_roll_radius_m'] is not None and out['deflector_roll_radius_m'] <= 0:
+        raise ValueError('width_model.deflector_roll_radius_m must be positive')
     arc = w.get('spray_wetted_arc_rad')
     if arc is not None:
         arc = num('width_model.spray_wetted_arc_rad', arc)
@@ -8877,8 +8879,8 @@ FOIL_MEASUREMENTS = (
                                'the bands fade.'),
     ('changes_with_ironing_roll_pressure', 'Change the ironing-roll pressure (per side) and, '
                                            'separately, the exit air blow-off, one at a time.'),
-    ('changes_after_roll_wiper_cleaning', 'Clean the roll wipers and note whether the bands '
-                                          'change.'),
+    ('changes_after_roll_wiper_cleaning', 'Clean the roll wipers with the mill stopped and '
+                                          'locked out, and note whether the bands change.'),
     ('tracks_speed_changes', 'Note whether the bands appear, move or fade when the mill speed '
                              'changes.'),
     ('appeared_after_narrower_coil', 'Record whether the bands started when a wider coil '

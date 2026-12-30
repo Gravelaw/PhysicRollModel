@@ -288,8 +288,43 @@ GONE = {
 CODE = re.compile(r'\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b')
 
 
+# what the council review of 2026-12-29 changed (SPEC29 amendment A11): the skidding cause of eight
+# examples and the drive vibration of one, a remedy, checks by hand with the mill stopped, the power
+# of a foil pass and the row without a flash point
+COUNCIL = {
+    '0 / 8': '0 / 6',
+    'evidence (0 supports, 2 contradicts, 1 neutral, 1 not observed)':
+        'evidence (0 supports, 1 contradicts, 2 neutral, 1 not observed)',
+    'evidence (0 supports, 1 contradicts, 3 neutral, 0 not observed)':
+        'evidence (0 supports, 2 contradicts, 2 neutral, 0 not observed)',
+    'raise reduction slightly':
+        'lower the reduction, or raise the exit tension or lower the entry tension',
+    'At foil gauge the roll-gap model has a large forward slip that overstates the friction power:':
+        'At foil gauge the roll-gap model has a large forward slip, which overstates the friction '
+        'power,',
+    'the mill drive is an upper estimate there.':
+        'the mill drive may be too high or too low there.',
+    'no oil flash point entered.': 'no oil flash point entered (data sheets of three foil-rolling',
+    'Clean the roll wipers and note whether the bands change.':
+        'Clean the roll wipers with the mill stopped and locked out, and note whether the bands '
+        'change.',
+    'Feel the coil edge;': 'Feel the edge of the standing coil;',
+    'Look at the guides and wipers for black deposits, clean them, and look again.':
+        'Look at the guides and wipers for black deposits, clean them with the mill stopped and '
+        'locked out, and look again.',
+    'Step the ironing-roll load, then the speed, one at a time, and feel the coil.':
+        'feel the coil once the reel stands still.',
+    'Strike a straight line from core to outside on the coil end while winding;':
+        'Stop the reel part-way, strike a straight line from core to outside on the coil end and '
+        'wind on;',
+    'Walk the line at that place across the width;':
+        'With the mill stopped and locked out, walk the line at that place across the width;'}
+
+
 def renamed(s):
     """The sentence with today's labels; a code of the result file in plain words."""
+    if s in COUNCIL:
+        return COUNCIL[s]
     if s in RENAMED_WHOLE:
         return RENAMED_WHOLE[s]
     if s in HERRINGBONE:

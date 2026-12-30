@@ -8,10 +8,11 @@ import unittest
 
 from physicroll import band_app_assets
 from physicroll import band_diagnosis as bd
+from physicroll import band_faults as bf
 from physicroll import band_plain as bpl
 from physicroll import band_signatures as bs
 from tests.test_engine_text_corrections import ARTIFACTS, DEMOS, demo
-from tests.test_verify_additive import at, va
+from tests.test_verify_additive import at, changed_again, va
 
 ROOT = Path(__file__).resolve().parents[1]
 CAUSE = 'herringbone_lubricant_film_breakdown'
@@ -67,12 +68,14 @@ class TheRule(unittest.TestCase):
 
 class TheExamples(unittest.TestCase):
     def test_each_recorded_place_holds_the_recorded_value(self):
-        eighth = va.recorded_blocks()[3]
+        eighth, *later = va.recorded_blocks()[3:]
         self.assertEqual(set(eighth), {f'{n}-demo.result.json' for n in DEMOS})
         for name, paths in eighth.items():
             committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
+                if changed_again(name, path, after, later):
+                    continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)
                     continue
@@ -92,7 +95,7 @@ class TheExamples(unittest.TestCase):
 
 class ThePageAndTheInstaller(unittest.TestCase):
     def test_the_card_says_when_the_mill_must_stand(self):
-        line = 'Check a roll, nozzle or wiper by hand only with the mill stopped and secured.'
+        line = bf.STANDSTILL_LINE
         self.assertEqual(band_app_assets.__dict__.get('PAGE', Path(
             band_app_assets.__file__).read_text(encoding='utf-8')).count(line), 2)
 

@@ -90,6 +90,7 @@ import base64
 import binascii
 import copy
 from datetime import datetime, timezone
+import functools
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -208,6 +209,16 @@ VIEW_NOT_SETUP_TEXT = 'Only a set-up check has these views.'
 COMPARE_FORM_TEXT = 'Choose two different runs to compare.'
 COMPARE_KIND_TEXT = ('These two runs cannot be compared. Choose two finished runs of "Find the '
                      'cause of a defect" from this version of the app.')
+SOURCE_CHECKOUT = 'source checkout'
+VERSIONS_DIFFER_TEXT = ('The two runs were computed by different versions of the tool ({} and {}). '
+                        'A difference may come from the tool, not from your answers: run the '
+                        'older one again to compare answers only.')
+CODE_DIFFERS_TEXT = ('The code of the tool changed between the two runs. A difference may come '
+                     'from the tool, not from your answers: run the older one again to compare '
+                     'answers only.')
+VERSION_UNKNOWN_TEXT = ('It is not recorded whether the same version of the tool computed both '
+                        'runs. A difference may come from the tool, not from your answers: run '
+                        'the older one again to compare answers only.')
 
 
 class ClientErrorLimit:
@@ -316,14 +327,52 @@ def run_stages(meta):
     return [] if meta.get('fault_kind') else list(zip(STAGE_IDS, STAGES))
 
 
+# the modules that only draw or serve the page: a change in them moves no result
+PAGE_MODULES = ('band_app.py', 'band_app_assets.py', 'band_desktop.py')
+
+
+@functools.lru_cache(maxsize=1)
+def code_state():
+    """Twelve characters that name the state of the tool's code (a digest of the package's
+    modules without ``PAGE_MODULES``), or None in the installed app, which holds no source files
+    and is named by its version. A source checkout has no other name for what computed a run."""
+    h = hashlib.sha256()
+    files = sorted(p for p in Path(__file__).resolve().parent.glob('*.py')
+                   if p.name not in PAGE_MODULES)
+    if len(files) < 2:
+        return None
+    try:
+        for p in files:
+            # a checkout on Windows may hold other line ends for the same code
+            h.update(p.name.encode() + b'\0' + p.read_bytes().replace(b'\r\n', b'\n') + b'\0')
+    except OSError:
+        return None
+    return h.hexdigest()[:12]
+
+
+def version_note(old, new):
+    """One sentence when two runs were not computed by the same state of the tool, or when that
+    cannot be told; '' when they were (council review of 2026-12-29, finding 12). ``old`` and
+    ``new``: the ``engine`` records of the runs."""
+    old, new = old or {}, new or {}
+    a, b = old.get('package'), new.get('package')
+    if a and b and a != b:
+        return VERSIONS_DIFFER_TEXT.format(a, b)
+    if old.get('code') and new.get('code'):
+        return '' if old['code'] == new['code'] else CODE_DIFFERS_TEXT
+    if a and a == b and a != SOURCE_CHECKOUT and old.get('code') == new.get('code'):
+        return ''
+    return VERSION_UNKNOWN_TEXT
+
+
 def engine_version():
     try:
         from importlib.metadata import version
         pkg = version('physicroll')
     except Exception:                                   # source checkout without metadata
-        pkg = 'source checkout'
+        pkg = SOURCE_CHECKOUT
     return {'package': pkg, 'case_schema': bd.CASE_SCHEMA_V2, 'status': bd.STATUS,
-            'plain_schema': bpl.SCHEMA}
+            'plain_schema': bpl.SCHEMA, 'code': code_state()}
 
 
 def _now():
@@ -764,7 +813,8 @@ class RunStore:
         pairs = sorted(zip(metas, sums), key=lambda x: x[0].get('created') or '')
         (m0, s0), (m1, s1) = pairs
         return {'ok': True, 'runs': [m0['id'], m1['id']],
-                'comparison': bpl.compare_summaries(s0, s1)}
+                'comparison': bpl.compare_summaries(s0, s1),
+                'version_note': version_note(m0.get('engine'), m1.get('engine'))}
 
     def delete(self, run_id):
         """SPEC28 4.7 (O11): remove one finished, failed, cancelled or interrupted run: its folder
@@ -945,7 +995,8 @@ class RunStore:
                 report = render_band_report(result, {
                     # issue 88: the run's own record, so a report says when it ran and with what
                     'date': meta.get('created'),
-                    'version': (meta.get('engine') or {}).get('package')})
+                    'version': (meta.get('engine') or {}).get('package'),
+                    'code': (meta.get('engine') or {}).get('code')})
             self._write(run_id, 'report.html', report)
         except Exception:                             # keep the result; say so on the page
             self.log_exception()
@@ -971,7 +1022,9 @@ class RunStore:
                     # to compare (nor has one made from it)
                     summary['compared_with_base'] = (
                         None if old.get('fault_kind') or summary.get('fault_kind') else
-                        dict(bpl.compare_summaries(old, summary), base_run_id=base))
+                        dict(bpl.compare_summaries(old, summary), base_run_id=base,
+                             version_note=version_note((self.get(base) or {}).get('engine'),
+                                                       meta.get('engine'))))
                 except RequestError:
                     summary['compared_with_base'] = None
             self._write(run_id, 'summary.json', _dump_compact(summary))

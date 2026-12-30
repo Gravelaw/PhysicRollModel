@@ -23,10 +23,11 @@ LAPTOP = {'width': 1366, 'height': 900}
 # Holes: 1.987 until the metallurgy review of 2026-12-23, whose correction of an answer ("at the
 # holes looked at", not "at the hole": a magnifier shows some of them) breaks a line more in rows.
 # Every kind but one grew by up to 0.058 on 2026-12-29: one line on the card of the checks says to
-# check a roll, nozzle or wiper by hand only with the mill stopped and secured.
+# check a roll, nozzle, wiper or coil by hand only with the mill stopped, locked out and secured.
+# Scratches: 2.589 until the check of the fixed point itself said so too (the same day).
 TALLEST = {'holes': 2.086, 'edge': 2.034, 'matt_side': 1.928, 'coil': 2.283, 'wrinkle': 2.269,
            'stuck_laps': 2.451, 'stuck_laps-15um': 2.476, 'after_anneal': 2.464,
-           'thickness': 2.660, 'scratch': 2.589, 'spots': 3.001}
+           'thickness': 2.660, 'scratch': 2.639, 'spots': 3.001}
 LINE = 24 / 900
 # The target is 2 screens. Only the matt side keeps it in every font with the headroom. Holes
 # (1.94 to 2.09) and edge faults (1.94 to 2.03) are "about 2", not "at most 2"; the others are over

@@ -2069,7 +2069,7 @@
       "levers": [
         "raise friction (change of rolling oil)",
         "lower speed",
-        "raise reduction slightly"
+        "lower the reduction, or raise the exit tension or lower the entry tension (on a foil mill tension and speed also move the exit gauge)"
       ],
       "mechanism": "With a thick film, low friction or high speed the neutral point moves to the exit and the rolls skid on the strip, giving irregular skid marks and a matt surface.",
       "model_prediction": {
@@ -3381,70 +3381,6 @@
       "title": "Tension troughs or creases"
     },
     {
-      "confirming_test": "Motor current / torque and tension signals: a 5-30 Hz component; check whether the mark pitch scales with speed.",
-      "evidence": [
-        {
-          "basis": "observation",
-          "criterion": "observed frequency u/p",
-          "expected": "5-30 Hz; above 60 Hz contradicts",
-          "observed": "u/p at 6 m/s: 240.8 Hz; u/p at 7.833 m/s: 314.3 Hz; measured vibration: 314.3 Hz (least favourable observation decides)",
-          "verdict": "CONTRADICTS",
-          "weight": "strong"
-        },
-        {
-          "basis": "observation",
-          "criterion": "pitch 0.1-3 m",
-          "expected": "0.1-3 m",
-          "observed": "24.92 mm at 6 m/s; 24.92 mm at 7.833 m/s",
-          "verdict": "NEUTRAL",
-          "weight": null
-        },
-        {
-          "basis": "observation",
-          "criterion": "pitch-speed law",
-          "expected": "FIXED_FREQUENCY",
-          "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000)",
-          "verdict": "NEUTRAL",
-          "weight": null
-        },
-        {
-          "basis": "observation",
-          "criterion": "orientation",
-          "expected": "not longitudinal",
-          "observed": "transverse",
-          "verdict": "NEUTRAL",
-          "weight": null
-        }
-      ],
-      "family": "transverse",
-      "id": "torsional_or_low_frequency_drive_vibration",
-      "levers": [
-        "retune drive speed / tension controllers",
-        "check couplings and spindle backlash"
-      ],
-      "mechanism": "A drivetrain torsional mode or stick-slip in the 5-30 Hz range modulates roll speed and tension, printing long-pitch marks.",
-      "model_prediction": {
-        "pitch_range_at_operating_speed_m": [
-          0.26111,
-          1.5666600000000002
-        ]
-      },
-      "rank": 17,
-      "score": -6,
-      "standing": "CONTRADICTED",
-      "tallies": {
-        "contradiction_points": 6,
-        "contradicts": 1,
-        "neutral": 3,
-        "not_observed": 0,
-        "observation_supports": 0,
-        "strong_contradictions": 1,
-        "support_points": 0,
-        "supports": 0
-      },
-      "title": "Torsional / low-frequency drive vibration"
-    },
-    {
       "confirming_test": "Raise the exit tension in steps and note the tension at which the lines vanish; vary the ironing-roll pressure per side and the exit air blow-off one at a time; check roll parallelism.",
       "evidence": [
         {
@@ -3566,7 +3502,7 @@
           0.02
         ]
       },
-      "rank": 18,
+      "rank": 17,
       "score": -8,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -3685,7 +3621,7 @@
         "note": "settle by roll inspection and a work-roll change test",
         "two_tone_positions_m": []
       },
-      "rank": 19,
+      "rank": 18,
       "score": -8,
       "standing": "CONTRADICTED",
       "tallies": {
@@ -3699,6 +3635,70 @@
         "supports": 0
       },
       "title": "Roll-surface band (wear band, pick-up streak, two-tone step)"
+    },
+    {
+      "confirming_test": "Motor current / torque and tension signals: a 5-30 Hz component; check whether the mark pitch scales with speed.",
+      "evidence": [
+        {
+          "basis": "observation",
+          "criterion": "observed frequency u/p",
+          "expected": "5-30 Hz; above 60 Hz contradicts",
+          "observed": "u/p at 6 m/s: 240.8 Hz; u/p at 7.833 m/s: 314.3 Hz; measured vibration: 314.3 Hz (least favourable observation decides)",
+          "verdict": "CONTRADICTS",
+          "weight": "strong"
+        },
+        {
+          "basis": "observation",
+          "criterion": "pitch 0.1-3 m",
+          "expected": "0.1-3 m",
+          "observed": "24.92 mm at 6 m/s; 24.92 mm at 7.833 m/s",
+          "verdict": "NEUTRAL",
+          "weight": null
+        },
+        {
+          "basis": "observation",
+          "criterion": "pitch-speed law",
+          "expected": "FIXED_FREQUENCY",
+          "observed": "SPEED_INDEPENDENT_PITCH (exponent 0.000)",
+          "verdict": "CONTRADICTS",
+          "weight": "moderate"
+        },
+        {
+          "basis": "observation",
+          "criterion": "orientation",
+          "expected": "not longitudinal",
+          "observed": "transverse",
+          "verdict": "NEUTRAL",
+          "weight": null
+        }
+      ],
+      "family": "transverse",
+      "id": "torsional_or_low_frequency_drive_vibration",
+      "levers": [
+        "retune drive speed / tension controllers",
+        "check couplings and spindle backlash"
+      ],
+      "mechanism": "A drivetrain torsional mode or stick-slip in the 5-30 Hz range modulates roll speed and tension, printing long-pitch marks.",
+      "model_prediction": {
+        "pitch_range_at_operating_speed_m": [
+          0.26111,
+          1.5666600000000002
+        ]
+      },
+      "rank": 19,
+      "score": -8,
+      "standing": "CONTRADICTED",
+      "tallies": {
+        "contradiction_points": 8,
+        "contradicts": 2,
+        "neutral": 2,
+        "not_observed": 0,
+        "observation_supports": 0,
+        "strong_contradictions": 1,
+        "support_points": 0,
+        "supports": 0
+      },
+      "title": "Torsional / low-frequency drive vibration"
     },
     {
       "confirming_test": "Tensile test of the incoming strip for a yield-point plateau; check where the marks first appear (incoming coil, deflector roll, leveller).",

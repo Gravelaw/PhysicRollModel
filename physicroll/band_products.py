@@ -1721,6 +1721,9 @@ _SOURCE_LIST = (
        'https://www.tomorrowal.com/news/aluminium-lacquered-container-foil', _VP, 'VP'),
     _S('PQF-CONTV', 'Vendor article on evaluating container foil quality',
        'https://www.lumsourcing.com/test-aluminum-foil-quality/', _VP, 'VP'),
+    _S('PQF-AZ1199', 'Materials data page, aluminium 1199 (99.99 % Al): 1199-H18 tensile strength '
+       '115 MPa, yield strength 110 MPa', 'https://www.azom.com/article.aspx?ArticleID=8699',
+       _VP, 'VP', 'property table; 1.6 mm sheet'),
     # ---- product-requirements report, strip families (PQS-)
     _S('PQS-GB40319', 'GB/T 40319-2021, Aluminium alloy sheets, strips and foils for drawn cans',
        'https://www.renrendoc.com/paper/529272397.html', _EX, 'EX',
