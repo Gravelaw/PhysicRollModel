@@ -181,7 +181,7 @@ class MarkSpacing(BrowserCase):
                                   quiet=True)
         cls.spacings = {}
         try:
-            for mm in (848, 1009, 1100):
+            for mm in (848, 1050, 1100):
                 case = dict(reviewer_case(0.03, mm, mm), name=f'marks every {mm} mm')
                 answers = bpl.answers_from_case(case)
                 answers['way_in'] = 'causes'
@@ -196,8 +196,8 @@ class MarkSpacing(BrowserCase):
         for mm, verdict, words in (
                 (848, 'Partly matches', 'Your spacings lie in between: partly matches.'),
                 # at the model's slip too: that slip is not reliable (council review, finding 3)
-                (1009, 'Partly matches', 'Your spacings lie in between: partly matches.'),
-                (1100, 'Does not match', 'Your spacings lie outside 848 mm to 1,009 mm, by more '
+                (1050, 'Partly matches', 'Your spacings lie in between: partly matches.'),
+                (1100, 'Does not match', 'Your spacings lie outside 848 mm to 1,050 mm, by more '
                                          'than 3 %.')):
             with self.subTest(spacing=mm):
                 self.open_run(page, self.spacings[mm])
@@ -208,7 +208,7 @@ class MarkSpacing(BrowserCase):
                                 .startswith(verdict), text)
                 self.assertIn(f'mark spacings {mm:,} mm at 600 m/min', text)
                 self.assertIn('One turn of the work roll is 848 mm; with the model\'s forward slip '
-                              '(19 %, not reliable at this thickness) it would be 1,009 mm.', text)
+                              '(24 %, not reliable at this thickness) it would be 1,050 mm.', text)
                 self.assertIn(words, text)
                 self.assertEqual(self.sideways_overflow(page), 0)
                 said = page.locator('.result .tiebreak')
@@ -244,11 +244,11 @@ class MarkSpacing(BrowserCase):
         card.evaluate(TOP)
         self.assertTrue(caption.is_visible())
         self.assertEqual(caption.inner_text(), "Shaded bands: between no slip (848 mm) and the "
-                         "model's slip (1,009 mm, not reliable at this thickness).")
+                         "model's slip (1,050 mm, not reliable at this thickness).")
         text = card.inner_text()
-        self.assertIn('Mark on a work roll: spacing 848 mm to 1,009 mm (model)', text)
-        self.assertNotIn('Mark on a work roll: spacing 1,009 mm', text)
-        self.assertIn('mark 2 from 1,696 mm to 2,018 mm',
+        self.assertIn('Mark on a work roll: spacing 848 mm to 1,050 mm (model)', text)
+        self.assertNotIn('Mark on a work roll: spacing 1,050 mm', text)
+        self.assertIn('mark 2 from 1,696 mm to 2,099 mm',
                       card.locator('.fig svg').get_attribute('aria-label'))
         boxes = [bands.nth(i).bounding_box() for i in range(5)]
         for a, b in zip(boxes, boxes[1:]):
