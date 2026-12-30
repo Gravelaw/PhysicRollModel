@@ -2410,9 +2410,10 @@ runs at the speed of your nearest route row, with its speed window beside. Value
 the tool's unfitted placeholder friction law say so. Nothing here has been compared with a mill.
 
 The worked example **proposing passes for battery foil, and comparing them with the plant's**
-(scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm and
+(scenario `band_diagnosis_recipe.json`) proposes six passes from a 260 µm stock to 18 µm (four
+before 2026-12-30: the warmer strip now meets the 80 °C coil limit on the first passes) and
 sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
-value is synthetic. A quick run took about 102 s through the app (development machine).
+value is synthetic. A quick run took about 75 s through the app (development machine).
 
 ### 11.9 Thin gauges and the doubled pass
 
@@ -2606,6 +2607,6 @@ mark rule allows around one diameter, so the mark rules test each roll; the work
 40 µm, a matched pair. These roll facts are in the result file (`roll_set`) and on the cause path;
 the set-up result does not repeat them.
 
-A quick run took about 26 s and a detailed one about 77 s on the development machine (measured
-on the engine as the app runs it, Python 3.12; the along-coil example 21 s and 52 s, the recipe
-example, the slowest, 69 s and 136 s).
+A quick run took about 46 s and a detailed one about 94 s on the development machine (measured
+through the app, 2026-12-30; the along-coil example 39 s and 66 s, the recipe example, the slowest,
+94 s and 139 s).

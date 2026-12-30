@@ -2528,9 +2528,9 @@ tolerance the reels' gauge error uses (the entered one, else the tightest catalo
 change between two computed speeds is a straight line, and a ramp from u1 to u2 at the rate a holds
 (u2² - u1²) / (2 a) of strip. Per friction end (`passes[].ends[]`): `outside_m` and `outside_share`,
 each the range over the two gauge responses, and `no_thickness_m` for speeds without a computed
-state. It is the length if the control did not correct it. With only the friction-held end, on an
+state (the smaller of the two responses, as a response without a gauge at a speed adds to its own). It is the length if the control did not correct it. With only the friction-held end, on an
 earlier pass, or before a doubled last pass it reads `NOT_ASSESSED` with the reason. On this example,
-against ±3 %: nothing with friction held; with the placeholder law 134 to 143 m (0.34 to 0.36 % of
+against ±5 %: nothing with friction held; with the placeholder law 101 to 131 m (0.26 to 0.33 % of
 the coil) and 65 m more without a thickness, of 233 m rolled in those phases. Beside it stand 0.24 %
 of one foil-stock coil with its control on [TM-LC20 VP] and 0.5 to 0.7 % on a steel tandem mill
 [PG-AND81 FT]. The row "Thickness change at a speed change" is separate: it takes the size of the
@@ -2598,7 +2598,11 @@ route row with the same tiers, at the search's level only. With `friction_levels
 runs again at the friction times each factor and says the count rests on it.
 
 **Worked examples** (stock 260 µm, product 18 µm, the tension shares entered as 0.20 and 0.23;
-`tests/test_recipe_search.py`). Battery-foil example: 4 passes in equal reductions, 260 → 133.4 →
+`tests/test_recipe_search.py`; inputs before SPEC29 A12). Since A12 the recipe demo proposes 6
+passes in equal reductions of 35.9 %, 260 → 167 → 107 → 68.4 → 43.8 → 28.1 → 18 µm, roll force
+1081, 1057, 929, 842, 826 and 853 kN, strip exit 75.8, 78, 75.9, 71.7, 71.5 and 65.1 °C: with the
+computed heat share the published 80 °C coil limit, applied to every pass, stops four and five
+passes. Before it, battery-foil example: 4 passes in equal reductions, 260 → 133.4 →
 68.4 → 35.1 → 18 µm, roll force 858, 921, 1291 and 2389 kN, strip exit 55.2, 59.4, 65.6 and
 75.3 °C, smallest margin 0.119 (the coil limit on pass 4, 4.7 K of room), no mark: the alloy is
 AA1235, so 48.7 % per pass stands beside the herringbone band without a comparison; with the

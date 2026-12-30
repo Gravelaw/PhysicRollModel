@@ -16311,7 +16311,7 @@ SETUP_EXAMPLES = (
      'The tool proposes the passes from a 260 µm stock to the 18 µm product within the limits it '
      'knows of, checks them as a route, follows the last one along its coil and sets them beside '
      'the plant\'s five passes and eight of its recipe values. Every mill, coil and recipe value '
-     'is synthetic, not taken from a mill. A quick run took about two minutes on the '
+     'is synthetic, not taken from a mill. A quick run took about 95 s on the '
      'development machine.'),
     # SPEC30 package 13: the machine as it is (waits, roll set, ground crown, stop, weighed coil,
     # a deflector roll, a header fed from one end), all synthetic

@@ -1974,6 +1974,26 @@ a test in `tests/test_science_council_fixes.py`.
 - **10, starting strengths** of capacitor and can products: already in through A11, item 6.
 - **The names of the foil models** in the texts are now what they are, "mattress" and "half-space", no
   longer "default" and "second".
+- **What follows from them in the examples.** The recipe example proposes 6 passes (4 before): four and
+  five passes fail only on the 80 °C coil limit, which the search applies to every pass and not to the
+  last one alone. The last pass of the machine-today example leaves at 91 °C, above the published 80 °C
+  (69 °C before). No route of single-sheet hard foil from 50 to 9 µm is found on the doubled-pass
+  example, since neither foil model is credible there below about 12 µm.
+- **Along the coil.** With the half-space model, a state at a friction law's end (never at the held
+  friction) that would take more than 6 kN/mm, more than foil mills are built to apply, is refused with
+  that reason (L-COIL-RUN-03). `off_gauge_length.no_thickness_m` is the smaller of the
+  two gauge responses.
+- **Links of the settings.** With the computed heat share the settings that change it reach the strip
+  temperature; the table of links says so (`reject_register.HEAT_SHARE_SETTINGS`, L-SET-10).
+- **Speed of the half-space model.** The solver takes half the time (analytic derivatives of the boundary
+  motions, one table per grid); the results are the same to 1e-10 and the published case is unchanged.
+- **The tenth recorded exception.** Nine files are computed from other inputs or by the new defaults, so
+  each is one recorded place, the whole file (path `''`); the lengthwise-bands and thin-gauge-chatter
+  examples are recorded place by place; the bearing-order example did not change.
+- **Two order-of-magnitude comparisons that read the battery-foil example** moved
+  (`benchmarks.RECORDED_ON_SPEC29_A12`): the residual of the simulated flatness loop from 3.25 to 2.21
+  I-units (published band 6), and the time constant of a zone step as measured hot from 34.5 to 68.9 s
+  (published 20 s), which is worse.
 - **Tests.** Tests on other subjects that pin numbers of the foil examples read the inputs before this
   amendment (`tests/fixtures/scenarios_before_a12/`), so that they still check that the engine gives the
   same numbers for the same inputs.
