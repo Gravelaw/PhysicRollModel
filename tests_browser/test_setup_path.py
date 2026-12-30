@@ -117,6 +117,12 @@ class ThinAndDoubledResult(BrowserCase):
                     fold.locator('> summary').click()
                 page.wait_for_selector('#setup-doubled .drl li', state='visible')
                 self.assertEqual(page.locator('#setup-doubled .drl li').count(), len(d['rules']))
+                # the checks of the double pass computed on its own (SPEC29 A13)
+                self.assertTrue(d['checks']['rows'])
+                text = page.text_content('#setup-doubled')
+                self.assertIn(d['checks']['title'], text)
+                for r in d['checks']['rows']:
+                    self.assertIn(r['short']['name'], text)
                 needs = [r for r in d['rules'] if r['needs']]
                 self.assertEqual(page.locator('#setup-doubled .drl .needin').count(), len(needs))
                 self.assertIn(needs[0]['needs'], page.inner_text('#setup-doubled .drl'))
