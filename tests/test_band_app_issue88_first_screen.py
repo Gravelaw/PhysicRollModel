@@ -133,7 +133,7 @@ class FirstScreen(unittest.TestCase):
                 if v['doubled_short']:
                     self.assertTrue(v['doubled_sentence'].startswith(
                         v['doubled_short'].rstrip('.')))
-                    self.assertIn('not checked', v['doubled_short'])
+                    self.assertRegex(v['doubled_short'], 'checked as an estimate|not checked')
                 self.assertNotIn(' values, ', v['trust_short'])
         self.assertEqual(both, 5 * 4)
         js = assets.APP_JS

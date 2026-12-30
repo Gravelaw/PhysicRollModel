@@ -17835,8 +17835,8 @@ def setup_view(result):
                      DOUBLED_NEEDED_TEXT + ' It is under What are you rolling (The last '
                      'pass).' if rt.get('last_pass_doubled') == 'not_known' else
                      DOUBLED_NOT_IN_ROUTE if rt.get('doubled_pass_in_route') is False else
-                     'The last pass is a double pass, checked apart as an estimate; the check of '
-                     'the route stops at the pass before it.'
+                     'The double pass is checked as an estimate, apart from the other passes; '
+                     'the check of the route stops at the pass before it.'
                      if rt.get('last_pass_doubled') == 'yes' else '')
     final = next((p for p in passes if p['is_last']), passes[-1] if passes else None)
     head = ''
@@ -20880,7 +20880,7 @@ SCOPE_SHORT = {
 # a product gauge below the last gauge of the route: the double pass comes after the route
 DOUBLED_NOT_IN_ROUTE = 'The double pass to the product gauge is not in the route.'
 DOUBLED_SHORT = {
-    'yes': 'The last pass is a double pass, checked apart as an estimate.',
+    'yes': 'The double pass is checked as an estimate.',
     'not_known': DOUBLED_NEEDED_TEXT,
     'either': 'Whether the last pass is doubled is not entered.',
     'inferred_yes': 'Whether the last pass is doubled is not entered.',

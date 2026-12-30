@@ -12,6 +12,7 @@ import unittest
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
 from physicroll import band_products as bprod
+from physicroll import friction_start
 from physicroll import recipe_search as rs
 from physicroll import thin_gauge as tg
 from tests.test_band_app import EXAMPLES
@@ -159,7 +160,8 @@ class ProposalTest(unittest.TestCase):
         self.assertEqual(rows[-1]['label'], 'D1 2 × 11→2 × 5.5 µm (double pass, proposed)')
         self.assertAlmostEqual(rows[-1]['entry_thickness_m'], 11 * UM)
         self.assertAlmostEqual(rows[-2]['exit_thickness_m'], 11 * UM)
-        self.assertEqual(rows[-1]['friction_coefficient'], c['pass']['friction_coefficient'])
+        # the published double passes' starting value, at the entry gauge of the two sheets
+        self.assertEqual(rows[-1]['friction_coefficient'], friction_start.pack_start(22 * UM))
         passes, checked = rs._route_of(eff)
         self.assertEqual([p['label'] for p in passes[:-1]], [p['label'] for p in checked])
         self.assertEqual(len(checked), len(block['search']['passes']))

@@ -91,7 +91,7 @@ class RecordedExceptions(unittest.TestCase):
             'setup-check', 'setup-check-forces', 'along-coil', 'recipe', 'machine-today')})
 
     def test_the_sixth_names_the_eleven_worked_examples(self):
-        fifth, sixth, seventh, *after = va.recorded_blocks()
+        fifth, sixth, seventh, *blocks_after = va.recorded_blocks()
         self.assertEqual(set(sixth), {f'{n}-demo.result.json' for n in (
             'battery-foil', 'lengthwise-bands', 'thin-gauge-chatter', 'bearing-order', 'mill-data',
             'realistic-header', 'setup-check', 'along-coil', 'setup-check-forces', 'recipe',
@@ -100,7 +100,7 @@ class RecordedExceptions(unittest.TestCase):
         moved = {n: [p.removesuffix(' (list)') for p in x] for n, x in seventh.items()}
         twice = under = 0
         for name, paths in sixth.items():
-            committed, later = recorded_result(name, after)
+            committed, later = recorded_result(name, blocks_after)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
                 again = seventh.get(name, {}).get(path)

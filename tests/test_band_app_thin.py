@@ -329,7 +329,9 @@ class DoubledTest(unittest.TestCase):
 
     def test_plain_words(self):
         s = summary('doubled-setup')
-        found = list(texts(s['setup_view']['doubled_part']))
+        codes = ('num', 'status', 'kind', 'id', 'source_code', 'class_id', 'group', 'pass_id',
+                 'level', 'position', 'role', 'reduction_from', 'items', 'origin')   # not text
+        found = list(texts(s['setup_view']['doubled_part'], codes))
         found += list(texts([s['setup_recipe_view']['doubled_row'],
                              s['setup_recipe_view']['pinholes']]))
         self.assertEqual(plain_problems(found), [])

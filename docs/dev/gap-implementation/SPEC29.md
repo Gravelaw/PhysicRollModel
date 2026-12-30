@@ -1997,3 +1997,25 @@ a test in `tests/test_science_council_fixes.py`.
 - **Tests.** Tests on other subjects that pin numbers of the foil examples read the inputs before this
   amendment (`tests/fixtures/scenarios_before_a12/`), so that they still check that the engine gives the
   same numbers for the same inputs.
+
+### A13: the double pass checked like the other passes (2026-12-30)
+
+The owner asked for thin gauges to be shown as a double pass and for the double pass to be modelled more
+fully. Built on A12.
+
+- **The pack as a pass of its own** (`physicroll/doubled_pack.py`, `setup_check.doubled_pass.pack`,
+  L-THIN-09). The two sheets are one strip of twice the gauge, the pass under study of its own case on the
+  lean set-up path, computed beside the states of the route when `per_pass` is "all". The fillers of the
+  set-up table form the rows. Thickness is judged per sheet. Three classes of the loose sheet are left out
+  with a reason. Every row stays an estimate: apart, not counted, not the headline, read by no cause.
+- **Friction of the pack** (`friction_start.PACK_ANCHORS`, L-FRIC-13). Fitted to the eight published double
+  passes with a printed force. Used for a proposed double pass whose route holds only the tool's own
+  starting frictions, and for the product survey; an entered friction is never replaced.
+  `doubled_pass.friction_range` shows the force at both ends.
+- **A double pass that is not in the route.** With a product gauge below the last gauge of the route, the last
+  pass of the route was taken for the double pass and left unchecked. Now every pass is checked and the
+  result says that the double pass is not in the route (`route.doubled_pass_in_route`).
+- **The eleventh recorded exception.** The doubled rows of the product survey (`one_strip_estimate`) are
+  computed at the friction above; no ranking reads them. No other example has a doubled last pass.
+- **Not checked.** No published roll-force model of two sheets was found; slip between the sheets, unequal
+  sheets, the matt side and pinholes are not in the model.
