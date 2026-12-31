@@ -26,12 +26,13 @@ def digest(value):
 
 def recorded_blocks():
     """The recorded exceptions, one {file: {path: [before, after]}} per block: ``files`` (the
-    fifth), ``sixth``, ``seventh``, ``eighth``, ``ninth`` and ``tenth``. A path in more than one
+    fifth), ``sixth``, ``seventh``, ``eighth``, ``ninth``, ``tenth`` and
+    ``twelfth`` (the eleventh is the double pass's, SPEC29 A13). A path in more than one
     changed each time, so each block names its own two digests. The path '' stands for the whole
-    file: an example whose inputs changed (tenth)."""
+    file: an example whose inputs changed (tenth) or whose passes did (the recipe's, twelfth)."""
     data = json.loads(EXCEPTIONS.read_text(encoding='utf-8'))
     return [data['files'], data['sixth'], data['seventh'], data['eighth'], data['ninth'],
-            data['tenth']]
+            data['tenth'], data['twelfth']]
 
 
 def not_recorded(name, values, recorded):

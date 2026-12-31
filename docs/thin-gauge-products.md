@@ -19,7 +19,7 @@ Source ids: `BF-` battery report, `BG-` second battery report (alloy and temper 
 | memory_unverified | researcher's memory, unverified | MEM; M |
 | computed | computed by this module from published gauges | report "calc." values are recomputed |
 
-Catalogue: 29 products, 1813 sourced facts, 389 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
+Catalogue: 29 products, 1818 sourced facts, 390 sources, 183 acceptance-limit records. Status: LITERATURE_SURVEY_UNVALIDATED.
 
 ## Summary
 
@@ -417,6 +417,7 @@ From the third research pass (sources `PT-`): temperatures of strip, oil and rol
 | Coil entering a pass | Not stated for foil; 60–100 °C entry gave exit above 150 °C at sheet gauge. [PT-T3] | ≤75 °C before the battery-foil final pass (≥10 h natural cooling). [PT-T1] | Keeps the final-pass coil below 80 °C. [PT-T1] |
 | Strip inside the bite | Calculated to reach about 200 °C at high speed. [PT-T4] | Above 200 °C needed before softening shows. [PT-T4] | "Almost adiabatic" above about 2000 m/min roll speed. [PT-T4] |
 | Coil off the final pass, battery foil (20→13 µm, 35 %, oil 42 °C) | 77.2 °C at 550 m/min; 97.9 and 99.7 °C at 600 m/min; prior art "above 90 °C". [PT-T1, PT-T2] | ≤80 °C (≤90 °C at the least), also when slit within 30 min. [PT-T1, PT-T2] | Recovery and possible solute clustering: strength and elongation fall for weeks. [PT-T1, PT-T2] |
+| Coil off any pass before the last, foil | 70 to 110 °C on every pass, one patent on Al-Fe foil. [PT-T40] | ≤110 °C: 2.5 to 3.5 strip breaks per tonne above it against 0 to 1.0 below (the patent's trials). For other foil alloys it is the tool's own step. [PT-T40] | Strip breaks. [PT-T40] |
 | Coil leaving a cold-mill pass (sheet gauge) | "About 121 °C"; cold rolling defined as below 129 °C; metal at 20–200 °C. [PT-T14, PT-T13, PT-T37] | No stated limit; trouble above 150–160 °C. [PT-T3] | Erichsen value of 8150 fin stock fell over 10 % above 160 °C; coarse grains after anneal. [PT-T3] |
 | Oil supply, roughing and intermediate | 30–40 °C and 40–50 °C. [PT-T5, PT-T6] | — | Thick stock, more heat to remove. [PT-T5, PT-T6] |
 | Oil supply, finishing | 50–60 °C general foil; 40–45 °C battery foil. [PT-T5, PT-T1, PT-T6] | Window 38–55 °C at one plant; legal cap 68 °C (cold mill), 71 °C (foil mills) in one US rule. [PT-T3, PT-T13] | Thin film for lustre; lower bound set by the "ladder" tear defect; the cap is for vapour emissions. [PT-T5, PT-T3, PT-T13] |
@@ -3147,6 +3148,7 @@ Fifteen statements of this catalogue that the two product-requirements reports c
 | PT-T37 | "Milling Over Rolling Oils", Lubes'n'Greases 2017 | excerpt | EX | <https://www.lubesngreases.com/magazine/23_9/milling-over-rolling-oils/> | — |
 | PT-T38 | CN202803755U, coolant spray device for a foil roughing mill | full_text | FT | <https://www.xjishu.com/zhuanli/23/201220412752.html> | — |
 | PT-T39 | Toei Denka, typical mechanical properties of aluminium alloys | excerpt | EX | <https://toeidenka.co.jp/refer/mechanical_strength_of_aluminum.html> | — |
+| PT-T40 | JP2002-224710A (Kobe Steel), manufacturing method of aluminium alloy foil | excerpt | EX | <https://patents.google.com/patent/JP2002224710A/en> | — |
 | TM-LB1 | Bonatti, Mohr, anisotropic viscoplasticity and fracture of fine grained metallic aluminum foil used in Li-ion batteries | excerpt | EX | <https://old.mohr.ethz.ch/papers/56.pdf> | excerpt of the full paper |
 | TM-LB2 | Hara, Egusa, Mihara, Tanaka, Ohnuma, Abe, Mater. Trans. 62(4) (2021) | excerpt | EX | <https://www.jstage.jst.go.jp/article/matertrans/62/4/62_MT-M2020349/_pdf/-char/en> | most of the text |
 | TM-LB3 | Liu, Huang, Lloyd, Hansen, Acta Mater. 50 (2002) 3789 | abstract_or_snippet | AB | <https://doi.org/10.1016/s1359-6454(02)00174-x> | — |

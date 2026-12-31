@@ -400,11 +400,11 @@ class TheExamples(unittest.TestCase):
     """The ninth recorded exception (SPEC29 amendment A11)."""
 
     def test_each_recorded_place_holds_the_recorded_value(self):
-        *_, ninth, tenth = va.recorded_blocks()
+        ninth, *later_blocks = va.recorded_blocks()[4:]
         self.assertEqual(set(ninth), {f'{n}-demo.result.json' for n in DEMOS}
                          | {'product-survey.result.json'})
         for name, paths in ninth.items():
-            committed, later = recorded_result(name, [tenth])
+            committed, later = recorded_result(name, later_blocks)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
                 if changed_again(name, path, after, later):
@@ -418,7 +418,7 @@ class TheExamples(unittest.TestCase):
     def test_no_cause_that_fits_moved(self):
         """Only causes that do not fit changed places: the skidding cause rose by 2, the drive
         vibration of the bearing example fell by 2."""
-        *_, ninth, tenth = va.recorded_blocks()
+        ninth, tenth = va.recorded_blocks()[4:6]
         for n in DEMOS:
             name = f'{n}-demo.result.json'
             again = '' in tenth.get(name, {})                # SPEC29 A12: other inputs

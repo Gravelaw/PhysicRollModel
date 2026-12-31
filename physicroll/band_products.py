@@ -1612,6 +1612,9 @@ _SOURCE_LIST = (
        'https://www.xjishu.com/zhuanli/23/201220412752.html', _FT, 'FT'),
     _S('PT-T39', 'Toei Denka, typical mechanical properties of aluminium alloys',
        'https://toeidenka.co.jp/refer/mechanical_strength_of_aluminum.html', _EX, 'EX'),
+    # SPEC29 A14: the coil temperature on every pass of a foil route
+    _S('PT-T40', 'JP2002-224710A (Kobe Steel), manufacturing method of aluminium alloy foil',
+       'https://patents.google.com/patent/JP2002224710A/en', _EX, 'EX'),
     # ---- thermal, material and dynamics gap report (SPEC17 B3, B4; ids and read tags as in
     # section 9 of docs/simulation-coverage-gaps.md)
     _S('TM-LB1', 'Bonatti, Mohr, anisotropic viscoplasticity and fracture of fine grained '
@@ -3099,6 +3102,10 @@ COIL_OUT_FINAL_LIMIT = _max(80, 'C', 'PT-T1 PT-T2', 'battery foil: coil off the 
                             'also when slit within 30 min')
 COIL_OUT_FINAL_LIMIT_LOOSE = _max(90, 'C', 'PT-T1 PT-T2', 'battery foil: "≤90 °C at the least"; '
                                   'elongation decays with time above it')
+COIL_OUT_EARLIER_LIMIT = _max(110, 'C', 'PT-T40', 'Al-Fe foil (0.8 to 1.7 % Fe) rolled without an '
+                              'intermediate anneal: coil held to 70 to 110 °C on every pass; more '
+                              'strip breaks above 110 °C; for other foil alloys the tool\'s own '
+                              'step')
 COIL_OUT_SHEET_TROUBLE = _min(150, 'C', 'PT-T3', 'sheet gauge: trouble above 150–160 °C (8150 '
                               'fin stock lost over 10 % Erichsen above 160 °C)', hi=160)
 COIL_OUT_SHEET_TYPICAL = _pt(121, 'C', 'PT-T14', 'coil leaving a cold-mill pass, "about 121 °C"')
@@ -3203,6 +3210,13 @@ TEMPERATURE_MAP = (
                   COIL_OUT_FINAL_LIMIT, COIL_OUT_FINAL_LIMIT_LOOSE, topic='limit'),
                _s('Recovery and possible solute clustering: strength and elongation fall for '
                   'weeks.', 'PT-T1 PT-T2', topic='reason')),
+    TempMapRow('Coil off any pass before the last, foil',
+               _s('70 to 110 °C on every pass, one patent on Al-Fe foil.', 'PT-T40',
+                  _r(70, 110, 'C', 'PT-T40', 'every pass, Al-Fe foil'), topic='typical'),
+               _s('≤110 °C: 2.5 to 3.5 strip breaks per tonne above it against 0 to 1.0 below '
+                  '(the patent\'s trials). For other foil alloys it is the tool\'s own step.',
+                  'PT-T40', COIL_OUT_EARLIER_LIMIT, topic='limit'),
+               _s('Strip breaks.', 'PT-T40', topic='reason')),
     TempMapRow('Coil leaving a cold-mill pass (sheet gauge)',
                _s('"About 121 °C"; cold rolling defined as below 129 °C; metal at 20–200 °C.',
                   'PT-T14 PT-T13 PT-T37', COIL_OUT_SHEET_TYPICAL, COLD_ROLLING_DEF,

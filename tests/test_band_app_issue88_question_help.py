@@ -773,6 +773,11 @@ REWORDED = {
             ('It is not your mill\'s value.',
              'Your mill\'s value, if you have one (5 to 65 %).'),
     },
+    # SPEC29 A14: the limits of the product are the exit temperature limits, which can be entered
+    'recipe_block_model_range': {
+        'Your mill\'s limits and the product\'s published limits always stop a pass.':
+            ('Your mill\'s limits and the exit temperature limits always stop a pass.',),
+    },
     'recipe_split': {
         'Among the routes with the fewest passes.':
             ('among the routes with the fewest passes.',),

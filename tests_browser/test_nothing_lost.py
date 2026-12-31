@@ -789,9 +789,14 @@ REPEATS.update({s: s.replace('wraps', 'laps').replace('Wraps', 'Laps') for s in 
 REPEATS.update({
     "Your mill's limits, the product's published limits, the roll-gap model's range and the "
     'herringbone band stop a pass':
-        "Your mill's limits, the product's published limits and the roll-gap model's range stop a "
+        "Your mill's limits, the exit temperature limits and the roll-gap model's range stop a "
         'pass',
     '6 passes': '4 passes',
+    # SPEC29 A14: the exit temperature limits of the passes, which can be entered
+    "Your mill's limits and the product's published limits stop a pass":
+        "Your mill's limits and the exit temperature limits stop a pass",
+    'modelled strip temperature leaving each pass, against the published coil limit.':
+        'modelled strip temperature leaving each pass, against its exit temperature limit.',
     'the herringbone band of 40 % reduction (a published screen for hard aluminium-magnesium '
     'alloys)': 'The reduction is shown beside the herringbone band of 40 % and is not compared:',
     '72 gauge steps (twice as fine, as the first grid found none)': '36 gauge steps',

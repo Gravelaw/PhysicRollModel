@@ -117,10 +117,13 @@ class PropertyRiskTests(unittest.TestCase):
         self.assertEqual(tc['flags'], [bt.PROPERTY_RISK_FLAG])
         self.assertIn('elongation', tc['property_risk']['literature_statement'])
         self.assertIn('not a coil temperature', tc['property_risk']['note'])
-        # pouch foil: no coil limit published
+        # pouch foil: no limit of the last pass published, so that of the other passes of foil
+        # (110 °C, SPEC29 A14), and no statement on the property afterwards
         tc = bt.thermal_check(self._result(95.0), self._case('battery_pouch_laminate_foil'))
         self.assertEqual(tc['flags'], [])
-        self.assertEqual(tc['strip_exit_temperatures'][1]['verdict'], 'NO_PUBLISHED_RANGE')
+        self.assertIsNone(tc['property_risk'])
+        self.assertEqual({(t['published_high'], t['verdict']) for t in
+                          tc['strip_exit_temperatures']}, {(110, 'WITHIN_PUBLISHED_RANGE')})
 
     def test_thermal_logs(self):
         c = self._case()
@@ -141,8 +144,13 @@ class BatteryDemoArtifactTests(unittest.TestCase):
         case = validate_case(load_case(before_a12.path('battery_foil')))
         r = copy.deepcopy(self.r)
         fresh = json.loads(json.dumps(bt.thermal_check(r, case)))
-        self.assertEqual(json.dumps(fresh, sort_keys=True),
-                         json.dumps(self.r['thermal_check'], sort_keys=True))
+        then = copy.deepcopy(self.r['thermal_check'])
+        for t, f in zip(then['strip_exit_temperatures'], fresh['strip_exit_temperatures']):
+            if not t['is_final_pass']:          # SPEC29 A14: the limit of a pass before the last
+                self.assertEqual((t['published_high'], f['published_high']), (80, 110))
+                t.update({k: f[k] for k in ('published_high', 'basis', 'note', 'sources',
+                                            'read_status', 'verdict')})
+        self.assertEqual(json.dumps(fresh, sort_keys=True), json.dumps(then, sort_keys=True))
 
     def test_demo_values(self):
         tc = self.r['thermal_check']

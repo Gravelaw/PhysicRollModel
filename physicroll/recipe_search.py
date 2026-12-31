@@ -33,9 +33,10 @@ Rules (each a named function below, all stated in the result's ``rules``; none i
 
 Tiers of limits per candidate pass (L28): the roll gap gives a state (always blocks, no state no
 value); E the entered mill limits (``mill_limits.pass_checks`` on ``pass_quantities``; a check
-without an entered limit blocks nothing); P the published coil limit of a collector-foil product
-(80 °C, ``band_products.check_thermal``) against the strip exit temperature of the nominal state's
-power balance (``band_process.nominal_heating``); M the roll-gap model's reported range for a
+without an entered limit blocks nothing); P the exit temperature limit of the pass
+(``exit_temperature.limits``, SPEC29 A14: 110 °C on every pass before the last of a foil route,
+80 °C on the last pass of a collector foil, published, or the limits you entered) against the
+strip exit temperature of the nominal state's power balance (``band_process.nominal_heating``); M the roll-gap model's reported range for a
 foil-model pass below 20 µm (0.9 to 2.3 kN/mm, ``band_diagnosis.bite_credibility``); H the
 herringbone onset band (0.40 reduction, our reading of one laboratory series, applied by the tool to
 Al-Mg alloys with 2 % Mg or more), a tier only where the case's alloy is one
@@ -88,6 +89,7 @@ from . import band_process as bproc
 from . import band_products as bpr
 from . import band_signatures as bsig
 from . import bite_tribology as bt
+from . import exit_temperature as etl
 from . import mill_limits as ml
 from . import reject_register as rr
 from . import schedule_search as sch
@@ -104,7 +106,9 @@ KEYS = ('mode', 'stock_thickness_m', 'final_thickness_m', 'transfer_thickness_m'
         # SPEC27 package 4: the record (recipe_record)
         'roll_starts', 'stop_time_s',
         # SPEC29 package 12: the reduction of the doubled pass (kept only when entered)
-        'doubled_reduction')
+        'doubled_reduction',
+        # SPEC29 A14: the exit temperature limits (kept only when entered, R3)
+        'exit_temperature_limit_k', 'last_pass_exit_temperature_limit_k')
 MODES = ('check_entered', 'propose')
 FLOW_STRESS_RULES = ('route', 'hardening')
 REEL_RANGES = ('move_tension', 'report_minimum')
@@ -170,9 +174,10 @@ TIERS = (
      'origin': 'entered', 'blocks_by_default': True, 'blockable': False,
      'source': 'the mill data sheet (mill_limits)'},
     {'id': 'published_product_limit', 'letter': 'P',
-     'name': 'the published coil limit of the product (strip exit temperature)',
+     'name': 'the exit temperature limit of the pass, published or entered by you',
      'origin': 'published', 'blocks_by_default': True, 'blockable': False,
-     'source': 'PT-T1, PT-T2 (80 °C for a battery collector foil leaving the final pass)'},
+     'source': 'PT-T40 (110 °C leaving any pass before the last, foil); PT-T1, PT-T2 (80 °C for a '
+               'battery collector foil leaving the final pass)'},
     {'id': 'model_range', 'letter': 'M', 'name': 'the roll-gap model\'s reported range',
      'origin': 'the model\'s reported range', 'blocks_by_default': False, 'blockable': True,
      'source': 'V S3, S4 (0.9 to 2.3 kN/mm for foil-model passes below 20 µm, as model_domain)'},
@@ -204,7 +209,7 @@ HERRINGBONE_ON_FOIL = (
     'breakdown of the oil film: with the rolling oil (its temperature and additive level) and the '
     'heat load of the pass, and a lower reduction is one of the published remedies. No published '
     'limit on the reduction per pass was found for foil alloys, so the search does not judge it.')
-FOIL_GAUGE_M = 0.2e-3   # foil: this gauge or thinner (thin-foil-lowest-gauge.md, LG-HY)
+FOIL_GAUGE_M = etl.FOIL_GAUGE_M   # foil: this gauge or thinner (0.2 mm)
 NOT_A_TIER = ('The product\'s thickness tolerance (the gauge budget), flatness, chatter, the roll '
               'contact outside the strip, the bending range and every other row of the set-up '
               'table are not tiers of the search: the set-up check checks them on a route (the '
@@ -268,7 +273,8 @@ LIMITATIONS = (
     'at most 0.60 reduction from two mill listings (L-RECIPE-02).',
     'A gauge grid: a route between grid gauges is not seen; the count held at 24, 36 and 48 '
     'steps on the worked example, the smallest margin of the grid route moved (L-RECIPE-03).',
-    'Entered mill limits and the published product limit stop a pass; the roll-gap model\'s range '
+    'Entered mill limits and the exit temperature limit of the pass (published, or entered by '
+    'you) stop a pass; the roll-gap model\'s range '
     'and, for an Al-Mg alloy with 2 % Mg or more, the herringbone band only mark it unless you '
     'make them stop it (for another alloy, or one the tool does not know, the herringbone band is '
     'not compared); the count under '
@@ -407,6 +413,11 @@ def validate(section, case=None):
             MODEL_MAX_REDUCTION, False, False,
             ' (the reduction of the doubled last pass, used for the gauge before doubling when '
             'no route ends with the doubled pass)')
+    for k, what in ((etl.KEYS[etl.EARLIER], 'the passes before the last'),
+                    (etl.KEYS[etl.LAST], 'the last pass')):
+        if section.get(k) is not None:      # SPEC29 A14 (key only then, R3)
+            out[k] = _num(k, section[k], *etl.RANGE_K, words=(
+                f' (the strip exit temperature limit of {what}, K: 40 to 200 °C)'))
     sp = section.get('speed_by_gauge')
     out['speed_by_gauge'] = (None if sp is None else _gauge_points(
         'speed_by_gauge', sp, 'exit_speed_m_s', 'an exit speed in m/s above 0', 0.0, 100.0,
@@ -469,7 +480,7 @@ def validate(section, case=None):
     out['stop_time_s'] = None if t is None else _num(
         'stop_time_s', t, 0.0, recipe_record.STOP_TIME_MAX_S, True, False,
         words=' (seconds from the run speed to standstill), or null')
-    return {k: out[k] for k in KEYS if k in out}     # doubled_reduction only when entered
+    return {k: out[k] for k in KEYS if k in out}     # the optional keys only when entered
 
 
 # ============================================================================== rules
@@ -831,7 +842,12 @@ def resolve(case, rc, checked, result=None):
             'linear in ln(entry gauge) through the frictions of the pass under study and of the '
             'route rows, constant outside them'))
     out['product'] = case['setup_check']['product'] or case['material'].get('product')
-    out['collector'] = out['product'] in bpr.THERMAL_COLLECTOR_PRODUCTS
+    # SPEC29 A14: the exit temperature limits; before a doubled pass every pass is "before the
+    # last" (the doubled pass is not checked)
+    out['exit_limits'] = etl.limits(out['product'], (out.get('final') or (None,))[0],
+                                    etl.entered_k(case))
+    out['last_exit_gauge_m'] = (None if out.get('doubled') or 'final' not in out
+                                else out['final'][0])
     lim = case.get('mill_limits')
     out['mill_limits'] = lim
     out['eta'] = (lim['drive_efficiency'] if lim is not None
@@ -1075,8 +1091,9 @@ class PassEvaluator:
                                          'the search (reel_range "report_minimum").')
                     row['limit_key'] = f'mill_limits.{key}'
                     out.append(row)
-        # P: the published coil limit of a collector product
-        if st is not None and self.rules['collector']:
+        # P: the exit temperature limit of the pass, published or entered
+        limit = None if st is None else self.exit_limit(ev['src']['exit_thickness_m'])
+        if limit is not None:
             h, err = heat
             if self.case.get('tribology') is None:
                 out.append(_check('published_product_limit', 'strip_exit_temperature', None,
@@ -1091,20 +1108,20 @@ class PassEvaluator:
                 out.append(row)
             else:
                 t_k = h['exit_temperature_k']
-                f = bpr.check_thermal(self.rules['product'],
-                                      coil_temperature_leaving_final_pass_c=t_k - 273.15)[0]
-                lim_k = f['published_high'] + 273.15
-                within = not bpr.exceeds_published_maximum(t_k - 273.15, f['published_high'])
+                lim_k = limit['limit_c'] + 273.15
+                within = not etl.exceeds(t_k - 273.15, limit)
                 margin = lim_k - t_k
                 room = lim_k - self.entry_k
                 rank = margin / room if room > 0 else (0.0 if within else -1.0)
                 row = _check('published_product_limit', 'strip_exit_temperature', t_k, 'K',
                              lim_k, 'maximum', within,
                              'WITHIN_LIMIT' if within else 'OUTSIDE_LIMIT',
-                             f'strip exit temperature {sc.q(t_k, "K")} against the published '
-                             f'coil limit of {sc.q(lim_k, "K")} for this product '
+                             f'strip exit temperature {sc.q(t_k, "K")} against '
+                             f'{etl.words(limit, sc.q(lim_k, "K"))} '
                              f'({sc.q(margin, "K difference")} of room)', margin=margin,
                              fraction=None)
+                row.update(limit_name=etl.words(limit, sc.q(lim_k, 'K')),
+                           origin=limit['origin'])
                 row.update(margin_unit='K', rank_fraction=rank,
                            margin_fraction_status='TEMPERATURE_MARGIN_IN_KELVIN_ONLY')
                 out.append(row)
@@ -1127,8 +1144,15 @@ class PassEvaluator:
         for c in out:
             c.setdefault('blocks', c['tier'] in blocking)
             c.setdefault('set_by_rule', False)
-            c['origin'] = TIER[c['tier']]['origin']
+            c.setdefault('origin', TIER[c['tier']]['origin'])
         return out
+
+    def exit_limit(self, exit_gauge_m):
+        """The exit temperature limit of a pass by its exit gauge: the pass that makes the
+        product gauge is the last (``exit_temperature``); None where there is no limit."""
+        last = self.rules['last_exit_gauge_m']
+        return self.rules['exit_limits'][
+            etl.LAST if last is not None and exit_gauge_m <= last * (1 + 1e-9) else etl.EARLIER]
 
     def herringbone(self, r):
         lim_h = bsig.HERRINGBONE_ELEVATED_REDUCTION
@@ -1209,8 +1233,7 @@ def limit_words(c):
             return f'the entered main-drive power curve{tail} at that roll speed (entered)'
         return f'the entered {what} {w}{tail} (entered)'
     if t == 'published_product_limit':
-        return (f'the coil limit ({sc.q(c["limit"], "K")}, published)' if c['limit'] is not None
-                else 'the coil limit (published)')
+        return c.get('limit_name', 'the exit temperature limit')
     if t == 'model_range':
         return 'the roll-gap model\'s reported range of 0.9 to 2.3 kN/mm (the model\'s range)'
     if t == 'herringbone_band':
@@ -1220,7 +1243,7 @@ def limit_words(c):
 
 def _tier_set_words(tiers):
     names = {'entered_mill_limits': 'the entered mill limits',
-             'published_product_limit': 'the published product limit',
+             'published_product_limit': 'the exit temperature limits',
              'model_range': 'the roll-gap model\'s range',
              'herringbone_band': 'the herringbone band'}
     ws = [names[t] for t in ALL_TIERS if t in tiers]
@@ -1466,7 +1489,9 @@ def headroom(ev, h0, block):
 
 
 def _origin_of(v):
-    return '; '.join(dict.fromkeys(TIER[t]['origin'] for t, _ in v))
+    return '; '.join(dict.fromkeys(
+        'entered' if t == 'published_product_limit' and w.endswith('entered)')
+        else TIER[t]['origin'] for t, w in v))
 
 
 def _law_of(ev, base, end):
@@ -1749,6 +1774,36 @@ def pass_sentences(p):
     return s
 
 
+def exit_temperature_sentence(rules):
+    """The exit temperature limits the search used, where each comes from, and that the coil is
+    taken to cool between passes (once per result)."""
+    early, last = rules['exit_limits'][etl.EARLIER], rules['exit_limits'][etl.LAST]
+    doubled = rules['last_exit_gauge_m'] is None
+
+    def one(x):
+        t = sc.q(x['limit_c'] + 273.15, 'K')
+        return f'{t} (entered by you)' if x['origin'] == etl.ENTERED else f'{t} (published)'
+    if early is None and (last is None or doubled):
+        return 'No exit temperature limit stops a pass: none is entered and none is published ' \
+               'for this product and gauge.'
+    if doubled:
+        s = f'Exit temperature limit: {one(early)} on every proposed pass; the doubled last pass ' \
+            'is not compared.'
+    elif early is None:
+        s = f'Exit temperature limit: {one(last)} on the last pass, none on the others.'
+    elif last['limit_c'] == early['limit_c'] and last['origin'] == early['origin']:
+        s = f'Exit temperature limit: {one(early)} on every pass.'
+    else:
+        s = f'Exit temperature limits: {one(early)} on every pass before the last, {one(last)} ' \
+            'on the last.'
+    if early is not None and early['origin'] == etl.PUBLISHED:
+        s += (' The value for the passes before the last is from one patent on Al-Fe foil; for '
+              'other foil alloys using it is the tool\'s own step.' if not doubled and
+              last is not early else ' The value is from one patent on Al-Fe foil; for other '
+              'foil alloys using it is the tool\'s own step.')
+    return f'{s} {etl.COOLED_BETWEEN} {etl.NOT_FIRE}'
+
+
 def herringbone_sentence(h):
     """What the search did with the herringbone band, once per result: its basis where the tool
     applies it to the alloy; else that nothing is compared, what a patent says of such alloys, and,
@@ -1801,6 +1856,7 @@ def search_sentences(search, rules):
         w = '; '.join(dict.fromkeys(x['ended_by'] for x in ends)) or 'no candidate'
         s.append(f'No first pass from the stock gauge {sc.q(a, "m")} is within '
                  f'{_tier_set_words(search["blocking"])} on the grid: {w}.')
+    s.append(exit_temperature_sentence(rules))
     s.append(herringbone_sentence(rules['herringbone']))
     parts = []
     for c in search['counts_by_tiers']:
@@ -1963,6 +2019,13 @@ def rules_block(rules):
          'tag': '[D, SPEC27: analyst choice]' if rules['max_reduction_source'] != 'entered'
          else 'entered'},
         {'id': 'split', 'rule': rules['split']},
+        # SPEC29 A14: °C and origin of each limit, None where there is none
+        {'id': 'exit_temperature', 'coil_cools_between_passes': True,
+         **{w: None if x is None else {'limit_c': x['limit_c'], 'origin': x['origin'],
+                                       'sources': x['sources']}
+            for w, x in rules['exit_limits'].items()},
+         'last_pass_compared': rules['last_exit_gauge_m'] is not None,
+         'words': exit_temperature_sentence(rules)},
     ]
     if f['rule'] in ('route', 'entered'):
         out[0]['points'] = [{'exit_thickness_m': h, 'mean_flow_stress_pa': y}
@@ -2324,8 +2387,8 @@ def _q_id(v, unit):
 
 def disagreements(search, result, out_passes):
     """The rows of the set-up check that find a proposed pass outside a limit the search blocks
-    on (the search's blocking tiers; for a collector foil the engine's strip exit temperature
-    against the published coil limit): ``CHECK_DISAGREES_WITH_THE_SEARCH``, never hidden."""
+    on (the search's blocking tiers; the engine's strip exit temperature against the exit
+    temperature limit of the pass): ``CHECK_DISAGREES_WITH_THE_SEARCH``, never hidden."""
     block = set(search['blocking'])
     sp = {p['label']: p for p in out_passes or []}
     temps = (result.get('thermal_check') or {}).get('strip_exit_temperatures') or []
@@ -2344,14 +2407,15 @@ def disagreements(search, result, out_passes):
                             'sentence': r.get('sentence') or ''})
         t = _by(temps, label)
         if 'published_product_limit' in block and t is not None and \
-                t.get('value') is not None and t.get('published_high') is not None and \
-                bpr.exceeds_published_maximum(t['value'], t['published_high']):
+                t.get('value') is not None and etl.row_limit(t)[0] is not None and \
+                bpr.exceeds_published_maximum(t['value'], etl.row_limit(t)[0]):
             out.append({'pass': p['pass'], 'label': label, 'tier': 'published_product_limit',
                         'class_id': 'strip_exit_temperature',
                         'plain_name': 'strip exit temperature', 'status': 'OUTSIDE_LIMIT',
                         'sentence': f'The engine\'s strip exit temperature of '
-                                    f'{sc.q(t["value"] + 273.15, "K")} is above the published '
-                                    f'coil limit of {sc.q(t["published_high"] + 273.15, "K")}.'})
+                                    f'{sc.q(t["value"] + 273.15, "K")} is above '
+                                    + etl.row_words(t, sc.q(etl.row_limit(t)[0] + 273.15, 'K'))
+                                    + '.'})
     return out
 
 

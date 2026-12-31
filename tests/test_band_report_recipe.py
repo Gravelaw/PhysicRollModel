@@ -147,7 +147,7 @@ class ProposedPassesTests(unittest.TestCase):
         rows = re.findall(r'<tr>(<td.*?)</tr>', t)
         passes = block(demo())['passes']
         self.assertEqual(len(rows), len(passes))
-        self.assertEqual(len(passes), 6)
+        self.assertEqual(len(passes), 4)          # 6 before SPEC29 A14
         for tr, ps in zip(rows, passes):
             cells = [cell_text(x) for x in re.findall(r'<td[^>]*>(.*?)</td>', tr)]
             by = {c['id']: c for c in ps['rows']}

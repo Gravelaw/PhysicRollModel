@@ -59,6 +59,7 @@ import json
 import math
 
 from . import band_process as bproc
+from . import exit_temperature
 from . import setup_check as sc
 
 KEYS = ('passes', 'states', 'record')
@@ -990,6 +991,15 @@ def _headroom(sp):
                            f'that stop a pass is {_q(hr, "fraction")}'}
 
 
+def _coil_limit_words(row):
+    """The limit of a row of the thermal check, published or entered (SPEC29 A14)."""
+    hi, origin = exit_temperature.row_limit(row)
+    name = ('the exit temperature limit you entered' if origin == exit_temperature.ENTERED else
+            'the published coil limit' if hi == exit_temperature.LAST_PUBLISHED_C else
+            'the published exit temperature limit')
+    return _limit_words(name, hi + 273.15, 'K', origin)
+
+
 def _temperature_cell(result, entry, label):
     rows = (result.get('thermal_check') or {}).get('strip_exit_temperatures') or []
     t, s = _sel(rows, label=label)
@@ -997,16 +1007,16 @@ def _temperature_cell(result, entry, label):
         return _cell('run.strip_exit_temperature', status='NOT_COMPUTED',
                      reason='the thermal check has no strip exit temperature for this pass')
     v = t['value'] + 273.15
-    hi = t.get('published_high')
+    hi, origin = exit_temperature.row_limit(t)
     kw = {}
     if hi is not None:
-        kw = {'limit': hi + 273.15, 'limit_kind': 'maximum', 'limit_origin': 'published',
-              'margin': hi - t['value'],
-              'limit_words': _limit_words('the published coil limit', hi + 273.15, 'K',
-                                          'published')}
+        kw = {'limit': hi + 273.15, 'limit_kind': 'maximum', 'limit_origin': origin,
+              'margin': hi - t['value'], 'limit_words': _coil_limit_words(t)}
         if _row(entry, 'softening_in_coil') is None:
             kw['reason'] = ('the set-up table has no coil-temperature row for this product; the '
-                            'engine compares the strip exit temperature with the published limit')
+                            'engine compares the strip exit temperature with the '
+                            + ('limit you entered' if origin == exit_temperature.ENTERED else
+                               'published limit'))
     else:
         kw['limit_words'] = 'no published coil limit for this product'
     return _cell('run.strip_exit_temperature', value=v,
@@ -1196,11 +1206,9 @@ def _gauge_change_cell(ctx, spec_id, u):
     return c
 
 
-def _published_coil_limit(ctx):
+def _coil_limit_row(ctx):
     rows = (ctx.result.get('thermal_check') or {}).get('strip_exit_temperatures') or []
-    t, _ = _sel(rows, label=ctx.label)
-    hi = (t or {}).get('published_high')
-    return None if hi is None else hi + 273.15
+    return _sel(rows, label=ctx.label)[0]
 
 
 def _temperature_state_cell(ctx, spec_id, u):
@@ -1230,15 +1238,16 @@ def _temperature_state_cell(ctx, spec_id, u):
                          '; ' + _by_end_words(others, 'K', ctx.end_words) if others else ''),
                      source=f'{ctx.path["speed_states"]}.states.<end>'
                             f'[exit_speed_m_s {u}].heat_reason')
-    lim = _published_coil_limit(ctx)
+    row = _coil_limit_row(ctx)
+    hi, origin = exit_temperature.row_limit(row)
+    lim = None if hi is None else hi + 273.15
     kw = {'limit_words': 'no published coil limit for this product'}
     if lim is not None:
         for x in by.values():
             if x['status'] == 'COMPUTED' and isinstance(x.get('value'), (int, float)):
                 x['margin'] = lim - x['value']
-        kw = {'limit': lim, 'limit_kind': 'maximum', 'limit_origin': 'published',
-              'margin': _margin_min(by),
-              'limit_words': _limit_words('the published coil limit', lim, 'K', 'published')}
+        kw = {'limit': lim, 'limit_kind': 'maximum', 'limit_origin': origin,
+              'margin': _margin_min(by), 'limit_words': _coil_limit_words(row)}
     return _by_end_cell(spec_id, by, source=f'{ctx.path["speed_states"]}.states.<end>'
                                              f'[exit_speed_m_s {u}].strip_exit_temperature_k',
                         **kw)

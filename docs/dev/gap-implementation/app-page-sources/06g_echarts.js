@@ -454,7 +454,7 @@
     // (a step response's references are times: lines across the time axis)
     var yNum = !yCat && shape !== 'loads' && shape !== 'step';
     (d.references || []).forEach(function (r) {
-      var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : [7, 4], width: 1.6};
+      var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : r.dash === 'dotted' ? [2, 3] : [7, 4], width: 1.6};
       var lab = r.label || '';
       if (isNum(r.value) && (r.values || [r.value]).length) {
         (r.values || [r.value]).forEach(function (v, j) {

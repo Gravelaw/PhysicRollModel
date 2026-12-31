@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths. Then the tenth, 2026-12-30, owner's decision of that day: the ten fixes of the science council (SPEC29 amendment A12), under \"tenth\" in the same form; the foil examples are computed from other inputs (friction by gauge, the half-space foil model, the computed heat share), so the whole file is one place there, with the path ''.",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths. Then the tenth, 2026-12-30, owner's decision of that day: the ten fixes of the science council (SPEC29 amendment A12), under \"tenth\" in the same form; the foil examples are computed from other inputs (friction by gauge, the half-space foil model, the computed heat share), so the whole file is one place there, with the path ''. Then the twelfth, 2026-12-31, owner's request of that day: the exit temperature limits that can be changed (SPEC29 amendment A14), under \"twelfth\" in the same form: the limit of the passes before the last in the thermal check, and the recipe example, which proposes other passes, as one place with the path ''.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -9985,6 +9985,672 @@
    ".hypotheses[0].tallies.support_points": [
     "4ec9599fc203d176",
     "b17ef6d19c7a5b1e"
+   ]
+  }
+ },
+ "twelfth": {
+  "along-coil-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "battery-foil-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "machine-today-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "mill-data-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "realistic-header-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "recipe-demo.result.json": {
+   "": [
+    "9f7daa55310d8dbf",
+    "81f7190b53e81b48"
+   ]
+  },
+  "setup-check-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   ".thermal_check.strip_exit_temperatures[0].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].note": [
+    "d57ee79fbd15013e",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[0].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[1].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[2].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[3].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].basis": [
+    "ede9f7d544b93947",
+    "d7dd724eef37b2a5"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].note": [
+    "db596cb56ff8b20d",
+    "0c5096fff38e6e8c"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].published_high": [
+    "5afc581cc9ea399a",
+    "7ae77b1b2f78eca1"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].sources (list)": [
+    "8520c7adf0ec4726",
+    "b58c2dcfda805204"
+   ],
+   ".thermal_check.strip_exit_temperatures[5].verdict": [
+    "962f985d81d2aeec",
+    "5afb9d0530f232fe"
    ]
   }
  }
