@@ -40,7 +40,8 @@ ids and read status, and which were assumed):
   an assumed value, labelled; annealed strength is never used as rolling flow stress;
 - tensions: stated fractions of the flow stress; speed: the middle of the published final-pass
   speed span (doubled or single as the pass is), else of the published pass-speed span, else the
-  mill demo's speed; friction: the demos' 0.03.
+  mill demo's speed; friction: on the foil mill the starting value of the pass's entry gauge
+  (``friction_start``: published passes), on the sheet mill 0.03.
 """
 import argparse
 import copy
@@ -55,6 +56,7 @@ from . import band_diagnosis as bd
 from . import thin_gauge
 from . import band_products as bp
 from . import band_survey_mills
+from . import friction_start
 from . import band_width as bw
 from . import strip_shape as ss
 from .band_report import CSS, COLOURS, ML, MR, W, _Axis, _Chart, _e, _table, _tick_label
@@ -73,7 +75,8 @@ MILLS = {
               'default_speed_m_s': 12.0,
               'default_speed_basis': 'the lengthwise demo case-pass speed (720 m/min)'},
 }
-FRICTION = 0.03                        # the demos' supplied friction (no catalogue value)
+FRICTION = 0.03                        # the default sheet mill's friction (no catalogue value);
+                                       # foil passes: friction_start, by entry gauge (SPEC29 A12)
 ENTRY_TENSION_FRACTION = 0.20          # of the flow stress [D, stated]
 EXIT_TENSION_FRACTION = 0.23           # of the flow stress [D, stated; foil demo 40/175]
 ASSUMED_AS_ROLLED_FLOW_STRESS_PA = 180e6
@@ -112,7 +115,9 @@ LIMITATIONS = (
     'Inputs are literature values from the product catalogue (a survey of excerpts, patents, '
     'standards previews and vendor or trade pages); each row carries the read status.',
     'Assumed values are labelled per row (flow stress without a published as-rolled strength, '
-    'reduction without a published span, the tension fractions, friction 0.03, the mill).',
+    'reduction without a published span, the tension fractions, the friction, the mill).'
+    ' Friction on the foil mill is the starting value of the entry gauge ('
+    + friction_start.SHORT_TABLE + '); on the sheet mill 0.03.',
     'Doubled (pack-rolled) final passes are not modelled: no bite, only per-sheet bite-free '
     'thresholds.',
     'Roll bites below about 60 um come from the experimental mattress model (order of '
@@ -514,7 +519,8 @@ class _Mill:
                                         f'({self.default_speed_m_s * 60:.4g} m/min)')
         else:
             self.friction = FRICTION
-            self.friction_basis = 'the demos\' supplied 0.03 (no catalogue value)'
+            self.friction_basis = ('0.03 on the sheet mill (no catalogue value)' if kind == 'sheet'
+                                   else friction_start.BASIS)
             self.default_speed_m_s = MILLS[kind]['default_speed_m_s']
             self.default_speed_basis = MILLS[kind]['default_speed_basis']
         w = self.case['width_model']
@@ -525,6 +531,14 @@ class _Mill:
                        else length / 2)
         # the grid point nearest the strip centre carries the stripe peak
         self.centre = min(self.z, key=lambda x: abs(x - self.centre))
+
+    def friction_at(self, entry_m):
+        """The friction of a survey pass: a user's mill file gives one value; on the default foil
+        mill the starting value of the entry gauge (``friction_start``), on the default sheet
+        mill, and above the table's 0.45 mm, ``FRICTION``."""
+        if self.user or self.kind == 'sheet':
+            return self.friction
+        return friction_start.friction_start(entry_m) or FRICTION
 
     def case_for(self, row, sigma, width=None):
         c = copy.deepcopy(self.case)
@@ -715,7 +729,7 @@ def survey_row(p, mills, index, override=None, override_source='overrides file')
     u = ov.get('exit_speed_m_s', u)
     t_in = ov.get('entry_tension_pa', ENTRY_TENSION_FRACTION * sigma)
     t_out = ov.get('exit_tension_pa', EXIT_TENSION_FRACTION * sigma)
-    mu = ov.get('friction_coefficient', mill.friction)
+    mu = ov.get('friction_coefficient', mill.friction_at(h0))
     width = ov.get('width_m')
     alloy = proposal['alloy'] if proposal is not None else p.alloys[0].name
     assumed = sp['assumed'] + assumed_s + assumed_u + [
@@ -1427,6 +1441,10 @@ def survey_with_mills(products=None, foil_mill=None, sheet_mill=None, overrides=
               'mills': {k: m.desc for k, m in mills.items()},
               'rules': {'foil_mill_below_exit_m': FOIL_MILL_MAX_EXIT_M,
                         'friction_coefficient': FRICTION,
+                        'foil_friction_by_entry_gauge': [
+                            {'entry_thickness_m': a[0], 'friction_coefficient': a[1],
+                             'range': [a[2], a[3]]} for a in friction_start.ANCHORS],
+                        'foil_friction_basis': friction_start.BASIS,
                         'entry_tension_fraction_of_flow_stress': ENTRY_TENSION_FRACTION,
                         'exit_tension_fraction_of_flow_stress': EXIT_TENSION_FRACTION,
                         'assumed_as_rolled_flow_stress_pa': ASSUMED_AS_ROLLED_FLOW_STRESS_PA,
@@ -1732,8 +1750,8 @@ def _doubled_lines(rows):
                     f'{_f(e["strip_entry_thickness_m"], 1e6)} → '
                     f'{_f(e["strip_exit_thickness_m"], 1e6)} µm, forward slip '
                     f'{_f(e["forward_slip_fraction"], 1.0, 2)}, from the '
-                    + ('second foil model' if e.get('model') == 'reduced_half_space'
-                       else 'default foil model' if e.get('model') == 'experimental_mattress'
+                    + ('half-space foil model' if e.get('model') == 'reduced_half_space'
+                       else 'mattress foil model' if e.get('model') == 'experimental_mattress'
                        else 'sheet-gauge model')
                     + f'; {thin_gauge.POSITION_WORDS[e["force_records"]["position"]]} of '
                     'doubled passes'
@@ -1771,7 +1789,8 @@ def render_survey_report(result):
         f'<p class="lead">{_e(r["summary"])}</p>',
         f'<section><h2>Mills</h2><ul>{mills}</ul><p class="note">Exit gauge below '
         f'{r["rules"]["foil_mill_below_exit_m"] * 1e3:.3g} mm: foil mill; otherwise the sheet '
-        f'mill. Friction {r["rules"]["friction_coefficient"]:g}'
+        f'mill. Friction by entry gauge on the foil mill ({friction_start.SHORT_TABLE}; fits to '
+        f'published roll forces), {r["rules"]["friction_coefficient"]:g} on the sheet mill'
         + (' (a user mill uses the friction of its file)' if user else '') + '; tensions '
         f'{r["rules"]["entry_tension_fraction_of_flow_stress"]:g} / '
         f'{r["rules"]["exit_tension_fraction_of_flow_stress"]:g} of the flow stress; reference '

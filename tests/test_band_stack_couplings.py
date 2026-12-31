@@ -23,6 +23,7 @@ from physicroll import foil_gauge as fg
 from physicroll import roll_stack as rs
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.limitations import FLAG_REGISTER
+from tests import before_a12
 from tests import run_time
 from tests.run_time import Reference
 from tests.json_close import first_difference
@@ -43,12 +44,12 @@ def _json(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-MILL = _json(ART / 'mill-data-demo.result.json')
+MILL = before_a12.result('mill-data-demo')
 STACK_SEC = MILL['width']['roll_stack']
 
 
 def _mill_raw():
-    return _json(ROOT / 'scenarios' / 'band_diagnosis_mill_data.json')
+    return _json(before_a12.path('mill_data'))
 
 
 # ============================================================================= A: loop
@@ -245,7 +246,7 @@ class DemoLoopTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        foil = _json(ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json')
+        foil = _json(before_a12.path('battery_foil'))
         raw = _mill_raw()
         raw['width_model']['flatness_control'] = dict(
             foil['width_model']['flatness_control'], low_order_removed=1)

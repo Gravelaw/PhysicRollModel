@@ -17,11 +17,12 @@ from physicroll import band_process as bp
 from physicroll import band_sensors as bs
 from physicroll import band_width as bw
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests.test_band_robustness import v2case
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'
+SCEN = before_a12.path('battery_foil')
 STRIPES = [{'position_m': 0.988, 'half_peak_width_m': 0.06, 'friction_change_fraction': -0.10,
             'label': 'minus'},
            {'position_m': 0.988, 'half_peak_width_m': 0.06, 'friction_change_fraction': 0.10,
@@ -48,7 +49,7 @@ def _section(case, stripes=(), with_trib=True):
         m = bd.perturbed_bite_model(case, gb(src))
         return bp.friction_force_sensitivity(lambda q: cache.get(q, model=m),
                                              bp.bite_pass(case, src))
-    art = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+    art = before_a12.result('battery-foil-demo')
     w = copy.deepcopy(case['width_model'])
     w['friction_stripe_screen'] = {'reference_half_peak_width_m': None,
                                    'stripes': [dict(s) for s in stripes]}

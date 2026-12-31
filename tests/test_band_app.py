@@ -728,12 +728,12 @@ class Package3PageTest(unittest.TestCase):
 # commit 859ca56 (before interface review package 4): the new input controls change how answers
 # are entered, never the case they build
 CASES_BEFORE_PACKAGE4 = {
-    ('example_battery_foil', 'as is'): 'cfb02a742ee12cb0e54dba937c6855a1c023b22a6bcc3eb3c82814bf27c382c3',
-    ('example_battery_foil', 'edited'): '0cb02a4e7e83da9b664eed279433c1ea3adf5c74051149401d4ed4c5c4b2222d',
-    ('example_setup_check', 'as is'): 'ad29b49769960eb71e6abc40acaeeaead081230e28051df0283fc47ca66a704d',
-    ('example_setup_check', 'edited'): '1493d448e03fee5b1c6b365819d519bb36cf8f9c534616458fb1e5e94640e036',
-    ('example_along_coil', 'as is'): '591f008c719886ddc8b8b381e4eb452233a96afec660ff5f628d3acf38eba16a',
-    ('example_along_coil', 'edited'): '4c5875ad5deb78941aaf65f6e43391ac53632422df0bc4ef38bd13c4d6537428'}
+    ('example_battery_foil', 'as is'): 'b5b17d2f38ef5ae6995706834c0827039d6df47ab92129c095ef68a906a6a9f6',
+    ('example_battery_foil', 'edited'): '9d5d60c75eeed43093d6982267c061dc34fbe73b7a645a6ece8dadecde789cde',
+    ('example_setup_check', 'as is'): '8bbdb5e5789fb1546392d8d37626799b55a636546cb4f56b352d8bcdf9d0612b',
+    ('example_setup_check', 'edited'): '1bf74ef12bef01ebb3500a8db9491929820bac9d8df635cfa6350d243e01de44',
+    ('example_along_coil', 'as is'): 'b1ef91cd1b6c081de1fe1e9ca318fd788fbd1b5196640ef755f6292907b0eb0e',
+    ('example_along_coil', 'edited'): '910278f701d37ee85b0c4cf2a4ef83d34a207fd8c5eda5db533994225c9e92b7'}
 
 
 class InputStepsPackage4Test(unittest.TestCase):

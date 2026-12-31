@@ -30,7 +30,7 @@ no threshold (``TROUGH_MARGIN_GONE_NO_TENSION``). With a lateral compression of 
 in the pass's own state (entered, or computed from the roller alignment) the fraction at which
 troughs are expected is given as an interval of the grid.
 
-Against the product's thickness tolerance (the final checked pass only; the tightest class
+Against the product's thickness tolerance (the final checked pass only; the class
 compared, as the reel budget reads it): per friction end and gauge response the interval of the
 grid in which the tail gauge leaves the tolerance ("between 25 % and 50 % of the entry
 tension"; no root is searched, L3), and a status over the states at no entry tension that
@@ -100,8 +100,8 @@ BASIS = (
     'inputs); as a share of its run value it is the square root of the fraction; at no tension '
     'it is zero. Troughs are expected where the lateral compression of the entry span reaches '
     'the threshold (the width section\'s rule), reported between two fractions of the grid.',
-    'Against the product\'s thickness tolerance (the final checked pass, the tightest class '
-    'compared): the exit gauge change at the held screw position of each end and gauge response '
+    'Against the product\'s thickness tolerance (the final checked pass, the class the '
+    'thickness row compares with): the exit gauge change at the held screw position of each end and gauge response '
     'at each fraction; the interval of the grid in which it first leaves the tolerance; no root '
     'is searched. At the tail only, over the tail\'s exit strip, no gauge control credited; not '
     'added to the thickness budget.',
@@ -562,6 +562,10 @@ def _tolerance_sentence(o, tol, name):
         if all(lv['status'] == 'NOT_FORMED_EVERY_STATE_REFUSED' for _, lv in lvs):
             parts.append(f'with {o["end_words"][e]}, not compared: every state of the tail is '
                          'refused')
+            continue
+        if len(lvs) > 1 and len({lv['words'] for _, lv in lvs}) == 1:     # said once
+            parts.append(f'with {o["end_words"][e]}, ' + ' and '.join(names[r] for r, _ in lvs)
+                         + f', the gauge {lvs[0][1]["words"]}')
             continue
         parts.append(f'with {o["end_words"][e]}, ' + ' and '.join(
             f'{names[r]}, the gauge {lv["words"]}' for r, lv in lvs))

@@ -224,7 +224,7 @@ class BatteryGradeMatrixTests(unittest.TestCase):
         # at 15.8 -> 10 um (indices 10 and 11 of battery_grade_matrix.cells) take the second
         # foil model's result with its marks, and the survey is regenerated." Before package
         # 11 both read NO_BITE ("no roll bite: ... mattress fallback also rejected").
-        for i, grade, ratio in ((10, 'standard', 3.64), (11, 'high_strength', 9.23)):
+        for i, grade, ratio in ((10, 'standard', 1.45), (11, 'high_strength', 3.63)):
             c = self.m['cells'][i]
             self.assertEqual((c['gauge_um'], c['grade']), (10, grade))
             self.assertEqual(c['entry_thickness_m'], 1.58e-05)

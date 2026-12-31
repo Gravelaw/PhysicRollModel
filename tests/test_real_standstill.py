@@ -15,13 +15,14 @@ import unittest
 from physicroll import band_diagnosis as bd
 from physicroll import coil_crown as ccr
 from physicroll.band_plain import FORBIDDEN, apply_profile
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 F2 = 'F2 0.030->0.018 mm (plant pass 2, final)'
 
 
 def _raw():
-    return json.loads((ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    return json.loads((before_a12.path('along_coil'))
                       .read_text(encoding='utf-8'))
 
 

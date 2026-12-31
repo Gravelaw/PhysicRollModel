@@ -10,6 +10,7 @@ from pathlib import Path
 from physicroll import band_products as bp
 from physicroll import band_survey as bs
 from physicroll.band_diagnosis import diagnose, load_case
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 FEW = ['battery_pouch_laminate_foil', 'household_foil', 'litho_sheet']
@@ -23,7 +24,7 @@ class UserMillSurveyTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         d = Path(cls.tmp.name)
-        c = json.loads((ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json').read_text())
+        c = json.loads((before_a12.path('battery_foil')).read_text())
         # a different machine: smaller rolls, softer housing, shorter spans; coarse numerics
         c['pass']['work_roll_radius_m'] = 0.11
         c['stand']['housing_stiffness_n_m'] = 9.0e9

@@ -13,6 +13,7 @@ import unittest
 from physicroll import band_plain as bpl
 from physicroll import band_width as bw
 from physicroll import spray_rows as srw
+from tests import before_a12
 from tests.test_band_app import ROOT, ServerCase
 from tests.test_band_plain import (artifact, engine_token_problems, glossary_problems,
                                    preset)
@@ -31,7 +32,8 @@ PHASE3A_IDS = tuple(q.id for q in bpl.PHASE3A_QUESTIONS)
 
 
 def demo():
-    return artifact('mill-data-demo')
+    # the page's cards on the demo's result before SPEC29 A12, whose numbers are pinned here
+    return before_a12.result('mill-data-demo')
 
 
 def summary():

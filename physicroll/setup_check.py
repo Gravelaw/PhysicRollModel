@@ -69,7 +69,7 @@ from . import run_stage
 from . import setup_targets as stg
 from . import strip_shape as ss
 from . import thin_gauge
-from .foil_bite import LARGE_SLIP, LARGE_SLIP_FLAG
+from .foil_bite import LARGE_SLIP_FLAG, large_slip
 
 STATUS = 'SET_UP_CHECK_SCREENING_NOT_A_VERDICT'
 SECTION = 'setup_check'
@@ -147,7 +147,9 @@ BASIS = (
     'Compared only where the limit applies: the herringbone band for an Al-Mg alloy with '
     '2 % Mg or more (5xxx series; the tool\'s own scope); the minimum tensile strength with a tensile strength '
     'entered (else the flow stress of the pass is shown beside it, not compared); skidding where '
-    'the foil roll-gap model does not mark its forward slip as too large (above 0.15).',
+    'the foil roll-gap model does not mark its forward slip as too large (above 0.15 at '
+    '100 µm exit gauge and thicker, rising to 0.25 at 23 µm and thinner, the slip a producer '
+    'plans with).',
     'The pass under study carries the roll stack, shape, trough and coil values; the other '
     'passes read "computed for the pass under study only" for those classes. The coil ridge '
     'height is computed for the pass under study only, with the coil sizes entered for the case '
@@ -830,7 +832,7 @@ def _fill_skidding(ctx, row, p):
                                         'there is no forward slip', sw['rejected'])
         f = sw.get('forward_slip_fraction')
         too_large = (sw.get('bite_model') in FOIL_MODELS and f is not None
-                     and f > LARGE_SLIP)
+                     and f > large_slip(p['src']['exit_thickness_m']))
     if f is None:
         return _not_assessable(row, 'no forward slip was computed for this pass')
     lim = bsig.MARGINAL_FORWARD_SLIP
@@ -1610,11 +1612,13 @@ ELASTICITY_ACCURACY = 1e-3
 GAP_MODE_WORDS = {'position': 'a held screw position',
                   'constant_force': 'a held roll force',
                   'supplied_modulus': 'the mill modulus you entered'}
-CLASS_STATUSES = ('COMPARED', 'NOT_SELECTED', 'NOT_AT_THIS_GAUGE', 'NOT_AT_THIS_WIDTH',
-                  'LOT_OR_COIL_AVERAGE_NOT_COMPARED', 'AREAL_WEIGHT_NOT_COMPARED',
+CLASS_STATUSES = ('COMPARED', 'NOT_SELECTED', 'TIGHTER_CLASS_NOT_ORDERED', 'NOT_AT_THIS_GAUGE',
+                  'NOT_AT_THIS_WIDTH', 'LOT_OR_COIL_AVERAGE_NOT_COMPARED', 'AREAL_WEIGHT_NOT_COMPARED',
                   'OTHER_UNIT_NOT_COMPARED', 'CONDITION_NOT_COMPARED')
 CLASS_STATUS_WORDS = {
     'NOT_SELECTED': 'not the class you picked',
+    'TIGHTER_CLASS_NOT_ORDERED': ('shown beside the limit, not used as the limit: it applies '
+                                  'when the order names it'),
     'NOT_AT_THIS_GAUGE': 'for another gauge',
     'NOT_AT_THIS_WIDTH': 'for another strip width',
     'LOT_OR_COIL_AVERAGE_NOT_COMPARED': ('an average over a lot or a coil, set by the mean gauge '
@@ -1981,6 +1985,12 @@ def _thickness_classes(ctx):
     for i, c in enumerate(classes):
         c['origin'] = 'catalogue_confirmed' if t.get('confirmed') else 'catalogue'
         c['selected'] = sel is None or i in sel
+    if sel is None:
+        # SPEC29 A12 fix 8: no class entered and the standard names the one it supplies then
+        d = stg.default_class(ctx.product_id, [c['name'] for c in classes])
+        if d is not None:
+            for i, c in enumerate(classes):
+                c['standard_default'] = i == d
     return classes
 
 
@@ -1997,6 +2007,8 @@ def _class_status(c, h, width):
         return 'NOT_AT_THIS_WIDTH'
     if c['judged_by'] == 'average':
         return 'LOT_OR_COIL_AVERAGE_NOT_COMPARED'
+    if c.get('standard_default') is False:
+        return 'TIGHTER_CLASS_NOT_ORDERED'
     return 'COMPARED'
 
 
@@ -2071,7 +2083,8 @@ def _status_estimates(ctx, vals, lim, key='sum'):
 
 def _choose(ctx, classes, ent, budgets, value_of=None, estimates_of=None):
     """Judge every class that applies; the row takes the one with the smallest margin
-    fraction (ties: catalogue order). ``estimates_of(vals, limit)``: the estimates the status
+    fraction (ties: catalogue order). A tighter class the order does not name is judged too, for
+    the words beside the limit, and never sets the row (SPEC29 A12 fix 8). ``estimates_of(vals, limit)``: the estimates the status
     uses (default ``_status_estimates``)."""
     h, width = ent['_src']['exit_thickness_m'], ctx.case['pass']['width_m']
     best = None
@@ -2079,18 +2092,19 @@ def _choose(ctx, classes, ent, budgets, value_of=None, estimates_of=None):
         c['status'] = _class_status(c, h, width)
         c['limit_fraction'] = _limit_fraction(c, h) if c['kind'] in ('relative',
                                                                      'absolute') else None
-        if c['status'] != 'COMPARED':
+        if c['status'] not in ('COMPARED', 'TIGHTER_CLASS_NOT_ORDERED'):
             continue
         vals, how = value_of(c) if value_of else _class_values(ctx, c, ent, budgets)
         c['how'] = how
         est = (estimates_of(vals, c['limit_fraction']) if estimates_of
                else _status_estimates(ctx, vals, c['limit_fraction']))
         if not est:
-            c['status'] = 'COMPARED'
             continue
         j = judge(est, 'maximum')
         c['judged'] = {'status': j['status'], 'margin_fraction': j['margin_fraction'],
                        'values': {e['estimate']: e['value'] for e in est}}
+        if c['status'] != 'COMPARED':
+            continue
         key = (j['margin_fraction'] if j['margin_fraction'] is not None else math.inf, i)
         if best is None or key < best[0]:
             best = (key, c, est, j, vals)
@@ -2103,10 +2117,37 @@ def _class_words(c):
                                     f' ({", ".join(c["sources"])}, read as {tag})')
 
 
+_TIGHTER_VERDICT = {'WITHIN_LIMIT': 'within', 'WITHIN_FOR_EVERY_ESTIMATE': 'within for each '
+                    'estimate', 'OUTSIDE_LIMIT': 'outside', 'OUTSIDE_FOR_EVERY_ESTIMATE':
+                    'outside for each estimate', 'DEPENDS_ON_THE_ESTIMATE':
+                    'depends on the estimate'}
+
+
+def _tighter_words(classes):
+    """The classes of the product an order can name, beside the one the standard supplies
+    without that (SPEC29 A12 fix 8): each with its limit and how this pass compares."""
+    out = [f'{q(c["limit_fraction"], "fraction")} ({_plain_std(c["name"])}): '
+           + _TIGHTER_VERDICT.get(c['judged']['status'], c['judged']['status'])
+           for c in sorted((c for c in classes if c['status'] == 'TIGHTER_CLASS_NOT_ORDERED'
+                            and c.get('judged')), key=lambda c: -c['limit_fraction'])]
+    if not out:
+        return ''
+    return (' If the order names a tighter class, compare with that one: ' + '; '.join(out)
+            + '. Pick the class of the order to have the tool judge against it.')
+
+
+def _applied_words(classes, c, applying):
+    """Why this class sets the limit."""
+    if c.get('standard_default'):
+        return ', ' + stg.DEFAULT_CLASS_WORDS
+    return (f', the tightest of the {len(applying)} classes that apply here'
+            if len(applying) > 1 else '')
+
+
 def _not_compared_words(classes):
     out = []
     for c in classes:
-        if c['status'] in ('COMPARED', 'NOT_SELECTED'):
+        if c['status'] in ('COMPARED', 'NOT_SELECTED', 'TIGHTER_CLASS_NOT_ORDERED'):
             continue
         out.append(f'{q(c["plus_minus"], "fraction" if c["kind"] == "relative" else "m")} '
                    if c['kind'] in ('relative', 'absolute') else '')
@@ -2256,15 +2297,13 @@ def _fill_thickness(ctx, row, p):
     if c['origin'] == 'entered':
         src = 'entered by you'
     else:
-        src = f'published: {_class_words(c)}' + (
-            f', the tightest of the {len(applying)} classes that apply here'
-            if len(applying) > 1 else '') + (
+        src = f'published: {_class_words(c)}' + _applied_words(classes, c, applying) + (
             ', which you marked as your target' if c['origin'] == 'catalogue_confirmed' else '')
     verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
                else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
                      else 'Outside the limit.'))
     row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what_c}; limit {lim}, {src}. '
-                    f'{verdict}' + _room(row) + _judged_words(c))
+                    f'{verdict}' + _room(row) + _tighter_words(classes) + _judged_words(c))
     row['_own'] = row['_core'] + tail
     return row
 
@@ -2324,7 +2363,8 @@ def _class_out(c):
     out = {k: c.get(k) for k in ('name', 'record', 'kind', 'unit', 'plus_minus', 'judged_by',
                                  'judged_by_from', 'record_judged_by', 'gauge_band',
                                  'width_band', 'sources', 'read_tag', 'origin', 'status',
-                                 'limit_fraction', 'how', 'judged', 'condition', 'high')
+                                 'limit_fraction', 'how', 'judged', 'condition', 'high',
+                                 'standard_default')
            if k in c}
     out['status_words'] = CLASS_STATUS_WORDS.get(c.get('status'), 'compared')
     return out
@@ -2412,12 +2452,14 @@ def _fill_off_gauge(ctx, row, p):
                limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
     if c['origin'] == 'entered':
         row['limit_origin'] = 'entered'
-    src = 'entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+    src = ('entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+           + (', ' + stg.DEFAULT_CLASS_WORDS if c.get('standard_default') else ''))
     verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
                else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
                      else 'Outside the limit.'))
     row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what}; limit at most '
-                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row))
+                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row)
+                    + _tighter_words(classes))
     row['_own'] = row['_core'] + law
     return row
 
@@ -2529,12 +2571,14 @@ def _fill_off_gauge_resolved(ctx, row, p, ent, rs, d):
                limit_source=_source(c['name'], c['sources'], c['read_tag'], c['limit_text']))
     if c['origin'] == 'entered':
         row['limit_origin'] = 'entered'
-    src = 'entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+    src = ('entered by you' if c['origin'] == 'entered' else f'published: {_class_words(c)}'
+           + (', ' + stg.DEFAULT_CLASS_WORDS if c.get('standard_default') else ''))
     verdict = (_ESTIMATE_VERDICT[j['status']] if j['status'] in _ESTIMATE_VERDICT
                else ('Within the limit.' if j['status'] == 'WITHIN_LIMIT'
                      else 'Outside the limit.'))
     row['_core'] = (f'{row["plain_name"]} on {row["pass_name"]}: {what}; limit at most '
-                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row))
+                    f'{q(c["limit_fraction"], "fraction")}, {src}. {verdict}' + _room(row)
+                    + _tighter_words(classes))
     row['_own'] = row['_core'] + tail
     return row
 
@@ -2746,7 +2790,9 @@ def targets_used(ctx):
                     'value': c['plus_minus'], 'unit': c['unit'],
                     'judged_by': c['judged_by'], 'origin': c['origin'],
                     'sources': c['sources'], 'read_tag': c['read_tag'],
-                    'status': c.get('status')})
+                    'status': c.get('status'),
+                    **({'standard_default': c['standard_default']} if 'standard_default' in c
+                       else {})})
     for c in ctx.flat_classes or [_class_out(c) for c in _flatness_classes(ctx)]:
         out.append({'class': 'flatness', 'name': c['name'], 'value': c.get('high'),
                     'unit': c['unit'], 'judged_by': c.get('condition'),
@@ -2788,7 +2834,12 @@ def _fill_pinholes(ctx, row, checked, reg):
     if tg.get('pinhole_standard'):                     # package 6: the standard you entered
         tables = [t for t in bpr.PINHOLE_LIMITS if t['standard'] == tg['pinhole_standard']]
     else:
-        tables = [t for t in bpr.PINHOLE_LIMITS if t['source'] in srcs]
+        # SPEC29 A12 fix 9: the tables of the product's own limits and those the recipe rule
+        # maps the product to (collector foil: GB/T 33143, T/ZZB 2638 and T/ZZB 1203)
+        mapped = (recipe_rules.BATTERY_STANDARDS
+                  if ctx.product_id in bpr.THERMAL_COLLECTOR_PRODUCTS else ())
+        tables = [t for t in bpr.PINHOLE_LIMITS
+                  if t['source'] in srcs or t['standard'] in mapped]
     looked = []
     for t in tables:
         band, rows = recipe_rules.pinhole_lookup(t, h, tg.get('pinhole_grade'))
@@ -2806,7 +2857,27 @@ def _fill_pinholes(ctx, row, checked, reg):
         x = min(found, key=lambda x: x['limit_per_m2'])
         row['limit_source'] = _source(x['standard'], (x['source'],), x['read_tag'],
                                       reg['limits'][0]['limit_text'] if reg['limits'] else '')
+        row['limits_words'] = _pinhole_words(looked)
     return row
+
+
+def _pinhole_words(looked):
+    """Every limit of the looked-up tables at this gauge, one part per standard, with a grade
+    that was not read said so."""
+    grade = {'ultra_high': 'ultra-high grade', 'high': 'high grade',
+             'ordinary': 'ordinary grade'}
+    parts = {}
+    for x in looked:
+        g = grade.get(x['grade'])
+        if x['status'] == recipe_rules.LIMIT_FOUND:
+            w = f'{x["limit_per_m2"]:g} per m²' + (f' ({g})' if g else '')
+        elif x['status'] == recipe_rules.NOT_CAPTURED:
+            w = f'a number the source as read does not show ({g or "one limit"})'
+        else:
+            continue
+        parts.setdefault((x['standard'], x['read_tag']), []).append(w)
+    return '; '.join(f'{std}, read as {READ_TAGS.get(tag, tag)}: ' + ', '.join(ws)
+                     for (std, tag), ws in parts.items())
 
 
 def _route_reductions(checked):
@@ -3739,9 +3810,16 @@ def sentence(row):
     elif st == 'LIMIT_ONLY_NO_MODEL':
         gauge = q(row.get('final_gauge_m'), 'm') if row.get('final_gauge_m') else 'the final gauge'
         if row['limit'] is not None:
-            s = (f'{name}: limit at {gauge} {_limit_words(row)}, published: '
-                 f'{_plain_std(row["limit_source"]["standard"])}. The tool does not predict '
-                 'pinholes.')
+            tables = row.get('tables') or []
+            n_lim = len({x['limit_per_m2'] for x in tables
+                         if x['limit_per_m2'] is not None})
+            s = (f'{name}: ' + ('tightest ' if n_lim > 1 else '')
+                 + f'limit at {gauge} {_limit_words(row)}, published: '
+                 f'{_plain_std(row["limit_source"]["standard"])}.'
+                 + (f' The tables of this product at this gauge: {row["limits_words"]}. Which '
+                    'one holds is set by the standard and the grade on the order.'
+                    if len(tables) > 1 else '')
+                 + ' The tool does not predict pinholes.')
         else:
             s = (f'{name}: the published limit is "{row["limit_source"]["standard"]}"; no '
                  f'table of the tool gives a number at {gauge}. The tool does not predict '
@@ -3800,7 +3878,7 @@ def sentence(row):
              f'{_origin_words(row)}.')
     elif st == 'FORWARD_SLIP_NOT_USED':
         s = (f'{name}{on}: not assessed: the foil roll-gap model gives a forward slip of {val}, '
-             'larger than mill trials found, so it is not used. The threshold is '
+             'larger than a producer plans with at this thickness, so it is not used. The threshold is '
              f'{_limit_words(row)}, {_origin_words(row)}.')
     elif st == 'DEPENDS_ON_THE_FRICTION_RANGE':
         # SPEC26 package 2 review: formed by merge_friction_ends with both ends; this is the
@@ -4025,10 +4103,13 @@ def _weakest(rows):
 
 def _closest_computed(rows, n=3):
     """The rows closest to a limit the tool computes itself (or a threshold it sets), never the
-    headline: the n smallest margin fractions."""
+    headline: the n smallest margin fractions. The chatter row is left out (SPEC29 A12 fix 7):
+    its onset speed is too low for foil stock, so it led this list on passes mills run daily; it
+    keeps its own row."""
     return [{'label': r['label'], 'class_id': r['class_id'],
              'margin_fraction': r['margin_fraction'], 'sentence': _short(r)}
-            for r in _order(rows, ('computed', 'tool_threshold'))[:n]]
+            for r in _order([r for r in rows if r['class_id'] != 'chatter_marks'],
+                            ('computed', 'tool_threshold'))[:n]]
 
 
 def _closest_temperature(rows):

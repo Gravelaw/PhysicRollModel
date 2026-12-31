@@ -20,6 +20,7 @@ from physicroll import roll_stack as rs
 from physicroll import roll_thermal as rt
 from physicroll.band_diagnosis import validate_case
 from physicroll.band_plain import FLAGS, FORBIDDEN
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -28,11 +29,15 @@ R, K = 0.135, 40.0
 
 
 def _scenario(name):
+    if before_a12.path(name).exists():          # the inputs these numbers were made with
+        return before_a12.scenario(name)
     return json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text(
         encoding='utf-8'))
 
 
 def _art(name):
+    if name in ('battery-foil-demo', 'mill-data-demo'):     # the pass these numbers are of
+        return before_a12.result(name)
     return json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
 
 

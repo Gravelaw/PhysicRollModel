@@ -69,7 +69,7 @@
     if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
     if (!cs.length) { return '<p class="small soft">The catalogue gives no thickness tolerance class with a number for this product; enter your own tolerance below if the order has one.</p>'; }
     var known = cs.some(function (c) { return c.name === v; });
-    return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
+    return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: ' + (cs.some(function (c) { return c.standard_default; }) ? 'the standard\'s ordinary class' : 'the tightest class that applies') + '</option>' +
       cs.map(function (c) {
         // interface review B5: standard, class and tolerance only (where it was read stays in
         // the report and the result's source line)

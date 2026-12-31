@@ -32,6 +32,7 @@ from physicroll import coil_states as cs
 from physicroll import coil_tail as ct
 from physicroll import reel_budget as rb
 from physicroll import setup_check as sc
+from tests import before_a12
 from tests.json_close import first_difference
 from tests.test_band_app import ServerCase
 from tests.test_band_lengthwise import COARSE
@@ -48,7 +49,7 @@ APART = ('along_coil', 'flags', 'break_indicators', 'output_energy', 'off_gauge_
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_along_coil.json'
+SCEN = before_a12.path('along_coil')
 F1 = 'F1 0.050->0.030 mm (plant pass 1; 30 um assumed)'
 F2 = 'F2 0.030->0.018 mm (plant pass 2, final)'
 # measured on the development machine (4 cores, Python 3.13) with two demo runs beside it: the
@@ -226,7 +227,7 @@ class CommittedDemoTests(unittest.TestCase):
         the two reel drives that enter gear ratio 1 (a direct drive assumed so that the reel
         rows can be shown, SPEC25 package 5) and nothing else."""
         a = json.loads(SCEN.read_text(encoding='utf-8'))
-        b = json.loads((ROOT / 'scenarios' / 'band_diagnosis_setup_check.json')
+        b = json.loads((before_a12.path('setup_check'))
                        .read_text(encoding='utf-8'))
         for x in (a, b):
             for k in ('name', 'provenance', 'notes'):

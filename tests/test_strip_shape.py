@@ -956,9 +956,13 @@ class WidthCouplingKernelTests(unittest.TestCase):
     @staticmethod
     def _bite(name):
         from pathlib import Path
-        p = (Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
-             / f'{name}.result.json')
-        r = json.loads(p.read_text(encoding='utf-8'))
+        from tests import before_a12
+        if name in ('battery-foil-demo', 'mill-data-demo'):      # the bites of these numbers
+            r = before_a12.result(name)
+        else:
+            p = (Path(__file__).resolve().parents[1] / 'artifacts' / 'band_diagnosis'
+                 / f'{name}.result.json')
+            r = json.loads(p.read_text(encoding='utf-8'))
         return r['bite'], r['inputs']['pass']['exit_thickness_m'], r['inputs']['pass']['width_m']
 
     def _kernel(self, name, closure):

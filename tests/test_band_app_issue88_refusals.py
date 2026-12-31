@@ -388,7 +388,7 @@ class RunLines(unittest.TestCase):
     examples (``tests_browser/test_refusals.py``). It has 18 words, 7 of them "Set-up check, what
     moves it" with the time, so the result has 11. ``LONGER``: that no gauge control is in the
     number is said although a proposed pass, named by its two gauges, takes it over."""
-    LONGER = {'recipe-demo': 12}
+    LONGER = {'recipe-demo': 15}      # and the two estimates of that pass disagree (SPEC29 A12)
 
     def test_the_result_of_every_set_up_example(self):
         for name, (_, way) in fixtures.DEMOS.items():

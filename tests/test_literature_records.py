@@ -76,8 +76,11 @@ class CommittedResultsTest(unittest.TestCase):
             self.assertTrue(hasattr(bt, row_record[1]))
 
     def test_demo_share_unchanged(self):
-        ts = result('battery-foil-demo')['width']['thermal_sensitivity']
-        self.assertAlmostEqual(ts['case_strip_heat_share'], 0.22)
+        # SPEC29 A12 fix 3: the share is computed since; the entered one stays in the inputs
+        r = result('battery-foil-demo')
+        self.assertAlmostEqual(r['width']['thermal_sensitivity']['case_strip_heat_share'],
+                               0.42146, places=4)
+        self.assertAlmostEqual(r['inputs']['tribology']['strip_heat_fraction'], 0.22)
 
 
 if __name__ == '__main__':

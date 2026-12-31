@@ -19,6 +19,7 @@ from physicroll import band_roll_stack as brs
 from physicroll import band_width as bw
 from physicroll import spray_rows as srw
 from physicroll.band_plain import FORBIDDEN, apply_profile
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -31,7 +32,7 @@ FEED = {'end': 'near', 'pressure_fall_fraction': 0.068, 'provenance': 'test: one
 
 
 def _raw():
-    return json.loads((ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    return json.loads((before_a12.path('along_coil'))
                       .read_text(encoding='utf-8'))
 
 

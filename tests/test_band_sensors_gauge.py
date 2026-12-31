@@ -15,6 +15,7 @@ from physicroll import band_sensors as bs
 from physicroll.band_diagnosis import diagnose, load_case, validate_case
 from physicroll.band_plain import as_v2
 from physicroll.band_report import render_band_report
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -140,7 +141,7 @@ class GainTests(unittest.TestCase):
             self.assertIn('measurement.thickness_gauge.' + msg, str(cm.exception))
         with self.assertRaises(ValueError):
             bs.validate_thickness_gauge(dict(G, colour='red'))
-        raw = json.loads((ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json').read_text())
+        raw = json.loads((before_a12.path('battery_foil')).read_text())
         raw['measurement']['thickness_gauge'] = dict(G, position_m=1.6)      # barrel 1.5 m
         with self.assertRaisesRegex(ValueError, 'position_m must be on the barrel'):
             validate_case(raw)
@@ -149,8 +150,8 @@ class GainTests(unittest.TestCase):
 class BandsUnderGaugeTests(unittest.TestCase):
 
     def test_bands_under_the_gauge_on_the_battery_profile(self):
-        r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
-        case = validate_case(load_case(ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'))
+        r = before_a12.result('battery-foil-demo')
+        case = validate_case(load_case(before_a12.path('battery_foil')))
         case['measurement']['thickness_gauge'] = bs.validate_thickness_gauge(G)
         tg = bs.thickness_gauge_section(case, r)
         self.assertEqual(tg['position_m'], 0.75)                 # the strip centre

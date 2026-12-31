@@ -73,8 +73,12 @@ class PerRowDetectionTests(unittest.TestCase):
     def test_no_stripe_at_any_share(self):
         r = diagnose(_case(0.08, heat=500.0, mode='full'))
         ts = r['width']['thermal_sensitivity']
-        self.assertTrue(all(x['status'] == 'NO_STEADY_STRIPE_ABOVE_THRESHOLD' for x in ts['rows']))
-        self.assertEqual(ts['combinations_changing_a_state'], [])
+        # the spray coefficients down to the published ones; the two rows with less cooling
+        # (SPEC29 A12 fix 5) may bring a stripe out
+        self.assertTrue(all(x['status'] == 'NO_STEADY_STRIPE_ABOVE_THRESHOLD' for x in ts['rows']
+                            if x['spray_htc_w_m2k'] > 1000.0))
+        self.assertEqual([x for x in ts['combinations_changing_a_state']
+                          if x['spray_htc_w_m2k'] > 1000.0], [])
         self.assertEqual(ts['steady_build_up']['status'], 'NOT_ASSESSABLE')
         render_band_report(r)
 

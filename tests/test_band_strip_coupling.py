@@ -19,10 +19,11 @@ from physicroll.band_diagnosis import validate_case
 from physicroll.band_plain import FLAGS, FORBIDDEN
 from physicroll.band_report import render_band_report
 from physicroll.limitations import FLAG_REGISTER
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_mill_data.json'
+SCEN = before_a12.path('mill_data')
 BAD_TOKENS = re.compile(r'\bNone\b|\bnull\b|n/a')
 NEW_FLAGS = (brs.FLAG_ENTRY_KERNEL, brs.FLAG_ENTRY_TENSION, bw.LF_FLAG, bw.WC_FLAG_SPAN)
 # planner, p3a/heredity.py (uniform 20 mm slices, crown centre minus the last strip slice,
@@ -35,6 +36,8 @@ def _raw():
 
 
 def _art(name):
+    if name in ('battery-foil-demo', 'mill-data-demo'):     # the pass these numbers are of
+        return before_a12.result(name)
     return json.loads((ART / f'{name}.result.json').read_text(encoding='utf-8'))
 
 

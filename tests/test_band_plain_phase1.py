@@ -160,7 +160,7 @@ class Phase1SummaryTest(unittest.TestCase):
         rg = s['roll_gap_model_view']
         self.assertIn('The published figure is 118, but it depends on a numerical detail the '
                       'paper does not state', rg['benchmark_text'])
-        self.assertIn('option', rg['option_text'])
+        self.assertIn('both can be chosen under "Model choices"', rg['option_text'])
 
 
 if __name__ == '__main__':

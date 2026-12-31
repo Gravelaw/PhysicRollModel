@@ -184,9 +184,10 @@ class Rows(unittest.TestCase):
         self.assertEqual(seen, {'thickness', 'chatter', 'force'})
 
     def test_the_previous_runs_line_says_no_gauge_control(self):
-        view = bpl.setup_summary(fixtures.committed('setup-check-demo'))['setup_view']
+        view = bpl.setup_summary(fixtures.committed('recipe-demo'))['setup_view']
         self.assertEqual(bpl.run_result_words(view),
-                         'Closest limit, F2: thickness, outside, no gauge control')
+                         'Closest limit, 28.1 to 18 µm (proposed): thickness, depends on the '
+                         'estimate, no gauge control')
 
 
 class Moves(unittest.TestCase):

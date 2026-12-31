@@ -29,12 +29,12 @@ from physicroll import reject_register as rr
 from physicroll import setup_check as sc
 from physicroll import setup_targets as stg
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 from tests.test_band_lengthwise import COARSE
 from tests.test_band_roll_stack import QUICK
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
-DEMO = ROOT / 'artifacts' / 'band_diagnosis' / 'setup-check-demo.result.json'
+SCEN = before_a12.path('setup_check')
 RESEARCH = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'prototypes' / 'phase4-research' / \
     'repo' / 'out'
 KEEP = ('F1', 'F2')
@@ -515,7 +515,7 @@ class DemoTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.s = json.loads(DEMO.read_text(encoding='utf-8'))['setup_check']
+        cls.s = before_a12.result('setup-check-demo')['setup_check']
 
     def test_elasticities_equal_the_re_solved_ones_to_the_third_digit(self):
         names = {'entry_thickness': 'entry_thickness_m', 'flow_stress': 'mean_flow_stress_pa',

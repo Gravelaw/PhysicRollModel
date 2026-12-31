@@ -27,7 +27,8 @@ from physicroll import setup_check as sc
 from physicroll.foil_bite import solve_mattress_bite
 from tests.test_band_app_plausible_mill import said
 from tests.test_engine_text_corrections import ARTIFACTS, DEMOS, demo
-from tests.test_verify_additive import at, va
+from tests import before_a12
+from tests.test_verify_additive import at, changed_again, recorded_result, va
 
 ROOT = Path(__file__).resolve().parents[1]
 CHATTER, FIFTH = 'third_octave_self_excited_chatter', 'fifth_octave_roll_stack_resonance'
@@ -399,13 +400,15 @@ class TheExamples(unittest.TestCase):
     """The ninth recorded exception (SPEC29 amendment A11)."""
 
     def test_each_recorded_place_holds_the_recorded_value(self):
-        *_, ninth = va.recorded_blocks()
+        *_, ninth, tenth = va.recorded_blocks()
         self.assertEqual(set(ninth), {f'{n}-demo.result.json' for n in DEMOS}
                          | {'product-survey.result.json'})
         for name, paths in ninth.items():
-            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            committed, later = recorded_result(name, [tenth])
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
+                if changed_again(name, path, after, later):
+                    continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)
                 else:
@@ -415,9 +418,11 @@ class TheExamples(unittest.TestCase):
     def test_no_cause_that_fits_moved(self):
         """Only causes that do not fit changed places: the skidding cause rose by 2, the drive
         vibration of the bearing example fell by 2."""
-        *_, ninth = va.recorded_blocks()
+        *_, ninth, tenth = va.recorded_blocks()
         for n in DEMOS:
-            hyps = demo(n)['hypotheses']
+            name = f'{n}-demo.result.json'
+            again = '' in tenth.get(name, {})                # SPEC29 A12: other inputs
+            hyps = (before_a12.result(f'{n}-demo') if again else demo(n))['hypotheses']
             for path in ninth[f'{n}-demo.result.json']:
                 m = re.match(r'\.hypotheses\[(\d+)\]\.id$', path)
                 if m:

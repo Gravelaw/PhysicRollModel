@@ -66,7 +66,11 @@ CORRECTED = {
 CORRECTED_COUNT = 9
 # sentences whose statement was wrong, not its words: the one published foil torque is higher than
 # the model's, so the power is no upper estimate (council review of 2026-12-29, finding 8)
-FACT_CHANGED = {'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP'}
+# SPEC29 A12 (the foil science review): the slip is judged against what a producer plans at the
+# gauge, and the foil models have their own names, neither the default nor the second
+FACT_CHANGED = {'POWER_FROM_FOIL_BITE_WITH_LARGE_SLIP',
+                'FORWARD_SLIP_LARGE_CONSTANT_FRICTION_NO_SLIP_ZONE_MODEL',
+                'THIN_PASS_SECOND_FOIL_MODEL_FALLBACK'}
 
 
 def table():
@@ -192,7 +196,7 @@ class TrustCard(unittest.TestCase):
         rough = next(n for n in self.all['setup-check-demo']['notes_screen']['shown']
                      if 'items' in n)
         self.assertEqual((len(rough['items']), rough['what_to_do'], rough['rank']),
-                         (3, 'Read the roll-gap numbers as rough.', 0))
+                         (2, 'Read the roll-gap numbers as rough.', 0))
 
     def test_each_group_says_what_its_flags_say(self):
         for fs, lead, todo in bpl.FLAG_LISTS:

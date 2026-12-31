@@ -21,10 +21,13 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import unittest
+from unittest import mock
 
 from physicroll import band_diagnosis as bd
 from physicroll import band_plain as bpl
+from tests import before_a12
 from tests_browser import fixtures
 from tests_browser.base import BrowserCase
 
@@ -34,6 +37,8 @@ FIXTURE = (Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'page_te
 # before the rows were shortened (``fixtures.fault_runs``)
 FIXTURE_ROWS = FIXTURE.with_name('before-3f65a2d.json.gz')
 WRITE = os.environ.get('BAND_PAGE_TEXT_WRITE')
+OLD_RESULTS = tuple(n for n in fixtures.DEMOS
+                    if (before_a12.RESULTS / f'{n}.result.json.gz').exists())
 # one run per rule-based kind: the kind and the answers given (question, value of the choice)
 KIND_RUNS = {
     'holes': [('particle_at_hole', 'true'), ('holes_larger', 'false'),
@@ -547,9 +552,6 @@ CUT = (
     'benchmark:',
     'its numbers (roll force, forward slip and what is computed from them) are order of '
     'magnitude only.',
-    'The foil roll-gap model gives a large forward slip, as a model with one constant friction '
-    'value does;',
-    'mill trials found less.',
     'The oil film, friction, metal strength and strip temperature across the width were worked '
     'out as differences from a healthy spray header;',
     'they change no other result.',
@@ -876,7 +878,7 @@ REPEATS_ROWS.update({s: named(s) for s in (
     'not yours.')})
 REPEATS_ROWS.update({
     'A 2 % swing in hardness gives about 1.7 % in exit gauge (2 % is one supplier\'s example).':
-        'A 2 % swing in flow stress gives about 1.7 % in exit gauge (2 % is one supplier\'s example '
+        'A 2 % swing in flow stress gives about 2 % in exit gauge (2 % is one supplier\'s example '
         'of hardness variation).',
     'Work out the anneal time against coil width and roughness, as one patent gives it.':
         'Then work out coil width in m ÷ √(roughness Ra in µm × hours): above 0.6, one patent finds',
@@ -899,6 +901,36 @@ REPEATS_ROWS.update({                       # SPEC29 A11: checks by hand with th
     'Feel the coil edge;': 'Feel the edge of the standing coil;',
     'Feel the coil edge and measure the burr.':
         'Feel the edge of the standing coil and measure the burr.'})
+REPEATS_ROWS.update({                       # SPEC29 A12: the typical mill's friction by gauge
+    'A 1 % swing in entry gauge gives about 0.71 % at the exit.':
+        'A 1 % swing in entry gauge gives about 0.6 % at the exit.',
+    '10 % more speed makes the exit gauge about 3.7 % thinner.':
+        '10 % more speed makes the exit gauge about 5.4 % thinner.',
+    '1 MPa more entry tension makes the exit gauge about 0.18 % thinner.':
+        '1 MPa more entry tension makes the exit gauge about 0.25 % thinner.',
+    'Oil 1 °C warmer makes the exit gauge about 0.61 % thicker.':
+        'Oil 1 °C warmer makes the exit gauge about 0.88 % thicker.'})
+# SPEC29 A12: the foil models by their names, a forward slip judged as a range, and the chatter
+# score of the thin-gauge example (its computed speed margin counts a little only)
+A12 = {
+    'The foil roll-gap model gives a large forward slip, as a model with one constant friction value '
+    'does;': 'The foil roll-gap model gives more forward slip than a producer plans with at this '
+             'thickness, as a model with one constant friction value can',
+    'mill trials found less.': 'more forward slip than a producer plans with at this thickness',
+    'the roll-mark spacing uses zero slip when it is very large.':
+        'The roll-mark spacing is judged against a range.',
+    'The roll-gap numbers of this pass come from the standard foil model.':
+        'The roll-gap numbers of this pass come from the mattress foil model.',
+    'standard foil model': 'mattress foil model',
+    'On the one published foil case the half-space model gives a load of 89 and the standard foil '
+    'model 50.': 'On the one published foil case the half-space model gives a load of 89 and the '
+                 'mattress foil model 50.',
+    'The reduced half-space foil model is an option under "Model choices";':
+        'both can be chosen under "Model choices".',
+    'the standard choice is what the shortlist was built with.':
+        'The starting points use the reduced half-space foil model where the sheet model stops.',
+    'fits (18) →': 'fits (16) →', '18': '16'}
+REPEATS.update(A12)
 # the text of each block (its own text nodes, in order), what is hidden and the drawn charts'
 # hidden copies left out
 BLOCKS_JS = r"""root => {
@@ -1081,6 +1113,22 @@ class NothingLost(BrowserCase):
 
     @classmethod
     def prepare_runs(cls, root, ids):
+        """The foil examples as they were before SPEC29 A12, which changed their numbers: what is
+        compared here is the page, not the engine."""
+        today = fixtures.committed
+
+        def committed(name):
+            if name not in OLD_RESULTS:
+                return today(name)
+            r = before_a12.result(name)
+            return dict(r, path='setup') if fixtures.DEMOS[name][1] == 'setup' else r
+        for x in Path(root).iterdir():
+            shutil.rmtree(x) if x.is_dir() else x.unlink()
+        with mock.patch.object(fixtures, 'committed', committed):
+            ids.update(fixtures.build_runs(root))
+        for name in OLD_RESULTS:
+            (Path(root) / ids[name] / 'result.json').write_text(
+                json.dumps(before_a12.result(name)), encoding='utf-8')
         ids.update(fixtures.add_fault_runs(root))
 
     def _read(self, page, run_id):

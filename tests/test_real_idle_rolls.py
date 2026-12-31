@@ -11,6 +11,7 @@ import unittest
 from physicroll import reel_budget as rb
 from physicroll.band_diagnosis import validate_case
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -21,11 +22,11 @@ STEEL_SHELL = {'name': 'deflector roll', 'side': 'exit', 'diameter_m': 0.25,
 
 
 def _art():
-    return json.loads((ART / 'along-coil-demo.result.json').read_text(encoding='utf-8'))
+    return before_a12.result('along-coil-demo')
 
 
 def _raw():
-    return json.loads((ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    return json.loads((before_a12.path('along_coil'))
                       .read_text(encoding='utf-8'))
 
 

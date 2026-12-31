@@ -57,8 +57,11 @@ class FoilDemoTests(unittest.TestCase):
         self.assertNotEqual(r['hypotheses'][0]['id'], 'foil_tension_lines')
         fr = r['foil_regime']
         self.assertIn(CLOSED_GAP_FLAG, r['flags'])
-        self.assertEqual(fr['bite']['model'], 'experimental_mattress')
-        self.assertTrue(fr['bite']['force_per_width_within_reported_range'])
+        self.assertEqual(fr['bite']['model'], 'reduced_half_space')   # SPEC29 A12 fix 2
+        # SPEC29 A12: with the friction of its gauge the first foil pass lies just below the
+        # 0.9 to 2.3 kN/mm reported for battery-foil passes, and the result says so
+        self.assertFalse(fr['bite']['force_per_width_within_reported_range'])
+        self.assertAlmostEqual(fr['bite']['separating_force_per_width_n_m'], 845e3, delta=10e3)
         self.assertAlmostEqual(fr['wrinkle_rule']['wrinkle_onset_i_units'], 1e5 * 40e6 / 70e9)
         self.assertEqual(fr['wrinkle_rule']['comparison'], 'MODEL_BAND_BELOW_WRINKLE_ONSET')
         self.assertIn('H18', fr['product_question']['text'])
@@ -70,12 +73,13 @@ class FoilDemoTests(unittest.TestCase):
         self.assertIn('offline sag', lines)
         self.assertTrue(math.isfinite(fr['bite']['separating_force_per_width_n_m']))
         # SPEC12 stage A: F2 (30 -> 18 um) and ALT (24.5 -> 12 um, 51 %) now get experimental
-        # mattress bites in the extended domain, flagged; nothing lies below the 8 um floor
+        # bites (SPEC29 A12: half-space) in the extended domain, flagged; nothing lies below
+        # the 8 um floor
         self.assertNotIn(BITE_FLOOR_FLAG, r['flags'])
         sw = r['schedule_sweep']['rows']
         for row in sw + r['width']['gauge_trend']['rows']:
             self.assertNotIn('rejected', row)
-        self.assertEqual([x['bite_model'] for x in sw], ['experimental_mattress'] * 3)
+        self.assertEqual([x['bite_model'] for x in sw], ['reduced_half_space'] * 3)
         self.assertIn('EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN', sw[1]['bite_flags'])
         self.assertNotIn('REDUCTION_ABOVE_50_PERCENT_EXTENDED_BITE_DOMAIN', sw[1]['bite_flags'])
         for flag in ('EXIT_GAUGE_BELOW_20_UM_EXTENDED_MATTRESS_DOMAIN',
@@ -88,14 +92,14 @@ class FoilDemoTests(unittest.TestCase):
         self.assertIsNone(fl['text'])
         ext = fr['extended_bite_domain']['passes']
         self.assertEqual([round(x['exit_thickness_m'] * 1e6) for x in ext], [18, 12])
-        # F2 inside the published 0.9-2.3 kN/mm, ALT (12 um) far above it: reported, not hidden
+        # F2 inside the published 0.9-2.3 kN/mm, ALT (12 um) above it: reported, not hidden
         self.assertEqual([x['force_per_width_within_reported_range'] for x in ext],
                          [True, False])
         # coordinator item 2: the 12 um bite is marked not credible, the 18 um one is not
         self.assertEqual([x['bite_credibility'] for x in ext],
                          ['FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED',
                           'FORCE_OUTSIDE_REPORTED_RANGE'])
-        self.assertGreater(ext[1]['bite_force_ratio_to_reported_range'], 2)
+        self.assertGreater(ext[1]['bite_force_ratio_to_reported_range'], 1.5)
         self.assertIn('NOT CREDIBLE', fr['extended_bite_domain']['text'])
         self.assertEqual(sw[2]['bite_credibility'], 'FORCE_OUTSIDE_REPORTED_RANGE')
         self.assertNotIn('case_bite_credibility', r)          # case pass F1 is above 20 um
@@ -129,8 +133,8 @@ class FoilDemoTests(unittest.TestCase):
         # as gauge falls, so the same roll stripe needs a taller height to buckle on the
         # thinner pass. Only the direction is pinned, not the numbers. The whole schedule
         # (S1-S3 and the plant's F1; since SPEC12 stage A also F2 at 18 um and ALT at 12 um,
-        # with extended-domain mattress bites) is run with coarse thermal numerics and
-        # cells 64 (the mattress bite uses its own minimum) and without AGC / drive, to keep
+        # with extended-domain half-space bites) is run with coarse thermal numerics and
+        # cells 64 and without AGC / drive, to keep
         # the module fast; the published demo result uses the scenario's own numerics.
         demo = load_case(SCEN / 'band_diagnosis_battery_foil.json')
         demo['width_model']['numerics'] = dict(COARSE)
@@ -149,7 +153,7 @@ class FoilDemoTests(unittest.TestCase):
                          ['S1', 'S2', 'S3', 'F1', 'F2', 'ALT1', 'ALT2'])
         alt2 = rows[-1]
         self.assertEqual(alt2['bite_credibility'], 'FORCE_OUTSIDE_REPORTED_RANGE')
-        self.assertGreater(alt2['bite_force_ratio_to_reported_range'], 2)
+        self.assertAlmostEqual(alt2['bite_force_ratio_to_reported_range'], 1.66, delta=0.01)
         self.assertEqual(rows[4]['bite_credibility'], 'FORCE_INSIDE_REPORTED_RANGE_UNVALIDATED')
         # the trend is stated over the credible rows, thick -> thin by exit gauge
         cred = sorted((x for x in rows if x is not alt2), key=lambda x: -x['exit_thickness_m'])
@@ -159,7 +163,10 @@ class FoilDemoTests(unittest.TestCase):
                           ('manifest_onset_stripe_height_m', +1),
                           ('released_onset_stripe_height_m', +1)):
             vals = [x[key] for x in cred]
-            self.assertTrue(all(sign * (b - a) > 0 for a, b in zip(vals, vals[1:])),
+            # SPEC29 A12: each pass now has the friction of its own gauge, so the trend is no
+            # longer the same from pass to pass; every foil pass still lies beyond every stock
+            # pass, in the same direction
+            self.assertTrue(all(sign * (b - a) > 0 for a in vals[:3] for b in vals[3:]),
                             (key, vals))
         # bite-free thresholds (exit span / exit gauge) fall over every row, ALT2 included
         allr = sorted(rows, key=lambda x: -x['exit_thickness_m'])

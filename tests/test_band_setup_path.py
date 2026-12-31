@@ -32,6 +32,7 @@ from concurrent.futures.process import BrokenProcessPool
 from physicroll import band_diagnosis as bd
 from physicroll import band_process as bp
 from physicroll import band_roll_stack as brs
+from tests import before_a12
 from tests.test_band_halfspace import coarse_battery
 from tests.test_band_lengthwise import COARSE, SCEN
 from tests.test_band_roll_stack import QUICK, _inputs
@@ -63,7 +64,7 @@ PER_PASS_KEYS = {'width.thermal_sensitivity.per_pass_note',
 
 def battery_case():
     """The coarse battery-foil case (operating bite model as entered, 'auto')."""
-    c = bd.load_case(SCEN / 'band_diagnosis_battery_foil.json')
+    c = bd.load_case(before_a12.path('battery_foil'))
     c['width_model']['numerics'] = dict(COARSE)
     c['model_options']['thermal_sensitivity'] = 'partition'
     c['model_options']['cells'] = 64

@@ -31,7 +31,8 @@ from physicroll import mill_limits as ml
 from physicroll.foil_bite import EXTENDED_GAUGE_FLAG
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
+# the inputs before SPEC29 A12 (friction 0.03, bite_model auto): what the numbers here were made with
+SCEN = ROOT / 'tests' / 'fixtures' / 'scenarios_before_a12' / 'band_diagnosis_setup_check.json'
 PASS_KEYS = ('entry_thickness_m', 'exit_thickness_m', 'mean_flow_stress_pa',
              'friction_coefficient', 'entry_tension_pa', 'exit_tension_pa', 'exit_speed_m_s')
 SHEET_TOLERANCE_K = 1e-3      # ten times 7.1e-5 K measured (module docstring)
@@ -199,11 +200,19 @@ class AgainstTheDerivedBite(Fixture):
 class OtherInputs(Fixture):
     """L14: what the heating helper does with the inputs where it is not the engine's row."""
 
-    def test_computed_heat_share_entered_keeps_the_entered_share(self):
+    def test_with_the_computed_heat_share_as_the_engine(self):
+        """SPEC29 A12 fix 4: the helper forms the share the engine's heating row is formed with."""
         eff = copy.deepcopy(self.eff)
-        eff['tribology']['use_computed_heat_partition'] = True
+        # an entered interface conductance: the share then needs no friction row
+        eff['tribology'].update(use_computed_heat_partition=True, interface_conductance_w_m2k=5e4)
         h = bp.nominal_heating(eff, self.route[0], self.states[0])
-        self.assertEqual(h['strip_heat_fraction'], self.eff['tribology']['strip_heat_fraction'])
+        s = eff['stand']
+        eng = bp.heating_row(eff, self.route[0], self.bites[0], eff['tribology'],
+                             eff['model_options']['cells'], s['roll_youngs_modulus_pa'],
+                             s['roll_poisson_ratio'])
+        self.assertAlmostEqual(h['strip_heat_fraction'], eng['strip_heat_fraction'], delta=1e-3)
+        self.assertGreater(h['strip_heat_fraction'],
+                           self.eff['tribology']['strip_heat_fraction'])
 
     def test_no_tribology_as_heating_row(self):
         eff = dict(self.eff, tribology=None)

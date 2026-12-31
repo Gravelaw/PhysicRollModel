@@ -145,7 +145,7 @@ class DemoPartTests(unittest.TestCase):
         self.assertEqual(top.count('<li>'), len(sc['passes']))
         for q in sc['passes']:
             self.assertIn(brep._e(q['pass_name']), top)
-        self.assertIn('at a held screw position, no gauge control credited', top)
+        self.assertIn('Closest to an entered or published limit', top)
         self.assertLess(p.index('<div class="top">'), p.index('<details class="pass"'))
         opened = re.findall(r'<details class="pass"( open)?>', p)
         self.assertEqual(opened, [''] * (len(sc['passes']) - 1) + [' open'])
@@ -193,7 +193,7 @@ class DemoPartTests(unittest.TestCase):
         s3 = {x['class_id']: x for x in sc['passes'][2]['rows']}
         self.assertIn('percentage points', brep._sc_margin(judged(s3['herringbone'], 'maximum')))
         self.assertEqual(brep._sc_margin(judged(f2['skidding'], 'minimum')),
-                         'room 30.3 percentage points')
+                         'room 27.9 percentage points')
         cell = brep._sc_limit_cell(f2['mill_force'])
         self.assertEqual(re.sub('<[^>]+>', '', cell).count('entered'), 1)
 
@@ -355,8 +355,8 @@ class KissAndNoNumberRowsTests(unittest.TestCase):
         f2 = {x['class_id']: x for x in r['setup_check']['passes'][-1]['rows']}
         k = f2['roll_kiss']
         self.assertEqual(brep._sc_value(k), 'bending in use: 0 kN per chock')
-        self.assertEqual(brep._sc_limit(k), 'the rolls clear above 241 to 244 kN per chock')
-        self.assertEqual(brep._sc_margin(k), '241 to 244 kN per chock short')
+        self.assertEqual(brep._sc_limit(k), 'the rolls clear above 205 to 209 kN per chock')
+        self.assertEqual(brep._sc_margin(k), '205 to 209 kN per chock short')
         self.assertIn('computed by the tool', brep._sc_limit_cell(k))
         p = part(html)
         for x in [y for q in r['setup_check']['passes'] for y in q['rows']
@@ -364,7 +364,7 @@ class KissAndNoNumberRowsTests(unittest.TestCase):
             self.assertNotIn('of the limit', brep._sc_margin(x))
         i = p.index('Work rolls touching outside the strip on ', p.index('<h4>What moves it'))
         head = p[i:p.index('</th>', i)]                  # the "what moves it" heading
-        self.assertIn('241 to 244 kN per chock short', head)
+        self.assertIn('205 to 209 kN per chock short', head)
         self.assertNotIn('% of the limit', head)
 
     def test_a_check_without_a_number(self):

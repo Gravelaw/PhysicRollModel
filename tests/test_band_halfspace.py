@@ -15,6 +15,7 @@ from physicroll import band_plain
 from physicroll import band_process as bp
 from physicroll import halfspace_bite as hb
 from physicroll.band_diagnosis import diagnose, load_case
+from tests import before_a12
 
 SCEN = Path(__file__).resolve().parents[1] / 'scenarios'
 COARSE = {'axial_cell_m': 0.02, 'radial_cells': 6, 'time_step_s': 5.0}
@@ -22,7 +23,7 @@ HS = 'reduced_half_space'
 
 
 def coarse_battery(model):
-    demo = load_case(SCEN / 'band_diagnosis_battery_foil.json')
+    demo = load_case(before_a12.path('battery_foil'))
     demo['width_model']['numerics'] = dict(COARSE)
     demo['model_options']['thermal_sensitivity'] = 'off'
     demo['model_options']['cells'] = 64

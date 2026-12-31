@@ -5038,7 +5038,7 @@ APP_JS = r''''use strict';
     if (!m.product) { return '<p class="small soft">Choose the product under "What are you rolling?" first: the classes come from it.</p>'; }
     if (!cs.length) { return '<p class="small soft">The catalogue gives no thickness tolerance class with a number for this product; enter your own tolerance below if the order has one.</p>'; }
     var known = cs.some(function (c) { return c.name === v; });
-    return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: the tightest class that applies</option>' +
+    return '<select id="f-in-thickness_class" data-select="thickness_class" aria-describedby="f-h-thickness_class"><option value="null">Don\'t know: ' + (cs.some(function (c) { return c.standard_default; }) ? 'the standard\'s ordinary class' : 'the tightest class that applies') + '</option>' +
       cs.map(function (c) {
         // interface review B5: standard, class and tolerance only (where it was read stays in
         // the report and the result's source line)
@@ -10489,7 +10489,7 @@ APP_JS = r''''use strict';
       return '<p>' + (d.shape === 'holes' ? 'Holes' : d.shape === 'none' ? 'Lines' : 'Marks') + ' repeat along the exit strip' + (d.range_words ? ', drawn at the spacing you entered. It fits only in part: ' : ' at the spacing that fits ') + '<strong>' + esc(d.cause_name) + '</strong>' + (d.source_plain ? ': <span data-m3dv-plain="1">' + esc(d.source_plain) + '</span>' : '') + '.</p>' +
         (d.source ? '<p class="small soft" data-m3dv-engine="1">' + esc(m3dWords().engine_name) + ': ' + esc(d.source) + '</p>' : '') + (d.shape === 'holes' ? '<p class="small">Drawn in the middle of the strip: their place across the width is not asked.</p>' : d.shape === 'none' ? '<p class="small">Each line stands for one repeat; the fault itself is not drawn.</p>' : '') + m3dvList([
         ['Scale', m3dvMarksScale(d)], d.range_words ? ['Model range', '<span data-m3dv-range="1">' + esc(d.range_words) + '</span>'] : ['Model spacing', m3dvPitch(d.pitch_m)], ['You entered', m3dvPitch(d.observed_pitch_m) + (isNum(d.observed_at_exit_speed_m_s) ? ' at ' + sig(d.observed_at_exit_speed_m_s, 3) + ' m/s' : '')],
-        d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]) + (d.range_words ? '<p class="small">The range goes from no slip to the model\'s slip, which is not reliable at this thickness.</p>' : '');
+        d.marks_per_turn ? ['Marks per turn', sig(d.marks_per_turn, 3)] : null]) + (d.range_words ? '<p class="small">The range goes from no slip to the most forward slip expected at this thickness.</p>' : '');
     },
     waves: function (sum, d) {
       var w = m3dvWaves(d), e = w.est[0], o = w.est[1], r = d.row_i_units;

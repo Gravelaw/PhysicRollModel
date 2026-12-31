@@ -608,10 +608,10 @@ class SetupOnTheMill(BrowserCase):
             # a mark on every part that is not within its limits and in sight, in its own kind
             for place, kind in page.eval_on_selector_all('.m3d-stat', 'els => els.map(e => [e.dataset.for, e.dataset.kind])'):
                 self.assertEqual(st[place], kind)
-        self.assertEqual(seen, {'outside', 'close', 'within'})
+        self.assertEqual(seen, {'outside', 'close', 'within', 'depends'})
         # a row with its own word (L-SET-26) never colours a part red
         self.assertEqual({r['kind'] for p in sv['passes'] for g in p['groups'] for r in g['rows']
-                          if r['id'] in ('roll_kiss', 'chatter_marks')}, {'state'})
+                          if r['id'] in ('roll_kiss', 'chatter_marks')}, {'state', 'depends'})
         page.click('.ptab >> nth=0')                                        # table -> card
         page.wait_for_selector(f'{M3D}[data-m3d-state="ready"]')
         self.assertEqual(page.get_attribute(M3D, 'data-m3ds-pass'), sv['passes'][0]['label'])
@@ -986,7 +986,7 @@ class OverlaysOnTheMill(BrowserCase):
             self.assertIn('+%.3g' % max(e['i_units']), text)
             self.assertIn(e['name'], text)
         for sel in ('.m3d-key', '[data-m3dv-panel]'):
-            self.assertIn('I-units drawn 20 mm high', page.inner_text(sel))
+            self.assertIn('I-units drawn 10 mm high', page.inner_text(sel))
         self.assertIn(bpl.MILL_VIEW_WORDS['waves_scale'], text)
         # another pass has no shape across the width: said so, with the way to the one that has
         page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
@@ -1009,13 +1009,14 @@ class OverlaysOnTheMill(BrowserCase):
                 page.locator('.m3ds-bar [data-m3ds-pass]').nth(i).click()
                 rows = [r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks']
                 self.assertEqual('chatter' in self._offered(page)[1], bool(rows) and
-                                 rows[0]['status'] == 'OUTSIDE_FOR_EVERY_ESTIMATE')
+                                 rows[0]['status'] in ('OUTSIDE_FOR_EVERY_ESTIMATE',
+                                                       'DEPENDS_ON_THE_ESTIMATE'))
             page.locator('.m3ds-bar [data-m3ds-pass]').first.click()
             self._show(page, 'chatter')
             self._one(page, 'chatter')
             row = next(r for g in sv['passes'][0]['groups'] for r in g['rows'] if r['id'] == 'chatter_marks')
             text = page.inner_text('[data-m3dv-panel]')
-            for word in (row['value'], row['limit'], '165 to 166 Hz', bpl.MILL_VIEW_WORDS['chatter_scale']):
+            for word in (row['value'], row['limit'], '201 to 202 Hz', bpl.MILL_VIEW_WORDS['chatter_scale']):
                 self.assertIn(word, text)
             self.assertIn(row['value'], page.inner_text('.m3d-key'))
             self.assertEqual(page.get_attribute(M3D, 'data-m3dv-hz').split(' '),
@@ -1028,7 +1029,7 @@ class OverlaysOnTheMill(BrowserCase):
                 self.assertIsNone(page.get_attribute(M3D, 'data-m3dv-open'))
                 self.assertIn('outlined', text)
             else:
-                self.assertIn('about 110 times slower', text)
+                self.assertIn('about 130 times slower', text)
                 self.assertIn('much larger', page.inner_text('.m3d-key'))
                 a = page.get_attribute(M3D, 'data-m3dv-open')
                 self.expect_js(page, "document.querySelector('%s').dataset.m3dvOpen !== '%s'" % (M3D, a), 15000, 'the shake')
@@ -1052,8 +1053,8 @@ class OverlaysOnTheMill(BrowserCase):
     def test_depends_is_striped(self):
         for scheme in ('light', 'dark'):
             page = self._open(DEPENDS, color_scheme=scheme)
-            self.assertIn('work_rolls:depends', page.get_attribute(M3D, 'data-m3ds-status'))
-            self.assertEqual(page.get_attribute(M3D, 'data-m3ds-striped'), 'work_rolls')
+            self.assertIn('gauge:depends', page.get_attribute(M3D, 'data-m3ds-status'))
+            self.assertEqual(page.get_attribute(M3D, 'data-m3ds-striped'), 'gauge')
             look = page.eval_on_selector_all('#onmill .m3d-legend li', """els => els.map(e => { const s = getComputedStyle(e.querySelector('.m3d-sw'));
                 return [e.dataset.kind, s.backgroundColor + s.backgroundImage]; })""")
             self.assertEqual(len({x[1] for x in look}), len(look), look)            # no two swatches alike

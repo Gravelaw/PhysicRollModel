@@ -544,9 +544,9 @@ questions (31 before).
     the tension loop, the largest tension trim, a Smith predictor, the speed ramp limit, the entry
     coil (diameters, motor inertia, run-out, a tension regulator) and gauge ripple pitches you
     measured;
-  - **Model choices** (16): the wavelength search for waves (a detailed-run feature); the roll-gap model (the reduced half-space foil model is an option,
-    named with its benchmark standing: on the one published foil case it gives a load of 89 and the
-    standard foil model 50, while the published 118 depends on a numerical detail the paper does
+  - **Model choices** (16): the wavelength search for waves (a detailed-run feature); the roll-gap model (the foil starting points
+    use the reduced half-space model where the sheet model stops; the page names its benchmark standing: on the one published foil case it gives a load of 89 and the
+    mattress foil model 50, while the published 118 depends on a numerical detail the paper does
     not state) and its friction cap; the friction law with the oil film (the placeholder law, or
     the share of touching surface from a published foil pass, which needs only **your contact
     friction**, asked for with what to measure: the roll force or forward slip, or a strip-drawing
@@ -1144,8 +1144,8 @@ in.". The heading's
    estimate is 44 %", per pass, beside the range measured on a foil mill. A comparison: the
    entered share is used unless you choose the computed one under "Model choices".
    **The roll-gap model** (when you use "Model choices" and a foil roll-gap model ran): which model gave this pass's numbers,
-   and the standing of the half-space option on the one published foil case: a load of 89 against
-   50 for the standard foil model, the published 118 depending on a numerical detail the paper
+   and the standing of the half-space model on the one published foil case: a load of 89 against
+   50 for the mattress foil model, the published 118 depending on a numerical detail the paper
    does not state (the same equations give 78 to 134), and its contact length against the
    published solution's. The loads are the recorded benchmark runs of the repository; no ratio is
    shown.
@@ -1929,7 +1929,7 @@ The set-up path has two steps, the existing ones with the same questions:
   line saying whether it is filled in. Its questions, each "Don't know"
   until answered: the thickness tolerance class on the order (a list of the classes the
   catalogue gives for the chosen product: the standard and class with the tolerance and the
-  gauges it applies to; where it was read stays in the report; "Don't know" compares with the tightest class that applies), your
+  gauges it applies to; where it was read stays in the report; "Don't know" compares with the ordinary class of the standard where the catalogue knows one, as for battery foil, and otherwise with the tightest class that applies; a tighter class reads "not ordered"), your
   own thickness tolerance (plus or minus, % of gauge; read as a local limit, the roll model's
   edge drop added), the flatness limit on the order (I-units) and how it is measured, the pinhole
   standard and grade (the coil group's own two questions, shown here on this path only), the
@@ -2329,7 +2329,7 @@ friction used, the 5 % flow-stress ends as a line and the roll-contact range as 
 
 The worked example **the battery-foil route from logged roll forces** (set-up path, scenario
 `band_diagnosis_setup_check_forces.json`) has a force on every pass and no friction; the forces
-are synthetic (the stand loads the tool computes for the set-up example at friction 0.03,
+are synthetic (the stand loads the tool computes for the set-up example at its own friction,
 rounded), not a mill. It opens at once; a quick check took about 20 s through the app and a
 detailed one about 43 s on the engine (development machine).
 
@@ -2410,9 +2410,10 @@ runs at the speed of your nearest route row, with its speed window beside. Value
 the tool's unfitted placeholder friction law say so. Nothing here has been compared with a mill.
 
 The worked example **proposing passes for battery foil, and comparing them with the plant's**
-(scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm and
+(scenario `band_diagnosis_recipe.json`) proposes six passes from a 260 µm stock to 18 µm (four
+before 2026-12-30: the warmer strip now meets the 80 °C coil limit on the first passes) and
 sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
-value is synthetic. A quick run took about 102 s through the app (development machine).
+value is synthetic. A quick run took about 75 s through the app (development machine).
 
 ### 11.9 Thin gauges and the doubled pass
 
@@ -2446,7 +2447,7 @@ doubled (two sheets in one roll gap)?". The app refused every gauge of 8 µm and
 
 **On the set-up result**, the row "Roll-gap model inside its range" of a pass carries, where it
 changes what a reader concludes (a strip below 12 µm, a gauge covered with a mark, a roll gap from
-the second foil model or no roll gap at all):
+the half-space foil model or no roll gap at all):
 
 - one short line: the gauge, its floor and where the roll gap comes from, and "its force is not
   credible: shown, not used" where a fallback roll gap is not used (the rows of that pass that
@@ -2615,6 +2616,6 @@ mark rule allows around one diameter, so the mark rules test each roll; the work
 40 µm, a matched pair. These roll facts are in the result file (`roll_set`) and on the cause path;
 the set-up result does not repeat them.
 
-A quick run took about 26 s and a detailed one about 77 s on the development machine (measured
-on the engine as the app runs it, Python 3.12; the along-coil example 21 s and 52 s, the recipe
-example, the slowest, 69 s and 136 s).
+A quick run took about 46 s and a detailed one about 94 s on the development machine (measured
+through the app, 2026-12-30; the along-coil example 39 s and 66 s, the recipe example, the slowest,
+94 s and 139 s).

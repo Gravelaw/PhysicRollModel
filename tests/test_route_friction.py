@@ -19,7 +19,7 @@ from physicroll import band_products
 from physicroll import band_survey
 from physicroll import band_width as bw
 from physicroll import setup_check as sc
-from tests import run_time
+from tests import before_a12, run_time
 from tests.run_time import Reference
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +30,11 @@ A08 = os.path.join(ROOT, 'docs', 'dev', 'gap-implementation', 'prototypes', 'rou
 
 
 def _raw(name='setup_check'):
+    """The inputs these numbers were made with (friction 0.03, the mattress foil model)."""
+    return before_a12.scenario(name)
+
+
+def _committed(name):
     with open(os.path.join(ROOT, 'scenarios', f'band_diagnosis_{name}.json'),
               encoding='utf-8') as fh:
         return json.load(fh)
@@ -518,7 +523,7 @@ class InputTest(unittest.TestCase):
             with open(os.path.join(ROOT, 'artifacts', 'band_diagnosis', f'{art}.result.json'),
                       encoding='utf-8') as fh:
                 inputs = json.load(fh)['inputs']
-            self.assertEqual(json.dumps(bd.validate_case(_raw(name)), sort_keys=True),
+            self.assertEqual(json.dumps(bd.validate_case(_committed(name)), sort_keys=True),
                              json.dumps(inputs, sort_keys=True), name)
 
     def test_friction_null_needs_a_force(self):

@@ -18,6 +18,7 @@ from physicroll import band_app_assets as assets
 from physicroll import band_plain as bpl
 from physicroll import band_process as bproc
 from physicroll import band_products as bprod
+from tests import before_a12
 from tests.test_band_app import EXAMPLES, ROOT, ServerCase
 from tests.test_band_app_setup import (CAUSES_ASK_FIRST, CAUSES_COUNTS, CAUSES_GROUP_QUESTIONS,
                                        VERDICT)
@@ -190,7 +191,7 @@ class RowCheckTest(unittest.TestCase):
         # a force typed in the app reads "entered in the band app"; a route without forces as
         # before (no new key)
         r0 = a['values']['route'][0]
-        self.assertEqual(r0['measured_roll_force_n'], 852.0)
+        self.assertEqual(r0['measured_roll_force_n'], 1150.0)
         a2 = edited(a, r0={'measured_roll_force_n': 860.0, 'measured_provenance': None})
         c3 = bpl.case_from_answers(a2, p)
         self.assertEqual((c3['schedule'][0]['measured_roll_force_n'],
@@ -371,21 +372,29 @@ class ResultTest(unittest.TestCase):
         v = bpl.setup_view(demo())
         by = {p['short']: p for p in v['passes']}
         s1, f2 = by['S1']['friction'], by['F2']['friction']
-        self.assertEqual(s1['line'], 'Friction 0.0300 from your logged roll force (sheet model), '
+        self.assertEqual(s1['line'], 'Friction 0.0448 from your logged roll force (sheet model), '
                                      'with your flow stress of 150 MPa.')
-        self.assertEqual(by['S2']['friction']['line'], 'Friction 0.0301 from your logged roll '
+        self.assertEqual(by['S2']['friction']['line'], 'Friction 0.0449 from your logged roll '
                          'force (sheet model), with your flow stress of 160 MPa.')
         self.assertEqual(s1['held'], 'Only the roll force against the mill\'s maximum is held by '
                                      'your logged force; the rows marked "rests on the flow '
                                      'stress" move with the flow stress you gave.')
-        self.assertEqual(f2['line'], 'Friction between 0.0283 and 0.0334 from your logged roll '
-                                     'force (foil model, experimental), with your flow stress of '
+        self.assertEqual(f2['line'], 'Friction between 0.0211 and 0.0240 from your logged roll '
+                                     'force (half-space foil model), with your flow stress of '
                                      '180 MPa: part of your force went through the roll contact.')
         self.assertEqual(f2['range'][0] < f2['range'][1], True)
         # the two uncertainties apart: the short line names the roll contact only; the details
         # keep "a separate uncertainty"
         self.assertNotIn('5 %', f2['line'])
         self.assertTrue(any('a separate uncertainty' in d for d in f2['details']))
+        self.assertIsNone(v['estimate_note'])
+        self.check_texts(v)
+
+    def test_a_row_that_depends_on_the_friction_range(self):
+        """The demo's inputs before SPEC29 A12 (with today's no row depends on the range)."""
+        old = before_a12.result('setup-check-forces-demo')
+        v = bpl.setup_view(old)
+        by = {p['short']: p for p in v['passes']}
         # the row that depends on the friction range: two short lines, no bar
         rows = [r for g in by['F2']['groups'] for r in g['rows']]
         two = [r for r in rows if r['ends']]
@@ -397,7 +406,7 @@ class ResultTest(unittest.TestCase):
         self.assertTrue(two[0]['ends'][0]['text'].startswith('At friction 0.0283: within'))
         self.assertTrue(two[0]['ends'][1]['text'].endswith('by an amount not known'))
         rests = {r['class_id'] for r in rows if r['rests']}
-        self.assertEqual(rests, set(demo()['setup_check']['passes'][-1]['friction_source'][
+        self.assertEqual(rests, set(old['setup_check']['passes'][-1]['friction_source'][
             'rests_on_flow_stress']) & {r['class_id'] for r in rows})
         self.assertFalse(any(r['rests'] for r in rows if r['class_id'] == 'mill_force'))
         self.assertIn('or on the friction within the range your logged roll force allows',
@@ -424,8 +433,7 @@ class ResultTest(unittest.TestCase):
         L = bpl.friction_lines
         self.assertEqual(L(dict(base, source='entered'))['line'], 'Friction 0.0300, as entered.')
         self.assertEqual(L(dict(base, source='entered'), preset_pass=True)['line'],
-                         'Friction 0.0300: the typical value of the starting point, which you '
-                         'left.')
+                         'Friction 0.0300: the typical value, which you left.')
         self.assertEqual(L(dict(base, source='computed_closure'))['line'],
                          'Friction 0.0300 from the tool\'s friction law (not fitted).')
         cmp_ = L(dict(base, source='entered'), {'back_out': {'status': 'FOUND', 'value': 0.0334}})
@@ -479,7 +487,7 @@ class ResultTest(unittest.TestCase):
         self.assertEqual(labels, ['30 → 18 µm (this pass)', '260 → 135 µm',
                                   '135 → 85 µm', '85 → 50 µm', '50 → 30 µm'])
         f2 = v['rows'][0]
-        self.assertIn('between 0.0283 and 0.0334', f2['line'])
+        self.assertIn('between 0.0211 and 0.0240', f2['line'])
         self.assertEqual(len(f2['ends']), 2)
         self.assertEqual(f2['contact'], [r['process']['route_friction']['rows'][0][
             'roll_contact']['lower_friction'], f2['used']])
@@ -522,7 +530,7 @@ class LiveRunTest(ServerCase):
         self.assertEqual(done['run']['status'], 'done')
         v = done['summary']['setup_view']
         lines = {p['short']: p['friction']['line'] for p in v['passes']}
-        self.assertTrue(lines['S1'].startswith('Friction 0.030'), lines)
+        self.assertTrue(lines['S1'].startswith('Friction 0.0448 '), lines)
         self.assertIn('part of your force went through the roll contact', lines['F2'])
         self.assertTrue(all(p['friction']['held'] for p in v['passes']))
 

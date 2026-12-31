@@ -35,13 +35,14 @@ from physicroll import band_process as bp
 from physicroll import band_report as brep
 from physicroll import setup_check as sc
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 from tests.test_band_lengthwise import COARSE
 from tests.test_band_roll_stack import QUICK
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
-FORCES_SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check_forces.json'
+SCEN = before_a12.path('setup_check')
+FORCES_SCEN = before_a12.path('setup_check_forces')
 GUIDE = ROOT / 'docs' / 'band-diagnosis.md'
 KEEP = ('F1', 'F2')
 MU = 0.0315            # the fixture's friction (not a scan point of the back-out)
@@ -488,8 +489,8 @@ class ForcesDemoTest(unittest.TestCase):
     """The committed forces demo (2.3) and its report (2.4)."""
 
     def test_the_demo_case(self):
-        base = json.loads(SCEN.read_text(encoding='utf-8'))
-        case = json.loads(FORCES_SCEN.read_text(encoding='utf-8'))
+        base, case = (json.loads((ROOT / 'scenarios' / f'band_diagnosis_{n}.json').read_text(
+            encoding='utf-8')) for n in ('setup_check', 'setup_check_forces'))
         self.assertIsNone(case['setup_check']['sensitivity'])
         self.assertTrue(case['synthetic'])
         route = case['setup_check']['route_labels']
@@ -516,23 +517,25 @@ class ForcesDemoTest(unittest.TestCase):
         row = {r['label'][:2]: r for r in case['schedule']}
         self.assertAlmostEqual(row['F1']['measured_roll_force_n'] / f1_load, 1, delta=0.005)
 
-    def test_frictions_against_the_0_03_the_forces_were_made_with(self):
+    def test_frictions_against_those_the_forces_were_made_with(self):
         r = committed('setup-check-forces-demo')
         p = by_code(r)
+        made = {code: x['friction_source']['friction_used']
+                for code, x in by_code(committed('setup-check-demo')).items()}
         for code in ('S1', 'S2', 'S3'):
             fs = p[code]['friction_source']
             self.assertEqual(fs['roll_contact']['status'], 'ROLL_CONTACT_NOT_IN_FORCE', code)
-            self.assertAlmostEqual(fs['friction_used'], 0.03, delta=0.01 * 0.03)
+            self.assertAlmostEqual(fs['friction_used'], made[code], delta=0.01 * made[code])
             self.assertEqual(fs['model'], 'hitchcock')
         for code in ('F1', 'F2'):
             fs = p[code]['friction_source']
             rc = fs['roll_contact']
             self.assertEqual(rc['status'], 'ROLLS_TOUCH_FORCE_INCLUDES_ROLL_CONTACT', code)
-            self.assertLess(rc['lower_friction'], 0.03, code)
-            self.assertGreater(rc['upper_friction'], 0.03, code)
-            self.assertEqual(fs['model'], 'experimental_mattress')
-        self.assertAlmostEqual(p['F2']['friction_source']['friction_used'], 0.0334, delta=5e-5)
-        self.assertAlmostEqual(p['F1']['friction_source']['friction_used'], 0.031, delta=1e-4)
+            self.assertLess(rc['lower_friction'], made[code], code)
+            self.assertGreater(rc['upper_friction'], made[code], code)
+            self.assertEqual(fs['model'], 'reduced_half_space')
+        self.assertAlmostEqual(p['F2']['friction_source']['friction_used'], 0.024, delta=5e-5)
+        self.assertAlmostEqual(p['F1']['friction_source']['friction_used'], 0.0257, delta=5e-5)
         self.assertEqual(r['process']['route_friction']['rows'][0]['label'], 'case pass')
         self.assertIn(bp.ROUTE_FRICTION_FLAG, r['flags'])
 
@@ -573,8 +576,14 @@ class ForcesDemoTest(unittest.TestCase):
     def test_f2_bending_no_longer_reads_outside(self):
         """The review's case: computed at the upper end alone, F2's bending for a flat strip
         read outside the bending range; at 0.03 it is within. Over the range it depends on
-        the friction, with both ends shown."""
-        p = by_code(committed('setup-check-forces-demo'))['F2']
+        the friction, with both ends shown (the demo's inputs before SPEC29 A12; with those of
+        today every row of F1 and F2 has the same kind of status at both ends)."""
+        today = by_code(committed('setup-check-forces-demo'))
+        for code in ('F1', 'F2'):
+            for row in today[code]['rows']:
+                self.assertNotEqual(row['status'], sc.RANGE_STATUS, (code, row['class_id']))
+        old = before_a12.result('setup-check-forces-demo')
+        p = by_code(old)['F2']
         row = next(r for r in p['rows'] if r['class_id'] == 'bending_range')
         self.assertNotIn(row['status'], sc.OUTSIDE_STATUSES)
         self.assertEqual(row['status'], sc.RANGE_STATUS)
@@ -585,8 +594,8 @@ class ForcesDemoTest(unittest.TestCase):
         rc = p['friction_source']['roll_contact']
         self.assertTrue(rc['rows_at_both_ends'])
         self.assertEqual(rc['lower_state']['force_n'], rc['lower_force_n'])
-        html = (ART / 'setup-check-forces-demo.report.html').read_text(encoding='utf-8')
-        self.assertIn(brep._e(row['friction_range']['margin_words']), html)
+        self.assertIn(brep._e(row['friction_range']['margin_words']),
+                      brep.render_band_report(old))
 
     def test_the_set_up_demo_reads_entered(self):
         for name in ('setup-check-demo', 'along-coil-demo'):
@@ -595,10 +604,11 @@ class ForcesDemoTest(unittest.TestCase):
             for p in r['setup_check']['passes']:
                 fs = p['friction_source']
                 self.assertEqual(sorted(fs), sorted(sc.FRICTION_SOURCE_KEYS))
-                self.assertEqual((fs['source'], fs['friction_used']), ('entered', 0.03))
-                self.assertEqual(fs['words'], 'Friction 0.03 as you entered it.')
-            self.assertEqual(html.count('<p class="note">Friction 0.03 as you entered it.</p>'),
-                             len(r['setup_check']['passes']))
+                src = next(s for s in r['inputs']['schedule'] if s['label'] == p['label'])
+                mu = src['friction_coefficient']
+                self.assertEqual((fs['source'], fs['friction_used']), ('entered', mu))
+                self.assertEqual(fs['words'], f'Friction {sc._g(mu)} as you entered it.')
+                self.assertIn(f'<p class="note">{fs["words"]}</p>', html)
             self.assertNotIn('Friction of the route passes', html)
             self.assertNotIn(brep.SC_RESTS_TAG, html)
 
@@ -615,19 +625,29 @@ class ForcesDemoTest(unittest.TestCase):
         for code in ('S1', 'S2', 'S3'):
             self.assertIn(g(p[code]['friction_source']['friction_used']), para)
         f2 = p['F2']['friction_source']['friction_used']
+        self.assertIn(f'{g(f2)}', para)
+        self.assertIn('Every row of both passes has the same kind of status at both ends', para)
+        # the worked case of a row that depends on the friction range: the inputs before A12
+        old = by_code(before_a12.result('setup-check-forces-demo'))
+        for code in ('F1', 'F2'):
+            rc = old[code]['friction_source']['roll_contact']
+            self.assertIn(f'{g(rc["lower_friction"])} to {g(rc["upper_friction"])}', para)
+        f2 = old['F2']['friction_source']['friction_used']
         self.assertIn(f'{g(100 * (f2 / 0.03 - 1))} %', para)
-        self.assertIn(sc.q(p['F2']['friction_source']['roll_contact']['other_force_n'], 'N'),
+        self.assertIn(sc.q(old['F2']['friction_source']['roll_contact']['other_force_n'], 'N'),
                       para)
-        bend = next(r for r in p['F2']['rows'] if r['class_id'] == 'bending_range')
+        bend = next(r for r in old['F2']['rows'] if r['class_id'] == 'bending_range')
         low = bend['friction_range']['ends'][0]['row']
         a, b = (sc._g(x / 1e3) for x in low['margin_range'])
         self.assertIn(f'{a} to {b} kN per chock of room', para)
         force = next(r for r in p['F2']['rows'] if r['class_id'] == 'mill_force')
         self.assertIn(force['friction_range']['value_words'], para)
-        for code, force in zip(('S1', 'S2', 'S3', 'F1', 'F2'),
-                               ('852 kN', '736 kN', '885 kN', '1.21 MN', '2.35 MN')):
-            self.assertEqual(sc.q(p[code]['friction_source']['logged_roll_force_n'], 'N'), force)
-            self.assertIn(f'{code} {force}', para)
+        for q, forces in ((p, ('1.15 MN', '1.05 MN', '898 kN', '1.08 MN', '2.09 MN')),
+                          (old, ('852 kN', '736 kN', '885 kN', '1.21 MN', '2.35 MN'))):
+            for code, force in zip(('S1', 'S2', 'S3', 'F1', 'F2'), forces):
+                self.assertEqual(sc.q(q[code]['friction_source']['logged_roll_force_n'], 'N'),
+                                 force)
+                self.assertIn(f'{code} {force}', para)
 
 
 if __name__ == '__main__':

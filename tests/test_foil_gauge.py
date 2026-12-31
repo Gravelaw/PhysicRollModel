@@ -12,6 +12,7 @@ from physicroll import band_sensors
 from physicroll import foil_gauge as fg
 from physicroll.band_diagnosis import diagnose, result_json, validate_case
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests import run_time
 from tests.run_time import Reference
 from tests.test_band_lengthwise import LONG, TRIBOLOGY, v2
@@ -23,7 +24,7 @@ H0, H1, U = 50e-6, 30e-6, 13.0
 
 
 def _forces():
-    a = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+    a = before_a12.result('battery-foil-demo')
     b = a['bite']
     mu = a['width']['friction_stripes']['case_pass']['dforce_per_width_dfriction_n_m']
     return ({'h': b['dforce_dexit_thickness_n_m'], 'h_in': b['dforce_dentry_thickness_n_m'],
@@ -514,7 +515,7 @@ class ReelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        a = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+        a = before_a12.result('battery-foil-demo')
         cls.bite = _Bite(a['bite'])
         F, _ = _forces()
         cls.g = fg.gauge_sensitivities(F, 0.0)

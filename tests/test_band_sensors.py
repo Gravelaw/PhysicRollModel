@@ -15,6 +15,7 @@ from physicroll import band_sensors as bs
 from physicroll.band_diagnosis import diagnose, load_case, validate_case
 from physicroll.band_report import render_band_report
 from physicroll.band_width import spray_layout
+from tests import before_a12
 from tests.test_band_robustness import v1case, v2case
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,8 +41,8 @@ class OperatorTests(unittest.TestCase):
         self.assertEqual([round(w, 9) for w in widths[-2:]], [0.026, 0.026])
         self.assertAlmostEqual((e[0] + e[-1]) / 2, 1.0, places=12)
         # demo: the centre default is the width section's strip centre; edge zones half covered
-        case = validate_case(load_case(ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'))
-        r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
+        case = validate_case(load_case(before_a12.path('battery_foil')))
+        r = before_a12.result('battery-foil-demo')
         sm = bs.shapemeter_section(case, r)
         self.assertAlmostEqual(sm['zone_layout']['first_edge_m'], 0.126, places=9)
         self.assertAlmostEqual(sm['zones'][0]['coverage_fraction'], 0.5385, places=4)
@@ -122,9 +123,8 @@ class DemoProfileTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = json.loads((ART / 'battery-foil-demo.result.json').read_text())
-        cls.case = validate_case(load_case(ROOT / 'scenarios' /
-                                           'band_diagnosis_battery_foil.json'))
+        cls.r = before_a12.result('battery-foil-demo')
+        cls.case = validate_case(load_case(before_a12.path('battery_foil')))
         cls.lay = spray_layout(cls.case)
         cls.profiles = {p['name']: p for p in bs.shapemeter_profiles(cls.r['width'])}
 

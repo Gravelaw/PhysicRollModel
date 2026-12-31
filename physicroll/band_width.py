@@ -6730,6 +6730,72 @@ def _kernel_level(lv, sp, k):
             'note': 'linear, no band-wise saturation (as the linear-feedback level)'}
 
 
+# SPEC29 A12 fix 6: at foil gauge the two estimates of the tension feedback give the I-units of a
+# band several times apart (9 times on the battery-foil example), and the point where the band
+# goes slack lies between them.
+FOIL_VERDICT_MAX_EXIT_M = 2e-4           # foil: up to 0.2 mm (EN 12258-1)
+UNDECIDED_IN_MILL = 'UNDECIDED_IN_MILL'
+UNDECIDED_FLAG = 'BAND_STATE_UNDECIDED_BETWEEN_TWO_ESTIMATES'
+PLANT_ZONE_GAIN = {
+    'source': 'Dohmae, Okamura (2012), Trans. SICE 48(4):193, doi 10.9746/sicetr.48.193',
+    'exit_thickness_m': 1.5e-4, 'i_units_per_zone': 6.0,
+    'note': 'one coolant zone at 1025 mm width and 160 m/min; the only plant value found; the '
+            'on/off span may be twice this'}
+
+
+def _overlapping(bands, x0, x1):
+    hit = [b for b in bands if b['start_m'] <= x1 and b['end_m'] >= x0
+           and b['sense'] == 'LOOSE_LONG']
+    return max(hit, key=lambda b: abs(b['peak_i_units'])) if hit else None
+
+
+def band_state_between_estimates(lv, wc, events, exit_thickness_m):
+    """Whether the two estimates of the tension feedback agree on "hidden" or "buckled in the
+    mill" for each loose band of the steady profile and each timed event (foil gauge only; None
+    above it or without a second estimate). An event takes the second estimate's peak ratio of
+    the steady profile (linear in the stripe height) [D]."""
+    kl = (wc or {}).get('kernel_level') or {}
+    if exit_thickness_m > FOIL_VERDICT_MAX_EXIT_M or not isinstance(lv, dict) or \
+            'levels' not in lv or kl.get('bands') is None:
+        return None
+    first = lv['levels']['with_feedback']['bands']
+    rows = []
+    for b in first:
+        if b['sense'] != 'LOOSE_LONG':
+            continue
+        o = _overlapping(kl['bands'], b['start_m'], b['end_m'])
+        second = 'BELOW_REPORTING_THRESHOLD' if o is None else o['state']
+        rows.append({'what': 'steady band', 'position_m': b['peak_position_m'],
+                     'start_m': b['start_m'], 'end_m': b['end_m'],
+                     'first_estimate_i_units': b['peak_i_units'],
+                     'second_estimate_i_units': None if o is None else o['peak_i_units'],
+                     'first_estimate_state': b['state'], 'second_estimate_state': second,
+                     'agree': b['state'] == second})
+    ratio = kl.get('peak_ratio_to_linear_feedback')
+    for e in ((events or {}).get('events') or []) if ratio else []:
+        a, t = e.get('peak_deviation_m'), e.get('manifest_threshold_m')
+        s = e.get('peak_state_with_feedback')
+        if not a or not t or s not in ('MANIFEST_BUCKLE', 'LATENT_UNDER_TENSION'):
+            continue
+        second = 'MANIFEST_BUCKLE' if abs(a) * ratio >= abs(t) else 'LATENT_UNDER_TENSION'
+        rows.append({'what': 'event', 'label': e.get('label'),
+                     'first_estimate_state': s, 'second_estimate_state': second,
+                     'agree': s == second})
+    if not rows:
+        return None
+    open_ = [r for r in rows if not r['agree']]
+    out = {'status': 'UNDECIDED' if open_ else 'BOTH_ESTIMATES_AGREE', 'bands': rows,
+           'plant_zone_gain': dict(PLANT_ZONE_GAIN)}
+    if open_:
+        out['sentence'] = (
+            'Whether the band stays hidden under the strip tension or buckles in the mill is '
+            'not decided at this thickness: the tool\'s two estimates of the tension effect '
+            'disagree, and neither is checked on a foil mill. The ranking therefore leaves it '
+            'out. A test decides: close one cooling zone for one to three minutes and '
+            'read the flatness roll.')
+    return out
+
+
 def width_coupling_section(lv, sp, w=None, spans=None):
     """SPEC19 package 8: the width-coupling kernel, a second estimate of the tension feedback,
     BESIDE the present levels (always computed for a derived bite; nothing reads it). SPEC23
@@ -7610,6 +7676,12 @@ def width_section(case, bite, get_bite, heat_row, trib, flags, bite_error=None,
                                                   else ''))
     else:
         out['thermal_events'] = not_supplied('no width_model.events')
+    between = band_state_between_estimates(shape.get('steady'), shape.get('width_coupling'),
+                                           out['thermal_events'], case['pass']['exit_thickness_m'])
+    if between is not None:                    # SPEC29 A12 fix 6 (foil gauge only)
+        shape['band_state_between_estimates'] = between
+        if between['status'] == 'UNDECIDED':
+            flags.append(UNDECIDED_FLAG)
     # SPEC19 package 4: a closed spray loop with the tool's own control law (never evidence)
     if setup_path is not None:
         out['flatness_control'] = not_computed_setup()
@@ -7900,6 +7972,7 @@ class Facts:
         self.steady_bands = []      # (position, with_feedback state) per steady stripe
         self.events = []
         self.event_positions = []
+        self.undecided_events = set()
         self.two_tone = []
         self.ridges = []
         self.ridge_supplied = bool(w and w['incoming_ridges'])
@@ -7929,6 +8002,14 @@ class Facts:
             self.steady_bands = [(r['position_m'], r['with_feedback']['state'],
                                   r['with_feedback']['state_after_tension_release'])
                                  for r in table if r['peak_radius_deviation_m'] > 0]
+            # SPEC29 A12 fix 6: a state on which the two estimates disagree speaks neither way
+            between = (width['shape'] or {}).get('band_state_between_estimates') or {}
+            loose = [r for r in between.get('bands') or [] if not r['agree']]
+            self.steady_bands = [
+                (x, UNDECIDED_IN_MILL if any(
+                    r['what'] == 'steady band' and r['start_m'] <= x <= r['end_m']
+                    for r in loose) else s, rel) for x, s, rel in self.steady_bands]
+            self.undecided_events = {r['label'] for r in loose if r['what'] == 'event'}
             te = width.get('thermal_events') or {}
             self.events = te.get('events', []) if isinstance(te, dict) else []
             self.event_positions = sorted({x for e in self.events
@@ -8240,7 +8321,8 @@ def _h_zone(f):
     e.append(_choice(o, 'appearance', 'appearance', 'loose_or_buckle or tight',
                      {'loose_or_buckle': ('SUPPORTS', 'weak'), 'tight': ('SUPPORTS', 'weak')}))
     e.append(_worse_thin(o, 'weak', 'manifest threshold falls with gauge'))
-    states = [(x['peak_state_with_feedback'], x['peak_state_after_tension_release'])
+    states = [(UNDECIDED_IN_MILL if x.get('label') in f.undecided_events
+               else x['peak_state_with_feedback'], x['peak_state_after_tension_release'])
               for x in f.events
               if x.get('peak_state_with_feedback') not in (None, 'BELOW_REPORTING_THRESHOLD')]
     e += _tension_release_rules(f, states, 'event peak band',

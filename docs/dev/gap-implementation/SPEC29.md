@@ -1941,3 +1941,59 @@ day; each was reproduced on the code before it was changed, and has a test in
   other two examples change in words only. The product survey takes the four published strengths, which
   moves the four products and their places in the rankings; can end stock (440 MPa, 274 µm) now falls to
   the foil roll-gap model.
+
+### A12 — The ten fixes of the foil science review, and the tenth recorded exception (2026-12-30)
+
+Owner's word of 2026-12-30 ("All ten fixes"), on the science and market review of 2026-12-29. Each fix has
+a test in `tests/test_science_council_fixes.py`.
+
+- **1 and 2, friction and the foil roll-gap model, together.** The friction backed out of eight published
+  passes with a printed force falls from about 0.05 on foil stock to about 0.022 on thin foil; the demos
+  used 0.03 on every pass. The mattress model gives too little force on thin foil. One change alone would
+  have made the forces worse. `physicroll/friction_start.py` holds the friction by entry gauge with its
+  range and sources. The foil examples, the typical foil mill of the app and the product survey take it,
+  with `bite_model: "auto_half_space"` and the computed heat share. The meaning of the options `auto`,
+  `mattress` and `hitchcock` did not change, and an entered friction is never replaced.
+  `foil_regime.friction_range` gives the force at both ends of the range (L-FRIC-12, L-BITE-20).
+  The pass search takes the friction of a proposed pass from the route by its entry gauge (L-RECIPE-02).
+  Ruling B of package 11 (a not-credible pass below 12 µm is shown and not used) also holds with
+  `auto_half_space`.
+- **3, forward slip.** Slip is called large above 0.15 or above the slip a foil producer plans at that gauge
+  (25 % at 23 µm and below, EP 1 365 868 B1), whichever is higher. A mark spacing on foil is judged over the
+  range from no slip to the larger of the model's and the planned slip (L-BITE-19).
+- **4, exit temperature.** With the computed heat share the work roll enters at the temperature the spray
+  leaves it at, not at the oil temperature; share and temperature are solved together (L-HEAT-04).
+- **5, spray.** The roll crown and the stripe are also given at 1000 and 500 W/m²K (L-HEAT-03).
+- **6, flatness.** Where the two estimates of the tension feedback give different band states at 0.2 mm exit
+  or less, the state reads undecided and counts for no source of marks (L-SHAPE-02, L-SHAPE-19).
+- **7, chatter.** The computed speed margin counts a little only, and is never the closest limit of a set-up
+  check (L-DYN-15).
+- **8, tolerance class.** With no class entered, the ordinary class of the product's standard is compared
+  (GB/T 33143 for battery foil); a tighter class reads "not ordered" (L-SET-02).
+- **9, pinholes.** The limits of every table that names the product are shown, the tightest first (L-SET-03).
+- **10, starting strengths** of capacitor and can products: already in through A11, item 6.
+- **The names of the foil models** in the texts are now what they are, "mattress" and "half-space", no
+  longer "default" and "second".
+- **What follows from them in the examples.** The recipe example proposes 6 passes (4 before): four and
+  five passes fail only on the 80 °C coil limit, which the search applies to every pass and not to the
+  last one alone. The last pass of the machine-today example leaves at 91 °C, above the published 80 °C
+  (69 °C before). No route of single-sheet hard foil from 50 to 9 µm is found on the doubled-pass
+  example, since neither foil model is credible there below about 12 µm.
+- **Along the coil.** With the half-space model, a state at a friction law's end (never at the held
+  friction) that would take more than 6 kN/mm, more than foil mills are built to apply, is refused with
+  that reason (L-COIL-RUN-03). `off_gauge_length.no_thickness_m` is the smaller of the
+  two gauge responses.
+- **Links of the settings.** With the computed heat share the settings that change it reach the strip
+  temperature; the table of links says so (`reject_register.HEAT_SHARE_SETTINGS`, L-SET-10).
+- **Speed of the half-space model.** The solver takes half the time (analytic derivatives of the boundary
+  motions, one table per grid); the results are the same to 1e-10 and the published case is unchanged.
+- **The tenth recorded exception.** Nine files are computed from other inputs or by the new defaults, so
+  each is one recorded place, the whole file (path `''`); the lengthwise-bands and thin-gauge-chatter
+  examples are recorded place by place; the bearing-order example did not change.
+- **Two order-of-magnitude comparisons that read the battery-foil example** moved
+  (`benchmarks.RECORDED_ON_SPEC29_A12`): the residual of the simulated flatness loop from 3.25 to 2.21
+  I-units (published band 6), and the time constant of a zone step as measured hot from 34.5 to 68.9 s
+  (published 20 s), which is worse.
+- **Tests.** Tests on other subjects that pin numbers of the foil examples read the inputs before this
+  amendment (`tests/fixtures/scenarios_before_a12/`), so that they still check that the engine gives the
+  same numbers for the same inputs.

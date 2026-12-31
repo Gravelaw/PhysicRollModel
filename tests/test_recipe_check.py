@@ -139,7 +139,7 @@ class ProposedRouteTest(unittest.TestCase):
         s = recipe(R['propose'])['search']
         self.assertEqual(s['status'], 'PROPOSED')
         self.assertEqual(s['gauges_m'], [50e-6, 30e-6, 18e-6])
-        self.assertEqual([p['model'] for p in s['passes']], ['experimental_mattress'] * 2)
+        self.assertEqual([p['model'] for p in s['passes']], ['reduced_half_space'] * 2)
 
     def test_the_proposed_route_is_checked(self):
         res = R['propose']
@@ -213,7 +213,11 @@ class IdentityTest(unittest.TestCase):
             self.assertEqual(p['exit_tension']['reel_force_n'],
                              check_value(rows['reel_tension_exit'], 'exit_reel_tension_n'))
             self.assertEqual(p['model'], sweep[label]['bite_model'])
-            self.assertEqual(rows['model_domain']['status'], 'WITHIN_LIMIT')
+            # the range reported for foil passes (0.9 to 2.3 kN/mm, exits below 20 µm) marks a
+            # pass, it does not stop it: the 18 µm pass here takes 0.81 kN/mm
+            low = p['exit_thickness_m'] < 20e-6 and p['force_per_width_n_m'] < 0.9e6
+            self.assertEqual(rows['model_domain']['status'],
+                             'OUTSIDE_LIMIT' if low else 'WITHIN_LIMIT')
             # the power balance against the engine's pass heating: 1e-3 K (measured 8.4e-5 K)
             self.assertAlmostEqual(p['strip_exit_temperature_k'] - 273.15,
                                    temps[label]['value'], delta=rs.TEMPERATURE_TOLERANCE_K)

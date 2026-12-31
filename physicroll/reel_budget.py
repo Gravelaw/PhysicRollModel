@@ -807,7 +807,8 @@ def _reel_sentences(o, tl):
 
 # ============================================================================== gauge error
 def _tolerance(ctx, h):
-    """The tightest thickness tolerance compared on the final checked pass
+    """The thickness tolerance compared on the final checked pass (the class the standard
+    supplies where it names one and the order names none, else the tightest that applies)
     (``setup_check.targets_used``), as a share of the gauge; None without one."""
     width = ctx.case['pass']['width_m']
     used = [t for t in sc.targets_used(ctx) if t['class'] == 'thickness']

@@ -1364,6 +1364,36 @@ def _roll_thermal_inputs(case):
 
 
 SURFACE_CYCLE_ENTRY_FLAG = 'ROLL_ENTRY_TEMPERATURE_FROM_SURFACE_CYCLE'
+SPRAY_BALANCE_ENTRY_FLAG = 'ROLL_ENTRY_TEMPERATURE_FROM_SPRAY_BALANCE'
+SPRAY_BALANCE_BASIS = (
+    'steady balance of the roll with its spray, solved together with the strip share [D, SPEC29 '
+    'A12]: T_roll = T_coolant + (heat of the bite into one roll per width)/(2*pi*R*(h_spray + '
+    'h_background)), the mean around the roll under the strip; no heat flow along the barrel')
+SPRAY_BALANCE_PROBE_K = 10.0      # step of the linear solve (the partition is linear in it)
+
+
+def spray_balance_entry(case, bite_heat_per_width, partition):
+    """(roll surface temperature entering the bite, basis) from the steady balance of the roll
+    with its spray, or None without a width model (the roll then enters at the oil temperature,
+    as before). ``partition(roll_entry)``: the pass's ``pass_heat_partition``. The computed strip
+    share is linear in the roll's entry temperature, so two evaluations give the solution."""
+    w = case.get('width_model')
+    if w is None:
+        return None
+    h = w['spray_header']['spray_mean_htc_w_m2k'] + w['spray_header']['background_htc_w_m2k']
+    t_c = w['coolant_temperature_k']
+    shares = []
+    for t in (t_c, t_c + SPRAY_BALANCE_PROBE_K):
+        f = partition((t, SPRAY_BALANCE_BASIS)).get('strip_heat_fraction_computed')
+        if f is None:
+            return None
+        shares.append(f)
+    slope = (shares[1] - shares[0]) / SPRAY_BALANCE_PROBE_K
+    if not h > 0:
+        return None
+    a = bite_heat_per_width / (2 * 2 * math.pi * case['pass']['work_roll_radius_m'] * h)
+    rise = max(0.0, a * (1 - shares[0]) / (1 + a * slope))
+    return t_c + rise, SPRAY_BALANCE_BASIS
 
 
 def pass_heat_partition(case, src, bite, trib, plastic_power, friction_power, friction_row,
@@ -1419,8 +1449,9 @@ def pass_heat_partition(case, src, bite, trib, plastic_power, friction_power, fr
     out['roll_properties_basis'] = roll_basis
     out['roll_entry_surface_temperature_k'] = t_r0
     out['roll_entry_surface_temperature_basis'] = t_basis
-    out['flags'] = list(res['flags']) + [ROLL_ENTRY_ASSUMED_FLAG if roll_entry is None
-                                         else SURFACE_CYCLE_ENTRY_FLAG]
+    out['flags'] = list(res['flags']) + [
+        ROLL_ENTRY_ASSUMED_FLAG if roll_entry is None else
+        SPRAY_BALANCE_ENTRY_FLAG if t_basis == SPRAY_BALANCE_BASIS else SURFACE_CYCLE_ENTRY_FLAG]
     out['supplied_strip_heat_fraction'] = trib['strip_heat_fraction']
     out['measured_strip_share_foil_mill'] = {
         'range': list(bt.MEASURED_FOIL_STRIP_SHARE),
@@ -1434,6 +1465,19 @@ def pass_heat_partition(case, src, bite, trib, plastic_power, friction_power, fr
             for k, tag in zip(bt.PUBLISHED_OIL_CONDUCTIVITIES_W_MK,
                               ('[E6 FT] ambient pressure', '[E6 FT] in the nip'))]
     return out
+
+
+def coupled_heat_partition(case, src, bite, trib, plastic_power, friction_power, friction_row):
+    """``pass_heat_partition`` with the roll entering at its steady temperature where the
+    computed share drives the heating (SPEC29 A12 fix 4: strip and roll solved together); as
+    before where the share is only reported beside the entered one."""
+    def partition(entry=None):
+        return pass_heat_partition(case, src, bite, trib, plastic_power, friction_power,
+                                   friction_row, roll_entry=entry)
+    if not use_computed_heat_partition(trib):
+        return partition()
+    entry = spray_balance_entry(case, plastic_power + friction_power, partition)
+    return partition(entry)
 
 
 HEAT_SHARE_OFFSET_BASIS = (
@@ -1466,8 +1510,9 @@ def heating_row(case, src, bite, trib, cells, roll_e, roll_nu, state=None, frict
     part = None
     if trib is not None:      # SPEC18 package 9 (none without tribology: rows unchanged)
         try:
-            part = pass_heat_partition(case, src, bite, trib,
-                                       res['plastic_power_per_width_w_m'], power, friction_row)
+            part = coupled_heat_partition(case, src, bite, trib,
+                                          res['plastic_power_per_width_w_m'], power,
+                                          friction_row)
         except ValueError as exc:
             part = failed('heat_partition', exc)
     f_c = (part or {}).get('strip_heat_fraction_computed')
@@ -1552,10 +1597,10 @@ def nominal_heating(case, src, state):
     self-check uses (``mill_limits.power_balance``): bite dissipation = roll power + net tension
     power, friction power = dissipation - plastic power; then ``bite_tribology.pass_heating``
     with the ENTERED strip heat share (``tribology.strip_heat_fraction``; 0 and 293.15 K entry
-    without tribology, as ``heating_row``). The two agree within the power-balance tolerance
-    where the balance holds. Other kinds of input (L14): with
-    ``tribology.use_computed_heat_partition`` the engine uses the computed share and this helper
-    still the entered one (not equal; the caller says so); roll-end heaters are in neither; a
+    without tribology, as ``heating_row``), or with ``tribology.use_computed_heat_partition`` the
+    computed share, as the engine (SPEC29 A12 fix 4; the entered one where it cannot be formed,
+    and the row's flags say which). The two agree within the power-balance tolerance
+    where the balance holds. Roll-end heaters are in neither; a
     heat-share anchor is not applied. Returns the keys of a heating row (``_heating_keys``).
     ``ValueError`` when the state has no torque (no roll power), and when the balance gives a
     negative friction power beyond the power-balance tolerance of the dissipation (below it the
@@ -1578,14 +1623,36 @@ def nominal_heating(case, src, state):
                              f'are below the plastic power')
         power, basis = 0.0, basis + ' (a negative value within the balance tolerance set to 0)'
     trib = case.get('tribology')
+    share = trib['strip_heat_fraction'] if trib else 0.0
+    f_c = nominal_strip_share(case, src, state, trib, p_pl, power)
     res = bt.pass_heating(entry_thickness_m=h0, exit_thickness_m=h1, exit_speed_m_s=u,
                           mean_flow_stress_pa=src['mean_flow_stress_pa'],
-                          strip_heat_fraction=trib['strip_heat_fraction'] if trib else 0.0,
+                          strip_heat_fraction=(share if f_c is None
+                                               else min(1.0, max(0.0, f_c))),
                           entry_temperature_k=(trib['strip_entry_temperature_k'] if trib
                                                else 293.15),
                           friction_power_per_width_w_m=power,
                           temperature_limit_k=trib['temperature_limit_k'] if trib else None)
-    return _heating_keys(res, power, basis, list(res['flags']))
+    flags = list(res['flags'])
+    if f_c is not None:
+        flags = [COMPUTED_HEAT_FLAG if f == SUPPLIED_HEAT_FLAG else f for f in flags]
+    return _heating_keys(res, power, basis, flags)
+
+
+def nominal_strip_share(case, src, state, trib, plastic_power, friction_power):
+    """The computed strip share of a nominal state where ``use_computed_heat_partition`` is on,
+    with the oil film of that state; None where it is off or cannot be formed."""
+    if not use_computed_heat_partition(trib):
+        return None
+    try:
+        view = state_bite_view(state)
+        row = friction_at(trib, src, case['pass']['work_roll_radius_m'], film_radius_ratio(view),
+                          view.forward_slip_fraction, src['exit_speed_m_s'],
+                          bite_mean_pressure_pa(case, view))
+        part = coupled_heat_partition(case, src, view, trib, plastic_power, friction_power, row)
+        return part.get('strip_heat_fraction_computed')
+    except (ValueError, KeyError, ZeroDivisionError):
+        return None
 
 
 def heating_section(case, trib, cache, op_bite, cells, roll_e, roll_nu, friction=None,

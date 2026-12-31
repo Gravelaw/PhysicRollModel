@@ -25,7 +25,10 @@ class SensitivityBlockTests(unittest.TestCase):
         for s in ts['shares']:
             self.assertAlmostEqual(s['roll_heat_fraction_per_roll'],
                                    (1 - s['strip_heat_share']) / 2)
-        self.assertEqual(len(ts['rows']), 3)
+        # SPEC29 A12 fix 5: and two rows with less cooling, at the case's own share, no events
+        self.assertEqual([(x['strip_heat_share'], x['spray_htc_w_m2k']) for x in ts['rows'][3:]],
+                         [(0.84, 1000.0), (0.84, 500.0)])
+        self.assertEqual([x['events'] for x in ts['rows'][3:]], [None, None])
         self.assertIn('"full"', ts['spray_rows_note'])
         self.assertLess(ts['linearity_check_max_relative_difference'], bt.LINEARITY_TOLERANCE)
         # linear scaling of the stripe with the roll share at a fixed spray coefficient

@@ -112,8 +112,8 @@ STATUS_SENTENCES = {
     'NO_COMPARISON_NEEDS_TENSILE_STRENGTH': 'The limit is a tensile strength and none was '
                                             'entered; the flow stress of the pass is shown '
                                             'beside it for information and is not compared.',
-    'FORWARD_SLIP_NOT_USED': 'The foil roll-gap model gives a larger forward slip than mill '
-                             'trials found, so the slip is shown and not used to judge '
+    'FORWARD_SLIP_NOT_USED': 'The foil roll-gap model gives a larger forward slip than a '
+                             'producer plans with at this gauge, so the slip is shown and not used to judge '
                              'skidding.',
 }
 # the statuses of a class whose limit applies only on its own basis, beside its treatment's
@@ -816,6 +816,12 @@ NEXT_PASS_LINKS = {'reduction': tuple(c for c in LINK_CLASS_IDS if c not in (
 # the roll gap and everything that reads it
 FILM_SETTINGS = ('exit_speed', 'oil_inlet_temperature', 'roll_roughness')
 _FILM_REACH = _ROLL_GAP_ALL + ('coil_locked_gauge_marks',)
+# with ``tribology.use_computed_heat_partition`` (SPEC29 A12 fix 3) the strip's share of the heat
+# follows the roll surface temperature, the time in the roll gap and the oil film, so these
+# settings reach the strip temperature, and through the heat to the rolls the thermal crown
+HEAT_SHARE_SETTINGS = ('exit_speed', 'oil_inlet_temperature', 'spray_level',
+                       'coolant_temperature', 'coil_start_temperature')
+_HEAT_SHARE_REACH = _STRIP_TEMPERATURE + _ROLL_HEAT + _STACK + _GAUGE
 # with friction held the oil film reaches the gauge budget only through the speed term, which
 # counts only with a stated size of the speed change
 _SPEED_TERM_ONLY = ('oil_inlet_temperature', 'roll_roughness')
@@ -846,6 +852,9 @@ def linked(setting, class_id, case=None, next_pass=False, end=None):
         trib.get('use_computed_friction'))
     if setting in FILM_SETTINGS and law:
         return class_id in tuple(reach) + _FILM_REACH
+    if setting in HEAT_SHARE_SETTINGS and trib.get('use_computed_heat_partition') and \
+            class_id in _HEAT_SHARE_REACH:
+        return True
     if setting in _SPEED_TERM_ONLY:
         dist = (case.get('setup_check') or {}).get('disturbances') or {}
         if dist.get('exit_speed_fraction') is None:

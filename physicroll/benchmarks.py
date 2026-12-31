@@ -100,6 +100,7 @@ CASE_IDS = ('BT-V1', 'BT-V2-R89', 'BT-V2-R135', 'BT-V3-FIG1-140UM', 'BT-V3-EQ29'
             'L2-WAN97-P1', 'L2-WAN97-P2', 'L2-WAN97-P3')
 RECORDED_ON = '2026-11-19, commit 8f10cbe'
 RECORDED_ON_COUNCIL = '2026-12-29, council review, finding 8'
+RECORDED_ON_SPEC29_A12 = '2026-12-30, SPEC29 amendment A12 (the foil examples recomputed)'
 RECORDED_ON_SPEC18_P1 = '2026-11-20, on commit dc1145a (SPEC18 package 1)'
 RECORDED_ON_SPEC18_P4 = '2026-11-20, on commit ec2d7b4 (SPEC18 package 4)'
 RECORDED_ON_SPEC18_P5 = '2026-11-20, on commit 624f8e9 (SPEC18 package 5)'
@@ -308,9 +309,9 @@ RECORDED = {
                           'friction_r135': 0.02487972694190181,
                           'forward_slip_r135': 0.25941949751226545},
     # [run] at RECORDED_ON_SPEC18_P9 (computed heat partition)
-    'SS-V8-LOOP': {'final_largest_zone_residual': 3.2516997182169973},
+    'SS-V8-LOOP': {'final_largest_zone_residual': 2.211316417842319},
     'A6-ZONE-TIME-CONSTANT': {'roll_growth_only': 43.42741899373273,
-                              'as_measured_hot': 34.47408534151673},
+                              'as_measured_hot': 68.91385611288506},
     'TM-LA19-HEAT-SPLIT': {'perfect_contact': 0.16206930854116774,
                            'film_70nm_k0125': 0.22787082470045728,
                            'film_70nm_k025': 0.19523048285294492},
@@ -1516,7 +1517,7 @@ def _ss_v8_loop():
                    'published control band of 6 I-units around a 30 I-unit target at steady '
                    'speed on 2 x 6.5 um foil (MEASUREMENT, SS-S31 EX); project: the largest zone '
                    'residual (after the low-order part) at the end of the simulated loop',
-                   recorded_on=RECORDED_ON_SPEC19_P4)]
+                   recorded_on=RECORDED_ON_SPEC29_A12)]
     notes = [src, 'The mill, the valves and the control law are the tool\'s own (synthetic demo '
                   'inputs, an analyst control law); the published mill, gauge and controller '
                   'differ. Order of magnitude only.']
@@ -1549,7 +1550,7 @@ def _a6_zone_time_constant():
     q = [_quantity(f'time_constant_20s_test_{name}', 's', vals.get(name), rec[name], 20.0,
                    f'{label} against the plant-identified first-order flatness response of '
                    '20 s [Dohmae & Okamura 2012, as cited by the project]',
-                   recorded_on=RECORDED_ON_SPEC19_P5)
+                   recorded_on=RECORDED_ON_SPEC29_A12)
          for name, label in (('roll_growth_only', 'roll growth alone'),
                              ('as_measured_hot', 'as measured hot (roll growth, film, flow '
                                                  'stress and strip temperature terms)'))]

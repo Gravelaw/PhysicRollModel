@@ -161,7 +161,7 @@ class ThinSetUpTest(unittest.TestCase):
         row = next(r for g in p['groups'] for r in g['rows'] if r['class_id'] == 'model_domain')
         t = row['thin']
         self.assertIn('8 µm single sheet: inside the floors the tool is built to', t['line'])
-        self.assertIn('second foil model only', t['line'])
+        self.assertIn('half-space foil model (not checked', t['line'])
         self.assertIn('not credible: shown, not used', t['line'])
         self.assertIn('above the printed records for single-sheet passes', t['records']['text'])
         self.assertIn('(2 records, none with a printed width)', t['records']['text'])
@@ -181,7 +181,7 @@ class ThinSetUpTest(unittest.TestCase):
             self.assertEqual(x['num']['friction'], r['friction_coefficient'])
             self.assertAlmostEqual(x['num']['value'] / r['force_per_width_n_m'], 1, delta=1e-5)
             self.assertEqual(x['force'], f'{bpl.js_sig(r["force_per_width_n_m"] / 1e6, 3)} kN/mm')
-        # the pass before it: no thin line (built to, default foil model), its records line
+        # the pass before it: no thin line (built to, mattress foil model), its records line
         p1 = next(x for x in v['passes'] if x['pass_id'] == 'T1')
         r1 = next(r for g in p1['groups'] for r in g['rows'] if r['class_id'] == 'model_domain')
         self.assertEqual(r1['thin']['line'], '')
@@ -206,7 +206,7 @@ class ThinSetUpTest(unittest.TestCase):
         rows = [x for p in v['passes'] for g in p['groups'] for x in g['rows'] if x['noise']]
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]['class_id'], 'thickness')
-        self.assertIn('19 % of the tolerance band of ±0.54 µm', rows[0]['noise']['text'])
+        self.assertIn('11 % of the tolerance band of ±0.9 µm', rows[0]['noise']['text'])
         # a demo at 18 µm: no floor or roll-gap line on any model row (R6)
         for p in v['passes']:
             for g in p['groups']:

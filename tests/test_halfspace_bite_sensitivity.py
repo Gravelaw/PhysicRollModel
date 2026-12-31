@@ -13,6 +13,7 @@ from pathlib import Path
 from physicroll import benchmarks as bm
 from physicroll import halfspace_bite as hb
 from physicroll.chatter import BitePass
+from tests import before_a12
 
 YS = 230e6
 Y_PUB = YS * math.sqrt(3) / 2
@@ -130,7 +131,7 @@ class ComparisonTests(unittest.TestCase):
 
     def test_bite_model_comparison_on_the_battery_foil_demo(self):
         """Three models, same inputs, against the brief's table to 1 %. Not a correction."""
-        case = json.loads((ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json').read_text())
+        case = json.loads((before_a12.path('battery_foil')).read_text())
         comp = bm.bite_model_comparison(case)
         self.assertIn('Not a correction', comp['note'])
         rows = {r['label'].split()[0]: r for r in comp['rows'][1:]}

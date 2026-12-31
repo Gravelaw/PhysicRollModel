@@ -19,9 +19,10 @@ from physicroll import reject_register as rr
 from physicroll import setup_check as sc
 from physicroll import thin_gauge as tg
 from physicroll.band_report import render_band_report
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
-FOIL = ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'
+FOIL = before_a12.path('battery_foil')
 PROBE = {'mean_flow_stress_pa': 185e6, 'entry_tension_pa': 38e6, 'exit_tension_pa': 42e6}
 _EFF = {}
 
@@ -104,7 +105,7 @@ def doubled_fixture():
     2 x 6.5 µm (converter foil, catalogue 'yes'); coarse numerics. The pass under study is the
     pass before the doubled one."""
     from tests.test_setup_check_passes import COARSE, QUICK
-    c = bd.load_case(ROOT / 'scenarios' / 'band_diagnosis_setup_check.json')
+    c = bd.load_case(before_a12.path('setup_check'))
     c['width_model']['numerics'] = dict(COARSE)
     c['width_model']['roll_stack']['numerics'] = dict(QUICK)
     c['model_options']['cells'] = 64

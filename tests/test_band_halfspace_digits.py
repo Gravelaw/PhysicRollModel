@@ -87,7 +87,7 @@ class SurveyCellsOnAnotherMachine(unittest.TestCase):
     def test_a_logarithm_off_by_one_ulp_changes_no_stored_value(self):
         ref = self._matrix()
         cells = json.loads(ref)['cells']
-        self.assertEqual(sum(1 for c in cells if c.get('bite_model') == 'reduced_half_space'), 2)
+        self.assertEqual(sum(1 for c in cells if c.get('bite_model') == 'reduced_half_space'), 12)
         other = _OffByOneUlp()
         hb.math = other
         try:

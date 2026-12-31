@@ -21,6 +21,7 @@ from physicroll import band_plain as bpl
 from physicroll import band_products as bprod
 from physicroll import band_report as brep
 from physicroll import report_front as front
+from tests import before_a12
 from tests_browser import fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,16 +85,31 @@ def fault_results():
 
 
 def results():
-    """{name: result} of every report compared."""
+    """{name: result} of every report compared. The foil examples are read as they were before
+    SPEC29 A12, which changed their numbers: what is compared here is the page."""
     out = {}
     for name, (_, way) in fixtures.DEMOS.items():
-        out[name] = json.loads((fixtures.ARTIFACTS / f'{name}.result.json').read_text('utf-8'))
+        if (before_a12.RESULTS / f'{name}.result.json.gz').exists():
+            out[name] = before_a12.result(name)
+        else:
+            out[name] = json.loads((fixtures.ARTIFACTS / f'{name}.result.json').read_text('utf-8'))
         if way == 'setup':
-            out[name + '--app'] = fixtures.committed(name)
+            out[name + '--app'] = dict(out[name], path='setup')      # as fixtures.committed
     out.update(fault_results())
     return out
 
 
+A12_TEXTS = {
+    # SPEC29 A12: the first estimates of a thickness fault with friction by gauge, one more
+    # entered value, the chatter score of the thin-gauge example, and the heat table computed
+    'about 0.18 % thinner.': 'about 0.25 % thinner.',
+    'about 3.7 % thinner.': 'about 5.4 % thinner.', 'about 0.71 % at the exit.':
+    'about 0.6 % at the exit.', 'about 0.61 % thicker.': 'about 0.88 % thicker.',
+    'A 2 % swing in hardness gives about 1.7 % in exit gauge (2 % is one supplier\'s example).':
+        'A 2 % swing in flow stress gives about 2 % in exit gauge (2 % is one supplier\'s example '
+        'of hardness variation).',
+    "81 left at the starting point's values.": "82 left at the starting point's values.",
+    '18 / 0': '16 / 0', 'score 18;': 'score 16;'}
 # old label: the plain name it has now
 RENAMED = {
     'Leading hypotheses': 'The causes that fit best',
@@ -282,7 +298,10 @@ GONE = {
     'Band / chatter-mark root-cause screening', 'A screening result on synthetic inputs.',
     'This is an unvalidated screening result on synthetic inputs.',
     'Nothing here has been compared with plant data.',
-    "Not marked as the person's own mill values:", 'the case is synthetic.', 'synthetic.'}
+    "Not marked as the person's own mill values:", 'the case is synthetic.', 'synthetic.',
+    # SPEC29 A12 fix 6: the lengthwise-bands example now computes these rows
+    'spray-coefficient rows not computed:',
+    'set model_options.thermal_sensitivity to "full" (a few seconds)'}
 
 
 CODE = re.compile(r'\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b')
@@ -337,7 +356,7 @@ def renamed(s):
         return FILM_NOTE.sub('oil film ÷ roughness ', s)
     if FILM_RATIO.search(s):                              # the code of the regime stands as it was
         return FILM_RATIO.sub('oil film ÷ roughness ', s)
-    for a, b in {**RENAMED, **({} if NOT_THE_ENGINE in s else ENGINE_TEXTS)}.items():
+    for a, b in {**RENAMED, **({} if NOT_THE_ENGINE in s else ENGINE_TEXTS), **A12_TEXTS}.items():
         s = s.replace(a, b)
     for a, b in ({} if NOT_THE_ENGINE in s else SEVENTH_TEXTS).items():
         s = s.replace(a, b)

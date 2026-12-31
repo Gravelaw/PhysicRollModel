@@ -12,7 +12,7 @@ from physicroll import band_faults as bf
 from physicroll import band_plain as bpl
 from physicroll import band_signatures as bs
 from tests.test_engine_text_corrections import ARTIFACTS, DEMOS, demo
-from tests.test_verify_additive import at, changed_again, va
+from tests.test_verify_additive import at, changed_again, recorded_result, va
 
 ROOT = Path(__file__).resolve().parents[1]
 CAUSE = 'herringbone_lubricant_film_breakdown'
@@ -71,10 +71,10 @@ class TheExamples(unittest.TestCase):
         eighth, *later = va.recorded_blocks()[3:]
         self.assertEqual(set(eighth), {f'{n}-demo.result.json' for n in DEMOS})
         for name, paths in eighth.items():
-            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            committed, rest = recorded_result(name, later)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
-                if changed_again(name, path, after, later):
+                if changed_again(name, path, after, rest):
                     continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)

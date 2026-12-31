@@ -8,6 +8,7 @@ from pathlib import Path
 from physicroll import band_thermal as bt
 from physicroll.band_diagnosis import diagnose, load_case, validate_case
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests.test_band_robustness import v1case, v2case
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +55,7 @@ class HeatPartitionConsistencyTests(unittest.TestCase):
     not from the strip fraction the pass-heating rows used."""
 
     def _case(self, fs, frac):
-        demo = json.loads((ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json').read_text())
+        demo = json.loads((before_a12.path('battery_foil')).read_text())
         c = v2case(width=True)
         c['tribology'] = copy.deepcopy(demo['tribology'])
         c['tribology']['strip_heat_fraction'] = fs
@@ -132,12 +133,12 @@ class PropertyRiskTests(unittest.TestCase):
 class BatteryDemoArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.r = json.loads((ART / 'battery-foil-demo.result.json').read_text(encoding='utf-8'))
+        cls.r = before_a12.result('battery-foil-demo')
 
     def test_committed_thermal_check_equals_a_fresh_one(self):
         # thermal_check depends on the case and on result sections only, so a fresh
         # evaluation on the committed result must reproduce it exactly
-        case = validate_case(load_case(ROOT / 'scenarios' / 'band_diagnosis_battery_foil.json'))
+        case = validate_case(load_case(before_a12.path('battery_foil')))
         r = copy.deepcopy(self.r)
         fresh = json.loads(json.dumps(bt.thermal_check(r, case)))
         self.assertEqual(json.dumps(fresh, sort_keys=True),
@@ -168,9 +169,8 @@ class SprayBasisAndFireLimitTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.r = json.loads((ART / 'battery-foil-demo.result.json').read_text(encoding='utf-8'))
-        cls.raw = json.loads((ROOT / 'scenarios' /
-                              'band_diagnosis_battery_foil.json').read_text())
+        cls.r = before_a12.result('battery-foil-demo')
+        cls.raw = json.loads((before_a12.path('battery_foil')).read_text())
 
     def _tc(self, width=None, trib=None, result=None):
         c = copy.deepcopy(self.raw)

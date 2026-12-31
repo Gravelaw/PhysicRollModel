@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths.",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths. Then the tenth, 2026-12-30, owner's decision of that day: the ten fixes of the science council (SPEC29 amendment A12), under \"tenth\" in the same form; the foil examples are computed from other inputs (friction by gauge, the half-space foil model, the computed heat share), so the whole file is one place there, with the path ''.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -9905,6 +9905,86 @@
    ".hypotheses[3].levers[2]": [
     "5078126bd4ae6518",
     "96bd34c709c933bd"
+   ]
+  }
+ },
+ "tenth": {
+  "along-coil-demo.result.json": {
+   "": [
+    "b677962c80718ea6",
+    "e0c1ce605636f34e"
+   ]
+  },
+  "battery-foil-demo.result.json": {
+   "": [
+    "03803514fdafa4ae",
+    "ec530a08f637bb8d"
+   ]
+  },
+  "lengthwise-bands-demo.result.json": {
+   ".width.thermal_sensitivity.spray_rows_note": [
+    "104097ab92438ce2",
+    "5f90ff5550ab8f91"
+   ]
+  },
+  "machine-today-demo.result.json": {
+   "": [
+    "2e925414e2a7e517",
+    "10bebda8fb8c8686"
+   ]
+  },
+  "mill-data-demo.result.json": {
+   "": [
+    "952d8282b94daa97",
+    "3f29e2307010fbd0"
+   ]
+  },
+  "product-survey.result.json": {
+   "": [
+    "4e2880df44ef6f2e",
+    "73c21fc877c06b2f"
+   ]
+  },
+  "realistic-header-demo.result.json": {
+   "": [
+    "316f4d04beb2984e",
+    "6ee10db31b528a13"
+   ]
+  },
+  "recipe-demo.result.json": {
+   "": [
+    "fce15b0a6aaabecb",
+    "9f7daa55310d8dbf"
+   ]
+  },
+  "setup-check-demo.result.json": {
+   "": [
+    "f6dbf18ca002f5db",
+    "9f803e3b2009164f"
+   ]
+  },
+  "setup-check-forces-demo.result.json": {
+   "": [
+    "68175d44617ddb43",
+    "cc25faffe7fb4e03"
+   ]
+  },
+  "thin-gauge-chatter-demo.result.json": {
+   ".hypotheses[0].evidence[5].observed": [
+    "4473eb993374ab72",
+    "ed16c4ae4b620333"
+   ],
+   ".hypotheses[0].evidence[5].weight": [
+    "ec109d66b0e82ab9",
+    "06ee15d2756a4d07"
+   ],
+   ".hypotheses[0].score": [
+    "4ec9599fc203d176",
+    "b17ef6d19c7a5b1e"
+   ],
+   ".hypotheses[0].tallies.support_points": [
+    "4ec9599fc203d176",
+    "b17ef6d19c7a5b1e"
    ]
   }
  }

@@ -160,7 +160,8 @@ class CommittedResultsTest(unittest.TestCase):
                     # 12 um single sheet: no single-sheet record in 10 to 13 um
                     self.assertEqual((cls, fr['position']), ('10_to_13_um', tg.NO_RECORD))
                     if fr['mill_capacity'] is not None:
-                        self.assertEqual(fr['mill_capacity']['position'], tg.ABOVE_CAPACITY)
+                        # 3.8 kN/mm by the half-space model (6.2 by the mattress model before)
+                        self.assertEqual(fr['mill_capacity']['position'], tg.INSIDE_CAPACITY)
                 elif x['label'].startswith(('F2', 'P4')):
                     seen.add('F2')
                     self.assertEqual(cls, '13_to_20_um')

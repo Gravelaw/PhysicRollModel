@@ -15,15 +15,20 @@ from physicroll import band_local as bl
 from physicroll import band_process as bp
 from physicroll import band_width as bw
 
+from tests import before_a12
+
 ROOT = Path(__file__).resolve().parents[1]
 SM29 = {'zone_width_m': 0.052, 'zone_count': 29, 'provenance': 'planner assumption'}
 
 
 def step_test(name, nozzles, coupling, hold):
-    art = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
-                      f'{name.replace("_", "-")}-demo.result.json').read_text(encoding='utf-8'))
-    raw = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text(
-        encoding='utf-8'))
+    if name in ('battery_foil', 'mill_data'):       # the shapes the numbers here were made with
+        art, raw = before_a12.result(name.replace('_', '-') + '-demo'), before_a12.scenario(name)
+    else:
+        art = json.loads((ROOT / 'artifacts' / 'band_diagnosis' /
+                          f'{name.replace("_", "-")}-demo.result.json').read_text(encoding='utf-8'))
+        raw = json.loads((ROOT / 'scenarios' / f'band_diagnosis_{name}.json').read_text(
+            encoding='utf-8'))
     if (raw.get('measurement') or {}).get('shapemeter') is None:
         raw['measurement'] = {'shapemeter': dict(SM29), 'thickness_gauge': None}
     w0 = raw['width_model']

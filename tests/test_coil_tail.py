@@ -43,6 +43,7 @@ from physicroll import band_report as brep
 from physicroll import coil_crown as cr
 from physicroll import coil_states as cs
 from physicroll import coil_tail as ct
+from physicroll import reel_budget
 from physicroll import setup_check as sc
 from tests import run_time
 from tests.run_time import Reference
@@ -71,6 +72,14 @@ SCREAM = re.compile(r'\b[A-Z]{2,}_[A-Z_]+\b')
 VERDICT = re.compile(r'\b(OK|safe|will be rejected|will not be rejected)\b'
                      r'|\b(pass|strip) (passes|fails)\b')
 R = {}
+_TOLERANCE = reel_budget._tolerance
+
+
+def narrow_tolerance(ctx, gauge):
+    """The product's tolerance with a limit of 3 % (the ordinary class of GB/T 33143 is 5 %,
+    SPEC29 A12), so that the mattress model's tail (3.7 % at most) leaves it on the way down."""
+    tol = _TOLERANCE(ctx, gauge)
+    return dict(tol, limit_fraction=0.03) if tol else tol
 
 
 def setUpModule():
@@ -91,6 +100,7 @@ def setUpModule():
     with mock.patch.object(ct, 'add_to_block', capture), \
             mock.patch.object(cs, 'add_to_block', lambda block, *a: block), \
             mock.patch.object(cr, 'add_to_block', lambda block, *a: block), \
+            mock.patch.object(reel_budget, '_tolerance', narrow_tolerance), \
             Reference('tail run') as ref:
         res = bd.diagnose(c, path='setup')
     R['run'] = ref.record()
@@ -317,7 +327,8 @@ class RefusalTests(unittest.TestCase):
             return orig(self, q, model)
         p = R['p'][F2]
         ent = copy.deepcopy(block()['passes'][F2])
-        with mock.patch.object(bd._BiteCache, 'state', state):
+        with mock.patch.object(bd._BiteCache, 'state', state), \
+                mock.patch.object(reel_budget, '_tolerance', narrow_tolerance):
             t = ct.pass_tail(R['case'], p, R['ctx'], ent, True)
         xs = t['states']['friction_held']
         self.assertEqual([x['status'] for x in xs], ['COMPUTED'] * 5 + ['BITE_REFUSED'])
@@ -498,10 +509,11 @@ class CommittedDemoTests(unittest.TestCase):
         r = json.loads((ART / 'along-coil-demo.result.json').read_text(encoding='utf-8'))
         t = r['setup_check']['along_coil']['passes'][F2]['tail']
         self.assertEqual(t['status'], 'COMPUTED')
+        self.assertEqual(t['tolerance']['limit_fraction'], 0.05)
         z = at(t, 'friction_held', 0.0)
         self.assertEqual(sc.q(z['held_screw']['gap_open']['change_fraction'], 'fraction'),
-                         '3.71 %')
-        self.assertEqual(sc.q(z['held_gauge']['force_change_fraction'], 'fraction'), '11.4 %')
+                         '5.98 %')
+        self.assertEqual(sc.q(z['held_gauge']['force_change_fraction'], 'fraction'), '21.4 %')
         self.assertEqual(t['tolerance']['by_end']['friction_held']['gap_open']
                          ['interval_fractions'], [0.1, 0.25])
         reg = (ROOT / 'docs' / 'limitations.md').read_text(encoding='utf-8')

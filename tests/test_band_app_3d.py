@@ -31,6 +31,7 @@ from physicroll import band_signatures as bsig
 from physicroll import band_width as bw
 from physicroll import reject_register
 from physicroll import run_stage
+from physicroll.foil_bite import large_slip
 from tests.test_band_app import Client, ServerCase, fake_engine
 from tests.test_band_app_issue101 import case_of
 
@@ -441,8 +442,8 @@ class MillValuesTest(unittest.TestCase):
         # each rule by a value just inside and just outside it
         T = {k: h['threshold'] for k, h in bpl.MILL_VALUE_HINTS.items()}
         self.assertEqual((T['slip_negative'], T['slip_large'], T['exit_tension_much_larger'],
-                          T['strip_very_hot']), (0.0, 0.15, 3.0, 473.15))
-        base = {'roll_force': 1e6, 'forward_slip': 0.05, 'roll_torque': 1e3, 'tension_entry': 1e3,
+                          T['strip_very_hot']), (0.0, 1.0, 3.0, 473.15))    # slip: share of the planned
+        base = {'roll_force': 1e6, 'forward_slip': 0.05, 'forward_slip_planned': 0.25, 'roll_torque': 1e3, 'tension_entry': 1e3,
                 'tension_exit': 1e3, 'tension_entry_stress': 30e6, 'tension_exit_stress': 35e6,
                 'strength': 150e6, 'contact_length': 0.003, 'work_roll_radius': 0.135,
                 'temperature_strip': 330.0, 'temperature_roll': 325.0, 'oil_temperature': 318.0}
@@ -453,7 +454,7 @@ class MillValuesTest(unittest.TestCase):
         for change, want in (
                 ({'roll_force': 0.0}, 'force_not_positive'),
                 ({'forward_slip': -0.001}, 'slip_negative'),
-                ({'forward_slip': 0.151}, 'slip_large'),
+                ({'forward_slip': 0.251}, 'slip_large'),
                 ({'roll_torque': -1.0}, 'torque_negative'),
                 ({'tension_entry': 0.0}, 'entry_tension_not_positive'),
                 ({'tension_exit': -5.0}, 'exit_tension_not_positive'),
@@ -467,7 +468,7 @@ class MillValuesTest(unittest.TestCase):
                 ({'temperature_roll': 317.0}, 'roll_colder_than_oil'),
                 ({'temperature_roll': 474.0}, 'roll_very_hot')):
             self.assertEqual(hints(**change), [want], change)
-        for change in ({'forward_slip': 0.15}, {'forward_slip': 0.0}, {'forward_slip': None},
+        for change in ({'forward_slip': 0.25}, {'forward_slip': 0.0}, {'forward_slip': None},
                        {'tension_exit_stress': 90e6}, {'oil_temperature': None}):
             self.assertEqual(hints(**change), [], change)
 
@@ -523,7 +524,8 @@ class MillValuesTest(unittest.TestCase):
                 self.assertEqual(slip.get('unreliable', False),
                                  bpl.SLIP_NOT_RELIABLE in sw['bite_flags'], key)
                 self.assertEqual([h['id'] for h in mv['hints']],
-                                 ['slip_large'] if v['forward_slip'] > 0.15 else [], key)
+                                 ['slip_large'] if v['forward_slip'] >
+                                 large_slip(sw['exit_thickness_m']) else [], key)
                 if p['is_case_pass']:
                     # the contact length formed for the other passes is the one stored for this
                     only = dict(res, bite={})
@@ -742,8 +744,8 @@ class OverlayDataTest(unittest.TestCase):
             c = p['mill3d']['chatter']
             row = next((r for g in p['groups'] for r in g['rows'] if r['id'] == 'chatter_marks'),
                        None)
-            self.assertEqual(c['available'], bool(row) and
-                             row['status'] == 'OUTSIDE_FOR_EVERY_ESTIMATE')
+            self.assertEqual(c['available'], bool(row) and row['status'] in (
+                'OUTSIDE_FOR_EVERY_ESTIMATE', 'DEPENDS_ON_THE_ESTIMATE'))
             if c['available']:
                 seen += 1
                 self.assertEqual((c['kind'], c['value'], c['limit'], c['margin']),

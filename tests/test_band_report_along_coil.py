@@ -28,6 +28,7 @@ from physicroll import mill_limits as ml
 from physicroll import reel_budget as rbm
 from physicroll import setup_check as sc
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'artifacts' / 'band_diagnosis'
@@ -43,7 +44,9 @@ R = {}
 
 def demo():
     if 'r' not in R:
-        R['r'] = json.loads((ART / 'along-coil-demo.result.json').read_text(encoding='utf-8'))
+        # the page's parts on the demo's result before SPEC29 A12: more speeds with a state at
+        # the placeholder law's friction, so every form of row and chart is there
+        R['r'] = before_a12.result('along-coil-demo')
     return copy.deepcopy(R['r'])
 
 
@@ -656,6 +659,18 @@ class TextTests(unittest.TestCase):
         self.assertIn(brep._e(benchmarks.steel_law_sentence()), top)
         # where a speed law is named, so is the steel sentence (once per part)
         self.assertIn('placeholder law', texts(top)[0])
+
+
+class TodaysDemoTests(unittest.TestCase):
+    def test_the_top_of_the_committed_result(self):
+        r = json.loads((ART / 'along-coil-demo.result.json').read_text(encoding='utf-8'))
+        t = texts(part(page(r)))[0]
+        self.assertIn('lowest speed with a state is 4 m/s', t)
+        self.assertIn('refused by the roll-gap model at 0.3, 1 and 2 m/s', t)
+        self.assertIn('against the ±5 % tolerance', t)
+        self.assertIn('with the gap open, the gauge leaves it between 10 % and 25 % of the entry '
+                      'tension', t)
+        self.assertIn('56.7 kW against the main-drive power curve of 650 kW (entered)', t)
 
 
 class WithoutTheBlockTests(unittest.TestCase):

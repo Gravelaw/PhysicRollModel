@@ -182,7 +182,16 @@ class RealisticHeaderDemo(unittest.TestCase):
     def test_artifact_equals_a_regeneration(self):
         new = bd.diagnose(bd.load_case(SCEN / 'band_diagnosis_realistic_header.json'))
         new = json.loads(json.dumps(new, allow_nan=False))
-        self.assertIsNone(first_difference(self.art, new))
+        art = copy.deepcopy(self.art)
+        # What the steady solver leaves over at convergence is a small remainder of large sums, so
+        # its fifth digit follows the Python version (sum() is compensated from 3.12). Both have to
+        # meet the solver's own tolerance; every other value is compared digit by digit.
+        for result in (art, new):
+            left = result['width']['thermal_steady']['solver'].pop(
+                'residual_temperature_equivalent_k')
+            self.assertGreaterEqual(left, 0.0)
+            self.assertLessEqual(left, rt.STEADY_TOLERANCE_K)
+        self.assertIsNone(first_difference(art, new))
 
     def test_header_is_inside_vendor_practice(self):
         ts = self.art['width']['thermal_steady']

@@ -166,7 +166,7 @@ class NewCellsTest(unittest.TestCase):
         c = cells_of(D['stop'][1])['threading.draw_in_max_draft']
         held = c['by_end'][HELD]
         self.assertAlmostEqual(held['value'], held['friction'] ** 2 * c['roll_radius_m'])
-        self.assertAlmostEqual(held['value'], 0.03 ** 2 * 0.135)
+        self.assertAlmostEqual(held['value'], 0.022 ** 2 * 0.135)      # a 30 µm entry
         self.assertAlmostEqual(c['limit'], 12e-6)
         self.assertAlmostEqual(held['margin'], held['value'] - c['limit'])
         self.assertEqual(c['build'], 'NEW')
@@ -187,7 +187,7 @@ class NewCellsTest(unittest.TestCase):
         self.assertEqual(rr.bending_difference(a, a), 0)
         v = rr.bending_move_to_hot(rows)
         self.assertEqual(v, b['bending_for_flat_n_per_chock'] - a['bending_for_flat_n_per_chock'])
-        self.assertAlmostEqual(v, -47.5e3, delta=0.1e3)
+        self.assertAlmostEqual(v, -40.8e3, delta=0.1e3)
         self.assertIsNone(rr.bending_move_to_hot([a]))
         c = cells_of(D['stop'][1])['reach_run.bending_move_to_hot']
         self.assertEqual(c['by_end'][HELD]['by_level']['pointwise']['value'], v)

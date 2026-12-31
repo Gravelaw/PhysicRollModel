@@ -18,6 +18,7 @@ from physicroll import band_diagnosis as bd
 from physicroll import band_local as bl
 from physicroll import strip_shape as ss
 from physicroll.band_report import render_band_report
+from tests import before_a12
 from tests.json_close import first_difference
 from tests.test_band_local import LOCAL, _coarse
 
@@ -210,9 +211,7 @@ class BatteryFoilArtifactTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(ROOT, 'artifacts', 'band_diagnosis',
-                               'battery-foil-demo.result.json'), encoding='utf-8') as fh:
-            cls.r = json.load(fh)
+        cls.r = before_a12.result('battery-foil-demo')
         cls.ls = cls.r['width']['local_sources']
 
     def test_steady_and_event(self):

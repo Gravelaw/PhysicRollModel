@@ -17,7 +17,7 @@ from physicroll import recipe_record as rec
 from physicroll import recipe_search as rs
 from physicroll import setup_check as sc
 from tests.test_engine_text_corrections import ARTIFACTS, DEMOS, demo, page, shown, strings
-from tests.test_verify_additive import at, changed_again, va
+from tests.test_verify_additive import at, changed_again, recorded_result, va
 
 ROOT = Path(__file__).resolve().parents[1]
 BAND = 'herringbone_band'
@@ -161,11 +161,14 @@ class TheRecipeExample(unittest.TestCase):
     def test_no_mark_and_the_count_without_the_band(self):
         s = demo('recipe')['setup_check']['recipe']['search']
         self.assertEqual(s['marking'], ['model_range'])
-        self.assertEqual([p['marks_outside'] for p in s['passes']], [[], [], [], []])
+        # SPEC29 A12: six passes, the last one marked by the roll-gap model's reported range only
+        self.assertEqual([p['marks_outside'] for p in s['passes']],
+                         [[]] * 5 + [["the roll-gap model's reported range of 0.9 to 2.3 kN/mm "
+                                      "(the model's range)"]])
         self.assertEqual([(c['blocking'], c['passes'], c['marks_outside'])
                           for c in s['counts_by_tiers']],
-                         [(list(rs.DEFAULT_BLOCKING), 4, 0),
-                          (list(rs.DEFAULT_BLOCKING) + ['model_range'], 4, 0)])
+                         [(list(rs.DEFAULT_BLOCKING), 6, 1),
+                          (list(rs.DEFAULT_BLOCKING) + ['model_range'], 6, 0)])
         self.assertEqual(sum(ONLY_FOR in t for t in s['sentences']), 1)
 
     def test_the_record_and_your_values(self):
@@ -331,10 +334,10 @@ class TheRecordedPlaces(unittest.TestCase):
                          | {'product-survey.result.json'})
         not_words = set()
         for name, paths in self.seventh.items():
-            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            committed, later = recorded_result(name, self.later)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
-                if changed_again(name, path, after, self.later):
+                if changed_again(name, path, after, later):
                     continue
                 if after is None:
                     self.assertRaises((KeyError, IndexError), at, committed, path)

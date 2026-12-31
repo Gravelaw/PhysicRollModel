@@ -348,14 +348,59 @@ def _g1(t):
 
 def _hat_rows(fields, x, fun):
     """Rows over ``fields`` of the hat integrals of the interior nodes k = 1..N-1 of ``x``."""
-    n = len(x)
-    inv = [1.0 / (x[k + 1] - x[k]) for k in range(n - 1)]
+    return _hat_differences([[fun(s - xk) for xk in x] for s in fields], x)
+
+
+def _hat_differences(table, x):
+    inv = [1.0 / (b - a) for a, b in zip(x, x[1:])]
     out = []
-    for s in fields:
-        g = [fun(s - xk) for xk in x]
-        d = [(g[k + 1] - g[k]) * inv[k] for k in range(n - 1)]
-        out.append([d[k] - d[k - 1] for k in range(1, n - 1)])
+    for g in table:
+        d = [(b - a) * i for a, b, i in zip(g, g[1:], inv)]
+        out.append([b - a for a, b in zip(d, d[1:])])
     return out
+
+
+def _node_tables(x):
+    """``G(x_j - x_m)`` and ``G'(x_j - x_m)`` over the nodes (``_g``, ``_g1``): the first is even
+    and the second odd, so each logarithm, most of the work of a solution, is taken once."""
+    log = math.log
+    n = len(x)
+    even = [[0.0] * n for _ in x]
+    odd = [[0.0] * n for _ in x]
+    for j, s in enumerate(x):
+        ts = [v - s for v in x[j + 1:]]
+        logs = [log(t) if t > 0.0 else log(-t) if t < 0.0 else 0.0 for t in ts]
+        right = [t * t * (0.5 * v - 0.75) for t, v in zip(ts, logs)]
+        slope = [t * v - t for t, v in zip(ts, logs)]             # G'(x_m - x_j)
+        even[j][j + 1:] = right
+        odd[j][j + 1:] = [-v for v in slope]
+        for m, v, w in zip(range(j + 1, n), right, slope):
+            even[m][j] = v
+            odd[m][j] = w
+    return even, odd
+
+
+def _node_sums(x, q):
+    """``Sum_m G(x_j - x_m)*q_m`` for every node j, without the table."""
+    log = math.log
+    n = len(x)
+    out = [0.0] * n
+    for j, s in enumerate(x):
+        ts = [v - s for v in x[j + 1:]]
+        g = [t * t * (0.5 * (log(t) if t > 0.0 else log(-t) if t < 0.0 else 0.0) - 0.75)
+             for t in ts]
+        out[j] += _dot(g, q[j + 1:])
+        qj = q[j]
+        out[j + 1:] = [a + v * qj for a, v in zip(out[j + 1:], g)]
+    return out
+
+
+def _dot(a, b):
+    """``_sum`` of the products, left to right."""
+    total = 0.0
+    for u, v in zip(a, b):
+        total += u * v
+    return total
 
 
 def _influence_rows(fields, x):
@@ -416,6 +461,12 @@ def hertz_self_check(elements=80) -> dict:
             'trapezoid_load_error_relative': load / (math.pi * a * p0 / 2) - 1,
             'inputs': {'e_star_pa': e_star, 'radius_m': radius, 'half_width_m': a},
             'basis': 'PV Int sqrt(1 - s^2/a^2)/(x - s) ds = pi*x/a [D, SPEC18]'}
+
+
+def _charges(p, x):
+    """(s, q) with ``Sum_k I_jk*P_k = Sum_m G(x_j - x_m)*q_m`` (P zero at both ends)."""
+    s = [(a - b) / (x1 - x0) for a, b, x0, x1 in zip(p, p[1:], x, x[1:])]
+    return s, [a - b for a, b in zip([0.0] + s, s + [0.0])]
 
 
 # ------------------------------------------------------------------------- linear algebra
@@ -567,13 +618,14 @@ class _Problem:
         return all(b1 - b0 >= _MIN_GAP for b0, b1 in zip(bnd, bnd[1:])) and \
             all(math.isfinite(v) for v in u)
 
-    def fields(self, u):
+    def fields(self, u, table=None):
         p, bnd, g0, hn = self.unpack(u)
         x = self.nodes(bnd)
         n = self.n
         lam = self.lam
         c = -self.a2 * lam
-        mat = [[c * v for v in row] for row in _influence_rows(x, x)]
+        mat = [[c * v for v in row] for row in
+               _hat_differences(_node_tables(x)[0] if table is None else table, x)]
         w = lam * self.cs
         if self.winkler is not None and lam < 1.0:
             w += (1 - lam) * self.winkler
@@ -582,20 +634,74 @@ class _Problem:
                 mat[j][j - 1] += w
         pin = p[1:n]
         a1 = self.a1
-        h = [g0 + a1 * x[j] * x[j] + _sum(m * q for m, q in zip(mat[j], pin))
+        h = [g0 + a1 * x[j] * x[j] + _dot(mat[j], pin)
              for j in range(n + 1)]
         return p, bnd, g0, hn, x, h, mat
+
+    def _spring(self):
+        w = self.lam * self.cs
+        if self.winkler is not None and self.lam < 1.0:
+            w += (1 - self.lam) * self.winkler
+        return w
+
+    def gaps(self, u):
+        """``fields`` without the matrix (None): ``Sum_k I_jk*P_k`` summed by parts is
+        ``Sum_m G(x_j - x_m)*q_m``, half the work."""
+        p, bnd, g0, hn = self.unpack(u)
+        x = self.nodes(bnd)
+        c, w, a1 = -self.a2 * self.lam, self._spring(), self.a1
+        conv = _node_sums(x, _charges(p, x)[1])
+        h = [g0 + a1 * v * v + c * s + w * pj for v, s, pj in zip(x, conv, p)]
+        return p, bnd, g0, hn, x, h, None
+
+    def boundary_motions(self, bnd, p, x, tables):
+        """Per zone boundary: the nodes' and the gap's rates of change with it (P held)."""
+        even, odd = tables
+        c, a1 = -self.a2 * self.lam, self.a1
+        s, q = _charges(p, x)
+        away = [_dot(row, q) for row in odd]
+        for b in range(self.nb):
+            up = list(bnd)
+            up[b] += 1.0
+            v = [t - y for t, y in zip(self.nodes(up), x)]
+            moved = [m for m, t in enumerate(v) if abs(t) > 1e-9]
+            lo, hi = max(0, moved[0] - 1), min(len(x), moved[-1] + 2)
+            ds = [-sk * (v1 - v0) / (x1 - x0) for sk, v0, v1, x0, x1 in
+                  zip(s, v, v[1:], x, x[1:])]
+            dq = [t - y for t, y in zip([0.0] + ds, ds + [0.0])][lo:hi]
+            vq = [-t * y for t, y in zip(v[lo:hi], q[lo:hi])]
+            yield v, [2 * a1 * xj * vj + c * (vj * a + _dot(g1[lo:hi], vq) + _dot(g[lo:hi], dq))
+                      for xj, vj, a, g1, g in zip(x, v, away, odd, even)]
 
     def tau(self, pm):
         t = self.mu * pm
         return (t, self.mu) if t < self.cap else (self.cap, 0.0)
 
     def residual(self, u, want_jac=False):
+        if not want_jac:
+            return self.equations(self.gaps(u), False)
+        tables = _node_tables(self.nodes(self.unpack(u)[1]))
+        state = self.fields(u, tables[0])
+        res, rows = self.equations(state, True)
+        p, bnd, g0, hn, x, h, _ = state
+        e = _FD_STEP
+        for b, (v, dh) in enumerate(self.boundary_motions(bnd, p, x, tables)):
+            rp, rm = (self.equations((p, bnd, g0, hn, [a + f * t for a, t in zip(x, v)],
+                                      [a + f * t for a, t in zip(h, dh)], None), False)
+                      for f in (e, -e))
+            col = self.n - 1 + b
+            for row, a, c in zip(rows, rp, rm):
+                row[col] = (a - c) / (2 * e)
+        return res, rows
+
+    def equations(self, state, want_jac):
+        """The rows at a state of ``fields`` or ``gaps``; with ``want_jac`` also their
+        derivatives (the columns of the zone boundaries left at zero for ``residual``)."""
         n = self.n
-        p, bnd, g0, hn, x, h, mat = self.fields(u)
+        p, bnd, g0, hn, x, h, mat = state
         i1, i2, i3, ie, i4 = self.idx[1:6]
         beta, mu = self.beta, self.mu
-        nu = len(u)
+        nu = self.unknown_count()
         cg, ch = n - 1 + self.nb, n + self.nb
         res, rows = [], []
 
@@ -705,15 +811,6 @@ class _Problem:
             raise ArithmeticError(f'equation count {len(res)} != unknown count {nu}')
         if not want_jac:
             return res
-        for b in range(self.nb):
-            col = n - 1 + b
-            up = list(u)
-            up[col] += _FD_STEP
-            um = list(u)
-            um[col] -= _FD_STEP
-            rp, rm = self.residual(up), self.residual(um)
-            for i in range(nu):
-                rows[i][col] = (rp[i] - rm[i]) / (2 * _FD_STEP)
         return res, rows
 
     def newton(self, u, maxit=_NEWTON_MAXIT):
@@ -1385,7 +1482,7 @@ def _result(pr, u, width, inputs, record, sel, counter):
         flags.append('SHEAR_CAP_ACTIVE')
     if pr.strip_modulus < RIGID_STRIP_MODULUS_PA:
         flags.append('STRIP_THICKNESS_SPRING_NOT_IN_PUBLISHED_MODEL')
-    if hn - 1.0 > foil_bite.LARGE_SLIP:
+    if hn - 1.0 > foil_bite.large_slip(h1):
         flags.append(LARGE_SLIP_FLAG)
     if draft / h0 < 0.10:
         flags.append('LIGHT_REDUCTION_ELASTIC_STRIP_ZONES_NOT_MODELLED')

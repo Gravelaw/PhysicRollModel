@@ -1846,9 +1846,9 @@
           "basis": "model",
           "criterion": "speed margin",
           "expected": "u_op >= u_crit(beta)",
-          "observed": "operating 16 m/s; u_crit(beta=0.5) = 13.27 m/s, u_crit(0) = 4.83 m/s",
+          "observed": "operating 16 m/s; u_crit(beta=0.5) = 13.27 m/s, u_crit(0) = 4.83 m/s (the model's onset speeds are low for thin strip: mills run foil stock faster without chatter, so this counts a little only)",
           "verdict": "SUPPORTS",
-          "weight": "strong"
+          "weight": "weak"
         },
         {
           "basis": "observation",
@@ -1896,7 +1896,7 @@
         "speed_ratio": 1.2059238188086319
       },
       "rank": 1,
-      "score": 18,
+      "score": 16,
       "standing": "CONSISTENT_LEADING",
       "tallies": {
         "contradiction_points": 0,
@@ -1905,7 +1905,7 @@
         "not_observed": 0,
         "observation_supports": 7,
         "strong_contradictions": 0,
-        "support_points": 18,
+        "support_points": 16,
         "supports": 8
       },
       "title": "Third-octave self-excited gauge chatter"

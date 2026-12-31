@@ -29,11 +29,11 @@ from physicroll import bite_tribology as bt
 from physicroll import reject_register as rr
 from physicroll import setup_sensitivity as ss
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 from tests.test_setup_check_speed import BAD_WORDS, BRACKET, fixture
 
 ROOT = Path(__file__).resolve().parents[1]
-SCEN = ROOT / 'scenarios' / 'band_diagnosis_setup_check.json'
-DEMO = ROOT / 'artifacts' / 'band_diagnosis' / 'setup-check-demo.result.json'
+SCEN = before_a12.path('setup_check')
 VERIFY = ROOT / 'docs' / 'dev' / 'gap-implementation' / 'verify_tests.sh'
 PLATEAU = {'form': 'plateau_exponential', 'e_folding_speed_m_s': 10.0,
            'standstill_excess': 0.05, 'provenance': 'test: a stated law, not a mill'}
@@ -91,7 +91,7 @@ class Validation(unittest.TestCase):
         case = bd.load_case(SCEN)
         self.assertNotIn('speed_law', case['tribology'])
         self.assertNotIn('speed_law', bd.validate_case(case)['tribology'])
-        committed = json.loads(DEMO.read_text(encoding='utf-8'))
+        committed = before_a12.result('setup-check-demo')
         self.assertNotIn('speed_law', committed['inputs']['tribology'])
         case['tribology']['speed_law'] = None
         self.assertNotIn('speed_law', bd.validate_case(case)['tribology'])

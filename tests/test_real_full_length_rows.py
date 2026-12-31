@@ -19,6 +19,7 @@ import unittest
 
 from physicroll import setup_check as sc
 from physicroll.band_plain import FORBIDDEN
+from tests import before_a12
 
 ROOT = Path(__file__).resolve().parents[1]
 F1 = 'F1 0.050->0.030 mm (plant pass 1; 30 um assumed)'
@@ -28,7 +29,7 @@ ROWS = ('bending_range', 'roll_kiss', 'flatness', 'edge_tension')
 
 
 def _case(kind):
-    c = json.loads((ROOT / 'scenarios' / 'band_diagnosis_along_coil.json')
+    c = json.loads((before_a12.path('along_coil'))
                    .read_text(encoding='utf-8'))
     c['setup_check']['route_labels'] = [F1, F2]
     c['setup_check']['per_pass_workers'] = 1

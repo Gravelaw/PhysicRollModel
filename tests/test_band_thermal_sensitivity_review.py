@@ -46,7 +46,7 @@ class ReviewFindingTests(unittest.TestCase):
         # reviewer: -0.717 um against -23.2 um must stay latent, never manifest for 620 s
         self.assertEqual(e['in_mill'], 'LATENT_UNDER_TENSION')
         self.assertNotEqual(e['visible_time_basis'], 'in_mill_manifest')
-        for row in ts['rows']:
+        for row in ts['rows'][:3]:       # the rows with less cooling carry no events (A12 fix 5)
             for ev in row['events']:
                 # the over-cooled stripe is tight: at its own position there is no in-mill
                 # manifest threshold (the loose lanes beside it are neighbour_bands), so the
