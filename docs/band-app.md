@@ -2344,10 +2344,13 @@ On the set-up path, "What are you rolling?" asks above the route **Where the pas
   them), **Product gauge** (µm; filled in from the chosen product's typical final gauge in the
   catalogue and marked **from the product** until you type your order's gauge) and **Transfer
   gauges, if your mill has one** (up to four, each between the stock and the product gauge).
-  The fold **How the tool chooses** holds the largest reduction in one pass, how the reduction is
+  The fold **How the tool chooses** holds the largest reduction in one pass, the exit temperature
+  limits (one for every pass before the last, one for the last pass, 40 to 200 °C), how the
+  reduction is
   split among the passes, what happens when a tension falls outside a reel's range, and whether
   the roll-gap model's range or the herringbone band may stop a pass. Each "Don't know" is the
-  tool's own choice, stated in the question's help (at most 60 % per pass, equal reductions where
+  tool's own choice, stated in the question's help (at most 60 % per pass, 110 °C leaving a pass of
+  foil and 80 °C leaving the last pass of battery collector foil, equal reductions where
   the limits allow, a tension moved onto the reel's limit, the model's range and, for Al-Mg alloys with
   2 % Mg or more, the herringbone band marking a pass without stopping it). The herringbone question
   acts only for those alloys; for another alloy the proposal says that nothing is compared. None is a
@@ -2402,7 +2405,7 @@ beside its value with no window. Under it: how your values compare in numbers an
 each state in a list.
 
 **What it can and cannot say.** A proposal is the fewest passes within the limits the tool knows
-of (your mill's entered limits and the product's published limits), from a screening model on
+of (your mill's entered limits and the exit temperature limits), from a screening model on
 the values entered; it is not a set-up for a mill and not a verdict, and nothing of it feeds the
 cause-finding shortlist. Your passes are compared with it at the search's level only; a full
 check of your route is one more run with "Use my passes". Speeds are not proposed: each pass
@@ -2410,8 +2413,8 @@ runs at the speed of your nearest route row, with its speed window beside. Value
 the tool's unfitted placeholder friction law say so. Nothing here has been compared with a mill.
 
 The worked example **proposing passes for battery foil, and comparing them with the plant's**
-(scenario `band_diagnosis_recipe.json`) proposes six passes from a 260 µm stock to 18 µm (four
-before 2026-12-30: the warmer strip now meets the 80 °C coil limit on the first passes) and
+(scenario `band_diagnosis_recipe.json`) proposes four passes from a 260 µm stock to 18 µm (the
+strip may leave the passes before the last at up to 110 °C and the last at up to 80 °C) and
 sets them beside the plant's five passes and eight recipe values; every mill, coil and recipe
 value is synthetic. A quick run took about 75 s through the app (development machine).
 

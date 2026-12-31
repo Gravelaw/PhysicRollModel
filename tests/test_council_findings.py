@@ -400,11 +400,11 @@ class TheExamples(unittest.TestCase):
     """The ninth recorded exception (SPEC29 amendment A11)."""
 
     def test_each_recorded_place_holds_the_recorded_value(self):
-        ninth, *after_it = va.recorded_blocks()[4:]
+        ninth, *later_blocks = va.recorded_blocks()[4:]
         self.assertEqual(set(ninth), {f'{n}-demo.result.json' for n in DEMOS}
                          | {'product-survey.result.json'})
         for name, paths in ninth.items():
-            committed, later = recorded_result(name, after_it)
+            committed, later = recorded_result(name, later_blocks)
             for path, (before, after) in paths.items():
                 self.assertNotEqual(before, after)
                 if changed_again(name, path, after, later):

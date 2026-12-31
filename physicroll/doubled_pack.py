@@ -32,6 +32,10 @@ PER_SHEET_CLASSES = {
                        'the sideways stress of the spans',
     'coil_ridges': 'a ridge in the coil depends on how the two loose sheets wind on each other',
     'coil_build': 'the build of the coil depends on how the two loose sheets wind on each other'}
+# the exit temperature limits are for single-sheet passes: a doubled last pass is not compared with
+# them (``exit_temperature``, SPEC29 A14)
+LEFT_OUT = dict(PER_SHEET_CLASSES, softening_in_coil='the exit temperature limits are for passes of '
+                'one sheet; the double pass is not compared with them')
 # rows judged on the finished sheet: the tolerance and its gauge band are per sheet
 PER_SHEET_GAUGE_TREATMENTS = ('NEW_GAUGE',)
 EXTRA_READ_PATHS = (('foil_regime', 'thin_fallback_not_used'),
@@ -136,7 +140,7 @@ def rows(mctx, last, sub, state):
     names = sc._level_words(c, sp)
     out = []
     for reg in mctx.per_pass_reg:
-        if reg['id'] in PER_SHEET_CLASSES:
+        if reg['id'] in LEFT_OUT:
             continue
         per_sheet = (reg['treatment'] in PER_SHEET_GAUGE_TREATMENTS
                      or reg['id'] in sc.GAUGE_BUDGET_IDS)
@@ -171,6 +175,6 @@ def block(mctx, last, job):
     weakest = sc._weakest(rs)
     ids = {r['id'] for r in mctx.per_pass_reg}
     return dict(base, status=STATUS, reason='', rows=rs, weakest=weakest, status_counts=counts,
-                left_out=[{'class_id': k, 'reason': w} for k, w in PER_SHEET_CLASSES.items()
+                left_out=[{'class_id': k, 'reason': w} for k, w in LEFT_OUT.items()
                           if k in ids],
                 estimate_names=names, notes=list(NOTES), sentence=SENTENCE)

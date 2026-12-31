@@ -4451,7 +4451,7 @@ APP_JS = r''''use strict';
     });
     part('Temperature', function () {
       if (sum.temperature_view.available) {
-        h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + (sum.temperature_view.battery_limits_apply ? ', against the published coil limit' : '') + '.</p>' +
+        h += '<section class="card noprint"><h2>Temperature</h2><p class="howto">How to read this: modelled strip temperature leaving each pass' + ((sum.temperature_view.limit_lines || []).length ? ', against its exit temperature limit' : '') + '.</p>' +
           basisLine(sum.temperature_view) + '<div class="fig" style="max-width:760px">' + ecTemperature((sum.pass_view_charts || {}).temperature) + '</div><p class="small">' + esc(sum.temperature_view.caveat) + '</p></section>';
       }
     });
@@ -7463,7 +7463,7 @@ APP_JS = r''''use strict';
     // (a step response's references are times: lines across the time axis)
     var yNum = !yCat && shape !== 'loads' && shape !== 'step';
     (d.references || []).forEach(function (r) {
-      var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : [7, 4], width: 1.6};
+      var col = r.colour ? ecCol(T, r.colour) : T.soft, ls = {color: col, type: r.dash === 'solid' ? 'solid' : r.dash === 'dotted' ? [2, 3] : [7, 4], width: 1.6};
       var lab = r.label || '';
       if (isNum(r.value) && (r.values || [r.value]).length) {
         (r.values || [r.value]).forEach(function (v, j) {

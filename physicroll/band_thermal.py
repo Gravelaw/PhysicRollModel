@@ -26,6 +26,8 @@ from dataclasses import replace
 from . import band_products as bp
 from .band_process import use_computed_heat_partition
 from .band_width import STRIPE_THRESHOLD_M, is_case_pass
+from . import exit_temperature as etl
+from . import reject_register
 from . import roll_thermal as rt
 
 MODES = ('off', 'partition', 'full')
@@ -1006,6 +1008,21 @@ STRIP_EXIT_RULE = (
     'assessable, and it is final when either index is a final pass.')
 
 
+def _exit_limits(case, pid):
+    """The limits of ``exit_temperature`` for this case. Without a product there is none; the
+    doubled last pass of a product other than collector foil is not compared (the temperature is
+    that of a single sheet)."""
+    if pid is None:
+        return {etl.EARLIER: None, etl.LAST: None}
+    out = etl.limits(pid, min(p['exit_thickness_m'] for p in
+                              [case['pass']] + list(case.get('schedule') or [])),
+                     etl.entered_k(case))
+    if out[etl.LAST] is not None and pid not in bp.THERMAL_COLLECTOR_PRODUCTS and \
+            reject_register.last_pass_doubled(pid, case)[0] == 'yes':
+        out[etl.LAST] = None
+    return out
+
+
 def _k_to_c(k):
     return None if k is None else k - 273.15
 
@@ -1409,6 +1426,7 @@ def thermal_check(result, case):
             rows.append((h['label'], None if h.get('rejected') else _k_to_c(
                 h.get('exit_temperature_k')), i in finals, h.get('rejected'), i))
     temps = []
+    limits = _exit_limits(case, pid)
     for label, t, final, why, idx in rows:
         if t is None:
             # a pass whose bite (hence pass heating) was rejected: not assessable, never a
@@ -1422,14 +1440,9 @@ def thermal_check(result, case):
                           'read_status': None, 'note': why or '', 'is_final_pass': final,
                           'above_90c': None} | merged.get(idx, {}))
             continue
-        if collector:
-            f = bp.check_thermal(prod, coil_temperature_leaving_final_pass_c=t)[0]
-            f['item'] = 'modelled_strip_exit_temperature'
-        else:
-            f = {'item': 'modelled_strip_exit_temperature', 'value': t, 'published_low': None,
-                 'published_high': None, 'unit': 'degC', 'verdict': 'NO_PUBLISHED_RANGE',
-                 'basis': 'no coil temperature limit published for this product', 'sources': [],
-                 'read_status': None, 'note': ''}
+        # SPEC29 A14: the limit of the pass, before the last or the last (where no final pass
+        # is known, the last pass's holds for every row)
+        f = etl.finding(t, limits[etl.LAST if final or not finals else etl.EARLIER], prod)
         f['label'] = label
         f['row_index'] = idx
         f['is_final_pass'] = final
@@ -1442,7 +1455,9 @@ def thermal_check(result, case):
                 f'{f["identical_schedule_row_reason"]}; the operating pass\'s own value is '
                 'shown')).strip('; ')
         temps.append(f)
-    risk = [f for f in temps if collector and f['verdict'] == 'ABOVE_PUBLISHED_LIMIT'
+    # the published statement on the property decay holds whatever limit was entered
+    risk = [f for f in temps if collector and f['value'] is not None
+            and bp.exceeds_published_maximum(f['value'], bp.COIL_OUT_FINAL_LIMIT.high)
             and (f['is_final_pass'] or not finals)]
     op_note = None
     if isinstance(heat, dict) and isinstance(heat.get('operating'), dict) and \

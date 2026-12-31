@@ -4220,7 +4220,8 @@ def _force_records_lines(fr):
 PC_WORDS = {'WITHIN_PUBLISHED_RANGE': 'within', 'BELOW_PUBLISHED_RANGE': 'BELOW',
             'ABOVE_PUBLISHED_RANGE': 'ABOVE', 'NO_PUBLISHED_RANGE': 'no published range',
             'INCONSISTENT_WITH_PUBLISHED_MODE': 'INCONSISTENT',
-            'ABOVE_PUBLISHED_LIMIT': 'ABOVE LIMIT', 'NOT_ASSESSABLE': 'not assessable'}
+            'ABOVE_PUBLISHED_LIMIT': 'ABOVE LIMIT', 'NOT_ASSESSABLE': 'not assessable',
+            'ABOVE_ENTERED_LIMIT': 'ABOVE YOUR LIMIT', 'WITHIN_ENTERED_LIMIT': 'within your limit'}
 PC_ITEMS = ('final_gauge', 'per_pass_reduction', 'final_pass_reduction', 'final_pass_entry_gauge',
             'exit_speed', 'rolled_mode', 'single_sheet_final_gauge', 'alloy', 'temper',
             'mean_flow_stress_indicator')
@@ -4367,6 +4368,8 @@ def _tc_rows(fs, label_key='item'):
     for f in fs:
         lo, hi = _tc_val(f, 'published_low'), _tc_val(f, 'published_high')
         rng = f'{lo} – {hi}' if lo != '–' and hi != '–' else (f'≤ {hi}' if hi != '–' else lo)
+        if f.get('entered_high') is not None:      # SPEC29 A14: the limit you entered
+            rng = f'≤ {_tc_val(f, "entered_high")} (entered)'
         word = PC_WORDS.get(f.get('verdict'), str(f.get('verdict')))
         rows.append([_e(str(f.get(label_key) or f.get('item')).replace('_', ' ')),
                      _tc_val(f, 'value'), rng,
@@ -8319,7 +8322,7 @@ def _thermal_block(r):
     if temps:
         for f in temps:
             f.setdefault('label', f.get('item'))
-        out.append(_table(['pass (strip exit, modelled)', 'value', 'published', 'verdict',
+        out.append(_table(['pass (strip exit, modelled)', 'value', 'limit', 'verdict',
                            'sources', 'read status', 'note'], _tc_rows(temps, 'label'),
                           'wrapall'))
     out.append(_table(cols, _tc_rows(tc.get('outputs') or []), 'wrapall'))

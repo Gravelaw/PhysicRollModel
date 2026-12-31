@@ -226,10 +226,13 @@ class AnswersTest(unittest.TestCase):
         (the search refuses null for them), max_reduction stays null (read as 0.60)."""
         base = json.loads(SCENARIO.read_text(encoding='utf-8'))
         base['setup_check']['recipe'].update(max_reduction=0.5, split='largest_smallest_margin',
-                                             reel_range='report_minimum')
+                                             reel_range='report_minimum',
+                                             exit_temperature_limit_k=373.15,
+                                             last_pass_exit_temperature_limit_k=363.15)
         p = bpl.file_preset(base)
         chosen = setup_answers(p)['values']
         defaults = {'recipe_max_reduction': None,
+                    'recipe_exit_limit': None, 'recipe_last_exit_limit': None,
                     'recipe_split': 'equal_reductions_else_margin',
                     'recipe_reel_range': 'move_tension'}
         for qid, key in bpl.RECIPE_CHOOSE_KEYS:
@@ -434,7 +437,7 @@ class CardViewTest(unittest.TestCase):
             tips = [q['tip'] for row in sm['along_coil_view']['recipe_states']['rows']
                     for c in (row.get('cells') or {}).values() for q in c['plant']]
             self.assertTrue(tips)
-            self.assertTrue(all('your pass 30 → 18 µm beside 28.1 → 18 µm (proposed)' in t
+            self.assertTrue(all('your pass 30 → 18 µm beside 35.1 → 18 µm (proposed)' in t
                                 for t in tips))
 
     def test_no_proposal_no_card(self):

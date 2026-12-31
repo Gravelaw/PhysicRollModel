@@ -130,9 +130,9 @@ class ThePack(unittest.TestCase):
         self.assertEqual((k['status'], k['counted'], k['headline']), (dp.STATUS, False, False))
         rows = {r['class_id']: r for r in k['rows']}
         single = {r['class_id'] for r in s['passes'][0]['rows']}
-        self.assertEqual(set(rows), single - set(dp.PER_SHEET_CLASSES))
+        self.assertEqual(set(rows), single - set(dp.LEFT_OUT))
         self.assertEqual({x['class_id'] for x in k['left_out']},
-                         single & set(dp.PER_SHEET_CLASSES))
+                         single & set(dp.LEFT_OUT))
         for i in ('mill_force', 'mill_power', 'mill_speed', 'reel_tension_entry',
                   'reel_tension_exit', 'bending_range', 'roll_kiss'):
             self.assertNotIn(rows[i]['status'], ('NOT_ASSESSABLE', 'FAILED'), i)
@@ -142,6 +142,22 @@ class ThePack(unittest.TestCase):
                              else r['gauge_of'])
         self.assertEqual(rows['thickness']['gauge_of'], 'sheet')
         self.assertEqual(rows['mill_force']['gauge_of'], 'pack')
+
+    def test_the_temperature_is_not_compared_with_an_exit_temperature_limit(self):
+        """SPEC29 A14: a doubled last pass is not compared, a limit entered for the last pass
+        included. Can stock has the row; no product that is usually doubled does."""
+        c = fixture()
+        c['material'].update(product='can_body_stock', final_pass_doubled=True)
+        c['setup_check']['recipe'] = {
+            'mode': 'check_entered', 'provenance': 'test',
+            'exit_temperature_limit_k': 320.0, 'last_pass_exit_temperature_limit_k': 320.0}
+        k = json.loads(bd.result_json(bd.diagnose(c, path='setup')))['setup_check'][
+            'doubled_pass']['pack']
+        self.assertEqual(k['status'], dp.STATUS)
+        self.assertNotIn('softening_in_coil', [r['class_id'] for r in k['rows']])
+        self.assertIn('softening_in_coil', [x['class_id'] for x in k['left_out']])
+        self.assertFalse(any(r['class_id'] != 'fire' and r.get('limit_unit') == 'K'
+                             for r in k['rows']))
 
     def test_never_the_headline_never_counted(self):
         s = run()['setup_check']

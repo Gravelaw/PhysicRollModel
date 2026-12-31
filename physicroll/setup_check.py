@@ -64,6 +64,7 @@ from . import band_signatures as bsig
 from . import band_width as bw
 from . import between_passes
 from . import doubled_pack
+from . import exit_temperature
 from . import recipe_rules
 from . import reject_register as rr
 from . import run_stage
@@ -864,22 +865,25 @@ def _fill_softening(ctx, row, p):
         return _not_assessable(row, 'no strip exit temperature was computed for this pass',
                                (t or {}).get('note') or '')
     v = _with_waits(ctx, row, p, t['value'] + 273.15)
-    if tc.get('product_id') not in (None, ctx.product_id) and t.get('published_high') is not None:
+    high, origin = exit_temperature.row_limit(t)      # SPEC29 A14: published or entered
+    if tc.get('product_id') not in (None, ctx.product_id) and high is not None:
         row.update(value=v, value_unit='K')
         return _not_assessable(row, _OTHER_PRODUCT)
     row.update(value=v, value_unit='K', quantity='strip exit temperature',
                engine_note='the strip exit temperature of the pass is an indicator of the coil '
                            'temperature, not the coil temperature')
-    if t.get('published_high') is None:
+    if high is None:
         row.update(status='NO_PUBLISHED_LIMIT')
     else:
-        lim = t['published_high'] + 273.15
+        lim = high + 273.15
         row.update(judge([{'name': 'strip exit temperature', 'value': v, 'limit': lim,
                            'published_temperature_max': True}], 'maximum'))
         row.update(limit=lim, limit_kind='maximum', limit_unit='K',
                    limit_source=_source(t.get('basis') or 'published coil limit',
                                         t.get('sources') or (), t.get('read_status') or '',
                                         t.get('note') or ''))
+        if origin == exit_temperature.ENTERED:
+            row['limit_origin'] = 'entered'
     ct, sub = None, None
     if p['is_case_pass']:
         ct = _get(ctx.result, 'width', 'coil_temperature')
