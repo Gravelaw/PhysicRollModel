@@ -41699,56 +41699,53 @@
     "strip_exit_temperatures": [
       {
         "above_90c": true,
-        "basis": "battery collector foil: coil off the final pass \u226480 \u00b0C [PT-T1, PT-T2] (a published limit)",
+        "basis": "foil: coil off any pass before the last \u2264110 \u00b0C [PT-T40] (a published limit)",
         "is_final_pass": false,
         "item": "modelled_strip_exit_temperature",
         "label": "S1 0.260->0.135 mm (assumed stock route)",
-        "note": "above 90 \u00b0C, the looser limit: elongation decays with time for weeks (a 98 \u00b0C coil for over 60 days) [PT-T1, PT-T2]",
-        "published_high": 80.0,
+        "note": "Al-Fe foil (0.8 to 1.7 % Fe) rolled without an intermediate anneal: coil held to 70 to 110 \u00b0C on every pass; more strip breaks above 110 \u00b0C; for other foil alloys the tool's own step",
+        "published_high": 110.0,
         "published_low": null,
         "read_status": "excerpt",
         "row_index": 1,
         "sources": [
-          "PT-T1",
-          "PT-T2"
+          "PT-T40"
         ],
         "unit": "degC",
         "value": 91.31449197882887,
-        "verdict": "ABOVE_PUBLISHED_LIMIT"
+        "verdict": "WITHIN_PUBLISHED_RANGE"
       },
       {
         "above_90c": false,
-        "basis": "battery collector foil: coil off the final pass \u226480 \u00b0C [PT-T1, PT-T2] (a published limit)",
+        "basis": "foil: coil off any pass before the last \u2264110 \u00b0C [PT-T40] (a published limit)",
         "is_final_pass": false,
         "item": "modelled_strip_exit_temperature",
         "label": "S2 0.135->0.085 mm (assumed stock route)",
-        "note": "battery foil: coil off the final pass, also when slit within 30 min",
-        "published_high": 80.0,
+        "note": "Al-Fe foil (0.8 to 1.7 % Fe) rolled without an intermediate anneal: coil held to 70 to 110 \u00b0C on every pass; more strip breaks above 110 \u00b0C; for other foil alloys the tool's own step",
+        "published_high": 110.0,
         "published_low": null,
         "read_status": "excerpt",
         "row_index": 2,
         "sources": [
-          "PT-T1",
-          "PT-T2"
+          "PT-T40"
         ],
         "unit": "degC",
         "value": 80.14504708256561,
-        "verdict": "ABOVE_PUBLISHED_LIMIT"
+        "verdict": "WITHIN_PUBLISHED_RANGE"
       },
       {
         "above_90c": false,
-        "basis": "battery collector foil: coil off the final pass \u226480 \u00b0C [PT-T1, PT-T2] (a published limit)",
+        "basis": "foil: coil off any pass before the last \u2264110 \u00b0C [PT-T40] (a published limit)",
         "is_final_pass": false,
         "item": "modelled_strip_exit_temperature",
         "label": "S3 0.085->0.050 mm (assumed stock route)",
-        "note": "battery foil: coil off the final pass, also when slit within 30 min",
-        "published_high": 80.0,
+        "note": "Al-Fe foil (0.8 to 1.7 % Fe) rolled without an intermediate anneal: coil held to 70 to 110 \u00b0C on every pass; more strip breaks above 110 \u00b0C; for other foil alloys the tool's own step",
+        "published_high": 110.0,
         "published_low": null,
         "read_status": "excerpt",
         "row_index": 3,
         "sources": [
-          "PT-T1",
-          "PT-T2"
+          "PT-T40"
         ],
         "unit": "degC",
         "value": 79.79301678053878,
@@ -41756,18 +41753,17 @@
       },
       {
         "above_90c": false,
-        "basis": "battery collector foil: coil off the final pass \u226480 \u00b0C [PT-T1, PT-T2] (a published limit)",
+        "basis": "foil: coil off any pass before the last \u2264110 \u00b0C [PT-T40] (a published limit)",
         "is_final_pass": false,
         "item": "modelled_strip_exit_temperature",
         "label": "F1 0.050->0.030 mm (plant pass 1; 30 um assumed)",
-        "note": "battery foil: coil off the final pass, also when slit within 30 min",
-        "published_high": 80.0,
+        "note": "Al-Fe foil (0.8 to 1.7 % Fe) rolled without an intermediate anneal: coil held to 70 to 110 \u00b0C on every pass; more strip breaks above 110 \u00b0C; for other foil alloys the tool's own step",
+        "published_high": 110.0,
         "published_low": null,
         "read_status": "excerpt",
         "row_index": 4,
         "sources": [
-          "PT-T1",
-          "PT-T2"
+          "PT-T40"
         ],
         "unit": "degC",
         "value": 76.25323824760949,
@@ -41795,22 +41791,21 @@
       },
       {
         "above_90c": false,
-        "basis": "battery collector foil: coil off the final pass \u226480 \u00b0C [PT-T1, PT-T2] (a published limit)",
+        "basis": "foil: coil off any pass before the last \u2264110 \u00b0C [PT-T40] (a published limit)",
         "is_final_pass": false,
         "item": "modelled_strip_exit_temperature",
         "label": "ALT1 0.050->0.025 mm (thinnest product, alternative first pass; 25 um assumed)",
-        "note": "battery foil: coil off the final pass, also when slit within 30 min",
-        "published_high": 80.0,
+        "note": "Al-Fe foil (0.8 to 1.7 % Fe) rolled without an intermediate anneal: coil held to 70 to 110 \u00b0C on every pass; more strip breaks above 110 \u00b0C; for other foil alloys the tool's own step",
+        "published_high": 110.0,
         "published_low": null,
         "read_status": "excerpt",
         "row_index": 6,
         "sources": [
-          "PT-T1",
-          "PT-T2"
+          "PT-T40"
         ],
         "unit": "degC",
         "value": 88.15277457376794,
-        "verdict": "ABOVE_PUBLISHED_LIMIT"
+        "verdict": "WITHIN_PUBLISHED_RANGE"
       },
       {
         "above_90c": false,

@@ -22,7 +22,7 @@ def one(findings, item):
 class ReferenceTests(unittest.TestCase):
     def test_sources_and_integrity(self):
         pt = sorted(int(k[4:]) for k in sources() if k.startswith('PT-'))
-        self.assertEqual(pt, [n for n in range(1, 40) if n != 35])   # T35 is PK-S7
+        self.assertEqual(pt, [n for n in range(1, 41) if n != 35])   # T35 is PK-S7
         self.assertEqual(sources()['PT-T16'].read_status, 'abstract_or_snippet')
         self.assertEqual(sources()['PT-T18'].read_status, 'excerpt')   # garbled mirror
         self.assertEqual(sources()['PT-T9'].read_status, 'full_text')
@@ -30,7 +30,7 @@ class ReferenceTests(unittest.TestCase):
         ref = process_temperature_reference()
         self.assertEqual(json.loads(json.dumps(ref, allow_nan=False)), ref)
         self.assertEqual(len(ref['headline_findings']), 4)
-        self.assertEqual(len(ref['temperature_map']), 8)
+        self.assertEqual(len(ref['temperature_map']), 9)
         self.assertEqual(len(ref['disagreements']), 4)
         self.assertIn('no roll-wear model', ref['not_a_model'])
         for f in bp._all_facts():
@@ -39,6 +39,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_published_ranges_pinned(self):
         pins = ((bp.COIL_IN_FINAL_LIMIT, None, 75), (bp.COIL_OUT_FINAL_LIMIT, None, 80),
+                (bp.COIL_OUT_EARLIER_LIMIT, None, 110),
                 (bp.COIL_OUT_FINAL_LIMIT_LOOSE, None, 90), (bp.OIL_ROUGHING, 30, 40),
                 (bp.OIL_INTERMEDIATE, 40, 50), (bp.OIL_FINISHING, 50, 60),
                 (bp.OIL_FINISHING_BATTERY, 40, 45), (bp.OIL_WINDOW_PLANT, 38, 55),

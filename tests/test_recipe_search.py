@@ -188,7 +188,9 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(rc['transfer_thickness_m'], [])
         # SPEC29 package 12: doubled_reduction is kept only when entered (SPEC29 R3: "a new
         # case input is added to the validated case only when the case enters it")
-        self.assertEqual(tuple(rc), tuple(k for k in rs.KEYS if k != 'doubled_reduction'))
+        self.assertEqual(tuple(rc), tuple(k for k in rs.KEYS if k not in (
+            'doubled_reduction', 'exit_temperature_limit_k',       # the last two: SPEC29 A14
+            'last_pass_exit_temperature_limit_k')))
         case['setup_check']['recipe'] = {'provenance': 't', 'doubled_reduction': 0.4}
         self.assertEqual(bd.validate_case(case)['setup_check']['recipe']['doubled_reduction'],
                          0.4)

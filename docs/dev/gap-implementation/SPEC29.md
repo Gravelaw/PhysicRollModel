@@ -1997,3 +1997,33 @@ a test in `tests/test_science_council_fixes.py`.
 - **Tests.** Tests on other subjects that pin numbers of the foil examples read the inputs before this
   amendment (`tests/fixtures/scenarios_before_a12/`), so that they still check that the engine gives the
   same numbers for the same inputs.
+
+### A14 — Exit temperature limits that can be changed, and the twelfth recorded exception (2026-12-31)
+
+Owner's word of 2026-12-30 and 2026-12-31: does another exit temperature limit change the number of
+passes, does the app allow it, and what do plants allow. The search held every pass of a collector foil
+to the 80 °C the source prints for the coil leaving the final pass (SPEC27, O6), offered no way to change
+it, and had no limit for other foil. (A13 and the eleventh recorded exception are the double pass's.)
+
+- **Two limits** (`physicroll/exit_temperature.py`, one rule for the search, the thermal check and the
+  coil-temperature row of the set-up table): the passes before the last, and the last pass. Not entered:
+  110 °C on every pass before the last where the route ends at 0.2 mm or thinner [PT-T40, JP2002-224710A,
+  EX: Al-Fe foil held to 70 to 110 °C on every pass, 2.5 to 3.5 strip breaks per tonne above 110 °C
+  against 0 to 1.0]; 80 °C on the last pass of a collector foil [PT-T1, PT-T2]; the limit of the other
+  passes on the last pass of any other product. Using the 110 °C for foil alloys other than Al-Fe is the
+  tool's own step [D]. This replaces O6 of SPEC27.
+- **Input**: `setup_check.recipe.exit_temperature_limit_k` and `last_pass_exit_temperature_limit_k`,
+  313.15 to 473.15 K, kept only when entered (R3); in the app two questions under "How the tool chooses".
+  An entered limit is said to be entered everywhere; the thermal check then gives `entered_high` and the
+  verdicts `WITHIN_ENTERED_LIMIT` and `ABOVE_ENTERED_LIMIT`, and `published_high` stays empty.
+- **What stays**: the published statement on strength and elongation after the last pass is given whatever
+  limit was entered. The tier's id stays `published_product_limit`. Where the last pass is not known the
+  thermal check holds every pass to the last pass's limit, as before. Without a product there is no limit.
+- **The doubled last pass** is not compared: every proposed pass is then a pass before the last.
+- **What follows in the examples**: the recipe example proposes 4 passes (6 before; strip exit 95.5, 105,
+  89.2 and 75.6 °C). In the other foil examples the first passes, above 80 °C and below 110 °C, now read
+  within their limit.
+- **The assumption that decides it**: every pass enters at the strip entry temperature entered, so the coil
+  has cooled since the pass before. The search says so in its sentences (L-RECIPE-11).
+- **The twelfth recorded exception** holds the changed places of the regenerated examples.
+- **Tests**: `tests/test_exit_temperature_limits.py`.

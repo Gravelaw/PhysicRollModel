@@ -186,7 +186,7 @@ class Rows(unittest.TestCase):
     def test_the_previous_runs_line_says_no_gauge_control(self):
         view = bpl.setup_summary(fixtures.committed('recipe-demo'))['setup_view']
         self.assertEqual(bpl.run_result_words(view),
-                         'Closest limit, 28.1 to 18 µm (proposed): thickness, depends on the '
+                         'Closest limit, 35.1 to 18 µm (proposed): thickness, depends on the '
                          'estimate, no gauge control')
 
 

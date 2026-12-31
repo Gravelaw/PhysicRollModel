@@ -161,14 +161,12 @@ class TheRecipeExample(unittest.TestCase):
     def test_no_mark_and_the_count_without_the_band(self):
         s = demo('recipe')['setup_check']['recipe']['search']
         self.assertEqual(s['marking'], ['model_range'])
-        # SPEC29 A12: six passes, the last one marked by the roll-gap model's reported range only
-        self.assertEqual([p['marks_outside'] for p in s['passes']],
-                         [[]] * 5 + [["the roll-gap model's reported range of 0.9 to 2.3 kN/mm "
-                                      "(the model's range)"]])
+        # SPEC29 A14: four passes with 110 °C before the last (six between A12 and A14), no mark
+        self.assertEqual([p['marks_outside'] for p in s['passes']], [[]] * 4)
         self.assertEqual([(c['blocking'], c['passes'], c['marks_outside'])
                           for c in s['counts_by_tiers']],
-                         [(list(rs.DEFAULT_BLOCKING), 6, 1),
-                          (list(rs.DEFAULT_BLOCKING) + ['model_range'], 6, 0)])
+                         [(list(rs.DEFAULT_BLOCKING), 4, 0),
+                          (list(rs.DEFAULT_BLOCKING) + ['model_range'], 4, 0)])
         self.assertEqual(sum(ONLY_FOR in t for t in s['sentences']), 1)
 
     def test_the_record_and_your_values(self):

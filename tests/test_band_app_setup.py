@@ -467,7 +467,7 @@ class SetupViewTest(unittest.TestCase):
         # of a thickness: with the budget's condition beside its status
         h = bpl.setup_view(json.loads((DEMO.parent / 'recipe-demo.result.json').read_text(
             encoding='utf-8')))['headline']['text']
-        for t in ('4.37', '6.94', 'at most 5 %', 'at a held screw position, no gauge control '
+        for t in ('3.9', '5.45', 'at most 5 %', 'at a held screw position, no gauge control '
                                                  'credited'):
             self.assertIn(t, h)
         rows = {x['class_id']: x for x in sc['passes'][-1]['rows']}
@@ -915,8 +915,8 @@ class ScreenSentenceTest(unittest.TestCase):
         r = json.loads((DEMO.parent / 'recipe-demo.result.json').read_text(encoding='utf-8'))
         v = bpl.setup_summary(dict(r, path='setup'))['setup_view']
         hl = v['headline']
-        self.assertEqual(hl['short'], '28.1 → 18 µm (proposed): modelled gauge variation ±4.37 to '
-                                      '±6.94 % against ±5 %: depends on the estimate.')
+        self.assertEqual(hl['short'], '35.1 → 18 µm (proposed): modelled gauge variation ±3.9 to '
+                                      '±5.45 % against ±5 %: depends on the estimate.')
         self.assertLessEqual(bpl.word_count(hl['short']), bpl.SCREEN_HEADLINE_WORDS)
         self.assertEqual(hl['conditions'], 'at a held gap position, no gauge control credited')
         # the same value, limit and condition as the table's row of that pass

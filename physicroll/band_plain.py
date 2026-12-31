@@ -89,6 +89,7 @@ from . import band_width as bw
 from . import between_passes as bpw
 from . import break_indicators as brk
 from . import coil_course as ccourse
+from . import exit_temperature as etl
 from .foil_bite import large_slip
 from . import mill_limits as mlim
 from . import output_energy as outen
@@ -3168,6 +3169,26 @@ RECIPE_CHOOSE_QUESTIONS = (
         help_more='"Don\'t know": the tool\'s choice, 60 %, the per-pass largest of two '
                   'published mill listings. It is not your mill\'s value.',
         unit='percent', lo_si=0.05, hi_si=0.65, show_if=_PROPOSE),
+    # SPEC29 A14: the exit temperature limits of the pass search
+    _rq('recipe_exit_limit', 'rolling', RECIPE_CHOOSE_GROUP,
+        'setup_check.recipe.exit_temperature_limit_k', 'number',
+        'Exit temperature limit, every pass before the last',
+        'The hottest the strip may leave a pass (40 to 200 °C). A lower limit usually needs more '
+        'passes.',
+        help_more='"Don\'t know": the tool\'s choice, 110 °C for foil (0.2 mm or thinner), from one '
+                  'patent on Al-Fe foil; none for thicker products. It is not your mill\'s value. '
+                  'The tool takes the coil to cool to the strip entry temperature before each '
+                  'pass. It is not a fire limit: the flash point of your oil has its own field '
+                  'in Your mill.',
+        unit='degc', lo_si=etl.RANGE_K[0], hi_si=etl.RANGE_K[1], show_if=_PROPOSE),
+    _rq('recipe_last_exit_limit', 'rolling', RECIPE_CHOOSE_GROUP,
+        'setup_check.recipe.last_pass_exit_temperature_limit_k', 'number',
+        'Exit temperature limit, last pass',
+        'The hottest the strip may leave the pass that makes the product gauge (40 to 200 °C).',
+        help_more='"Don\'t know": the tool\'s choice, 80 °C for battery collector foil '
+                  '(published), else the limit of the other passes. A last pass rolled doubled '
+                  'is not compared.',
+        unit='degc', lo_si=etl.RANGE_K[0], hi_si=etl.RANGE_K[1], show_if=_PROPOSE),
     _rq('recipe_split', 'rolling', RECIPE_CHOOSE_GROUP, 'setup_check.recipe.split', 'choice',
         'How the reduction is split among the passes',
         'Choose how the tool splits it, among the routes with the fewest passes.',
@@ -3185,7 +3206,7 @@ RECIPE_CHOOSE_QUESTIONS = (
     _rq('recipe_block_model_range', 'rolling', RECIPE_CHOOSE_GROUP,
         'setup_check.recipe.blocking', 'yesno',
         'Let the roll-gap model\'s range stop a pass',
-        'Your mill\'s limits and the product\'s published limits always stop a pass.',
+        'Your mill\'s limits and the exit temperature limits always stop a pass.',
         help_more='"Don\'t know" or No: the tool\'s choice, a pass outside the roll-gap '
                   'model\'s range is marked, not stopped.', show_if=_PROPOSE),
     _rq('recipe_block_herringbone', 'rolling', RECIPE_CHOOSE_GROUP,
@@ -3259,7 +3280,7 @@ if set(RECIPE_QUESTION_BY_ID) & set(QUESTION_BY_ID) or \
 RECIPE_FOLDS = (
     ('recipe_choose', RECIPE_CHOOSE_GROUP,
      'How the tool picks the passes it proposes: the fewest passes within the limits that '
-     'block (your mill\'s limits and the product\'s published limits), each pass at most the '
+     'block (your mill\'s limits and the exit temperature limits), each pass at most the '
      'largest reduction, the reduction split among them, tensions moved onto a reel\'s limit '
      'where needed. Each "Don\'t know" is the tool\'s own choice, stated in its help; none is '
      'a value of your mill.',
@@ -5300,7 +5321,10 @@ def _coil_run_tidy(case):
 # case's ``setup_check.recipe`` (set-up path only). Keys the app does not ask (a case file's
 # grid steps, friction levels, other plant cells) are kept as the starting point has them.
 RECIPE_FROM_PRODUCT = 'the product gauge filled in from the product'
-RECIPE_CHOOSE_KEYS = (('recipe_max_reduction', 'max_reduction'), ('recipe_split', 'split'),
+RECIPE_CHOOSE_KEYS = (('recipe_max_reduction', 'max_reduction'),
+                      ('recipe_exit_limit', etl.KEYS[etl.EARLIER]),
+                      ('recipe_last_exit_limit', etl.KEYS[etl.LAST]),
+                      ('recipe_split', 'split'),
                       ('recipe_reel_range', 'reel_range'))
 RECIPE_BLOCKING = (('recipe_block_model_range', 'model_range'),
                    ('recipe_block_herringbone', 'herringbone_band'))
@@ -5425,7 +5449,8 @@ def _recipe_tidy(case, base, values, origins):
         v = values.get(qid)
         if v is None:
             # the search's own default: max_reduction null reads 0.60 (and the validated case
-            # keeps it so); split and reel_range take theirs only when absent, null is refused
+            # keeps it so); the others take theirs only when absent (null is refused, or a key
+            # that is not entered is left out: SPEC29 A14)
             if key != 'max_reduction':
                 rc.pop(key, None)
             elif key in rc:
@@ -11604,6 +11629,26 @@ def _direction_in_um(direction, rows):
     return direction
 
 
+def _temperature_limits(rows):
+    """SPEC29 A14: the limit lines of the temperature chart, one per value, passes and origin:
+    [{'id', 'limit_c', 'words'}]. The published 80 °C of the last pass comes first."""
+    out = []
+    for last in (True, False):
+        for r in rows:
+            c, origin = r['limit_c'], r['limit_origin']
+            if c is None or bool(r['is_final_pass']) != last or c in [x['limit_c'] for x in out]:
+                continue
+            every = all(x['limit_c'] == c for x in rows)
+            where = ('leaving the final pass' if last and (c == etl.LAST_PUBLISHED_C or not every)
+                     else 'leaving a pass' if every else 'leaving a pass before the last')
+            what = ('Exit temperature limit you entered' if origin == etl.ENTERED else
+                    'Published coil limit' if c == etl.LAST_PUBLISHED_C else
+                    'Published exit temperature limit')
+            out.append({'id': 'coil_limit' if last else 'earlier_limit', 'limit_c': c,
+                        'words': f'{what} {where}'})
+    return out
+
+
 def _temperature_view(result):
     tc = result.get('thermal_check')
     if not isinstance(tc, dict) or not tc.get('strip_exit_temperatures'):
@@ -11620,6 +11665,8 @@ def _temperature_view(result):
     rows = [{'label': r.get('label'), 'pass_id': pass_id(r.get('label')),
              'value_c': r.get('value'), 'unit': r.get('unit'),
              'published_high_c': r.get('published_high'),
+             # SPEC29 A14: the limit of this pass, published or entered
+             **dict(zip(('limit_c', 'limit_origin'), etl.row_limit(r))),
              'published_low_c': r.get('published_low'), 'verdict': r.get('verdict'),
              'is_final_pass': r.get('is_final_pass'), 'basis': clean(r.get('basis')),
              'entry_thickness_m': src(r).get('entry_thickness_m'),
@@ -11630,6 +11677,7 @@ def _temperature_view(result):
     return {'available': bool(rows), 'rows': rows, 'basis': _view_basis(result),
             'coil_limits_c': tc.get('coil_limits_c'),
             'battery_limits_apply': tc.get('battery_coil_limits_apply'),
+            'limit_lines': _temperature_limits(rows),
             'caveat': 'A modelled strip exit temperature is not the coil temperature: the '
                       'published limits are for the coil. Read the bars as indicators.',
             'engine_texts': [clean(t) for t in tc.get('texts') or []]}
@@ -15130,7 +15178,8 @@ def recipe_input_model(case):
             if values.get(q) is not None]
     choose = {'filled': bool(mine),
               'summary': (f'{len(mine)} of your own: ' + '; '.join(mine) if mine else
-                          'the tool\'s own choices: at most 60 % per pass, equal reductions, a '
+                          'the tool\'s own choices: at most 60 % per pass, the published exit '
+                          'temperature limits, equal reductions, a '
                           'tension moved onto a reel\'s limit; the model\'s range and, for '
                           'Al-Mg alloys with 2 % Mg or more, the herringbone band mark a pass, '
                           'they do not stop it')}
@@ -16310,14 +16359,13 @@ def gauge_charts(gv):
 def temperature_chart(tv):
     """SPEC28 package 8: the temperature chart (``_temperature_view``) as a description: bars
     per pass, thickest to thinnest exit gauge (passes of one gauge in their schedule order),
-    the final passes and the others as two series, the published limit as a reference
+    the final passes and the others as two series, the limits of the passes as references
     (``04_pictos.js``, ``tempSvg``)."""
     if not tv.get('available'):
         return None
     rows = [x for _, x in sorted(enumerate(tv['rows']), key=lambda o: (
         -(o[1]['exit_thickness_m'] if _isnum(o[1].get('exit_thickness_m')) else -1), o[0]))]
-    lim = ((tv.get('coil_limits_c') or {}).get('leaving_final_pass')
-           if tv.get('battery_limits_apply') and tv.get('coil_limits_c') else None)
+    lims = tv.get('limit_lines') or []
     cats = [{'pass_id': x.get('pass_id'), 'label': js_sig(x['exit_thickness_m'] * 1e6, 3)
              if _isnum(x.get('exit_thickness_m')) else '–'} for x in rows]
     series = []
@@ -16329,17 +16377,17 @@ def temperature_chart(tv):
                 f'{x.get("pass_name") or x["label"]}: {js_round(x["value_c"])} °C'
                 + (' (final pass)' if x.get('is_final_pass') else ''), x.get('pass_id'))
             for x in rows if bool(x.get('is_final_pass')) == final], bars='from_axis'))
-    hi = max([x['value_c'] for x in rows] + [lim or 0, 100])
-    refs = ([{'id': 'coil_limit', 'value': lim, 'colour': 'red', 'dash': 'dashed',
-              'label': f'Published coil limit leaving the final pass: {js_num(lim)}\u00a0°C',
-              'tip': f'Published coil limit leaving the final pass: {js_num(lim)}\u00a0°C'}]
-            if lim else [])
+    hi = max([x['value_c'] for x in rows] + [x['limit_c'] for x in lims] + [100])
+    refs = [{'id': x['id'], 'value': x['limit_c'], 'colour': 'red',
+             'dash': 'dashed' if x['id'] == 'coil_limit' else 'dotted',
+             'label': f'{x["words"]}: {js_num(round(x["limit_c"], 1))}\u00a0°C',
+             'tip': f'{x["words"]}: {js_num(round(x["limit_c"], 1))}\u00a0°C'} for x in lims]
     return chart_complete(
         {}, 'temperature', 'pass_view', 'pass',
         _ax('exit gauge of each pass, µm; thinner →', 'µm', categories=cats),
         _ax('modelled strip exit temperature', '°C', lo=0, hi=hi), series, refs,
         description='Modelled strip exit temperature per pass'
-        + (f' against the published coil limit of {js_num(lim)} °C' if lim else '') + '. '
+        + (' against the limits: ' + '; '.join(r['label'] for r in refs) if refs else '') + '. '
         + tv.get('caveat', ''),
         text_alternative=text_alt('Modelled strip exit temperature, pass by pass:'))
 
@@ -19721,7 +19769,7 @@ RECIPE_STATES_POINTS = (
     'This is a comparison, not a judgement of your recipe.')
 RECIPE_TIER_WORDS = {'roll_gap': 'the roll-gap models give a state',
                      'entered_mill_limits': 'your mill\'s limits',
-                     'published_product_limit': 'the product\'s published limits',
+                     'published_product_limit': 'the exit temperature limits',
                      'model_range': 'the roll-gap model\'s range',
                      'herringbone_band': 'the herringbone band'}
 RECIPE_SEARCH_WORDS = {
