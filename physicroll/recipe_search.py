@@ -532,8 +532,12 @@ def _doubled_end(case, rc, pid, d_from, missing):
     if case.get('schedule'):
         passes, _, _ = sc.route(case, {'route_labels': (case.get('setup_check') or {})
                                        .get('route_labels')})
-    if not passes:
-        fin = rc['final_thickness_m']
+    # a product gauge below the last pass of the route: the doubled pass comes after the route
+    # you entered, which is set beside the proposal and does not end with it
+    fin = rc['final_thickness_m']
+    after = bool(passes) and fin is not None and \
+        fin < passes[-1]['src']['exit_thickness_m'] * (1 - 1e-9)
+    if not passes or after:
         if fin is None:
             missing.append((f'the gauge entering the doubled last pass ({from_words}; the tool '
                             'stops at the gauge before doubling): the product gauge per sheet, '
@@ -553,8 +557,11 @@ def _doubled_end(case, rc, pid, d_from, missing):
         out.update(entry_thickness_m=h0, exit_thickness_m=fin, doubled_reduction=red,
                    doubled_reduction_from=red_from,
                    gauge_before_doubling_from=f'product gauge per sheet / (1 - {red:g})')
-        out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); no route ends '
-                           f'with the doubled pass, so the gauge before doubling is '
+        out['sentence'] = (f'The product\'s last pass is doubled ({from_words}); '
+                           + (f'your route ends at {sc.q(passes[-1]["src"]["exit_thickness_m"], "m")}'
+                              ', above the product gauge, so ' if after else
+                              'no route ends with the doubled pass, so ') +
+                           f' the gauge before doubling is '
                            f'{sc.q(h0, "m")}: the product gauge {sc.q(fin, "m")} per sheet at a '
                            f'reduction of {red:.0%} of the doubled pass ({red_from}). The tool '
                            'does not propose the doubled pass itself: the proposal ends at the '
@@ -564,7 +571,6 @@ def _doubled_end(case, rc, pid, d_from, missing):
     last = passes[-1]
     h0, h1 = last['src']['entry_thickness_m'], last['src']['exit_thickness_m']
     out.update(doubled_label=last['label'], entry_thickness_m=h0, exit_thickness_m=h1)
-    fin = rc['final_thickness_m']
     if fin is not None and not abs(fin - h1) <= 1e-9 * max(fin, h1):
         missing.append((f'a product gauge equal to the exit gauge of the doubled last pass '
                         f'{last["label"]} ({sc.q(h1, "m")}; you entered {sc.q(fin, "m")})',
@@ -1998,6 +2004,12 @@ def needs_processing(case):
                 or any(r.get('measured_roll_force_n') is not None for r in rows))
 
 
+def proposed_doubled_label(h0, h1):
+    """'D1 2 × 11→2 × 5.5 µm (double pass, proposed)': the doubled pass after a proposal whose
+    route has none (gauges per sheet)."""
+    return f'D1 2 × {h0 * 1e6:.3g}→2 × {h1 * 1e6:.3g} µm (double pass, proposed)'
+
+
 def proposed_label(i, src):
     """'P1 260→133 µm (proposed)': the pass number and the gauges in the words of
     ``setup_check.pass_name``."""
@@ -2054,7 +2066,13 @@ def proposed_case(case, search, doubled_row=None):
                        'the proposal.')
     s = eff['setup_check']
     s['route_labels'] = [r['label'] for r in eff['schedule']]
-    if doubled_row is not None:
+    if doubled_row is not None and doubled_row['label'] == proposed_doubled_label(
+            doubled_row['entry_thickness_m'], doubled_row['exit_thickness_m']):
+        changes.append(f'The double pass, {doubled_row["label"]}, is the last pass of the route '
+                       'after the proposed passes, with the flow stress, friction, tensions and '
+                       'speed of the pass under study: the set-up check names it and does not '
+                       'check it.')
+    elif doubled_row is not None:
         changes.append(f'The doubled last pass of your route, {doubled_row["label"]}, stays the '
                        'last pass of the route after the proposed passes: the set-up check '
                        'names it and does not check it.')
@@ -2120,12 +2138,20 @@ def prepare(case, processed=None, route_friction=None):
 
 
 def _doubled_row(case, block, passes):
-    """The doubled last pass of the route as its schedule row (the keys you entered, the values
-    as the engine uses them in ``passes``), for the route of the proposal; None where the last
-    pass is not doubled."""
+    """The doubled last pass as the last schedule row of the proposal's route: the row of the
+    route you entered that is the doubled pass (the keys you entered, the values as the engine
+    uses them in ``passes``), else the pass from the gauge before doubling to the product gauge
+    with the values of the pass under study (as ``doubled_estimate``); None where the last pass
+    is not doubled. Without this row the set-up check would take the last proposed pass for the
+    doubled one."""
     d = block.get('doubled_pass')
-    if d is None or d.get('doubled_label') is None:
+    if d is None or d.get('entry_thickness_m') is None:
         return None
+    if d.get('doubled_label') is None:
+        h0, h1 = d['entry_thickness_m'], d['exit_thickness_m']
+        src = dict({k: case['pass'][k] for k in sc.SUB_PASS_KEYS}, entry_thickness_m=h0,
+                   exit_thickness_m=h1)
+        return dict({'label': proposed_doubled_label(h0, h1)}, **src)
     orig = next(r for r in case['schedule'] if r['label'] == d['doubled_label'])
     src = next(p['src'] for p in passes if p['label'] == d['doubled_label'])
     return {k: src.get(k, v) for k, v in orig.items()}

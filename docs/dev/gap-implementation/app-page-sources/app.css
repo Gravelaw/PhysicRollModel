@@ -830,6 +830,12 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
    by state" of "Along the coil": a matrix on a wide screen, one block per state on a phone (no
    table scrolls sideways); a cell with no model is grey */
 .recipe-choice .chips{flex-wrap:wrap}
+/* the last pass: one sheet or a double pass */
+.lastpass{display:flex;gap:.9rem;align-items:center;border-left:4px solid var(--line);padding:.3rem 0 .3rem .8rem;margin:.5rem 0 1rem}
+.lastpass.thin{border-left-color:var(--blue)}.lastpass.refused{border-left-color:var(--red)}
+.lastpass p{margin:.15rem 0}.lpsvg{flex:none;width:92px;height:auto}
+.lp-roll{fill:var(--panel);stroke:var(--soft);stroke-width:1.5}.lp-a,.lp-b{fill:none;stroke-width:3}
+.lp-a{stroke:var(--ink)}.lp-b{stroke:var(--blue)}
 .recipe-in{border-left:4px solid var(--blue);padding:.1rem 0 .1rem .8rem;margin:.2rem 0 1rem}
 .badge.fromprod{color:var(--blue-text);border:1px solid currentColor;border-radius:999px;padding:0 .45rem;font-size:.8rem;font-weight:600}
 .k-no_model{color:var(--na);background:var(--panel);border-style:dashed}

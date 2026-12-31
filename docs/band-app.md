@@ -2416,11 +2416,20 @@ value is synthetic. A quick run took about 102 s through the app (development ma
 
 ### 11.9 Thin gauges and the doubled pass
 
-What the result shows for thin gauges and for a doubled last pass (register L-APP-29). Nothing
-new is asked: the kind of last pass is the
-question **Is the thinnest pass rolled doubled (two sheets in one roll gap)?** under "What are you
-rolling?" (More details, Material); its help says that a doubled pass is estimated as one strip of
-twice the gauge and that gauges are per sheet.
+What the app asks and shows for thin gauges and for a doubled last pass (register L-APP-29).
+
+**The last pass: one sheet or a double pass?** stands beside the gauges under "What are you
+rolling?", on both ways in and for every product. The choice is **One sheet** or **Double pass (two
+sheets together)**; under it a small drawing and one line say what is in the roll gap ("Double pass:
+2 × 5.5 µm, 11 µm in the roll gap. Gauges are per sheet."). From 4.0 to below 6 µm per sheet only a
+doubled pass is covered (no single sheet that thin is reported), so the app takes the double pass
+itself, whichever product is chosen, says so and marks it "from the gauge". It never changes an
+answer you gave; "Take back my choice" returns to the tool's own. From 6 to below 8 µm it says that
+foil is usually rolled as a double pass there and leaves the choice to you.
+
+**Proposed passes to a thin product gauge** end with the double pass as a row of its own ("D1 2 ×
+11→2 × 5.5 µm (double pass, proposed)"), after the single-sheet passes to the gauge before doubling.
+A route of yours that ends above the product gauge is set beside the proposal.
 
 **The product gauge of "Propose passes for me"** follows the tool's floors by kind of last pass
 (`thin_gauge.floor_level`): a single sheet from 8 µm and a doubled pass from 4.5 µm per sheet are

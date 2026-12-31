@@ -869,6 +869,12 @@ details.small>summary,.profile details>summary,.stripcard details:not(.more)>sum
    by state" of "Along the coil": a matrix on a wide screen, one block per state on a phone (no
    table scrolls sideways); a cell with no model is grey */
 .recipe-choice .chips{flex-wrap:wrap}
+/* the last pass: one sheet or a double pass */
+.lastpass{display:flex;gap:.9rem;align-items:center;border-left:4px solid var(--line);padding:.3rem 0 .3rem .8rem;margin:.5rem 0 1rem}
+.lastpass.thin{border-left-color:var(--blue)}.lastpass.refused{border-left-color:var(--red)}
+.lastpass p{margin:.15rem 0}.lpsvg{flex:none;width:92px;height:auto}
+.lp-roll{fill:var(--panel);stroke:var(--soft);stroke-width:1.5}.lp-a,.lp-b{fill:none;stroke-width:3}
+.lp-a{stroke:var(--ink)}.lp-b{stroke:var(--blue)}
 .recipe-in{border-left:4px solid var(--blue);padding:.1rem 0 .1rem .8rem;margin:.2rem 0 1rem}
 .badge.fromprod{color:var(--blue-text);border:1px solid currentColor;border-radius:999px;padding:0 .45rem;font-size:.8rem;font-weight:600}
 .k-no_model{color:var(--na);background:var(--panel);border-style:dashed}
@@ -1940,6 +1946,7 @@ APP_JS = r''''use strict';
         // a stored "preset" on a value other than the starting point's comes back "estimated"
         if (q.origin_tracked) { S.answers.origins[k] = originFor(k, ['measured', 'estimated', 'preset'].indexOf(o) >= 0 ? o : 'estimated'); }
         else if (o === 'product' && k === 'recipe_product_gauge') { S.answers.origins[k] = o; }
+        if (o === 'gauge' && k === 'doubled') { S.answers.origins[k] = o; }
         S.touched[k] = true; ids.push(k);
       });
       S.dependent = {};
@@ -2144,7 +2151,7 @@ APP_JS = r''''use strict';
       } else {
         S.answers.values[id] = v;
         var o = S.answers.origins[id];
-        S.answers.origins[id] = opts.origin || (o && o !== 'preset' ? o : 'estimated');
+        S.answers.origins[id] = opts.origin || (o && o !== 'preset' && o !== 'gauge' ? o : 'estimated');
         if (S.provBack) { delete S.provBack[id]; }       // an edit: "measured" undoes to "estimated"
         if (!opts.both) { onlyOne(id); }
       }
@@ -2430,6 +2437,7 @@ APP_JS = r''''use strict';
       if (!Q[q]) { return; }
       if (!same(S.answers.values[q], patch[q])) { S.answers.values[q] = patch[q]; changed = true; }
       // SPEC27 package 7: the product gauge filled in from the product (or taken back)
+      if (q === 'doubled') { S.answers.origins[q] = patch[q] === true ? 'gauge' : 'preset'; }
       if (q === 'recipe_product_gauge') { if (patch[q] === null) { delete S.answers.origins[q]; } else { S.answers.origins[q] = 'product'; } }
     });
     return changed;
@@ -3587,6 +3595,38 @@ APP_JS = r''''use strict';
     return h + '<div class="err" role="alert">' + esc(shownErr('product')) + '</div></div>';
   }
 
+  // the last pass, one sheet or a double pass: asked beside the gauges, for every product. The
+  // words, the kind the checks take and the gauges come from band_plain.last_pass_model
+  function lastPassDrawing(m) {
+    var two = m.kind === 'doubled', c = 'class="lp-roll"';
+    var strip = two ? '<path class="lp-a" d="M8 51.5H112"/><path class="lp-b" d="M8 56.5H112"/>' : '<path class="lp-a" d="M8 54H112"/>';
+    return '<svg class="lpsvg" viewBox="0 0 120 108" width="120" height="108" aria-hidden="true"><circle cx="60" cy="25" r="' + (two ? 23.5 : 26) + '" ' + c + '/><circle cx="60" cy="83" r="' + (two ? 23.5 : 26) + '" ' + c + '/>' + strip + '</svg>';
+  }
+  VIEWS.lastpass = function () {
+    var m = model().last_pass;
+    if (!m) { return ''; }
+    var auto = S.answers.origins.doubled === 'gauge';
+    return staleNote() + '<div class="lastpass ' + esc(m.state) + '">' + (m.kind === 'not_known' ? '' : lastPassDrawing(m)) + '<div><p class="lpline"><b>' + esc(m.line) + '</b>' + (auto ? ' <span class="badge fromprod">from the gauge</span>' : '') + '</p>' +
+      (m.note ? '<p class="small">' + esc(m.note) + '</p>' : '') +
+      (['estimated', 'measured'].indexOf(S.answers.origins.doubled) >= 0 ? '<p class="small"><button type="button" class="btn link" data-prov-reset="doubled">Take back my choice</button></p>' : '') + '</div></div>';
+  };
+  // the chips show the kind the checks take where the person has not answered (the product's)
+  function paintLastPass() {
+    var m = model().last_pass, v = val('doubled');
+    if (!m || v === true || v === false) { return; }
+    app.querySelectorAll('.lastpass-q [data-chip="doubled"]').forEach(function (n) {
+      n.checked = m.kind === (n.getAttribute('data-v') === 'true' ? 'doubled' : 'single_sheet');
+    });
+  }
+  function lastPassHtml() {
+    var q = Q.doubled;
+    if (!q || !visible(q)) { return ''; }
+    return '<h3>' + esc(M.last_pass.title) + '</h3><div class="q lastpass-q" id="f-q-doubled" data-q="doubled"><p class="w" id="f-l-doubled">' + esc(qWord(q)) + '</p>' +
+      helpHtml(q, 'f', qHelp(q), qMore(q)) + chipGroup(q, FORM, M.last_pass.choices, val('doubled'), null) +
+      '<div class="notice-slot" data-notice="doubled">' + noticeHtml('doubled') + '</div><div data-view="lastpass">' + VIEWS.lastpass() + '</div>' +
+      '<div class="err" role="alert">' + esc(shownErr('doubled')) + '</div></div>';
+  }
+
   function stepRolling() {
     var n = stepIds().indexOf('rolling') + 1;
     var h = '<h2>' + n + '. What are you rolling?</h2>';
@@ -3598,19 +3638,19 @@ APP_JS = r''''use strict';
       h += sheetLine();                   // SPEC28 package 7b: the first step of the way in
       h += productBlock();
       // SPEC27 package 7: where the passes come from, above the route ("Propose passes for me")
-      h += '<h3>The route</h3>' + recipeChoiceHtml() + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>';
+      h += '<h3>The route</h3>' + recipeChoiceHtml() + renderQ(Q.route, SETUP_FORM) + '<div data-view="route">' + routeView() + '</div>' + lastPassHtml();
       h += '<h3>' + esc(M.setup_words.pass_heading) + '</h3><p class="howto">' + esc(M.setup_words.pass_howto) + '</p>' + passQs;
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += setupGroupArea();
     } else {
       h += '<p class="howto">The product and the pass where the bands show. Values you do not change stay at the starting point\'s typical values.</p>' + m3dqSlot('rolling');
       h += productBlock();
-      h += '<h3>The pass where the bands show</h3>' + passQs;
+      h += '<h3>The pass where the bands show</h3>' + passQs + lastPassHtml();
       h += '<h3>Alloy and temper</h3>' + ['alloy', 'temper'].map(function (id) { return renderQ(Q[id]); }).join('');
       h += '<h3>The route</h3>' + renderQ(Q.route) + '<div data-view="route">' + routeView() + '</div>';
     }
     var rest = M.questions.filter(function (q) {
-      return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route'].indexOf(q.id) < 0 && visible(q);
+      return q.step === 'rolling' && !q.ask_first && !q.addon_group && ['product', 'alloy', 'temper', 'route', 'doubled'].indexOf(q.id) < 0 && visible(q);
     });
     h += moreGroups('rolling', rest);       // package 4: each sub-group its own fold
     return h + m3dMillEnd();
@@ -3713,7 +3753,7 @@ APP_JS = r''''use strict';
       // the check waits for the product: said above ("Choose the product"), nothing is running
       checkHeld() ? '' : '<p class="small soft">Checking the inputs…</p>';
     // interface review A2: the summary is from before the answer that is not accepted
-    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+    box.innerHTML = '<h2>What the tool has so far</h2>' + (staleShown() ? '<p class="small soft">' + (shownErrIds().length ? 'Before the answer marked in red:' : 'Before the problem shown below:') + '</p>' : '') + '<ul>' + sideText().concat((model().last_pass || {}).side || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       askLine + st;
     var rb = document.getElementById('runmsg');
     if (rb) {
@@ -3724,7 +3764,7 @@ APP_JS = r''''use strict';
       else rb.textContent = bad ? 'Fix the answer marked in red before running.' : isSetup() ? (val('product') ? 'Ready.' + alongReadyLine() + recipeReadyLine() : 'Choose the product to check the set-up.') :
         (a.unknown ? a.unknown + (fk !== 'bands' ? ' questions' : ' "ask first" questions') + ' unknown: you can run now and add them later.' : 'Ready to run.');
     }
-    markStepErrors(); paintGroupStates();
+    markStepErrors(); paintGroupStates(); paintLastPass();
   }
   // interface review D2: a step with an answer marked in red carries a red mark on its button
   function markStepErrors() {

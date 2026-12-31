@@ -146,7 +146,7 @@ class RecipeFloorTest(unittest.TestCase):
         # battery collector foil: the catalogue says "either"; the question left unanswered
         t = self.refusal(None, 7.0)
         self.assertEqual(t, bpl.RECIPE_FLOOR_KIND_FIRST)
-        self.assertIn('first answer "Is the thinnest pass rolled doubled', t)
+        self.assertIn('first choose one sheet or a double pass', t)
         # at 8 µm and above every kind is built to: nothing asked
         self.assertEqual(bpl.setup_input_model(self.build(None, 8.0))['recipe_floor']['level'],
                          'build')

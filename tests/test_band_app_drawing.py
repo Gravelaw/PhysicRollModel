@@ -424,7 +424,9 @@ class EditRuleTest(ServerCase):
             self.assertEqual(out['case']['coolant'], preset['case']['coolant'], p['id'])
             if preset['case'].get('width_model'):
                 self.assertEqual(engine_levels(out['case']), engine_levels(preset['case']))
-                self.assertEqual(out['model'], p['model'] | {'side': out['model']['side']})
+                # the side panel and the last pass read the way in, which these answers leave out
+                self.assertEqual(out['model'], p['model'] | {
+                    k: out['model'][k] for k in ('side', 'last_pass')})
 
 
 NODE = shutil.which('node')
