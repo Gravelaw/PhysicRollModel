@@ -1,5 +1,5 @@
 {
- "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths. Then the tenth, 2026-12-30, owner's decision of that day: the ten fixes of the science council (SPEC29 amendment A12), under \"tenth\" in the same form; the foil examples are computed from other inputs (friction by gauge, the half-space foil model, the computed heat share), so the whole file is one place there, with the path ''. Then the twelfth, 2026-12-31, owner's request of that day: the exit temperature limits that can be changed (SPEC29 amendment A14), under \"twelfth\" in the same form: the limit of the passes before the last in the thermal check, and the recipe example, which proposes other passes, as one place with the path ''.",
+ "about": "SPEC29 amendment A7 (issue 88, owner's decision of 2026-12-22): file, path, [digest before, digest after]. Then the sixth exception, owner's decision of 2026-12-24: engine texts corrected after the role reviews (SPEC29 amendment A8), under \"sixth\" in the same form; words only. Then the seventh, owner's decision of 2026-12-24: the recipe search uses the herringbone band only for the alloys it is for, the last old engine words are renamed and the herringbone band is no longer called published (SPEC29 amendment A9), under \"seventh\" in the same form (after null: the key is gone); the places of the last group are listed again under \"seventh_groups\". Then the eighth, 2026-12-29: \"Find causes\" compares the reduction with the herringbone band only for the alloys it is for (SPEC29 amendment A10), under \"eighth\" in the same form; in three examples the herringbone cause and the one below it change places, so every field of both is listed. Then the ninth, 2026-12-29: the corrections of the council review (SPEC29 amendment A11), under \"ninth\" in the same form; a forward slip that is not reliable no longer speaks against skidding, so two causes that do not fit change places with their neighbours and every field of them is listed; the product survey takes four published as-rolled strengths. Then the tenth, 2026-12-30, owner's decision of that day: the ten fixes of the science council (SPEC29 amendment A12), under \"tenth\" in the same form; the foil examples are computed from other inputs (friction by gauge, the half-space foil model, the computed heat share), so the whole file is one place there, with the path ''. Then the eleventh, 2026-12-30: the double pass of the product survey is estimated at the friction of published double passes (SPEC29 amendment A13), under \"eleventh\" in the same form. Then the twelfth, 2026-12-31, owner's request of that day: the exit temperature limits that can be changed (SPEC29 amendment A14), under \"twelfth\" in the same form: the limit of the passes before the last in the thermal check, and the recipe example, which proposes other passes, as one place with the path ''.",
  "files": {
   "setup-check-demo.result.json": {
    ".setup_check.passes[0].rows[3].margin": [
@@ -9985,6 +9985,222 @@
    ".hypotheses[0].tallies.support_points": [
     "4ec9599fc203d176",
     "b17ef6d19c7a5b1e"
+   ]
+  }
+ },
+ "eleventh": {
+  "product-survey.result.json": {
+   ".rows[8].one_strip_estimate.force_per_width_n_m": [
+    "0f20cf2c895c244c",
+    "e7b21a307a9c7704"
+   ],
+   ".rows[8].one_strip_estimate.force_records.force_per_width_n_m": [
+    "0f20cf2c895c244c",
+    "e7b21a307a9c7704"
+   ],
+   ".rows[8].one_strip_estimate.force_records.sentence": [
+    "bb26a0d9bfaddb6b",
+    "6e8393b8805f60b5"
+   ],
+   ".rows[8].one_strip_estimate.forward_slip_fraction": [
+    "b9911a5ac816e19e",
+    "f6166a8fa407e701"
+   ],
+   ".rows[8].one_strip_estimate.sentence": [
+    "5ac3fe01f0a2f65a",
+    "98e6cd27972c2390"
+   ],
+   ".rows[11].one_strip_estimate.force_per_width_n_m": [
+    "5e47e07f3ca277c7",
+    "cae46521c48015a7"
+   ],
+   ".rows[11].one_strip_estimate.force_records.force_per_width_n_m": [
+    "5e47e07f3ca277c7",
+    "cae46521c48015a7"
+   ],
+   ".rows[11].one_strip_estimate.force_records.sentence": [
+    "4048c42cdc543625",
+    "9557e7edeccc9071"
+   ],
+   ".rows[11].one_strip_estimate.forward_slip_fraction": [
+    "e623161ff455006e",
+    "bfb3f237bba1a9c5"
+   ],
+   ".rows[11].one_strip_estimate.sentence": [
+    "ba76e4ea930b25d2",
+    "8eeb03fd002670c7"
+   ],
+   ".rows[12].one_strip_estimate.bite_source.source": [
+    "08f87eb890e4f860",
+    "82d8d0a644214f2e"
+   ],
+   ".rows[12].one_strip_estimate.bite_source.text": [
+    "a44b42d412947d75",
+    "04fb9bf98e604853"
+   ],
+   ".rows[12].one_strip_estimate.force_per_width_n_m": [
+    "067c2db9b5c74bb6",
+    "f0e882276d06e0e2"
+   ],
+   ".rows[12].one_strip_estimate.force_records.force_per_width_n_m": [
+    "067c2db9b5c74bb6",
+    "f0e882276d06e0e2"
+   ],
+   ".rows[12].one_strip_estimate.force_records.sentence": [
+    "7640dbaebbb99f7f",
+    "b59264677e3f8b47"
+   ],
+   ".rows[12].one_strip_estimate.forward_slip_fraction": [
+    "d2c632fc0fdb1ae3",
+    "b23813d677e590a7"
+   ],
+   ".rows[12].one_strip_estimate.model": [
+    "c0e15312df5bb02c",
+    "8bfc9766f1aee159"
+   ],
+   ".rows[12].one_strip_estimate.sentence": [
+    "70fbb26b868cf78d",
+    "fde3e931c18e4d7a"
+   ],
+   ".rows[13].one_strip_estimate.bite_credibility": [
+    "9c2b83b91733b28a",
+    "968e2a62dc48f52d"
+   ],
+   ".rows[13].one_strip_estimate.force_per_width_n_m": [
+    "b3704f6deb69918e",
+    "f95c2ae28cc11853"
+   ],
+   ".rows[13].one_strip_estimate.force_records.force_per_width_n_m": [
+    "b3704f6deb69918e",
+    "f95c2ae28cc11853"
+   ],
+   ".rows[13].one_strip_estimate.force_records.mill_capacity.position": [
+    "f2f2f00a6012d7b0",
+    "cce72a9eda5958b9"
+   ],
+   ".rows[13].one_strip_estimate.force_records.sentence": [
+    "f7f7880c903cb6d8",
+    "930d25d768bcc7a8"
+   ],
+   ".rows[13].one_strip_estimate.forward_slip_fraction": [
+    "9900e9af5dd6bf19",
+    "92850c9553c08a9a"
+   ],
+   ".rows[13].one_strip_estimate.marks (list)": [
+    "1d2c8aa08a290f4b",
+    "6e98beb72574ebcb"
+   ],
+   ".rows[13].one_strip_estimate.sentence": [
+    "bc4401ac483c026e",
+    "55ef3525f6dd9b48"
+   ],
+   ".rows[14].one_strip_estimate.bite_credibility": [
+    "9c2b83b91733b28a",
+    "968e2a62dc48f52d"
+   ],
+   ".rows[14].one_strip_estimate.force_per_width_n_m": [
+    "5899f5e4936e51af",
+    "bccc069f4518d6e2"
+   ],
+   ".rows[14].one_strip_estimate.force_records.force_per_width_n_m": [
+    "5899f5e4936e51af",
+    "bccc069f4518d6e2"
+   ],
+   ".rows[14].one_strip_estimate.force_records.mill_capacity.position": [
+    "f2f2f00a6012d7b0",
+    "cce72a9eda5958b9"
+   ],
+   ".rows[14].one_strip_estimate.force_records.position": [
+    "02bf5dfdadf7b11d",
+    "8280b9648c241890"
+   ],
+   ".rows[14].one_strip_estimate.force_records.sentence": [
+    "1cd47f8242203f47",
+    "940a9c4796c4c74c"
+   ],
+   ".rows[14].one_strip_estimate.forward_slip_fraction": [
+    "f16d1862f70bd49c",
+    "cfa50e92412865a2"
+   ],
+   ".rows[14].one_strip_estimate.marks (list)": [
+    "1d2c8aa08a290f4b",
+    "6e98beb72574ebcb"
+   ],
+   ".rows[14].one_strip_estimate.sentence": [
+    "4195fe5c62df9c8b",
+    "35505bd6dbd6da85"
+   ],
+   ".rows[27].one_strip_estimate.bite_credibility": [
+    "9c2b83b91733b28a",
+    "968e2a62dc48f52d"
+   ],
+   ".rows[27].one_strip_estimate.force_per_width_n_m": [
+    "425acca575961765",
+    "7324f766d95c24fd"
+   ],
+   ".rows[27].one_strip_estimate.force_records.force_per_width_n_m": [
+    "425acca575961765",
+    "7324f766d95c24fd"
+   ],
+   ".rows[27].one_strip_estimate.force_records.mill_capacity.position": [
+    "f2f2f00a6012d7b0",
+    "cce72a9eda5958b9"
+   ],
+   ".rows[27].one_strip_estimate.force_records.position": [
+    "02bf5dfdadf7b11d",
+    "8280b9648c241890"
+   ],
+   ".rows[27].one_strip_estimate.force_records.sentence": [
+    "c4e721894725980e",
+    "0d6982ba654f77e7"
+   ],
+   ".rows[27].one_strip_estimate.forward_slip_fraction": [
+    "da61b9f08711f32a",
+    "94f2056a63e78bd1"
+   ],
+   ".rows[27].one_strip_estimate.marks (list)": [
+    "1d2c8aa08a290f4b",
+    "6e98beb72574ebcb"
+   ],
+   ".rows[27].one_strip_estimate.sentence": [
+    "7c7af8871e01dc01",
+    "9bc07cf80b7161ea"
+   ],
+   ".rows[28].one_strip_estimate.bite_credibility": [
+    "9c2b83b91733b28a",
+    "968e2a62dc48f52d"
+   ],
+   ".rows[28].one_strip_estimate.force_per_width_n_m": [
+    "7fcd8cd7f3f22358",
+    "f4eeb9e6ee869de3"
+   ],
+   ".rows[28].one_strip_estimate.force_records.force_per_width_n_m": [
+    "7fcd8cd7f3f22358",
+    "f4eeb9e6ee869de3"
+   ],
+   ".rows[28].one_strip_estimate.force_records.mill_capacity.position": [
+    "f2f2f00a6012d7b0",
+    "cce72a9eda5958b9"
+   ],
+   ".rows[28].one_strip_estimate.force_records.position": [
+    "02bf5dfdadf7b11d",
+    "8280b9648c241890"
+   ],
+   ".rows[28].one_strip_estimate.force_records.sentence": [
+    "35878b62113022ba",
+    "cb4e2fd716380cfe"
+   ],
+   ".rows[28].one_strip_estimate.forward_slip_fraction": [
+    "588364242245c51b",
+    "06a4e019d39856a5"
+   ],
+   ".rows[28].one_strip_estimate.marks (list)": [
+    "1d2c8aa08a290f4b",
+    "6e98beb72574ebcb"
+   ],
+   ".rows[28].one_strip_estimate.sentence": [
+    "6d97e333c72afd12",
+    "9a5993ac16a28430"
    ]
   }
  },

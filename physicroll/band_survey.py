@@ -692,13 +692,18 @@ def one_strip_estimate(mill, row, sigma, width):
     the gauge on the row's mill (``thin_gauge.one_strip``); an estimate; its error is its own
     status, never the row's."""
     try:
+        # the default foil mill: the friction of published double passes at the pack's entry gauge
+        mu = None if mill.user or mill.kind == 'sheet' else friction_start.pack_start(
+            2 * row['entry_thickness_m'])
+        if mu is not None:
+            row = dict(row, friction_coefficient=mu)
         case = mill.case_for(row, sigma, width)
         est = thin_gauge.one_strip(case, row, 'doubled', label=row['label'],
                                    kind_from='the survey pass (rolled doubled)')
     except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
         return {'status': 'FAILED', 'error': f'one_strip_estimate: {exc}'}
     keep = ('status', 'flag', 'sheets', 'strip_entry_thickness_m', 'strip_exit_thickness_m',
-            'model', 'bite_source', 'force_per_width_n_m', 'forward_slip_fraction', 'marks',
+            'model', 'bite_source', 'friction_coefficient', 'force_per_width_n_m', 'forward_slip_fraction', 'marks',
             'bite_credibility', 'not_used', 'not_used_reason',
             'refused', 'force_records', 'leaves_out', 'sentence', 'basis')
     out = {k: est[k] for k in keep if k in est}

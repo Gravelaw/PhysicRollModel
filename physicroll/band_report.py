@@ -4534,7 +4534,7 @@ SC_LEVEL_WHAT = {'pointwise': 'strip tension acting at each place across the wid
 SC_INPUT_WORDS = (('setup_check.product', 'the product entered for the set-up check'),
                   ('material.product', 'the product under What are you rolling'))
 SC_DOUBLED_WORDS = {'no': 'the last pass is not doubled',
-                    'yes': 'the last pass is doubled and is not checked',
+                    'yes': 'the last pass is a double pass, checked apart as an estimate',
                     'either': 'whether the last pass is doubled is not known',
                     'inferred_yes': 'whether the last pass is doubled is not known',
                     'not_known': 'whether the last pass is doubled is not known'}
@@ -5123,6 +5123,8 @@ def _sc_route(sc):
     if rt.get('left_out'):
         t += ' Left out, not on this route: ' + ', '.join(lab(x) for x in rt['left_out']) + '.'
     dbl = SC_DOUBLED_WORDS.get(rt.get('last_pass_doubled'))
+    if rt.get('doubled_pass_in_route') is False:
+        dbl = 'the double pass to the product gauge is not in the route'
     if dbl:
         t += f' {_e(dbl[0].upper() + dbl[1:])}.'
     return f'<p class="route">{t}</p>'
@@ -5566,11 +5568,31 @@ def _doubled_pass_part(d):
     return (head + f'<p class="warn">{_e(d.get("sentence") or "")}</p>'
             + ('<table><tr><th>quantity</th><th>estimate</th><th>entered limit</th>'
                '<th>status</th></tr>' + rows + '</table>' if rows else '')
+            + (f'<p>{_e(fr["sentence"])}</p>' if (fr := d.get('friction_range') or {}).get(
+                'sentence') else '')
+            + _doubled_checks_part(d.get('pack'))
             + ('<p>Per sheet, without a roll gap:</p>' + _ul(sheet) if sheet else '')
             + ('<p class="note">Not built here: ' + _e('; '.join(d.get('not_built') or []))
                + '.</p>' if d.get('not_built') else '')
             + _doubled_rules_part(d.get('rules'))
             + '</details>')
+
+
+def _doubled_checks_part(k):
+    """The rows of the double pass computed on its own, as an estimate; '' without the block."""
+    if not isinstance(k, dict):
+        return ''
+    if k.get('status') != 'ESTIMATE':
+        return (f'<p class="note">The checks of the double pass were not computed: '
+                f'{_e(k.get("reason") or "")}.</p>')
+    names = k.get('estimate_names') or dict(SC_LEVEL_FALLBACK)
+    rows = [[_e(r.get('plain_name') or r.get('name') or ''),
+             _e(SC_KINDS.get(sc_status_kind(r), '')), _e(sc_plain(r.get('sentence') or '', names))]
+            for r in k.get('rows') or []]
+    left = [_e(x['reason'][:1].upper() + x['reason'][1:] + '.') for x in k.get('left_out') or []]
+    return ('<p>The same checks as for the other passes, as estimates (not counted):</p>'
+            + _table(('check', 'status', 'what it means'), rows, 'wrapall')
+            + _ul([_e(t) for t in k.get('notes') or []] + left))
 
 
 def _doubled_rules_part(rules):

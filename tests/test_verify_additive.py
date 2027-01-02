@@ -1,5 +1,5 @@
 """``docs/dev/gap-implementation/verify_additive.py``: a recorded exception is accepted only for the
-file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A12)."""
+file, the path and the two values it names (issue 88, SPEC29 amendments A7 to A13)."""
 import importlib.util
 import json
 import unittest
@@ -136,6 +136,17 @@ class RecordedExceptions(unittest.TestCase):
                 if any(name in b if path == '' else changed_again(name, path, after, [b])
                        for b in later):
                     continue                                         # changed once more
+                self.assertEqual(va.digest(at(committed, path.removesuffix(' (list)'))), after,
+                                 (name, path))
+
+    def test_the_eleventh_names_the_double_pass_estimates_of_the_survey(self):
+        eleventh = va.recorded_blocks()[6]
+        self.assertEqual(set(eleventh), {'product-survey.result.json'})
+        for name, paths in eleventh.items():
+            committed = json.loads((ARTIFACTS / name).read_text(encoding='utf-8'))
+            for path, (before, after) in paths.items():
+                self.assertNotEqual(before, after)
+                self.assertRegex(path, r'^\.rows\[\d+\]\.one_strip_estimate\.')
                 self.assertEqual(va.digest(at(committed, path.removesuffix(' (list)'))), after,
                                  (name, path))
 

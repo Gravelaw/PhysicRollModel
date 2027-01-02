@@ -753,12 +753,9 @@ def _sentences(tl, name):
 # ============================================================================== block
 def _checked(case):
     """The checked passes of the set-up check (as ``setup_check.section``)."""
-    from . import reject_register as rr
     s = case['setup_check']
-    pid = s['product'] or case['material'].get('product')
-    doubled, _ = rr.last_pass_doubled(pid, case)
     passes, _, _ = sc.route(case, s)
-    return passes[:-1] if doubled == 'yes' else list(passes)
+    return sc.checked_passes(case, s, passes)[0]
 
 
 def _run_speed(case, p):

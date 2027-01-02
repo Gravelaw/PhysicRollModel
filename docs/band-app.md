@@ -2479,7 +2479,10 @@ estimated force, torque and roll power against the limits you entered (every num
 estimate), and the fold of the rule rows of published doubled-pass practice (reduction, speed,
 finishing roll roughness, partner sheet, number of sheets, width, matt side), each with the
 engine's status words; a rule that needs an input says which one, and that it is entered in the
-case file (the app does not ask it). The per-sheet rows (wrinkle rule, the pinhole band) and what
+case file (the app does not ask it). Below them stand the roll force at both ends of the friction range of
+published double passes and **The same checks as for the other passes**: the rows of a pass table
+(thickness per sheet, touching rolls, reel tension, bending, speed and the others) from a computation
+of the two sheets as one strip, what the tool cannot say, and how the checks read the two sheets. The per-sheet rows (wrinkle rule, the pinhole band) and what
 the estimate leaves out are folded. In "The proposed passes", the doubled pass follows the
 proposal as an estimate, with where the gauge before doubling comes from (your route, the tool's
 50 % rule or the reduction you entered); the fold **Pinholes at the product gauge** says where a

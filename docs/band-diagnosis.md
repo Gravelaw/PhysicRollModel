@@ -1100,7 +1100,8 @@ L-THIN-05). Each doubled row keeps "doubled pass not modelled" (`bite_status`
 `DOUBLED_PASS_NOT_MODELLED`, no force key) and gains `one_strip_estimate`: its survey pass as one
 strip of twice the gauge on the foil mill (`thin_gauge.one_strip`), with status, model, force per
 strip width, forward slip, the published force records of doubled passes in the strip's class,
-the floor per sheet and the sentence "an estimate". No ranking, count or summary reads it; the
+the floor per sheet and the sentence "an estimate"; its friction is the starting value of published
+double passes at the entry gauge of the pack (SPEC29 A13, L-FRIC-13). No ranking, count or summary reads it; the
 report adds one line per doubled row under the table ("The doubled pass, estimated as one strip
 of twice the gauge").
 
@@ -1657,7 +1658,10 @@ foil pass, one at a time); the pooled and the one-process results are identical.
 
 **The doubled pass and products outside the screen.** A product whose last pass is doubled
 (`material.final_pass_doubled` true, or the catalogue's "yes") is checked up to the pass before
-it, and the doubled pass's classes read "arises in the doubled pass, not modelled"; where the
+it, and there the doubled pass's classes read "arises in the doubled pass, not modelled"; the
+doubled pass itself is checked apart, as an estimate (below). Where the product gauge lies below the
+last gauge of the route, the doubled pass is not in the route: every pass is checked and
+`route.doubled_pass_in_route` is false. Where the
 catalogue leaves it open and nothing is entered, the last pass is kept and its rows read "not
 known whether the last pass is doubled" with the single-sheet reading beside. Can body and can
 end stock (tandem or six-high mills) and brazing sheet and clad fin stock (layered strip) are
@@ -1683,6 +1687,27 @@ passes in the strip's class. It is never the headline (`headline` false, not in 
 never counted (`counted` false, not in `status_counts`; its flag
 `ESTIMATE_ONE_STRIP_OF_TWICE_THE_GAUGE` stays inside the block). The report adds the collapsed
 part "The doubled pass, estimated as one strip of twice the gauge" at the end of the set-up part.
+
+**The same checks for the double pass** (SPEC29 A13; register L-THIN-09, L-FRIC-13). When every pass
+is computed on its own (`setup_check.per_pass` "all"), the double pass is too: `doubled_pass.pack`
+holds the rows of the set-up table, formed from a state in which the two sheets are one strip of
+twice the gauge (`physicroll/doubled_pack.py`). For a symmetric pack the plane between the sheets
+carries no shear, so this is exact for the roll force of a slab model; it does not hold for unequal
+sheets or slip between them. Force, power, speed, reel tension, bending, touching rolls, flatness,
+chatter, skidding and temperature are those of the pack; the thickness tolerance is compared per
+sheet, each sheet taken as half the pack, with the gauge variation the pass before leaves carried in.
+Troughs, coil ridges and the build of the coil are left out with the reason (`left_out`). All rows
+stay estimates: not the headline, not counted, read by no cause.
+
+The friction decides the force. `doubled_pass.friction_range` gives the force at both ends of the
+range of published double passes. A double pass proposed by the tool starts at 0.016 for a pack of 18
+to 30 µm (`friction_start.PACK_ANCHORS`), backed out of eight published double passes with the
+half-space foil model; the single-sheet value of 0.022 gave a median of 2.9 times the printed force
+for the six thin ones, 0.016 gives 1.0 times, with 0.37 to 2.1 for one pass. That is a fit to
+those records, not a check of the model. With it, 2 × 11 → 2 × 5.5 µm gives 1.5 kN/mm and 2 × 10 →
+2 × 5 µm 1.8 kN/mm (`[run, SPEC29 A13, not a mill value]`), against 0.9 to 3.1 kN/mm printed for
+doubled passes.
+
 **Gauge measurement noise beside the budget** (SPEC29 package 15; register L-THIN-08). The
 thickness row of the last checked pass carries `measurement_noise`: the thickness gauge's own
 noise at two sigma, entered as `measurement.thickness_gauge.noise_m` (metres, above 0 and up to
@@ -2679,8 +2704,8 @@ does the block read `NOT_PROPOSED_NEEDS_INPUT`, naming `setup_check.recipe.final
 catalogue's published final-pass entry span, where it has one, is quoted and not used. In every
 case the doubled pass follows the proposal as an estimate: `doubled_pass.estimate` (one strip of
 twice the gauge, as in section 3.14; the route's doubled pass, or without a route the gauges
-before and after doubling with the flow stress, friction, tensions and speed of the pass under
-study as entered, said in `pass_from`) and the record's `doubled_pass_row`; the report's recipe
+before and after doubling with the flow stress, tensions and speed of the pass under study as
+entered and the friction of `doubled_pass.friction`, said in `pass_from`) and the record's `doubled_pass_row`; the report's recipe
 part adds one sentence. The search itself, its tiers and its counts are unchanged. A product
 that may be doubled (`either`, `inferred_yes`, `not_published`, as the battery foils) is proposed
 and checked to the product gauge, with its last pass read as "whether the last pass is doubled is
